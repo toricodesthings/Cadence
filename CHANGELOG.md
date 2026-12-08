@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-08
+
 ### Fixed
 
 - Signing in no longer loops or flickers between screens on phones and the desktop app.
