@@ -15,7 +15,7 @@ export default [
     route("project/:projectId", "routes/project.tsx"),
     route("tag/:tagId", "routes/tag.tsx"),
     route("terms", "routes/legal-redirect.tsx", { id: "terms-redirect" }),
-    route("auth/:pathname", "routes/auth.tsx"),
+    route("auth/:pathname?", "routes/auth.tsx"),
     route("connect", "routes/connect.tsx"),
     route("join/:token", "routes/join.tsx"),
     route("routines", "routes/routines.tsx"),

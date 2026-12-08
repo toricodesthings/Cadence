@@ -3,8 +3,6 @@ use tauri::{
     menu::{MenuBuilder, SubmenuBuilder},
     AppHandle, Emitter, Manager, Runtime,
 };
-#[cfg(any(windows, target_os = "linux"))]
-use tauri_plugin_deep_link::DeepLinkExt;
 
 #[cfg(desktop)]
 const MAIN_WINDOW_LABEL: &str = "main";
@@ -480,11 +478,6 @@ fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::WindowE
 
 /// Logging, the background host and jump list (Windows), the first show, then the menu, shortcuts and updater.
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(any(windows, target_os = "linux"))]
-    if cfg!(debug_assertions) {
-        let _ = app.deep_link().register_all();
-    }
-
     app.handle().plugin(
         tauri_plugin_log::Builder::default()
             .level(if cfg!(debug_assertions) {
@@ -588,7 +581,6 @@ pub fn run() {
     );
 
     builder
-        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())

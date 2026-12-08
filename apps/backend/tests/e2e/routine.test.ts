@@ -1,8 +1,8 @@
 import { beforeAll, expect, it, vi } from "vitest";
-import { apiAs } from "../helpers/app";
-import { createUser, startTestDb } from "../helpers/db";
+import { apiAs } from "../support/app";
+import { createUser, startTestDb } from "../support/db";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { habitRoutes } from "../../src/domains/habits/habits.route";
 

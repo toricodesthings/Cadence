@@ -12,11 +12,19 @@ import {
 import { useLocation, useNavigate } from "react-router";
 import { clearAllDeviceLocationData } from "../../lib/location/device-location";
 import { clearCachedBackgroundImages, setBackgroundCacheSessionActive } from "../../lib/themes/background-image-cache";
-import { authClient } from "../../lib/auth-client";
-import { jwtExpiry, readFreshSession, subscribeSessionExpiry } from "../../lib/auth/session";
+import {
+    fetchWebSession,
+    jwtExpiry,
+    signOutWebSession,
+    subscribeSessionExpiry,
+    subscribeSessionRevoked,
+    type AuthSessionData,
+} from "../../lib/auth/session";
 import {
     clearDesktopAuthSession,
     readDesktopAuthSession,
+    refreshDesktopAuthSession,
+    revokeDesktopRefreshToken,
     subscribeDesktopAuthSession,
     type DesktopAuthSessionData,
     type StoredDesktopAuthSession,
@@ -40,8 +48,7 @@ type AuthStatus =
     | "refreshing"
     | "recoverable_error";
 
-type SessionData = ReturnType<typeof authClient.useSession>["data"];
-type ResolvedSessionData = SessionData | DesktopAuthSessionData;
+type ResolvedSessionData = AuthSessionData | DesktopAuthSessionData;
 
 interface AuthStateContextValue {
     status: AuthStatus;
@@ -58,32 +65,26 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
     startupMark("session.start");
     const navigate = useNavigate();
     const location = useLocation();
-    const { data: session, isPending, error: sessionError, refetch } = authClient.useSession();
     const online = useOnlineStatus();
     const [status, setStatus] = useState<AuthStatus>("bootstrapping");
+    const [webSession, setWebSession] = useState<AuthSessionData | null>(null);
+    const [webPending, setWebPending] = useState(!IS_DESKTOP_RUNTIME);
+    const [webError, setWebError] = useState<unknown>(null);
     const [desktopSession, setDesktopSession] = useState<StoredDesktopAuthSession | null>(null);
-    const [recovery, setRecovery] = useState<{ data: SessionData; sdk: SessionData } | null>(null);
-    const sdkSessionRef = useRef(session);
-    sdkSessionRef.current = session;
-    const recoveredSession = recovery && recovery.sdk === session ? recovery.data : null;
     const [desktopSessionLoaded, setDesktopSessionLoaded] = useState(!IS_DESKTOP_RUNTIME);
     const recoveryPromise = useRef<Promise<boolean> | null>(null);
     const authRevision = useRef(0);
+    const signOutTargetRef = useRef<string | null>(null);
     const [sessionRejected, setSessionRejected] = useState(false);
-    const rejectedToken = useRef<string | undefined>(undefined);
-    const sdkSession =
-        rejectedToken.current !== undefined && session?.session.token === rejectedToken.current ? null : session;
-    const liveSession = sessionRejected ? null : (recoveredSession ?? sdkSession ?? desktopSession?.data ?? null);
+
+    const liveSession = sessionRejected ? null : (webSession ?? desktopSession?.data ?? null);
     const [identity, setIdentity] = useState(readIdentity);
     const offlineSession = useMemo<DesktopAuthSessionData | null>(
         () =>
-            !sessionRejected &&
-            !liveSession &&
-            identity &&
-            (!online || (!isPending && sessionError && sessionError.status !== 401 && sessionError.status !== 403))
+            !sessionRejected && !liveSession && identity && (!online || (!webPending && Boolean(webError)))
                 ? { user: { ...identity }, session: {} }
                 : null,
-        [identity, isPending, liveSession, online, sessionError, sessionRejected],
+        [identity, liveSession, online, sessionRejected, webError, webPending],
     );
     const provisionalSession = useMemo<DesktopAuthSessionData | null>(
         () =>
@@ -92,25 +93,48 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
             !liveSession &&
             !offlineSession &&
             identity &&
-            (isPending || !desktopSessionLoaded) &&
+            webPending &&
             isWorkspacePath(location.pathname)
                 ? { user: { ...identity }, session: {} }
                 : null,
-        [desktopSessionLoaded, identity, isPending, liveSession, location.pathname, offlineSession, sessionRejected],
+        [identity, liveSession, location.pathname, offlineSession, sessionRejected, webPending],
     );
     const resolvedSession = liveSession ?? offlineSession ?? provisionalSession;
     const previousAccount = useRef<string | null>(null);
 
-    useEffect(() => {
-        let active = true;
-        void takePrefetchedSession()?.then((early) => {
-            if (active && early?.user.id)
-                setRecovery((current) => current ?? { data: early as SessionData, sdk: sdkSessionRef.current });
-        });
-        return () => {
-            active = false;
-        };
+    const loadWebSession = useCallback(async () => {
+        if (IS_DESKTOP_RUNTIME) return null;
+        const revision = authRevision.current;
+        setWebPending(true);
+        setWebError(null);
+        try {
+            const prefetched = takePrefetchedSession();
+            const early = prefetched ? await prefetched : null;
+            if (revision !== authRevision.current) return null;
+            if (early?.user.id) {
+                setWebSession(early);
+                setSessionRejected(false);
+                setWebPending(false);
+                return early;
+            }
+            const fresh = await fetchWebSession();
+            if (revision !== authRevision.current) return null;
+            setWebSession(fresh);
+            if (fresh) setSessionRejected(false);
+            setWebPending(false);
+            return fresh;
+        } catch (err) {
+            if (revision !== authRevision.current) return null;
+            setWebError(err);
+            setWebPending(false);
+            return null;
+        }
     }, []);
+
+    useEffect(() => {
+        if (IS_DESKTOP_RUNTIME) return;
+        void loadWebSession();
+    }, [loadWebSession]);
 
     useLayoutEffect(() => {
         const userId = resolvedSession?.user.id ?? null;
@@ -136,13 +160,17 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         if (!liveSession?.user.id) return;
+        signOutTargetRef.current = null;
         rememberIdentity(liveSession.user);
         setIdentity(readIdentity());
     }, [liveSession?.user]);
 
+    const wasOnline = useRef(online);
     useEffect(() => {
-        if (offlineSession && online) void refetch?.();
-    }, [offlineSession, online, refetch]);
+        const reconnected = !wasOnline.current && online;
+        wasOnline.current = online;
+        if (reconnected && offlineSession && !IS_DESKTOP_RUNTIME) void loadWebSession();
+    }, [offlineSession, online, loadWebSession]);
 
     useEffect(() => {
         setBackgroundCacheSessionActive(Boolean(resolvedSession?.user.id));
@@ -156,13 +184,24 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         let active = true;
         const apply = (stored: StoredDesktopAuthSession | null) => {
             if (!active) return;
-            const valid = stored && jwtExpiry(stored.jwt) > Date.now() ? stored : null;
+            const valid =
+                stored && (jwtExpiry(stored.jwt) > Date.now() || Boolean(stored.refreshToken)) ? stored : null;
             setDesktopSession(valid);
             if (valid) setSessionRejected(false);
             setDesktopSessionLoaded(true);
         };
 
-        void readDesktopAuthSession().then(apply, () => apply(null));
+        void readDesktopAuthSession()
+            .then(async (stored) => {
+                if (!active) return;
+                if (stored && jwtExpiry(stored.jwt) <= Date.now() && stored.refreshToken) {
+                    const refreshed = await refreshDesktopAuthSession().catch(() => stored);
+                    apply(refreshed);
+                    return;
+                }
+                apply(stored);
+            })
+            .catch(() => apply(null));
         const unsubscribe = subscribeDesktopAuthSession(apply);
 
         return () => {
@@ -171,36 +210,52 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         };
     }, []);
 
-    useEffect(() => {
-        if (!sdkSession || !desktopSession) {
-            return;
-        }
-
-        void clearDesktopAuthSession().catch(() => {});
-    }, [desktopSession, sdkSession]);
-
-    useEffect(() => {
-        if (session?.session.token && session.session.token !== rejectedToken.current) {
-            setSessionRejected(false);
-        }
-        if (recovery && recovery.sdk !== session) setRecovery(null);
-    }, [session, recovery]);
+    const clearLocalSession = useCallback(() => {
+        setDiagnosticsEnabled(false);
+        setCrashReportsEnabled(false);
+        setBackgroundCacheSessionActive(false);
+        clearAuthJwtCache();
+        forgetIdentity();
+        setIdentity(null);
+        clearAllDeviceLocationData();
+        return clearCachedBackgroundImages().catch(() => undefined);
+    }, []);
 
     useEffect(
         () =>
             subscribeSessionExpiry(() => {
                 authRevision.current++;
-                rejectedToken.current = session?.session.token;
+                void clearLocalSession();
                 setSessionRejected(true);
-                setRecovery(null);
+                setWebSession(null);
                 setDesktopSession(null);
-                clearAuthJwtCache();
-                forgetIdentity();
-                setIdentity(null);
                 void clearDesktopAuthSession().catch(() => undefined);
                 setStatus("anonymous");
             }),
-        [session],
+        [clearLocalSession],
+    );
+
+    useEffect(
+        () =>
+            subscribeSessionRevoked((reason) => {
+                authRevision.current++;
+                const target = `/auth/sign-in?revoked=${reason}`;
+                signOutTargetRef.current = target;
+                void clearLocalSession();
+                if (IS_DESKTOP_RUNTIME) {
+                    void revokeDesktopRefreshToken()
+                        .catch(() => undefined)
+                        .finally(() => void clearDesktopAuthSession().catch(() => undefined));
+                } else {
+                    void signOutWebSession().catch(() => undefined);
+                }
+                navigate(target, { replace: true });
+                setSessionRejected(true);
+                setWebSession(null);
+                setDesktopSession(null);
+                setStatus("anonymous");
+            }),
+        [clearLocalSession, navigate],
     );
 
     const statusRef = useRef(status);
@@ -226,12 +281,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
             return;
         }
 
-        if (!desktopSessionLoaded) {
-            setStatus("bootstrapping");
-            return;
-        }
-
-        if (isPending) {
+        if (!desktopSessionLoaded || webPending) {
             setStatus((current) => (current === "recoverable_error" ? "refreshing" : "bootstrapping"));
             return;
         }
@@ -241,11 +291,15 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         }
 
         setStatus("anonymous");
-    }, [desktopSessionLoaded, isPending, liveSession, offlineSession, provisionalSession, sessionRejected]);
+    }, [desktopSessionLoaded, liveSession, offlineSession, provisionalSession, sessionRejected, webPending]);
 
     useEffect(() => {
         if (status !== "anonymous") return;
         if (!isWorkspacePath(location.pathname)) return;
+        if (signOutTargetRef.current) {
+            navigate(signOutTargetRef.current, { replace: true });
+            return;
+        }
         navigate("/auth/sign-in", { replace: true, state: { from: location.pathname } });
     }, [location.pathname, navigate, status]);
 
@@ -259,13 +313,25 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
             setStatus("refreshing");
 
             try {
-                const result = await readFreshSession();
-                if (revision !== authRevision.current) return false;
-                if (result?.data) {
-                    setSessionRejected(false);
-                    setRecovery({ data: result.data, sdk: sdkSessionRef.current });
-                    setStatus("authenticated");
-                    return true;
+                if (IS_DESKTOP_RUNTIME) {
+                    const refreshed = await refreshDesktopAuthSession();
+                    if (revision !== authRevision.current) return false;
+                    if (refreshed?.data) {
+                        setSessionRejected(false);
+                        setDesktopSession(refreshed);
+                        setStatus("authenticated");
+                        return true;
+                    }
+                } else {
+                    const fresh = await fetchWebSession();
+                    if (revision !== authRevision.current) return false;
+                    if (fresh) {
+                        setSessionRejected(false);
+                        setWebSession(fresh);
+                        setWebPending(false);
+                        setStatus("authenticated");
+                        return true;
+                    }
                 }
             } catch {
                 log.warn("auth-recovery", "Session check failed");
@@ -283,25 +349,22 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
 
     const completeSignOut = useCallback(async () => {
         authRevision.current++;
-        setDiagnosticsEnabled(false);
-        setCrashReportsEnabled(false);
-        setBackgroundCacheSessionActive(false);
-        clearAuthJwtCache();
-        forgetIdentity();
-        setIdentity(null);
-        clearAllDeviceLocationData();
-        await clearCachedBackgroundImages();
-        await clearDesktopAuthSession().catch(() => {});
-        await authClient.signOut().catch((err: unknown) => {
-            log.error("sign-out", "Couldn't end your session on the server.", err);
-        });
-        rejectedToken.current = session?.session.token;
+        await clearLocalSession();
+        if (IS_DESKTOP_RUNTIME) {
+            await revokeDesktopRefreshToken().catch(() => {});
+            await clearDesktopAuthSession().catch(() => {});
+        } else {
+            await signOutWebSession().catch((err: unknown) => {
+                log.error("sign-out", "Couldn't end your session on the server.", err);
+            });
+        }
+        signOutTargetRef.current = "/auth/sign-in?signed_out=1";
         setSessionRejected(true);
-        setRecovery(null);
+        setWebSession(null);
         setDesktopSession(null);
         setStatus("anonymous");
-        navigate("/auth/sign-in", { replace: true });
-    }, [navigate, session]);
+        navigate("/auth/sign-in?signed_out=1", { replace: true });
+    }, [clearLocalSession, navigate]);
 
     const value = useMemo<AuthStateContextValue>(
         () => ({
@@ -310,11 +373,11 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
             isAuthenticated: Boolean(resolvedSession),
             authReady:
                 status === "provisional" ||
-                (desktopSessionLoaded && status !== "bootstrapping" && status !== "refreshing"),
+                (desktopSessionLoaded && !webPending && status !== "bootstrapping" && status !== "refreshing"),
             beginAuthRecovery,
             completeSignOut,
         }),
-        [desktopSessionLoaded, resolvedSession, status, beginAuthRecovery, completeSignOut],
+        [desktopSessionLoaded, resolvedSession, status, webPending, beginAuthRecovery, completeSignOut],
     );
 
     return <AuthStateContext.Provider value={value}>{children}</AuthStateContext.Provider>;

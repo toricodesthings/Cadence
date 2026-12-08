@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiAs } from "../helpers/app";
-import { asOwner, createUser, startTestDb } from "../helpers/db";
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+import { apiAs } from "../support/app";
+import { asOwner, createUser, startTestDb } from "../support/db";
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 import { DRY_RUN_TOOLS, serveMcp, type PublishedTool } from "../../src/domains/mcp/server";
 import { EXAMPLES } from "../../src/domains/mcp/examples";
 import { apiErrorSchema } from "@cadence/contracts/common";

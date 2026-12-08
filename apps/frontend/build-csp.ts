@@ -1,10 +1,6 @@
 import { createHash } from "node:crypto";
 
-const DEV_CONNECT_SOURCES = [
-    "http://localhost:8787",
-    "ws://localhost:8787",
-    "https://ep-proud-hall-bdjzqcpe.neonauth.c-8.us-east-2.aws.neon.tech",
-];
+const DEV_CONNECT_SOURCES = ["http://localhost:8787", "ws://localhost:8787"];
 const IMG_SRC = "img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com";
 
 export function inlineScriptHashes(html: string): string[] {

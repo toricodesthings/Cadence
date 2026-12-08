@@ -1,28 +1,17 @@
 import React, { useState, useTransition } from "react";
-import { EmptyState } from "../../tasks/EmptyState";
 import { formatInZone } from "@cadence/domain/time";
-import { formatShortDateTime } from "../../../lib/utils/date-format";
 import { getUserZone } from "../../../lib/utils/user-zone";
-import { Camera, Link2, UserRound } from "lucide-react";
+import { ExternalLink, LogOut, UserRound } from "lucide-react";
 import { Button, Input } from "../../primitives";
 import { SettingsSection, SettingsRow } from "../layout/SettingsLayout";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { authClient, authError } from "../../../lib/auth-client";
-import { queryKeys } from "../../../lib/api/query-keys";
-import { useLinkedAccounts } from "../../../hooks/auth/use-linked-accounts";
-import { beginSocialLink, getAuthCallbackUrl } from "../../../platform/runtime";
-
-type AuthSession = NonNullable<Awaited<ReturnType<typeof authClient.listSessions>>["data"]>[number];
 import { useSettings, useUpdateSettings } from "../../../hooks/core/use-settings";
 import { useAuthState } from "../../../hooks/auth/use-auth-state";
 import * as Dialog from "../../primitives/Dialog";
 import { DatePicker } from "../../shared/DatePicker";
-import { toast } from "sonner";
-import { compressImageToBase64 } from "../../../lib/utils/image";
-import { DeleteAccountDialog } from "../DeleteAccountDialog";
-import { PasswordModal } from "../PasswordModal";
 import { SETTINGS_DEFAULTS } from "../../../types/settings";
 import { ProfileBanner } from "../../shared/ProfileBanner";
+import { MISTWOOD_ACCOUNT_URL } from "../../../lib/env";
+import { openExternalUrl } from "../../../platform/runtime";
 
 function EditorModal({
     title,
@@ -99,393 +88,34 @@ const textField = (placeholder: string) => (val: string, setVal: (val: string) =
     <Input type="text" value={val} onChange={(e) => setVal(e.target.value)} placeholder={placeholder} autoFocus />
 );
 
-function OAuthConnectionsBlock() {
-    const queryClient = useQueryClient();
-    const { data: allAccounts, isPending } = useLinkedAccounts();
-    const accounts = allAccounts?.filter((a) => a.providerId !== "credential");
-    const [loading, startAction] = useTransition();
-
-    const obfuscateId = (id: string) => {
-        if (!id) return "";
-        if (id.includes("@")) {
-            const [username, domain] = id.split("@");
-            if (username.length <= 2) return `${username}***@${domain}`;
-            return `${username.slice(0, 3)}****@${domain}`;
-        }
-        if (id.length <= 4) return id;
-        return `${id.slice(0, 4)}****${id.slice(-2)}`;
-    };
-
-    const ProviderLogo = ({ provider }: { provider: string }) => {
-        if (provider === "google") {
-            return (
-                <svg className="w-5 h-5" viewBox="0 0 24 24">
-                    <path
-                        fill="#4285F4"
-                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                        fill="#34A853"
-                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                        fill="#FBBC05"
-                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
-                    />
-                    <path
-                        fill="#EA4335"
-                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 12-4.53z"
-                    />
-                </svg>
-            );
-        }
-        if (provider === "github") {
-            return (
-                <svg className="w-5 h-5 fill-white" viewBox="0 0 24 24">
-                    <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
-                </svg>
-            );
-        }
-        return null;
-    };
-
+function ProfileFieldRow({ label, value, action }: { label: string; value: string; action?: React.ReactNode }) {
     return (
-        <div className="bg-black/20 rounded-2xl p-5 flex flex-col gap-4 border border-twilight-border mt-2 overflow-hidden relative">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-accent-primary/5 blur-3xl pointer-events-none" />
-
-            {isPending ? (
-                <div className="flex items-center gap-3 py-2">
-                    <div className="w-4 h-4 rounded-full border-2 border-warm-white/20 border-t-warm-white/60 animate-spin" />
-                    <p className="text-sm text-warm-white/40 font-medium">Synchronizing connections...</p>
-                </div>
-            ) : accounts && accounts.length > 0 ? (
-                <div className="flex flex-col gap-1">
-                    {accounts.map((acc) => (
-                        <div
-                            key={acc.id}
-                            className="flex justify-between items-center gap-3 group/acc [&>div:first-child]:min-w-0 [&>div:first-child]:break-words px-3 py-3 rounded-xl hover:bg-white/[0.03] transition-all border border-transparent hover:border-twilight-border"
-                        >
-                            <div className="flex items-center gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center border border-twilight-border group-hover/acc:bg-white/[0.06] transition-colors">
-                                    <ProviderLogo provider={acc.providerId} />
-                                </div>
-                                <div className="flex flex-col">
-                                    <span className="text-sm text-warm-white font-semibold capitalize tracking-tight flex items-center gap-2">
-                                        {acc.providerId}
-                                        <span className="text-[10px] bg-green-500/10 text-green-400 px-1.5 py-0.5 rounded-full border border-green-500/20 font-bold uppercase tracking-widest">
-                                            Linked
-                                        </span>
-                                    </span>
-                                    <span className="text-xs text-warm-white/30 font-mono mt-0.5">
-                                        {obfuscateId(acc.accountId || "")}
-                                    </span>
-                                </div>
-                            </div>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-red-400/60 hover:text-red-400 hover:bg-red-400/10 h-8 font-medium"
-                                onClick={() =>
-                                    startAction(async () => {
-                                        const error = await authError(authClient.unlinkAccount({ accountId: acc.id }));
-                                        if (error) toast.error(error.message || "Failed to unlink account");
-                                        else void queryClient.invalidateQueries({ queryKey: queryKeys.auth.accounts });
-                                    })
-                                }
-                                disabled={loading}
-                            >
-                                Disconnect
-                            </Button>
-                        </div>
-                    ))}
-                </div>
-            ) : (
-                <EmptyState
-                    icon={Link2}
-                    title="No accounts linked."
-                    description="Use the options below to link one."
-                    compact
-                />
-            )}
-
-            <div className="pt-4 border-t border-twilight-border flex flex-wrap gap-2">
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    className="h-9 px-4 gap-2 font-medium"
-                    disabled={loading || accounts?.some((a) => a.providerId === "google")}
-                    onClick={async () => {
-                        await beginSocialLink("google", getAuthCallbackUrl(window.location.pathname));
-                    }}
-                >
-                    <ProviderLogo provider="google" />
-                    Connect Google
-                </Button>
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    className="h-9 px-4 gap-2 font-medium"
-                    disabled={loading || accounts?.some((a) => a.providerId === "github")}
-                    onClick={async () => {
-                        await beginSocialLink("github", getAuthCallbackUrl(window.location.pathname));
-                    }}
-                >
-                    <ProviderLogo provider="github" />
-                    Connect GitHub
-                </Button>
-            </div>
-        </div>
-    );
-}
-
-const SESSION_LIST_FRESH_MS = 24 * 60 * 60 * 1000;
-
-function SessionsBlock() {
-    const queryClient = useQueryClient();
-    const { session: currentSession } = useAuthState();
-    const [loading, startAction] = useTransition();
-    const signedInAt = new Date(String(currentSession?.session.createdAt ?? "")).getTime();
-    const canList = !(Date.now() - signedInAt >= SESSION_LIST_FRESH_MS);
-    const {
-        data: sessions,
-        isPending: queryPending,
-        isError: loadError,
-    } = useQuery({
-        queryKey: queryKeys.auth.sessions,
-        queryFn: async () => {
-            const res = await authClient.listSessions();
-            if (res.error) throw new Error("listSessions failed");
-            return res.data ?? [];
-        },
-        enabled: canList,
-        meta: { persist: false },
-    });
-    const isPending = canList && queryPending;
-    const setSessions = (next: (current: AuthSession[]) => AuthSession[]) =>
-        queryClient.setQueryData<AuthSession[]>(queryKeys.auth.sessions, (current) => current && next(current));
-
-    const revokeOthers = () =>
-        startAction(async () => {
-            const error = await authError(authClient.revokeOtherSessions());
-            if (error) toast.error("Couldn't sign out your other devices");
-            else {
-                toast.success("Signed out of every other device");
-                setSessions((current) => current.filter((s) => s.id === currentSession?.session.id));
-            }
-        });
-
-    return (
-        <div className="flex flex-col gap-3">
-            <p className="text-sm text-warm-white/50 -mt-2 mb-2">
-                Manage all devices that are currently signed in to your account.
-            </p>
-            <div className="bg-black/20 rounded-xl p-4 flex flex-col gap-3 border border-twilight-border">
-                {isPending ? (
-                    <p className="text-sm text-warm-white/50">Loading sessions...</p>
-                ) : !canList ? (
-                    <p className="text-sm text-warm-white/50">
-                        For your security, other devices are listed only for a day after you sign in. Sign in again to
-                        see them one by one, or sign them all out below.
-                    </p>
-                ) : loadError ? (
-                    <p className="text-sm text-warm-white/50">Couldn't load your devices. Try again in a moment.</p>
-                ) : sessions && sessions.length > 0 ? (
-                    sessions.map((sess) => {
-                        const isCurrent = sess.id === currentSession?.session.id;
-                        return (
-                            <div
-                                key={sess.id}
-                                className={`flex justify-between items-center gap-3 group/session [&>div:first-child]:min-w-0 [&>div:first-child]:break-words ${isCurrent ? "bg-amber-500/10 border-amber-500/20" : "bg-white/5 border-twilight-border"} border rounded-lg p-3 transition-colors`}
-                            >
-                                <div className="flex flex-col gap-0.5">
-                                    <span className="text-sm text-warm-white font-medium flex items-center gap-2">
-                                        {isCurrent ? "Current Device" : "Other Device"}
-                                        {isCurrent && (
-                                            <span className="text-[10px] bg-amber-500/20 text-amber-200 px-1.5 rounded uppercase font-bold tracking-wider">
-                                                Active
-                                            </span>
-                                        )}
-                                    </span>
-                                    <span
-                                        className="text-[11px] text-warm-white/40 truncate max-w-[250px]"
-                                        title={sess.userAgent || "Unknown Device"}
-                                    >
-                                        {sess.userAgent?.split(" ")[0] || "Unknown Browser"} - {sess.ipAddress}
-                                    </span>
-                                    <span className="text-[10px] text-warm-white/30 italic">
-                                        Active: {formatShortDateTime(new Date(sess.updatedAt).toISOString())}
-                                    </span>
-                                </div>
-                                {!isCurrent && (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="text-red-400 hover:text-red-300 hover:bg-red-400/10"
-                                        onClick={() =>
-                                            startAction(async () => {
-                                                const error = await authError(
-                                                    authClient.revokeSession({ token: sess.token }),
-                                                );
-                                                if (error) toast.error("Failed to log out device");
-                                                else setSessions((current) => current.filter((s) => s.id !== sess.id));
-                                            })
-                                        }
-                                        disabled={loading}
-                                    >
-                                        Log Out
-                                    </Button>
-                                )}
-                            </div>
-                        );
-                    })
-                ) : (
-                    <p className="text-sm text-warm-white/50">No sessions found.</p>
-                )}
-            </div>
+        <div className="flex justify-between items-center gap-3 group [&>div:first-child]:min-w-0 [&>div:first-child]:break-words">
             <div>
-                <Button variant="secondary" size="sm" onClick={revokeOthers} disabled={loading}>
-                    Sign out all other devices
-                </Button>
+                <p className="text-xs font-semibold text-warm-white/50 uppercase tracking-wider mb-1">{label}</p>
+                <p className="text-sm text-warm-white">{value}</p>
             </div>
+            {action}
         </div>
-    );
-}
-
-function AvatarEditModal({ onProfileUpdated }: { onProfileUpdated: () => Promise<void> }) {
-    const [open, setOpen] = useState(false);
-    const [previewImage, setPreviewImage] = useState<string>("");
-    const [loading, startSave] = useTransition();
-
-    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        e.target.value = "";
-
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error("File is too large. Please select an image under 5MB.");
-            return;
-        }
-
-        try {
-            const base64Avatar = await compressImageToBase64(file);
-            setPreviewImage(base64Avatar);
-            setOpen(true);
-        } catch {
-            toast.error("Error formatting uploaded image.");
-        }
-    };
-
-    const handleSave = () => {
-        if (!previewImage) return;
-        startSave(async () => {
-            const error = await authError(authClient.updateUser({ image: previewImage }));
-            if (error) {
-                toast.error(error.message || "Failed to update profile picture");
-            } else {
-                await onProfileUpdated();
-                setOpen(false);
-                setPreviewImage("");
-            }
-        });
-    };
-
-    return (
-        <>
-            <label className="absolute inset-0 rounded-full bg-black/60 opacity-0 transition-opacity flex flex-col items-center justify-center cursor-pointer group-hover/avatar:opacity-100 focus-within:opacity-100 focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent-primary">
-                <Camera size={22} aria-hidden="true" />
-                <span className="text-[10px] font-semibold text-white uppercase tracking-wider mt-1">Change</span>
-                <input
-                    type="file"
-                    aria-label="Change profile picture"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                    onChange={handleFileUpload}
-                />
-            </label>
-
-            <Dialog.Dialog
-                open={open}
-                onOpenChange={(isOpen) => {
-                    setOpen(isOpen);
-                    if (!isOpen) setPreviewImage("");
-                }}
-            >
-                <Dialog.DialogContent className="sm:max-w-sm">
-                    <Dialog.DialogHeader>
-                        <Dialog.DialogTitle>Preview Profile Picture</Dialog.DialogTitle>
-                    </Dialog.DialogHeader>
-                    <div className="py-6 flex flex-col items-center justify-center gap-4">
-                        <div className="w-32 h-32 bg-twilight-base rounded-full border-4 border-twilight-surface shadow-lg overflow-hidden flex items-center justify-center relative">
-                            {previewImage ? (
-                                <img src={previewImage} alt="Preview" className="w-full h-full object-cover" />
-                            ) : (
-                                <UserRound size={40} className="text-twilight-text-muted" aria-hidden="true" />
-                            )}
-                            {loading && (
-                                <div className="absolute inset-0 bg-black/50 flex items-center justify-center backdrop-blur-sm">
-                                    <div className="w-6 h-6 border-2 border-white/20 border-t-white rounded-full animate-spin"></div>
-                                </div>
-                            )}
-                        </div>
-                        <p className="text-sm text-warm-white/70 text-center">
-                            Looking good! Ready to update your profile?
-                        </p>
-                    </div>
-                    <Dialog.DialogFooter>
-                        <Button
-                            variant="ghost"
-                            onClick={() => {
-                                setOpen(false);
-                                setPreviewImage("");
-                            }}
-                            disabled={loading}
-                        >
-                            Cancel
-                        </Button>
-                        <Button variant="primary" onClick={handleSave} disabled={loading || !previewImage}>
-                            {loading ? "Saving..." : "Save Image"}
-                        </Button>
-                    </Dialog.DialogFooter>
-                </Dialog.DialogContent>
-            </Dialog.Dialog>
-        </>
     );
 }
 
 export function AccountTab() {
-    const { session, authReady } = useAuthState();
-    const { refetch: refetchSession } = authClient.useSession();
+    const { session, authReady, completeSignOut } = useAuthState();
     const user = session?.user;
-
-    const { data: accounts, isError: accountsError } = useLinkedAccounts();
-    const hasPassword = accounts?.some((a) => a.providerId === "credential") ?? false;
-    const providers = accounts
-        ?.filter((a) => a.providerId !== "credential")
-        .map((a) => a.providerId.charAt(0).toUpperCase() + a.providerId.slice(1));
-    const passwordDescription = accountsError
-        ? "Couldn't load your sign-in methods. Try again in a moment."
-        : !accounts
-          ? "Loading..."
-          : hasPassword
-            ? "Use it with your email to sign in. Changing it signs out your other devices."
-            : `You sign in with ${providers?.join(" or ") || "a linked account"}. Add a password to also sign in with your email.`;
 
     const { data: settings } = useSettings();
     const updateSettings = useUpdateSettings();
 
     const profile = { ...SETTINGS_DEFAULTS.profile, ...settings?.profile };
+    const displayName = profile.name?.trim() || "";
     const birthday = profile.birthday;
 
-    const handleUpdateUser = async (field: "name" | "image", value: string) => {
-        const error = await authError(authClient.updateUser({ [field]: value }));
-        if (error) {
-            toast.error(error.message || `Failed to update ${field}`);
-        } else {
-            await refetchSession();
-        }
+    const setName = (value: string) => {
+        const trimmed = value.trim();
+        if (!trimmed) return;
+        updateSettings.mutate({ profile: { name: trimmed } });
     };
-
     const setBirthday = (value: string | null) => updateSettings.mutate({ profile: { birthday: value } });
     const setPronouns = (value: string) => updateSettings.mutate({ profile: { pronouns: value } });
 
@@ -495,25 +125,24 @@ export function AccountTab() {
 
             <div className="profile-card-bg rounded-2xl border border-twilight-border overflow-hidden">
                 <ProfileBanner>
-                    <div className="absolute -bottom-10 left-6 group/avatar z-10">
+                    <div className="absolute -bottom-10 left-6 z-10">
                         <div className="w-20 h-20 bg-twilight-base rounded-full border-4 border-twilight-surface flex items-center justify-center overflow-hidden relative">
                             {user?.image ? (
                                 <img
                                     src={user.image}
-                                    alt={user.name || "User"}
+                                    alt={displayName || "User"}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
                                 <UserRound size={32} className="text-twilight-text-muted" aria-hidden="true" />
                             )}
-                            <AvatarEditModal onProfileUpdated={refetchSession} />
                         </div>
                     </div>
                 </ProfileBanner>
                 <div className="pt-14 pb-6 px-6 relative">
                     <div className="flex flex-col gap-1">
                         <h3 className="text-xl font-bold text-warm-white flex flex-wrap items-center gap-2 break-words">
-                            {!authReady ? "Loading..." : user ? user.name || "Cadence User" : "Guest User"}
+                            {!authReady ? "Loading..." : user ? displayName || "Cadence User" : "Guest User"}
                             {user?.id && (
                                 <span className="text-warm-white/40 font-normal text-sm">#{user.id.slice(0, 4)}</span>
                             )}
@@ -521,110 +150,97 @@ export function AccountTab() {
                     </div>
 
                     <div className="mt-8 bg-black/20 rounded-xl p-4 flex flex-col gap-4 border border-twilight-border">
-                        <div className="flex justify-between items-center gap-3 group [&>div:first-child]:min-w-0 [&>div:first-child]:break-words">
-                            <div>
-                                <p className="text-xs font-semibold text-warm-white/50 uppercase tracking-wider mb-1">
-                                    Display Name
-                                </p>
-                                <p className="text-sm text-warm-white">{!authReady ? "..." : user?.name || "None"}</p>
-                            </div>
-                            <EditorModal
-                                title="Edit Display Name"
-                                initialValue={user?.name || ""}
-                                onSave={async (val) => await handleUpdateUser("name", val)}
-                                saveLabel="Save Changes"
-                                field={textField("Your full name")}
-                            />
-                        </div>
-                        <div className="flex justify-between items-center gap-3 group [&>div:first-child]:min-w-0 [&>div:first-child]:break-words">
-                            <div>
-                                <p className="text-xs font-semibold text-warm-white/50 uppercase tracking-wider mb-1">
-                                    Pronouns
-                                </p>
-                                <p className="text-sm text-warm-white">{profile.pronouns || "Not set"}</p>
-                            </div>
-                            <EditorModal
-                                title="Add Pronouns"
-                                initialValue={profile.pronouns || ""}
-                                onSave={(val) => Promise.resolve(setPronouns(val))}
-                                saveLabel="Save Changes"
-                                field={textField("they/them")}
-                            />
-                        </div>
-                        <div className="flex justify-between items-center gap-3 group [&>div:first-child]:min-w-0 [&>div:first-child]:break-words">
-                            <div>
-                                <p className="text-xs font-semibold text-warm-white/50 uppercase tracking-wider mb-1">
-                                    Email
-                                </p>
-                                <p className="text-sm text-warm-white flex items-center gap-2">
-                                    {!authReady ? "..." : user?.email || "No email provided"}
-                                </p>
-                            </div>
-                        </div>
-                        <div className="flex justify-between items-center gap-3 group [&>div:first-child]:min-w-0 [&>div:first-child]:break-words">
-                            <div>
-                                <p className="text-xs font-semibold text-warm-white/50 uppercase tracking-wider mb-1">
-                                    Birthday
-                                </p>
-                                <p className="text-sm text-warm-white">
-                                    {birthday
-                                        ? formatInZone(birthday, getUserZone(), {
-                                              month: "long",
-                                              day: "numeric",
-                                              year: "numeric",
-                                          })
-                                        : "Not set"}
-                                </p>
-                            </div>
-                            <EditorModal
-                                title="Set Birthday"
-                                triggerText={birthday ? "Edit" : "Set"}
-                                initialValue={birthday ?? ""}
-                                onSave={(val) => Promise.resolve(setBirthday(val || null))}
-                                onClear={birthday ? () => Promise.resolve(setBirthday(null)) : undefined}
-                                field={(val, setVal) => (
-                                    <>
-                                        <p className="text-sm text-warm-white/70">
-                                            Your birthday will appear as an overlay on the Schedule calendar. You can
-                                            clear it at any time.
-                                        </p>
-                                        <DatePicker
-                                            label="Birthday"
-                                            yearNav
-                                            value={val}
-                                            onChange={(date) => date && setVal(date)}
-                                        />
-                                    </>
-                                )}
-                            />
-                        </div>
+                        <ProfileFieldRow
+                            label="Username"
+                            value={!authReady ? "..." : displayName || "None"}
+                            action={
+                                <EditorModal
+                                    title="Edit Username"
+                                    initialValue={displayName}
+                                    onSave={(val) => Promise.resolve(setName(val))}
+                                    saveLabel="Save Changes"
+                                    field={textField("Your name in Cadence")}
+                                />
+                            }
+                        />
+                        <ProfileFieldRow
+                            label="Pronouns"
+                            value={profile.pronouns || "Not set"}
+                            action={
+                                <EditorModal
+                                    title="Add Pronouns"
+                                    initialValue={profile.pronouns || ""}
+                                    onSave={(val) => Promise.resolve(setPronouns(val))}
+                                    saveLabel="Save Changes"
+                                    field={textField("they/them")}
+                                />
+                            }
+                        />
+                        <ProfileFieldRow
+                            label="Email"
+                            value={!authReady ? "..." : user?.email || "No email provided"}
+                        />
+                        <ProfileFieldRow
+                            label="Birthday"
+                            value={
+                                birthday
+                                    ? formatInZone(birthday, getUserZone(), {
+                                          month: "long",
+                                          day: "numeric",
+                                          year: "numeric",
+                                      })
+                                    : "Not set"
+                            }
+                            action={
+                                <EditorModal
+                                    title="Set Birthday"
+                                    triggerText={birthday ? "Edit" : "Set"}
+                                    initialValue={birthday ?? ""}
+                                    onSave={(val) => Promise.resolve(setBirthday(val || null))}
+                                    onClear={birthday ? () => Promise.resolve(setBirthday(null)) : undefined}
+                                    field={(val, setVal) => (
+                                        <>
+                                            <p className="text-sm text-warm-white/70">
+                                                Your birthday will appear as an overlay on the Schedule calendar. You
+                                                can clear it at any time.
+                                            </p>
+                                            <DatePicker
+                                                label="Birthday"
+                                                yearNav
+                                                value={val}
+                                                onChange={(date) => date && setVal(date)}
+                                            />
+                                        </>
+                                    )}
+                                />
+                            }
+                        />
                     </div>
                 </div>
             </div>
 
-            <SettingsSection title="Password">
-                <SettingsRow title="Password" description={passwordDescription}>
-                    {user?.email && accounts && <PasswordModal email={user.email} hasPassword={hasPassword} />}
+            <SettingsSection title="Mistwood Account">
+                <SettingsRow
+                    title="Mistwood account"
+                    description="Manage your email, photo, sign-in methods, connected apps, or delete your account."
+                >
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        className="min-h-11 gap-2"
+                        onClick={() => void openExternalUrl(MISTWOOD_ACCOUNT_URL)}
+                    >
+                        Manage your Mistwood account
+                        <ExternalLink size={14} aria-hidden="true" />
+                    </Button>
+                </SettingsRow>
+                <SettingsRow title="Sign out" description="Sign out of Cadence on this device.">
+                    <Button variant="ghost" size="sm" className="min-h-11 gap-2" onClick={() => void completeSignOut()}>
+                        <LogOut size={14} aria-hidden="true" />
+                        Sign out
+                    </Button>
                 </SettingsRow>
             </SettingsSection>
-
-            <SettingsSection title="OAuth Connections">
-                <p className="text-sm text-warm-white/50 -mt-2 mb-2">
-                    Connect to sign in quickly using external providers like Google and GitHub.
-                </p>
-                <OAuthConnectionsBlock />
-            </SettingsSection>
-
-            <SettingsSection title="Active Devices">
-                <SessionsBlock />
-            </SettingsSection>
-
-            <SettingsRow
-                title="Delete account"
-                description="Permanently erase your account and everything in it. This cannot be undone."
-            >
-                <DeleteAccountDialog />
-            </SettingsRow>
         </div>
     );
 }

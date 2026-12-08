@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { asOwner, createUser, getTestDb, startTestDb } from "../helpers/db";
-import { seedSharedList } from "../helpers/sharing";
+import { asOwner, createUser, getTestDb, startTestDb } from "../support/db";
+import { seedSharedList } from "../support/sharing";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import {
     projects,

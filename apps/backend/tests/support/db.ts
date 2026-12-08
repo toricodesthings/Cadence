@@ -42,18 +42,44 @@ export async function createUser({
     image,
 }: { settings?: Record<string, unknown>; zone?: string; name?: string; image?: string } = {}): Promise<string> {
     const id = crypto.randomUUID();
+    const displayName = name ?? "Test User";
     await asOwner(async (pg) => {
-        await pg.query("INSERT INTO users (id) VALUES ($1)", [id]);
+        await pg.query("INSERT INTO users (id, image) VALUES ($1, $2)", [id, image ?? null]);
         await pg.query('INSERT INTO neon_auth."user" (id, name, image, email) VALUES ($1, $2, $3, $4)', [
             id,
-            name ?? "Test User",
+            displayName,
             image ?? null,
             `${id}@example.test`,
         ]);
-        await pg.query(
-            "UPDATE users SET settings = COALESCE($2::jsonb, settings), time_zone = COALESCE($3, time_zone) WHERE id = $1",
-            [id, settings ? JSON.stringify(settings) : null, zone ?? null],
-        );
+        const nextSettings = settings
+            ? {
+                  ...settings,
+                  profile: {
+                      ...(settings.profile as Record<string, unknown> | undefined),
+                      name: (settings.profile as Record<string, unknown> | undefined)?.name ?? displayName,
+                  },
+              }
+            : null;
+        if (nextSettings) {
+            await pg.query("UPDATE users SET settings = $2::jsonb, time_zone = COALESCE($3, time_zone) WHERE id = $1", [
+                id,
+                JSON.stringify(nextSettings),
+                zone ?? null,
+            ]);
+        } else {
+            await pg.query(
+                `UPDATE users
+                 SET settings = jsonb_set(
+                         jsonb_set(settings, '{profile}', coalesce(settings -> 'profile', '{}'::jsonb), true),
+                         '{profile,name}',
+                         to_jsonb($2::text),
+                         true
+                     ),
+                     time_zone = COALESCE($3, time_zone)
+                 WHERE id = $1`,
+                [id, displayName, zone ?? null],
+            );
+        }
     });
     return id;
 }

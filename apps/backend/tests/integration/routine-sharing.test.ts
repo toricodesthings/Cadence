@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { apiAs } from "../helpers/app";
-import { asOwner, createUser, startTestDb } from "../helpers/db";
-import { tokenOf } from "../helpers/sharing";
+import { apiAs } from "../support/app";
+import { asOwner, createUser, startTestDb } from "../support/db";
+import { tokenOf } from "../support/sharing";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { habitRoutes } from "../../src/domains/habits/habits.route";
 import { routineSharingRoutes } from "../../src/domains/habits/routine-sharing.route";

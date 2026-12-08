@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { LEGAL_VERSION } from "@cadence/contracts/settings";
 import * as AlertDialog from "../primitives/AlertDialog";
 import { Button } from "../primitives/Button";
 import { ConsentCheck, LegalLinks } from "../shared/ConsentCheck";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
 import { useSettings, useUpdateSettings } from "../../hooks/core/use-settings";
-import { takeSignUpTicks } from "../../lib/legal-consent";
 import { toastError } from "../../lib/utils/error-toast";
 
 export function LegalConsentGate() {
@@ -14,24 +13,12 @@ export function LegalConsentGate() {
     const { mutateAsync } = useUpdateSettings();
     const [ticked, setTicked] = useState(false);
     const [pending, startTransition] = useTransition();
-    const autoRecorded = useRef(false);
 
     const needed = !!settings && dataUpdatedAt > 0 && settings.privacy.legalVersion !== LEGAL_VERSION;
 
     const record = async (at: string) => {
         await mutateAsync({ privacy: { legalAcceptedAt: at, legalVersion: LEGAL_VERSION } });
     };
-
-    useEffect(() => {
-        if (!needed || autoRecorded.current) return;
-        autoRecorded.current = true;
-        const at = takeSignUpTicks();
-        if (at)
-            void record(at).catch(() => {
-                autoRecorded.current = false;
-            });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [needed]);
 
     const accept = () =>
         startTransition(async () => {

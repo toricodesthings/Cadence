@@ -14,7 +14,7 @@ export const PRIVACY: LegalDoc = {
         "Unless you switch it off in Settings (Suggest with an AI provider), a new capture's text, a search that found nothing, or a new task's title with titles of tasks whose Effort you chose, goes to an AI provider with your list, section and task names, to suggest where it belongs, what you meant, an Effort, or the priority its words state.",
         "The assistant remembers what you tell it, from the start (Basic is on until you choose). Full is your choice and also learns from what you do in the app. You can see all of it, forget anything with one tap, or choose Off.",
         "Usage diagnostics are on by default (you can switch them off) and record which actions you use, not your text. The Crash reports switch currently does nothing.",
-        "You can delete your account yourself in Settings: it is permanent and cannot be undone. You can also have a JSON copy of your data emailed to you from Settings.",
+        "You can delete your account in your Mistwood account (linked from Settings): it is permanent and cannot be undone. You can also have a JSON copy of your data emailed to you from Settings.",
         "Cadence sets only the cookies needed to keep you signed in. This website sets none.",
     ],
     sections: [
@@ -51,11 +51,11 @@ export const PRIVACY: LegalDoc = {
                     head: ["Data", "Why", "Where", "Handled by", "Kept"],
                     rows: [
                         [
-                            "Email, name, profile picture, password, linked Google or GitHub login, signed-in sessions",
-                            "Sign you in and keep you signed in",
-                            "Neon Auth",
-                            "Neon",
-                            "Until you delete your account",
+                            "User ID from Mistwood, the username you choose in Cadence, and your picture's address",
+                            "Identify your workspace and show your name and picture on shared items (sign-in is handled by [Mistwood](https://accounts.mistwood.link/privacy))",
+                            "Neon Postgres",
+                            "Neon, Cloudflare",
+                            "Until you delete your Mistwood account",
                         ],
                         [
                             "Tasks, subtasks, notes, lists, tags, captures, routines and their logs, events, saved views",
@@ -196,9 +196,15 @@ export const PRIVACY: LegalDoc = {
                         ],
                         [
                             "Neon",
-                            "The Postgres database and Neon Auth (sign-in)",
-                            "Account details and all workspace data, settings and assistant conversations",
+                            "The Postgres database",
+                            "User ID, Cadence username, picture address, and all workspace data, settings and assistant conversations",
                             "AWS US East (N. Virginia)",
+                        ],
+                        [
+                            "Mistwood",
+                            "Sign-in and shared account management ([accounts.mistwood.link](https://accounts.mistwood.link))",
+                            "Your sign-in details, profile and sessions, handled under [Mistwood's Privacy Policy](https://accounts.mistwood.link/privacy)",
+                            "Per Mistwood",
                         ],
                         [
                             "OpenRouter",
@@ -238,14 +244,14 @@ export const PRIVACY: LegalDoc = {
                         ],
                         [
                             "GitHub",
-                            "Optional sign-in. Hosts the source code, issues and desktop update files",
+                            "Optional sign-in through Mistwood. Hosts the source code, issues and desktop update files",
                             "Desktop app: your IP address and app version when it checks for updates",
                             "United States, per GitHub",
                         ],
                         [
                             "Google",
-                            "Optional sign-in",
-                            "Handles your login; its profile details reach Neon Auth",
+                            "Optional sign-in through Mistwood",
+                            "Handles your login; its profile details reach Mistwood",
                             "Per Google",
                         ],
                     ],
@@ -258,7 +264,7 @@ export const PRIVACY: LegalDoc = {
                 {
                     kind: "gap",
                     title: "Sign-in emails",
-                    text: "Some sign-in steps send email (for example a password-reset code). Which service delivers these messages on behalf of Neon Auth was not verifiable from the project. Separately, Cadence's own servers send one kind of email: the data export you ask for, described under Keeping, deleting and getting a copy, sent through Cloudflare's email service from mail.cadenceapp.cloud.",
+                    text: "Sign-in emails (such as verification or reset messages) are handled by Mistwood ([accounts.mistwood.link/privacy](https://accounts.mistwood.link/privacy)), not by Cadence. Cadence's own servers send only one kind of email: the data export you ask for, described under Keeping, deleting and getting a copy, sent through Cloudflare's email service from mail.cadenceapp.cloud.",
                 },
             ],
         },
@@ -297,7 +303,7 @@ export const PRIVACY: LegalDoc = {
                     rows: [
                         [
                             "Local storage",
-                            "A copy of your settings, appearance choices, view preferences, reminder state, up to 6 recent searches on the mobile search sheet, a cached location, and who was last signed in (id, email, name, picture, no passwords or tokens) so the app can open offline",
+                            "A copy of your settings, appearance choices, view preferences, reminder state, up to 6 recent searches on the mobile search sheet, a cached location, and who was last signed in (id, email, picture, no passwords or tokens) so the app can open offline",
                         ],
                         [
                             "IndexedDB",
@@ -318,7 +324,7 @@ export const PRIVACY: LegalDoc = {
                 {
                     kind: "list",
                     items: [
-                        "The web app sets first-party cookies whose names begin with `__Secure-neon-auth.`. They hold your sign-in session and the state of a sign-in in progress. Without them you cannot stay signed in.",
+                        "The web app sets first-party `HttpOnly` cookies under `/api/v1/session` named `cadence_flow`, `cadence_rt`, `cadence_at`, and `cadence_user`. They hold the state of a sign-in in progress and your signed-in session. Without them you cannot stay signed in.",
                         "The connected-assistant server sets one short-lived `__Host-` cookie during a consent flow.",
                         "No advertising, analytics or tracking cookies are set by any Cadence app or by this website.",
                     ],
@@ -419,21 +425,21 @@ export const PRIVACY: LegalDoc = {
                 { kind: "sub", title: "Deleting your account" },
                 {
                     kind: "p",
-                    text: "Settings, under Profile & Security, has a **Delete account** button. You must type a confirmation phrase and confirm it is you, with your password or, for Google and GitHub accounts, a code emailed to you. It is permanent: nothing can be restored afterwards, not by you and not by the maintainer.",
+                    text: "Account deletion is handled in your [Mistwood account](https://accounts.mistwood.link), linked from **Manage your Mistwood account** in Settings under Profile & Security. When you delete your Mistwood account, Mistwood notifies Cadence to erase your workspace, and it is permanent: nothing can be restored afterwards, not by you and not by the maintainer.",
                 },
                 {
                     kind: "list",
                     items: [
                         "It deletes your photos (your background, and photos and PDFs sent to the assistant) from storage and disconnects every connected assistant.",
                         "It deletes your workspace in one step: tasks, notes, lists, routines, events, settings, assistant conversations, diagnostics events, export records and connection records all hang off your account and go with it.",
-                        "It removes your sign-in account (email, name, profile picture, password or linked Google and GitHub login) from Neon Auth.",
+                        "It removes your sign-in account and credentials from Mistwood as well.",
                         "It clears the copy kept on the device you deleted from. Other devices keep a cached copy until they sign out or another account signs in there.",
                     ],
                 },
                 {
                     kind: "gap",
                     title: "What deletion does not reach",
-                    text: "Deletion is new and has had little real-world use. The database provider may keep backups or history of its own (see above), Cloudflare keeps request logs on its own schedule, and short-lived reply and rate-limit counters at Upstash expire by themselves within hours to days. An open tab on another device could briefly recreate an empty account record (an ID with no data) until its session ends. If the button reports that deletion is unavailable or fails, your data is left as it was and you can try again or ask in a GitHub issue.",
+                    text: "Deletion is new and has had little real-world use. The database provider may keep backups or history of its own (see above), Cloudflare keeps request logs on its own schedule, and short-lived reply and rate-limit counters at Upstash expire by themselves within hours to days. If deletion fails or is temporarily unavailable, your data is left as it was and you can try again or ask in a GitHub issue.",
                 },
                 { kind: "sub", title: "Getting a copy of your data" },
                 {
@@ -444,7 +450,7 @@ export const PRIVACY: LegalDoc = {
                     kind: "list",
                     items: [
                         "In the file: your workspace as stored, meaning tasks, notes, subtasks, lists, sections, tags, routines and their logs, captures, saved views, settings, assistant conversations, connected-assistant records, reminder state and usage diagnostics, plus your account id and email.",
-                        "Not in the file: photos you uploaded (your background, photos and PDFs sent to the assistant), sign-in details held by Neon Auth (name, profile picture, password, linked logins), assistant-memory embedding vectors (memory items themselves are in the file), and the internal keys Cadence uses to avoid repeating a change.",
+                        "Not in the file: photos you uploaded (your background, photos and PDFs sent to the assistant), sign-in details and credentials held by Mistwood, assistant-memory embedding vectors (memory items themselves are in the file), and the internal keys Cadence uses to avoid repeating a change.",
                         "Cadence keeps a record of each request: the address, the time, whether it was sent, and the file size. It does not keep the file. The record is erased with your account.",
                         "It is a snapshot, not a backup, and it is not meant to be re-imported into Cadence.",
                     ],
@@ -465,7 +471,7 @@ export const PRIVACY: LegalDoc = {
                     kind: "list",
                     items: [
                         "Traffic uses HTTPS, with HSTS and a content-security policy on the web app and this site.",
-                        "Sign-in is handled by Neon Auth. Cadence's API checks a signed token against Neon's public keys on every request and never sees your password.",
+                        "Sign-in is handled by Mistwood ([accounts.mistwood.link](https://accounts.mistwood.link)). Cadence's API checks a signed token against Mistwood's public keys on every request and never sees or stores a password.",
                         "The database enforces row-level security: each request runs as your account, so another account's rows are invisible to it.",
                         "Per-IP and per-account rate limits, request size limits, input validation, and an allowlist for which websites may call the API.",
                         "Photo and PDF storage is private with no public address. A file can only be read back through an authenticated request from its owner. Photo uploads are re-encoded and stripped of metadata server-side; PDFs are checked and stored as sent.",
@@ -500,7 +506,7 @@ export const PRIVACY: LegalDoc = {
                 {
                     kind: "gap",
                     title: "Age is self-declared",
-                    text: "Sign-up, and the panel shown to accounts created with Google or GitHub from the sign-in page, ask you to confirm you are 16 or older. Cadence does not verify it, and the 16-year minimum is the maintainer's proposal that still needs confirming. Google and GitHub sign-in have their own age rules.",
+                    text: "When you first enter Cadence after signing in through Mistwood, Cadence asks you to confirm you are 16 or older and accept these policies before using the app. Cadence does not verify it, and the 16-year minimum is the maintainer's proposal that still needs confirming. Mistwood, Google and GitHub sign-in have their own age rules.",
                 },
             ],
         },

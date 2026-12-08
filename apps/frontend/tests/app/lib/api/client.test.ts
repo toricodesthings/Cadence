@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const getSessionMock = vi.fn();
 const platformFetchMock = vi.fn();
 const tokenFetchMock = vi.fn();
 const liveExpiry = Math.floor(Date.now() / 1000) + 3600;
@@ -9,13 +8,7 @@ type EchoedRequest = { headers: Record<string, string>; cache: string | null; me
 
 vi.mock("../../../../app/lib/env", () => ({
     API_BASE_URL: "https://api.example.test",
-    NEON_AUTH_URL: "https://auth.example.test",
-}));
-
-vi.mock("../../../../app/lib/auth-client", () => ({
-    authClient: {
-        getSession: getSessionMock,
-    },
+    RUNTIME_TARGET: "web",
 }));
 
 vi.mock("../../../../app/platform/runtime", () => ({
@@ -28,7 +21,6 @@ vi.mock("../../../../app/platform/runtime", () => ({
 describe("api/client", () => {
     beforeEach(() => {
         vi.resetModules();
-        getSessionMock.mockReset();
         platformFetchMock.mockReset();
         tokenFetchMock.mockReset().mockResolvedValue(Response.json({ token: null }));
         vi.stubGlobal("fetch", tokenFetchMock);
@@ -97,7 +89,6 @@ describe("api/client", () => {
         const response = await authenticatedFetch("/api/tasks", { authenticated: true });
         expect(((await response.json()) as EchoedRequest).headers.authorization).toBe(`Bearer ${token}`);
         expect(tokenFetchMock).not.toHaveBeenCalled();
-        expect(getSessionMock).not.toHaveBeenCalled();
     });
     it("retains a session seed when an earlier token request finishes", async () => {
         const pending = Promise.withResolvers<Response>();
@@ -137,14 +128,12 @@ describe("api/client", () => {
         );
         await authenticatedFetch("/api/tags", { authenticated: true });
         expect(tokenFetchMock).toHaveBeenCalledTimes(1);
-        expect(getSessionMock).not.toHaveBeenCalled();
         expect(platformFetchMock).toHaveBeenCalledTimes(4);
     });
 
     it("does not reuse a token that arrives after sign-out or account invalidation", async () => {
         const token = Promise.withResolvers<Response>();
         tokenFetchMock.mockReturnValueOnce(token.promise);
-        getSessionMock.mockResolvedValue({ data: null });
         const { authenticatedFetch, clearAuthJwtCache } = await import("../../../../app/lib/api/client");
         const oldRequest = authenticatedFetch("/api/tasks", { authenticated: true });
         clearAuthJwtCache();
@@ -159,9 +148,9 @@ describe("api/client", () => {
     });
 
     it("injects bearer tokens and disables GET caching for authenticated requests", async () => {
-        getSessionMock.mockResolvedValue({
-            data: { session: { token: jwt({ sub: "user", exp: liveExpiry }) } },
-        });
+        tokenFetchMock.mockResolvedValueOnce(
+            Response.json({ data: { token: jwt({ sub: "user", exp: liveExpiry }), user: { sub: "user" } } }),
+        );
 
         const { authenticatedFetch } = await import("../../../../app/lib/api/client");
         const response = await authenticatedFetch("/api/tasks", { authenticated: true });
@@ -173,9 +162,9 @@ describe("api/client", () => {
     });
 
     it("preserves non-GET cache semantics while still attaching auth", async () => {
-        getSessionMock.mockResolvedValue({
-            data: { session: { token: jwt({ sub: "user", exp: liveExpiry }) } },
-        });
+        tokenFetchMock.mockResolvedValueOnce(
+            Response.json({ data: { token: jwt({ sub: "user", exp: liveExpiry }), user: { sub: "user" } } }),
+        );
 
         const { authenticatedFetch } = await import("../../../../app/lib/api/client");
         const response = await authenticatedFetch("/api/tasks", {
@@ -215,11 +204,10 @@ describe("api/client", () => {
         await expect(authenticatedFetch("/api/tasks", { authenticated: true })).rejects.toMatchObject({
             code: "NETWORK_UNAVAILABLE",
         });
-        expect(getSessionMock).not.toHaveBeenCalled();
     });
 
     it("throws a typed auth error when no token is available", async () => {
-        getSessionMock.mockResolvedValue({ data: null });
+        tokenFetchMock.mockResolvedValue(new Response(null, { status: 401 }));
 
         const { authenticatedFetch } = await import("../../../../app/lib/api/client");
         const { ApiErrorResponse } = await import("../../../../app/types/api");
@@ -304,25 +292,18 @@ describe("api/client", () => {
         unsubscribe();
     });
 
-    it("never sends an expired persisted JWT and forces a real session check", async () => {
+    it("never sends an expired JWT and publishes session expiry on 401", async () => {
         const { authenticatedFetch } = await import("../../../../app/lib/api/client");
         const { subscribeSessionExpiry } = await import("../../../../app/lib/auth/session");
         const expired = vi.fn();
         const unsubscribe = subscribeSessionExpiry(expired);
-        getSessionMock.mockResolvedValue({ data: null });
-        localStorage.setItem(
-            "desktop_oauth_session",
-            JSON.stringify({
-                jwt: jwt({ sub: "user", exp: Date.now() / 1000 - 60 }),
-                data: { user: { id: "user" }, session: {} },
-                persistedAt: Date.now() - 120_000,
-            }),
-        );
+        tokenFetchMock.mockResolvedValue(new Response(null, { status: 401 }));
         await expect(authenticatedFetch("/api/tasks", { authenticated: true })).rejects.toMatchObject({ status: 401 });
         expect(platformFetchMock).not.toHaveBeenCalled();
-        expect(getSessionMock).toHaveBeenCalledWith({
-            fetchOptions: { headers: { "X-Force-Fetch": "true" }, cache: "no-store" },
-        });
+        expect(tokenFetchMock).toHaveBeenCalledWith(
+            "https://api.example.test/api/v1/session/token",
+            expect.objectContaining({ method: "POST", credentials: "include" }),
+        );
         expect(expired).toHaveBeenCalledOnce();
         unsubscribe();
     });

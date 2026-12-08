@@ -296,50 +296,14 @@ export async function planningEvidence(tx: Tx, userId: string, now: Date = new D
     if (!planningOn(state)) return { records: [], stated };
 
     const today = todayIn(await userZone(tx, userId), now);
-    const rows = await tx
-        .select({
-            chosen: planningRecords.chosen,
-            feasible: planningRecords.feasible,
-            suggested: planningRecords.suggested,
-            saidOn: planningRecords.saidOn,
-            projectId: planningRecords.projectId,
-        })
-        .from(planningRecords)
-        .where(
-            and(
-                eq(planningRecords.userId, userId),
-                eq(planningRecords.kind, "slot"),
-                eq(planningRecords.outcome, "chosen"),
-                isNull(planningRecords.forgottenAt),
-                gt(planningRecords.saidOn, addDays(today, -PLANNING_RETENTION_DAYS)),
-            ),
-        )
-        .orderBy(desc(planningRecords.saidOn), desc(planningRecords.createdAt))
-        .limit(MAX_EVIDENCE_RECORDS);
     return {
-        records: rows
-            .filter((r) => r.chosen && r.feasible)
-            .map((r) => ({
-                chosen: r.chosen as TimeOfDay,
-                feasible: r.feasible as TimeOfDay[],
-                suggested: r.suggested,
-                saidOn: r.saidOn,
-                projectId: r.projectId,
-            })),
+        records: await recentSlotRecords(tx, userId, today, MAX_EVIDENCE_RECORDS),
         stated,
     };
 }
 
-const PHRASE: Record<TimeOfDay, string> = {
-    early: "early in the morning",
-    morning: "in the morning",
-    afternoon: "in the afternoon",
-    evening: "in the evening",
-    late: "late at night",
-};
-
-export async function slotPatterns(tx: Tx, userId: string, today: LocalDate): Promise<DerivedFact[]> {
-    const rows = await tx
+async function recentSlotRecords(tx: Tx, userId: string, today: LocalDate, limit?: number): Promise<SlotRecord[]> {
+    const base = tx
         .select({
             chosen: planningRecords.chosen,
             feasible: planningRecords.feasible,
@@ -357,7 +321,10 @@ export async function slotPatterns(tx: Tx, userId: string, today: LocalDate): Pr
                 gt(planningRecords.saidOn, addDays(today, -PLANNING_RETENTION_DAYS)),
             ),
         );
-    const records: SlotRecord[] = rows.flatMap((r) =>
+    const rows = limit
+        ? await base.orderBy(desc(planningRecords.saidOn), desc(planningRecords.createdAt)).limit(limit)
+        : await base;
+    return rows.flatMap((r) =>
         r.chosen && r.feasible
             ? [
                   {
@@ -370,6 +337,18 @@ export async function slotPatterns(tx: Tx, userId: string, today: LocalDate): Pr
               ]
             : [],
     );
+}
+
+const PHRASE: Record<TimeOfDay, string> = {
+    early: "early in the morning",
+    morning: "in the morning",
+    afternoon: "in the afternoon",
+    evening: "in the evening",
+    late: "late at night",
+};
+
+export async function slotPatterns(tx: Tx, userId: string, today: LocalDate): Promise<DerivedFact[]> {
+    const records = await recentSlotRecords(tx, userId, today);
     const winnerOf = (scope: SlotRecord[], projectId: string | null) =>
         learnedPreference(scope, {
             projectId,

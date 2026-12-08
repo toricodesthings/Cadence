@@ -7,19 +7,26 @@ const run = (path: string) => {
 };
 
 describe("session prefetch head script", () => {
-    it("starts get-session on workspace paths and carries the JWT the SDK would read", async () => {
-        const fetch = vi
-            .fn()
-            .mockResolvedValue(
-                Response.json(
-                    { user: { id: "user-1" }, session: { token: "opaque" } },
-                    { headers: { "set-auth-jwt": "a.b.c" } },
-                ),
-            );
+    it("starts /api/v1/session/token on workspace paths and returns the session", async () => {
+        const fetch = vi.fn().mockResolvedValue(
+            Response.json({
+                data: {
+                    token: "a.b.c",
+                    user: { sub: "user-1", email: "a@example.test", picture: "https://example.test/p.png" },
+                },
+            }),
+        );
         vi.stubGlobal("fetch", fetch);
         run("/project/abc");
-        expect(fetch).toHaveBeenCalledWith("/api/auth/get-session", { credentials: "include", cache: "no-store" });
-        expect(await takePrefetchedSession()).toEqual({ user: { id: "user-1" }, session: { token: "a.b.c" } });
+        expect(fetch).toHaveBeenCalledWith("/api/v1/session/token", {
+            method: "POST",
+            credentials: "include",
+            cache: "no-store",
+        });
+        expect(await takePrefetchedSession()).toEqual({
+            user: { id: "user-1", email: "a@example.test", image: "https://example.test/p.png" },
+            session: { token: "a.b.c" },
+        });
         expect(takePrefetchedSession()).toBeNull();
     });
 
@@ -38,5 +45,25 @@ describe("session prefetch head script", () => {
         for (const path of ["/auth/sign-in", "/connect", "/help-feedback", "/projects"]) run(path);
         expect(fetch).not.toHaveBeenCalled();
         expect(takePrefetchedSession()).toBeNull();
+    });
+
+    it("serializes /api/v1/session/token under the cadence-auth-refresh Web Lock when available", async () => {
+        const request = vi.fn((_name: string, fn: () => Promise<unknown>) => fn());
+        Object.defineProperty(navigator, "locks", { value: { request }, configurable: true });
+        vi.stubGlobal(
+            "fetch",
+            vi
+                .fn()
+                .mockResolvedValue(
+                    Response.json({ data: { token: "a.b.c", user: { sub: "user-1", email: null, picture: null } } }),
+                ),
+        );
+        try {
+            run("/");
+            expect(request).toHaveBeenCalledWith("cadence-auth-refresh", expect.any(Function));
+            expect((await takePrefetchedSession())?.session.token).toBe("a.b.c");
+        } finally {
+            Object.defineProperty(navigator, "locks", { value: undefined, configurable: true });
+        }
     });
 });

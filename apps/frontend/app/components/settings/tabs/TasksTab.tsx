@@ -31,13 +31,9 @@ const QUICK_ADD_CHOICES = [
     { value: "project", label: "List" },
     { value: "tag", label: "Tag" },
 ] as const;
-function TaskDefaultsSection({
-    taskSettings,
-    updateSettings,
-}: {
-    taskSettings: TaskSettings;
-    updateSettings: Updater;
-}) {
+type TaskSectionProps = { taskSettings: TaskSettings; updateSettings: Updater };
+
+function TaskDefaultsSection({ taskSettings, updateSettings }: TaskSectionProps) {
     const set = (tasks: Partial<TaskSettings>) => updateSettings.mutate({ tasks });
     return (
         <SettingsSection title="Task defaults">
@@ -73,13 +69,7 @@ function TaskDefaultsSection({
     );
 }
 
-function ViewsAndWorkflowSections({
-    taskSettings,
-    updateSettings,
-}: {
-    taskSettings: TaskSettings;
-    updateSettings: Updater;
-}) {
+function ViewsAndWorkflowSections({ taskSettings, updateSettings }: TaskSectionProps) {
     const set = (tasks: Partial<TaskSettings>) => updateSettings.mutate({ tasks });
     return (
         <>

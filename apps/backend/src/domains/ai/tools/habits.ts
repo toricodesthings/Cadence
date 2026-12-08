@@ -1,3 +1,16 @@
+function notifyRoutineAudience<T>(
+    ctx: AgentContext,
+    env: Env,
+    userId: string,
+    audience: string[] | undefined,
+    result: T,
+): T {
+    if (audience && audience.length > 1 && !(result as { deduped?: boolean }).deduped) {
+        ctx.waitUntil?.(broadcastLive(env, userId, audience, [{ type: "routine" }]));
+    }
+    return result;
+}
+
 import { tool } from "ai";
 import { ACCENT_COLORS } from "@cadence/contracts/constants";
 import { localDateSchema, wallTimeSchema } from "@cadence/contracts/common";
@@ -437,10 +450,7 @@ export const habitTools = (env: Env, userId: string, ctx: AgentContext, readRout
                         };
                     }),
                 );
-                if (audience && audience.length > 1 && !(result as { deduped?: boolean }).deduped) {
-                    ctx.waitUntil?.(broadcastLive(env, userId, audience, [{ type: "routine" }]));
-                }
-                return result;
+                return notifyRoutineAudience(ctx, env, userId, audience, result);
             }),
     }),
 
@@ -558,10 +568,7 @@ export const habitTools = (env: Env, userId: string, ctx: AgentContext, readRout
                         return { result: { habitId: row.id, title: row.title }, id: row.id };
                     }),
                 );
-                if (audience && audience.length > 1 && !(result as { deduped?: boolean }).deduped) {
-                    ctx.waitUntil?.(broadcastLive(env, userId, audience, [{ type: "routine" }]));
-                }
-                return result;
+                return notifyRoutineAudience(ctx, env, userId, audience, result);
             }),
     }),
 

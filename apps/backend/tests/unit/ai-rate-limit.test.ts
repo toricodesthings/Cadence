@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { FakeRedis } from "../helpers/fake-redis";
+import { FakeRedis } from "../support/fake-redis";
 import {
     resolveLimits,
     estimateReserve,

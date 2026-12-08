@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { FakeRedis } from "../helpers/fake-redis";
+import { FakeRedis } from "../support/fake-redis";
 import {
     openStream,
     flushChunks,

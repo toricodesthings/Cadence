@@ -1,7 +1,6 @@
-import { API_BASE_URL, NEON_AUTH_URL } from "../lib/env";
+import { API_BASE_URL, MISTWOOD_ISSUER } from "../lib/env";
 import {
     checkForAppUpdate,
-    getAuthCallbackUrl,
     getDesktopStore,
     getNotificationPermission,
     IS_DESKTOP_RUNTIME,
@@ -26,7 +25,6 @@ declare global {
     interface Window {
         __CADENCE_DESKTOP_E2E__?: {
             runtimeTarget: "desktop";
-            getAuthCallbackUrl: (redirectTo?: string) => string;
             getNotificationPermission: () => ReturnType<typeof getNotificationPermission>;
             healthCheck: () => Promise<DesktopBridgeHealthCheck>;
             authFetchStatus: () => Promise<number>;
@@ -43,7 +41,6 @@ export function installDesktopE2EBridge() {
 
     window.__CADENCE_DESKTOP_E2E__ = {
         runtimeTarget: "desktop",
-        getAuthCallbackUrl,
         getNotificationPermission,
         async healthCheck() {
             const response = await platformFetch(`${API_BASE_URL}/health`);
@@ -56,7 +53,7 @@ export function installDesktopE2EBridge() {
             };
         },
         async authFetchStatus() {
-            return (await fetch(`${NEON_AUTH_URL}/get-session`)).status;
+            return (await platformFetch(`${MISTWOOD_ISSUER}/.well-known/openid-configuration`)).status;
         },
         async storeRoundTrip(value) {
             const store = await getDesktopStore("e2e");

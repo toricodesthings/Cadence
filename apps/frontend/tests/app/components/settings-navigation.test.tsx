@@ -26,7 +26,10 @@ vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({ session: { user: { id: "a1b2c3d4", name: "Sam" } } }),
 }));
 vi.mock("../../../app/components/settings/SignOutButton", () => ({ SignOutButton: () => <button>Sign out</button> }));
-vi.mock("../../../app/hooks/core/use-settings", () => ({ flushAllPendingSettingsMutations: vi.fn() }));
+vi.mock("../../../app/hooks/core/use-settings", () => ({
+    flushAllPendingSettingsMutations: vi.fn(),
+    useSettings: () => ({ data: undefined }),
+}));
 vi.mock("../../../app/components/settings/tabs/AccountTab", () => ({ AccountTab: () => <p>Account controls</p> }));
 vi.mock("../../../app/components/settings/tabs/AppearanceTab", () => ({
     AppearanceTab: () => <p>Appearance controls</p>,

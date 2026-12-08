@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createTestApp } from "../helpers/app";
+import { createTestApp } from "../support/app";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);

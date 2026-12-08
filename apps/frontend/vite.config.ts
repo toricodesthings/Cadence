@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
@@ -30,9 +29,6 @@ export default defineConfig(({ mode }) => ({
     },
     resolve: {
         tsconfigPaths: true,
-        alias: {
-            "@supabase/auth-js": fileURLToPath(new URL("./app/lib/auth/supabase-auth-errors.ts", import.meta.url)),
-        },
     },
     ssr: { noExternal: ["rrule"] },
     optimizeDeps: {

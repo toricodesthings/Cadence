@@ -3,7 +3,7 @@ import { ToolLoopAgent, isStepCount, tool } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
 import { createRunDiagnostics } from "../../src/domains/ai/run-diagnostics";
-import { finish, streamOf, textChunks } from "../helpers/ai";
+import { finish, streamOf, textChunks } from "../support/ai";
 
 describe("run diagnostics", () => {
     it("keeps overlapping phase offsets and closes failed phases without swallowing errors", async () => {

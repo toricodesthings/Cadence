@@ -11,7 +11,7 @@ export const shared = {
     ],
     resolve: {
         alias: {
-            "cloudflare:workers": fileURLToPath(new URL("./tests/helpers/cloudflare-workers.ts", import.meta.url).href),
+            "cloudflare:workers": fileURLToPath(new URL("./tests/support/cloudflare-workers.ts", import.meta.url).href),
         },
     },
     test: {
@@ -51,7 +51,7 @@ export default defineConfig({
                     ...shared.test,
                     name: "db",
                     include: ["tests/integration/**/*.test.ts", "tests/e2e/**/*.test.ts"],
-                    globalSetup: ["tests/helpers/global-setup.ts"],
+                    globalSetup: ["tests/support/global-setup.ts"],
                     testTimeout: 15_000,
                     hookTimeout: 30_000,
                 },

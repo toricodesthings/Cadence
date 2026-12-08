@@ -29,8 +29,7 @@ function limiter(success = true) {
 function send(request: Request, env: Record<string, unknown> = {}) {
     const fullEnv = {
         HYPERDRIVE: {},
-        NEON_AUTH_JWKS_URL: "https://auth.cadenceapp.cloud/jwks.json",
-        JWT_ISSUER: "https://auth.cadenceapp.cloud",
+        MISTWOOD_ISSUER: "https://ep-bold-unit-beztisnz.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth",
         DEPLOYMENT_STAGE: "development",
         ENABLE_DEBUG_ROUTES: "true",
         RATE_LIMITER: limiter(),
@@ -38,7 +37,6 @@ function send(request: Request, env: Record<string, unknown> = {}) {
         RATE_LIMITER_WRITE: limiter(),
         RATE_LIMITER_ADMIN: limiter(),
         ADMIN_USER_IDS: "admin-user",
-        ADMIN_EMAILS: "admin@cadenceapp.cloud",
         ...env,
     } as any;
     const ctx = { exports: {}, passThroughOnException() {}, props: {}, waitUntil() {} } as unknown as ExecutionContext;
@@ -119,18 +117,14 @@ describe("authentication", () => {
     });
 
     it.each([
-        { stage: "development", missing: "JWT_ISSUER", status: 200 },
-        { stage: "production", missing: "JWT_ISSUER", status: 500 },
-        { stage: undefined, missing: "JWT_ISSUER", status: 500 },
-    ])("with $missing unset in stage $stage, answers $status", async ({ stage, missing, status }) => {
-        const response = await send(authedRequest(USAGE), { DEPLOYMENT_STAGE: stage, [missing]: undefined });
+        { stage: "development", status: 500 },
+        { stage: "production", status: 500 },
+        { stage: undefined, status: 500 },
+    ])("with MISTWOOD_ISSUER unset in stage $stage, answers $status", async ({ stage, status }) => {
+        const response = await send(authedRequest(USAGE), { DEPLOYMENT_STAGE: stage, MISTWOOD_ISSUER: undefined });
 
         expect(response.status).toBe(status);
-        if (status === 500) expect(((await response.json()) as any).error.code).toBe("AUTH_MISCONFIGURED");
-    });
-
-    it("fails with 500 when NEON_AUTH_JWKS_URL is not configured", async () => {
-        expect((await send(authedRequest(USAGE), { NEON_AUTH_JWKS_URL: undefined })).status).toBe(500);
+        expect(((await response.json()) as any).error.code).toBe("AUTH_MISCONFIGURED");
     });
 
     it("never echoes internal error details back to the client", async () => {

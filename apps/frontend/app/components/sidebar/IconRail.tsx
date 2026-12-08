@@ -33,6 +33,7 @@ import { NotificationPreview } from "../notifications/NotificationPreview";
 import { formatTime } from "../../lib/utils/date-format";
 import { useAdminCapabilities } from "../../hooks/auth/use-admin-capabilities";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
+import { useSettings } from "../../hooks/core/use-settings";
 import { useSignOut } from "../../hooks/auth/use-sign-out";
 import { useAssistantStore } from "../../stores/assistant-store";
 import { AssistantSigil } from "../assistant/AssistantSigil";
@@ -123,6 +124,8 @@ export function IconRail({
     const location = useLocation();
     const navigate = useNavigate();
     const { session, authReady } = useAuthState();
+    const { data: userSettings } = useSettings();
+    const displayName = userSettings?.profile?.name?.trim() || session?.user.name || "";
     const { signOut, dialog: signOutDialog } = useSignOut();
     const { data: adminCapabilities } = useAdminCapabilities();
     const canUseDeveloperTools = adminCapabilities?.canUseDeveloperTools ?? false;
@@ -266,7 +269,7 @@ export function IconRail({
                                 <img src={session.user.image} alt="" className="w-full h-full object-cover" />
                             ) : (
                                 <span className="text-accent-primary text-xs font-semibold font-display">
-                                    {(session.user.name || session.user.email || "U")[0].toUpperCase()}
+                                    {(displayName || session.user.email || "U")[0].toUpperCase()}
                                 </span>
                             )}
                         </button>
@@ -288,12 +291,12 @@ export function IconRail({
                                     />
                                 ) : (
                                     <span className="text-accent-primary text-3xl font-semibold font-display">
-                                        {(session.user.name || session.user.email || "U")[0].toUpperCase()}
+                                        {(displayName || session.user.email || "U")[0].toUpperCase()}
                                     </span>
                                 )}
                             </div>
                             <h3 className="text-base font-medium text-twilight-text mb-0.5">
-                                {session.user.name || "Adventurer"}
+                                {displayName || "Adventurer"}
                             </h3>
                             <p className="text-sm text-twilight-text-muted">{session.user.email}</p>
                         </div>

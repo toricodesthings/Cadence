@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthState } from "../auth/use-auth-state";
 import { API_BASE_URL } from "../../lib/env";
 import { dropAuthJwt, getAuthJwt, isSessionHeld, PAGE_ORIGIN } from "../../lib/api/client";
+import { publishSessionRevoked } from "../../lib/auth/session";
 import { getWalSnapshot, subscribeWal } from "../../lib/api/offline-wal";
 import { WAKE_EVENT } from "./use-wake-refresh";
 import { liveMessageSchema, type LiveChange } from "@cadence/contracts/live";
@@ -108,7 +109,7 @@ export function useLiveSync() {
             if (minimumMs) notBefore = Date.now() + minimumMs;
             retryTimer = window.setTimeout(() => void connect(), Math.max(backoff, minimumMs));
         };
-        const closed = (ws: WebSocket, code: number, sentToken: string) => {
+        const closed = (ws: WebSocket, code: number, sentToken: string, reason = "") => {
             if (socket !== ws) return;
             socket = null;
             stopTimers();
@@ -117,6 +118,12 @@ export function useLiveSync() {
             openedAt = 0;
             if (code === WS_CLOSE.accountGone) {
                 gone = true;
+                publishSessionRevoked("deleted");
+                return;
+            }
+            if (code === WS_CLOSE.sessionRevoked) {
+                gone = true;
+                publishSessionRevoked(reason === "disconnected" ? "disconnected" : "signed_out");
                 return;
             }
             if (code === WS_CLOSE.badToken && sentToken === ticket) {
@@ -172,10 +179,22 @@ export function useLiveSync() {
                         window.clearTimeout(pongTimer);
                         return;
                     }
-                    let message: { v?: unknown; ticket?: unknown };
+                    let message: { type?: unknown; reason?: unknown; v?: unknown; ticket?: unknown };
                     try {
                         message = JSON.parse(String(event.data)) as typeof message;
                     } catch {
+                        return;
+                    }
+                    if (message.type === "session_revoked") {
+                        gone = true;
+                        const reason =
+                            message.reason === "disconnected" || message.reason === "deleted"
+                                ? message.reason
+                                : "signed_out";
+                        publishSessionRevoked(reason);
+                        try {
+                            ws.close(1000);
+                        } catch {}
                         return;
                     }
                     if (typeof message.ticket === "string") ticket = message.ticket;
@@ -196,7 +215,7 @@ export function useLiveSync() {
                     else if ((lastV !== null && v !== lastV) || missed) markPending();
                     lastV = v;
                 };
-                ws.onclose = (event) => closed(ws, event.code, token);
+                ws.onclose = (event) => closed(ws, event.code, token, event.reason);
             } catch {
                 schedule();
             } finally {

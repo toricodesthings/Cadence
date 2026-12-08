@@ -146,6 +146,7 @@ const fieldAskEntrySchema = z.object({
 export const userSettingsSchema = z.object({
     profile: z
         .object({
+            name: z.string().trim().min(1).max(64).optional(),
             pronouns: z.string().optional(),
             birthday: z.string().nullable().optional(),
         })

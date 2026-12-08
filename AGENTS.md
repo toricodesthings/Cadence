@@ -1,57 +1,55 @@
-# Cadence — Repo Rules for Agents
+# Cadence — repo rules for agents
 
-`developer-docs/MANIFESTO.md` holds the golden rules and must be followed. Read it before any breaking change or user-visible change (UI, copy, behaviour, notifications, assistant). If a request conflicts with it, stop and name the rule.
+Personal planning, tasks, routines, calendar, notes, and assistant app (React, Cloudflare Workers, Tauri v2, Astro). `developer-docs/MANIFESTO.md` holds the golden rules; read it before any breaking or user-visible change, and stop if a request conflicts with it.
 
-## Layout
+## Where to go
 
-- `apps/frontend`, `apps/backend`, `apps/desktop`, `apps/landing`, `packages/*`: read that area's `AGENTS.md` before touching it.
-- Tests live in each app's `tests/` and in `packages/tests/` (mirrors `packages/`), never next to source.
-- Skills live in `.agents/skills/` (repo-wide) or `apps/<app>/.agents/skills/` (one app only, registered in `.agents/skills.json`), each symlinked from the sibling `.claude/skills/`.
-- `videos/` (Remotion) is a standalone npm project outside the pnpm workspace and every gate. Landing clips share `videos/src/stage.tsx` and render only through `videos/render.sh <Composition> "<out folder>"`.
-- If `graphify-out/graph.json` exists, use `graphify query|explain|path` before grepping across files. It lags uncommitted edits.
+| Task | Read first |
+| --- | --- |
+| Web app (React Router, UI, hooks) | `apps/frontend/AGENTS.md` |
+| API, Postgres, AI, MCP, push | `apps/backend/AGENTS.md` |
+| Desktop shell (Tauri v2) | `apps/desktop/AGENTS.md` |
+| Marketing site | `apps/landing/AGENTS.md` |
+| Shared packages (`domain`, `contracts`, `geometry`) | `packages/AGENTS.md` |
+| Plans, design, changelog, releasing | `developer-docs/AGENTS.md` |
+
+## Principles
+
+- **Time:** every date/time is one type; name it in the contract and convert only in `@cadence/domain/time` (`todayIn`, `dayOf`, `atLocal`, `expandSeries`, `formatInZone`):
+  - **Instant** (`instantSchema`, `timestamptz`): timed starts/ends, reminders, audit times.
+  - **LocalDate** (`localDateSchema`, `date`): all-day days, deadlines, multi-day ends, hide-until, routine days — never stored or compared as an instant.
+  - **WallTime** (`HH:MM`): always with day and zone. **Zone**: `users.time_zone`, server-read only via `userZone`.
+
+## Gotchas
+
+- **Skills & graph:** all skills live in root `.agents/skills/` (symlinked from `.claude/skills/`); `tori-design`, `tori-review`, `tori-repo` symlink to `../Toris Design`. Use `graphify query|explain|path` when a graph exists.
+- **Videos:** `videos/` (Remotion) is outside pnpm and gates; render via `videos/render.sh <Composition> "<out folder>"` (`videos/src/stage.tsx`).
+- **Tests:** in each app's `tests/` and `packages/tests/` (mirroring source), never beside source.
+
+## Commands and gates
+
+- Gates: `pnpm typecheck`, `pnpm lint` (time guard, `oxfmt --check`, `jscpd`), `pnpm test`. Run `pnpm format` first.
+- On duplication failure, extract to the nearest shared home (`@cadence/geometry` for app/landing scene math). Lower `.jscpd.json` `threshold` when duplication drops; never raise it.
 
 ## Before planning, coding or fixing
 
-Follow these rules:
-
 - **Think first:** trace the flow and state your assumptions. Ask before writing the plan, not inside it.
-- **Simplest thing:** reuse what exists and add nothing speculative.
-- **Surgical:** every changed line traces to the request. Tests, the CHANGELOG bullet and stale AGENTS.md lines count as part of it.
-- **Verifiable:** for a bug, write a failing test in `tests/`, then fix the root cause.
-- **Comments:** default is none. Write one only for a non-obvious why the code can't show (hidden constraint, workaround, surprising invariant), one line. Never restate the code, narrate history, or leave section banners. Never put rules, conventions or "must/never" instructions in comments; rules live in `AGENTS.md` or the manifesto, enforced by lint or tests.
+- **Simplest thing:** reuse what exists and add nothing speculative. Order: skip it if unneeded (name skipped extras in one line), existing code, platform feature, installed dependency, then minimum new code. Never add a dependency for a few lines. No wrapper, option, config or "for later" code; deletion beats addition; keep the existing layers and conventions.
+- **Surgical:** every changed line traces to the request. Tests, the CHANGELOG bullet and stale `AGENTS.md` lines count as part of it. List every place the change must reach (callers, tests, fixtures, config, exports) and finish all of them. Code you move or merge keeps its error handling and validation.
+- **Verifiable:** for a bug, grep every caller of the function you touch, write a failing test, then fix the root cause once in the shared code. New non-trivial logic (branch, loop, parser, security) gets one small test. Tests live in the area's `tests/`, mirroring its source tree, never beside source.
+- **Never cut:** validation at trust boundaries, error handling that prevents data loss, security, accessibility.
+- **Deterministic first:** a convention a script can check becomes a lint rule or a test with a failing fixture, never a new `AGENTS.md` line. Typecheck, lint and tests outrank your own review.
+- **Comments:** default is none. Write one only for a non-obvious why the code can't show (hidden constraint, workaround, surprising invariant), one line. Never restate the code, narrate history or put rules in comments. A shortcut with a known limit is the exception: `shortcut: <the limit>, <when to upgrade>`.
+- **Report:** end the reply with one or two lines: what you skipped or didn't check, and any risk the user must know.
 
-## Gates
+## Agent files and docs
 
-`pnpm lint` also runs the time guard, `oxfmt --check` (run `pnpm format` first) and `jscpd`. On a duplication failure, extract to the nearest shared home (`@cadence/geometry` for scene math shared by app and landing). Lower `.jscpd.json` `threshold` when duplication drops; never raise it.
-
-## Time
-
-Every date/time is exactly one type; name it in the contract and convert only inside `@cadence/domain/time`:
-
-- **Instant** (`instantSchema`, `timestamptz`): timed starts/ends, reminders, audit times.
-- **LocalDate** (`localDateSchema`, `date`): all-day days, deadlines, multi-day ends, hide-until, routine days. Never stored or compared as an instant.
-- **WallTime** (`HH:MM`): always with its day and zone.
-- **Zone**: the user's is `users.time_zone`, read on the server only via `userZone`.
-
-Use `todayIn`, `dayOf`, `atLocal`, `expandSeries`, `formatInZone`.
+- `AGENTS.md` is the source of truth and is for agents only. `README.md` is for humans only. Never read a README for context, never link one from the other, and edit a README only when the user asks or your change makes a line in it wrong.
+- Every `AGENTS.md` has a `CLAUDE.md` beside it holding `@AGENTS.md`. Content goes in `AGENTS.md`, never the pointer.
+- Read every `AGENTS.md` from the root down to the files you touch. Each describes the code as it is now: fix any line your change makes wrong; edit, don't append; no history or plans. One fact, one home: the nearest `AGENTS.md` to the code it describes.
+- `developer-docs/` is private (git-ignored) and holds every doc: manifesto, plans, design, map. Start at `developer-docs/AGENTS.md` and read it by explicit path, since search tools skip it. Never commit it, never write docs anywhere else, and name its paths in backticks only, never as links.
 
 ## Versions and changelog
 
-- The version lives only in root `package.json`; never type it elsewhere. Never bump or tag by hand. Run `pnpm release` only when the user asks (the tag triggers the desktop build).
-- A user-visible change gets one plain-language bullet (≤120 chars) under `## [Unreleased]` in root `CHANGELOG.md`. Internal-only work gets none.
-
-## AGENTS.md and README.md
-
-- `AGENTS.md` is for agents only. Humans never read it, so write terse rules for agents.
-- `README.md` (root, `apps/*`, `packages/`) is for humans only. Never read it for context; it is not a source of rules. `developer-docs/README.md` is the exception.
-- Edit a `README.md` only when the user asks, or when your change makes a line in it wrong. The root `README.md` is the GitHub page.
-- Never link an `AGENTS.md` from a README, or a README from an `AGENTS.md`.
-- `AGENTS.md` describes the code as it is now. Fix any line your change makes wrong; edit, don't append. No history or plans.
-
-## `developer-docs/` (untracked, readable)
-
-- Git-ignored but local and always present. Search tools that respect `.gitignore` skip it, so read it by explicit path.
-- `README.md` (start here), `MANIFESTO.md`, `updates/` (plans in flight), `archive/` (shipped plans, frozen).
-- **Every plan goes to `developer-docs/updates/X.Y.Z.md`** (the target version, from `TEMPLATE.md`), automatically, without being asked. One file per update; audits and follow-ups are sections in it.
-- Plans are implementation-ready unless the user says otherwise: decisions made, no open questions, each step names files, symbols, the exact change and its test. Another agent must be able to build it cold.
-- Never create docs under `apps/` or `packages/`. Never link to `developer-docs/` from committed files.
+- The version lives only in root `package.json`. Never type it elsewhere, and never bump or tag by hand. Run `pnpm release` only when the user asks.
+- A user-visible change gets one plain-language bullet (≤120 chars) under `## [Unreleased]` in root `CHANGELOG.md`. Internal-only work gets none. Word security fixes vaguely until they ship.

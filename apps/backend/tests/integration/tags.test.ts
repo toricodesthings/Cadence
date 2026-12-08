@@ -1,11 +1,11 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { TAG_PALETTE } from "@cadence/contracts/constants";
-import { apiAs } from "../helpers/app";
-import { createUser, getTestDb, startTestDb } from "../helpers/db";
+import { apiAs } from "../support/app";
+import { createUser, getTestDb, startTestDb } from "../support/db";
 import { withRls } from "../../src/platform/rls";
 import { findOrCreateTags } from "../../src/domains/tags/tags.service";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { tagRoutes } from "../../src/domains/tags/tags.route";
 

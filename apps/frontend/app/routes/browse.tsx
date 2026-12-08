@@ -19,9 +19,11 @@ import { NAV_GROUP, NavigationRow } from "../components/layout/NavigationRow";
 
 function ProfileCard({ onOpen }: { onOpen: () => void }) {
     const { session } = useAuthState();
-    const name = session?.user?.name?.split(" ")[0]?.trim() || "there";
+    const { data: settings } = useSettings();
+    const profileName = settings?.profile?.name?.trim() || session?.user?.name?.trim();
+    const name = profileName?.split(" ")[0]?.trim() || "there";
     const image = session?.user?.image;
-    const initial = (session?.user?.name || session?.user?.email || "U")[0]!.toUpperCase();
+    const initial = (profileName || session?.user?.email || "U")[0]!.toUpperCase();
 
     return (
         <button

@@ -34,7 +34,6 @@ env:
     VITE_RUNTIME_TARGET: desktop
     VITE_DESKTOP_E2E: "true"
     VITE_API_BASE_URL: https://api.cadenceapp.cloud
-    VITE_NEON_AUTH_URL: https://ep-orange-frost-bbu28rxx.neonauth.c-15.us-east-1.aws.neon.tech/neondb/auth
 
 jobs:
     desktop:
@@ -101,7 +100,7 @@ jobs:
                   & "$($PWD.Path)\msedgedriver.exe" --version
                   (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
 
-            # A session bus, as a desktop has: single-instance hands a second launch (a deep link) to the
+            # A session bus, as a desktop has: single-instance hands a second launch (e.g. Jump List flags) to the
             # running app over D-Bus, and without one the second launch starts a whole new app instead.
             - name: Build + smoke test
               if: runner.os == 'Linux'

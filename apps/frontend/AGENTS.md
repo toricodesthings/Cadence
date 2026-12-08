@@ -4,7 +4,7 @@ React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static 
 
 - Shared shapes and rules: `packages/AGENTS.md`.
 - Area guides: `app/lib/{api,notes,app-links}/AGENTS.md`, `app/components/{primitives,calendar,habits,settings,assistant,notifications}/AGENTS.md`.
-- Local skills (`apps/frontend/.agents/skills/`): `apple-design`, `better-auth-best-practices`, `vercel-react-best-practices`.
+- Area skills (in root `.agents/skills/`): `apple-design`, `vercel-react-best-practices`.
 
 ## Data
 
@@ -19,7 +19,12 @@ React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static 
 - Creates pick their id with `clientIdFor(input)` and send it as both `id` and `Idempotency-Key`. The optimistic row is then the real row.
 - Show only the end state, never an intermediate step.
 - Order with fractional indexes (`lib/utils/order-index.ts`). Never renumber a whole list.
-- A list shared with the caller carries `access` and `members`. Role checks use `useListAccess` / `useTaskAccess` (never `project.access` inline); task/capture list pickers use `useEditableProjects` (confirming unshared → shared via `MoveToSharedConfirm`), while habit pickers use `useOwnProjects`. Shared events carry `access` and `members`, use `SharedEventMark` (compact rows), `EventPeopleLine` (card and panel footer: faces as `ProfileFace` with `showRole={false}`) and `ShareEventSheet`, and never show roles. Shared routines carry `access`, `members`, `shareMode`, `turnOrder` and `today`, and use `ShareRoutineSheet`, `RoutineShareMeta` and `CheeringOnSection`. Live presence uses `useListPresence` (`ListPresence` DO). Rows pushed over the live socket go through `reconcileTaskInCaches`.
+- A list shared with the caller carries `access` and `members`.
+- Role checks use `useListAccess` / `useTaskAccess` (never `project.access` inline); task/capture list pickers use `useEditableProjects` (confirming unshared → shared via `MoveToSharedConfirm`), while habit pickers use `useOwnProjects`.
+- Shared events carry `access` and `members`, use `SharedEventMark` (compact rows), `EventPeopleLine` (card and panel footer: faces as `ProfileFace` with `showRole={false}`) and `ShareEventSheet`, and never show roles.
+- Shared routines carry `access`, `members`, `shareMode`, `turnOrder` and `today`, and use `ShareRoutineSheet`, `RoutineShareMeta` and `CheeringOnSection`.
+- Live presence uses `useListPresence` (`ListPresence` DO).
+- Rows pushed over the live socket go through `reconcileTaskInCaches`.
 
 ## Code rules
 
@@ -33,7 +38,7 @@ React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static 
 - UI text says Routines and Lists, never Habits or Projects. Code keeps `habit` / `project`.
 - Never show `err.message`. Use `toastError(err, "Couldn't …")`.
 - Never log tokens, OAuth URLs or callback query strings.
-- Neon Auth's plugins are fixed (JWT, admin, organization, email OTP, magic link, phone). Build no UI for others. No second auth stack.
+- Sign-in is delegated to Mistwood (`/api/v1/session/*` on web, PKCE + `/api/v1/session/desktop` relay on desktop). Cadence edits only its own username (`settings.profile.name`); email, photo, sign-in methods and deletion live in Mistwood.
 - Leave for the MCP origin only via the URL the consent hook returns (`location.assign`).
 
 ## Toasts, Undo, confirm
@@ -50,7 +55,9 @@ A toast answers "where did it go?"
 
 ## Design
 
-`tools/oxlint-cadence.mjs` enforces these as `cadence/*` errors in `app/**`: `ui-words` (Routines/Lists in copy), `no-dom-title` (use `Tip`), `focus-visible` (no bare `outline-none`), `surface-tokens` (no raw white/black, palette or hex classes), `no-z-index` (`.layer-*`; `z-0`/`z-10` allowed). Files that predate a rule sit in its `"off"` override in `.oxlintrc.json`. Never add a file there; clean one and remove it.
+- `tools/oxlint-cadence.mjs` enforces these as `cadence/*` errors in `app/**`: `ui-words` (Routines/Lists in copy), `no-dom-title` (use `Tip`), `focus-visible` (no bare `outline-none`), `surface-tokens` (no raw white/black, palette or hex classes), `no-z-index` (`.layer-*`; `z-0`/`z-10` allowed).
+- Files that predate a rule sit in its `"off"` override in `.oxlintrc.json`.
+- Never add a file there; clean one and remove it.
 
 **Hierarchy**
 - The next step is obvious. Routine info is quiet; exceptions stand out.
@@ -142,12 +149,11 @@ A toast answers "where did it go?"
 ## Browser E2E
 
 - Drive the browser with the Playwright plugin (`mcp__plugin_playwright_playwright__*`), never a CLI or Node Playwright script. Dev Neon branch only; the app runs on `localhost:8788`.
-- Its browser keeps a persistent profile, so it is usually already signed in. Sign in only when a page lands on `/auth/sign-in`: call `browser_close`, run `pnpm e2e:login` (signs that profile in headlessly; refuses while the plugin browser is open), then navigate again. The profile is pinned by `PLAYWRIGHT_MCP_USER_DATA_DIR` in `.claude/settings.local.json` `env` (the plugin and the script both read it); if the script says the plugin uses another profile, set the pin to the path it names and restart Claude Code.
+- Its browser keeps a persistent profile, so it is usually already signed in.
+- Sign in only when a page lands on `/auth/sign-in`: call `browser_close`, run `pnpm e2e:login` (signs that profile in headlessly; refuses while the plugin browser is open), then navigate again.
+- The profile is pinned by `PLAYWRIGHT_MCP_USER_DATA_DIR` in `.claude/settings.local.json` `env` (the plugin and the script both read it); if the script says the plugin uses another profile, set the pin to the path it names and restart Claude Code.
 - Never read `apps/frontend/e2e_credentials.md` or type credentials into the plugin; `pnpm e2e:login` is the only reader.
-- User missing after a branch reset (credentials are in the git-ignored file; the script reads them, you don't):
-  1. `POST {VITE_NEON_AUTH_URL}/sign-up/email` with `Origin: http://localhost:8788` and `{email,password,name}`.
-  2. Set `neon_auth."user"."emailVerified" = true` on the dev DB.
-  3. Add the user id to `ADMIN_USER_IDS` in `apps/backend/.dev.vars`.
+- User missing after a branch reset (credentials are in the git-ignored file; the script reads them, you don't): sign up via Mistwood (dev branch) with those credentials and add the user id to `ADMIN_USER_IDS` in `apps/backend/.dev.vars`.
 
 ## Checklist
 

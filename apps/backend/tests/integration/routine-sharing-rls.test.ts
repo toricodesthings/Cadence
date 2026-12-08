@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { asOwner, createUser, getTestDb, startTestDb } from "../helpers/db";
+import { asOwner, createUser, getTestDb, startTestDb } from "../support/db";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { habitLogs, habits, routineCheers, routineMembers } from "../../src/db/schema";
 import { withRls } from "../../src/platform/rls";

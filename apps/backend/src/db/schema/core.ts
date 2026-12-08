@@ -111,6 +111,7 @@ export const users = pgTable(
             })
             .notNull(),
         timeZone: text("time_zone").default("UTC").notNull(),
+        image: text("image"),
         createdAt: createdAt(),
     },
     () => ({

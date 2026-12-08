@@ -13,7 +13,7 @@ export const TERMS: LegalDoc = {
         "Memory is your choice: Off, Basic or Full. You can see it, forget any of it, and clear it.",
         "An outside assistant you connect acts as you, within the access you gave. Disconnect any time.",
         "Use Cadence lawfully and without attacking or overloading it. Either side can end the relationship.",
-        "You can delete your account yourself in Settings, permanently and with no way to restore it. You can also have a JSON copy of your data emailed to you.",
+        "You can delete your account in your Mistwood account (linked from Settings), permanently and with no way to restore it. You can also have a JSON copy of your data emailed to you.",
     ],
     sections: [
         {
@@ -39,7 +39,7 @@ export const TERMS: LegalDoc = {
                 {
                     kind: "gap",
                     title: "How you accept, and what is undecided",
-                    text: "Sign-up asks you to tick two boxes before you can continue: that you are 16 or older, and that you accept these Terms and the Privacy Policy. If you instead create an account with Google or GitHub from the sign-in page, Cadence asks the same thing in a panel before you can use the app, and you can sign out instead. Cadence records when you accepted and which version of this page you accepted. Your age is your own word and is not verified, and the 16-year minimum is the maintainer's proposal that still needs confirming.",
+                    text: "The first time you open Cadence after signing in with Mistwood, Cadence shows a panel asking you to confirm you are 16 or older and accept these Terms and the Privacy Policy before you can use the app, and you can sign out instead. Cadence records when you accepted and which version of this page you accepted. Your age is your own word and is not verified, and the 16-year minimum is the maintainer's proposal that still needs confirming.",
                 },
             ],
         },
@@ -64,10 +64,10 @@ export const TERMS: LegalDoc = {
                 {
                     kind: "list",
                     items: [
-                        "Give accurate sign-up details and keep them reasonably current.",
-                        "Keep your password, your linked Google or GitHub login, and your devices secure. You are responsible for activity under your account unless you tell the maintainer promptly that it was not you.",
+                        "Keep your Mistwood sign-in details and Cadence profile reasonably current.",
+                        "Keep your Mistwood account, sign-in methods, and devices secure. You are responsible for activity under your account unless you tell the maintainer promptly that it was not you.",
                         "One person per account. Do not share or sell access to it.",
-                        "Tell the maintainer as soon as you suspect unauthorised access. Settings lets you see your signed-in devices and end other sessions.",
+                        "Tell the maintainer as soon as you suspect unauthorised access. You can manage your sign-in methods, active sessions, and connected apps (including disconnecting Cadence) in your [Mistwood account](https://accounts.mistwood.link).",
                     ],
                 },
             ],
@@ -199,7 +199,7 @@ export const TERMS: LegalDoc = {
                     items: [
                         "No backup guarantee. Keep your own copies of anything important.",
                         "Cadence works offline and catches up later, but unsynced changes are kept only on your device and can be lost, for example if you sign out and choose to discard them.",
-                        "Cadence depends on third parties, including Cloudflare, Neon, OpenRouter and the AI model hosts, Upstash, Open-Meteo, OpenStreetMap, the public-holiday services, GitHub, and Google and GitHub for optional sign-in. Their outages or changes can affect Cadence, and their own terms apply to what they do. Weather and holiday data are provided as is.",
+                        "Cadence depends on third parties, including Cloudflare, Neon, OpenRouter and the AI model hosts, Upstash, Open-Meteo, OpenStreetMap, the public-holiday services, GitHub, and [Mistwood](https://accounts.mistwood.link) (with optional Google and GitHub sign-in). Their outages or changes can affect Cadence, and their own terms apply to what they do. Weather and holiday data are provided as is.",
                         "The desktop app checks GitHub for signed updates and may ask you to install them.",
                     ],
                 },
@@ -220,7 +220,7 @@ export const TERMS: LegalDoc = {
                 },
                 {
                     kind: "p",
-                    text: "You can sign out and stop using Cadence whenever you like. You can delete your account yourself in Settings, under Profile & Security: type a confirmation phrase, confirm it is you with your password or an emailed code, and everything in it is erased. Deletion is permanent. Nothing can be restored afterwards, not by you and not by the maintainer.",
+                    text: "You can sign out and stop using Cadence whenever you like, or disconnect Cadence or delete your account in your [Mistwood account](https://accounts.mistwood.link) (linked from Settings under Profile & Security). Deleting your Mistwood account permanently erases your Cadence data too. Nothing can be restored afterwards, not by you and not by the maintainer.",
                 },
                 {
                     kind: "sub",

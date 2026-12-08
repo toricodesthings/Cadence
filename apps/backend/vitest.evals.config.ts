@@ -6,7 +6,7 @@ export default defineConfig({
     test: {
         ...shared.test,
         include: ["tests/evals/**/*.eval.ts"],
-        globalSetup: ["tests/helpers/global-setup.ts"],
+        globalSetup: ["tests/support/global-setup.ts"],
         testTimeout: 240_000,
         hookTimeout: 60_000,
         maxConcurrency: 5,

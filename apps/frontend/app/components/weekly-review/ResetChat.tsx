@@ -139,7 +139,12 @@ export function ResetChat() {
                 conversation={conversation}
                 assistantName={assistantName}
                 userImage={session?.user?.image}
-                userInitial={(session?.user?.name || session?.user?.email || "U")[0]!.toUpperCase()}
+                userInitial={(
+                    settings?.profile?.name?.trim() ||
+                    session?.user?.name ||
+                    session?.user?.email ||
+                    "U"
+                )[0]!.toUpperCase()}
                 isTouch={isTouch}
                 scrollRef={stick.scrollRef}
                 contentRef={stick.contentRef}

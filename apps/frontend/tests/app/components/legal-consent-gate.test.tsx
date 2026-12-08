@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LEGAL_VERSION } from "@cadence/contracts/settings";
 import { LegalConsentGate } from "../../../app/components/legal/LegalConsentGate";
-import { rememberSignUpTicks } from "../../../app/lib/legal-consent";
 
 const state = vi.hoisted(() => ({
     settings: { privacy: { legalVersion: null as string | null } },
@@ -50,11 +49,5 @@ describe("LegalConsentGate", () => {
         state.dataUpdatedAt = 0;
         render(<LegalConsentGate />);
         expect(screen.queryByRole("checkbox")).toBeNull();
-    });
-
-    it("records the sign-up ticks quietly instead of asking a second time", () => {
-        rememberSignUpTicks(true);
-        render(<LegalConsentGate />);
-        expect(state.mutateAsync).toHaveBeenCalledTimes(1);
     });
 });

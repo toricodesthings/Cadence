@@ -2,7 +2,6 @@ import { RUNTIME_TARGET } from "../lib/env";
 
 export type RuntimeTarget = "web" | "desktop";
 export type NotificationPermissionState = "default" | "granted" | "denied";
-export type SocialProvider = "google" | "github";
 
 export interface AvailableAppUpdate {
     currentVersion: string;
@@ -32,15 +31,10 @@ interface PlatformRuntime {
     requestNotificationPermission: () => Promise<NotificationPermissionState>;
     sendNotification: (notification: PlatformNotification) => Promise<void>;
     openExternalUrl: (url: string) => Promise<void>;
-    getAuthCallbackUrl: (redirectTo?: string) => string;
-    getCurrentAuthCallback: () => Promise<URL | null>;
-    listenForAuthCallback: (listener: (url: URL) => void) => Promise<() => void>;
-    beginSocialSignIn: (provider: SocialProvider, callbackURL?: string) => Promise<void>;
-    beginSocialLink: (provider: SocialProvider, callbackURL?: string) => Promise<void>;
+    beginMistwoodSignIn: (redirectTo?: string) => Promise<void>;
     platformFetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
     checkForAppUpdate: () => Promise<AvailableAppUpdate | null>;
     getNativeStore: (storeName: string) => Promise<NativeStoreAdapter | null>;
-    resizeWindow: (width: number, height: number, center?: boolean) => Promise<void>;
 }
 
 const loadPlatformRuntime = (() => {
@@ -60,17 +54,6 @@ const loadPlatformRuntime = (() => {
 })();
 
 export const IS_DESKTOP_RUNTIME = RUNTIME_TARGET === "desktop";
-
-export function mergedCallbackParams(location: { search: string; hash: string }): URLSearchParams {
-    const params = new URLSearchParams(location.search);
-    const hash = location.hash.startsWith("#") ? location.hash.slice(1) : location.hash;
-    if (hash.includes("=")) {
-        new URLSearchParams(hash).forEach((value, key) => {
-            if (!params.has(key)) params.set(key, value);
-        });
-    }
-    return params;
-}
 
 export function normalizeRedirectTo(value?: string | null): string {
     if (!value?.startsWith("/")) {
@@ -104,30 +87,7 @@ const call = <K extends keyof PlatformRuntime>(key: K) =>
 export const getNotificationPermission = call("getNotificationPermission");
 export const requestNotificationPermission = call("requestNotificationPermission");
 export const sendPlatformNotification = call("sendNotification");
-
-export function getAuthCallbackUrl(redirectTo?: string): string {
-    const target = normalizeRedirectTo(
-        redirectTo ?? (typeof window === "undefined" ? "/" : `${window.location.pathname}${window.location.search}`),
-    );
-
-    if (RUNTIME_TARGET === "desktop") {
-        const params = new URLSearchParams({ redirectTo: target });
-        return `cadence://auth/callback?${params.toString()}`;
-    }
-
-    const base =
-        typeof window === "undefined"
-            ? new URL("http://localhost/auth/callback")
-            : new URL("/auth/callback", window.location.origin);
-
-    base.searchParams.set("redirectTo", target);
-    return base.toString();
-}
-
-export const getCurrentAuthCallback = call("getCurrentAuthCallback");
-export const listenForAuthCallback = call("listenForAuthCallback");
-export const beginSocialSignIn = call("beginSocialSignIn");
-export const beginSocialLink = call("beginSocialLink");
+export const beginMistwoodSignIn = call("beginMistwoodSignIn");
 export const openExternalUrl = call("openExternalUrl");
 export const platformFetch = call("platformFetch");
 export const checkForAppUpdate = call("checkForAppUpdate");

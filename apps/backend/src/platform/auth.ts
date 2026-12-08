@@ -1,8 +1,8 @@
 import type { LiveChange } from "@cadence/contracts/live";
+import { eq } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
 import type { Context } from "hono";
 import type { Env } from "../types/env";
-import { getDeploymentStage } from "../types/env";
 import { AppError, createErrorBody } from "./errors";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyOptions } from "jose";
 import { getRequestId, setRequestErrorCode } from "./request-log";
@@ -13,6 +13,8 @@ import { users } from "../db/schema";
 import { getRateLimitRedis } from "./redis";
 import { tracing } from "cloudflare:workers";
 
+export const MISTWOOD_RESOURCE = "https://api.cadenceapp.cloud";
+
 let jwksCache: ReturnType<typeof createRemoteJWKSet> | null = null;
 let cachedUrl = "";
 
@@ -20,13 +22,40 @@ const CLOCK_TOLERANCE_SECONDS = 30;
 
 export type AuthVariables = {
     userId: string;
-    userEmail?: string;
     requestId: string;
     requestStartedAt: number;
     errorCode?: string;
     liveAudience?: string[];
     liveChanges?: LiveChange[];
 };
+
+export interface MistwoodUserinfo {
+    sub?: string;
+    name?: string;
+    email?: string;
+    picture?: string;
+}
+
+const USERINFO_TIMEOUT_MS = 5_000;
+
+export async function fetchMistwoodUserinfo(issuer: string, authorization: string): Promise<MistwoodUserinfo | null> {
+    try {
+        const res = await fetch(`${issuer.replace(/\/$/, "")}/oauth2/userinfo`, {
+            headers: { Authorization: authorization },
+            signal: AbortSignal.timeout(USERINFO_TIMEOUT_MS),
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as Record<string, unknown>;
+        return {
+            sub: typeof data.sub === "string" ? data.sub : undefined,
+            name: typeof data.name === "string" ? data.name : undefined,
+            email: typeof data.email === "string" ? data.email : undefined,
+            picture: typeof data.picture === "string" ? data.picture : undefined,
+        };
+    } catch {
+        return null;
+    }
+}
 
 function parseCsvList(value?: string | null) {
     if (!value) return [];
@@ -36,19 +65,9 @@ function parseCsvList(value?: string | null) {
         .filter(Boolean);
 }
 
-export function isAdminUser(env: Env, identity: { userId: string; email?: string | null }) {
+export function isAdminUser(env: Env, identity: { userId: string }) {
     const allowedUserIds = parseCsvList(env.ADMIN_USER_IDS);
-    if (allowedUserIds.includes(identity.userId.toLowerCase())) {
-        return true;
-    }
-
-    const normalizedEmail = identity.email?.trim().toLowerCase();
-    if (!normalizedEmail) {
-        return false;
-    }
-
-    const allowedEmails = parseCsvList(env.ADMIN_EMAILS);
-    return allowedEmails.includes(normalizedEmail);
+    return allowedUserIds.includes(identity.userId.toLowerCase());
 }
 
 function classifyAuthFailure(error: unknown) {
@@ -90,9 +109,24 @@ function respondWithError(c: Context<any>, error: AppError) {
 }
 
 const ensuredUsers = new Set<string>();
+const revokedBefore = new Map<string, number>();
+const revokedCheckedAt = new Map<string, number>();
 
 const DELETED_TTL_S = 60 * 60;
+const REVOKED_TTL_S = 30 * 24 * 60 * 60;
+const REVOKED_CHECK_TTL_MS = 30_000;
+const MAX_CACHE_ENTRIES = 10_000;
 const deletedKey = (userHash: string) => `deleted:${userHash}`;
+const revokedKey = (userHash: string) => `revoked:${userHash}`;
+
+function setBounded<V>(map: Map<string, V>, key: string, value: V) {
+    if (map.has(key)) map.delete(key);
+    else if (map.size >= MAX_CACHE_ENTRIES) {
+        const oldest = map.keys().next().value;
+        if (oldest !== undefined) map.delete(oldest);
+    }
+    map.set(key, value);
+}
 
 export async function markAccountDeleted(env: Env, userId: string): Promise<void> {
     ensuredUsers.delete(userId);
@@ -101,7 +135,55 @@ export async function markAccountDeleted(env: Env, userId: string): Promise<void
     } catch {}
 }
 
-async function ensureUserExists(env: Env, userId: string) {
+export async function markSessionRevoked(
+    env: Env,
+    userId: string,
+    nowSeconds = Math.floor(Date.now() / 1000),
+): Promise<void> {
+    setBounded(revokedBefore, userId, Math.max(revokedBefore.get(userId) ?? 0, nowSeconds));
+    setBounded(revokedCheckedAt, userId, Date.now());
+    try {
+        await getRateLimitRedis(env)?.set(revokedKey(await hashIdentifier(userId)), String(nowSeconds), {
+            ex: REVOKED_TTL_S,
+        });
+    } catch {}
+}
+
+export async function isSessionRevoked(
+    env: Env,
+    userId: string,
+    issuedAtSeconds?: number,
+    options?: { fresh?: boolean },
+): Promise<boolean> {
+    let revokedAt = revokedBefore.get(userId) ?? 0;
+    if (revokedAt > 0 && (issuedAtSeconds === undefined || issuedAtSeconds <= revokedAt)) {
+        return true;
+    }
+
+    const now = Date.now();
+    const lastChecked = revokedCheckedAt.get(userId);
+    const shouldQueryRedis =
+        options?.fresh === true || lastChecked === undefined || now - lastChecked >= REVOKED_CHECK_TTL_MS;
+    if (shouldQueryRedis) {
+        const redis = getRateLimitRedis(env);
+        if (redis) {
+            try {
+                const stored = await redis.get(revokedKey(await hashIdentifier(userId)));
+                const parsed = stored !== null && stored !== undefined ? Number(stored) : 0;
+                if (Number.isFinite(parsed) && parsed > revokedAt) {
+                    revokedAt = parsed;
+                    setBounded(revokedBefore, userId, revokedAt);
+                }
+                setBounded(revokedCheckedAt, userId, now);
+            } catch {}
+        }
+    }
+
+    if (revokedAt <= 0) return false;
+    return issuedAtSeconds === undefined || issuedAtSeconds <= revokedAt;
+}
+
+export async function ensureUserExists(env: Env, userId: string, authorization?: string) {
     const deleted = await getRateLimitRedis(env)
         ?.get(deletedKey(await hashIdentifier(userId)))
         .catch(() => null);
@@ -111,9 +193,27 @@ async function ensureUserExists(env: Env, userId: string) {
     }
     if (ensuredUsers.has(userId)) return;
     const db = getDbClient(env);
-    await withRls(db, userId, async (tx) => {
-        await tx.insert(users).values({ id: userId }).onConflictDoNothing();
-    });
+    const existing = await withRls(db, userId, async (tx) =>
+        tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1),
+    );
+    if (existing.length === 0) {
+        const info =
+            authorization && env.MISTWOOD_ISSUER
+                ? await fetchMistwoodUserinfo(env.MISTWOOD_ISSUER, authorization)
+                : null;
+        const trimmedName = info?.name?.trim().slice(0, 64) || undefined;
+        const picture = info?.picture?.trim() || null;
+        await withRls(db, userId, async (tx) => {
+            await tx
+                .insert(users)
+                .values({
+                    id: userId,
+                    ...(picture ? { image: picture } : {}),
+                    ...(trimmedName ? { settings: { profile: { name: trimmedName } } } : {}),
+                })
+                .onConflictDoNothing();
+        });
+    }
     if (ensuredUsers.size >= 10_000) ensuredUsers.clear();
     ensuredUsers.add(userId);
 }
@@ -151,29 +251,32 @@ async function verifyToken(token: string, keySet: ReturnType<typeof createRemote
     }
 }
 
-export async function verifyAppToken(env: Env, token: string): Promise<{ userId: string; email?: string }> {
+export async function verifyAppToken(
+    env: Env,
+    token: string,
+    options?: { freshRevocation?: boolean; allowExpired?: boolean },
+): Promise<{ userId: string }> {
     try {
-        const jwksUrl = env.NEON_AUTH_JWKS_URL;
-        const expectedIssuer = env.JWT_ISSUER;
-
-        if (!jwksUrl) {
-            throw new AppError(500, "INTERNAL_ERROR", "Missing NEON_AUTH_JWKS_URL");
+        const issuer = env.MISTWOOD_ISSUER?.replace(/\/$/, "");
+        if (!issuer) {
+            throw new AppError(500, "AUTH_MISCONFIGURED", "Missing MISTWOOD_ISSUER");
         }
 
-        if (getDeploymentStage(env) !== "development" && !expectedIssuer) {
-            throw new AppError(500, "AUTH_MISCONFIGURED", "JWT_ISSUER must be configured outside development");
-        }
-
-        const payload = await verifyToken(token, keySetFor(jwksUrl), {
-            ...(expectedIssuer && { issuer: expectedIssuer }),
+        const payload = await verifyToken(token, keySetFor(`${issuer}/.well-known/jwks.json`), {
+            issuer,
+            audience: MISTWOOD_RESOURCE,
             algorithms: ["EdDSA"],
-            clockTolerance: CLOCK_TOLERANCE_SECONDS,
+            clockTolerance: options?.allowExpired ? REVOKED_TTL_S : CLOCK_TOLERANCE_SECONDS,
         });
 
         if (!payload?.sub) {
             throw new AppError(401, "UNAUTHORIZED", "Missing subject in token");
         }
-        return { userId: payload.sub, ...(typeof payload.email === "string" && { email: payload.email }) };
+        const iat = typeof payload.iat === "number" ? payload.iat : undefined;
+        if (await isSessionRevoked(env, payload.sub, iat, { fresh: options?.freshRevocation })) {
+            throw new AppError(401, "UNAUTHORIZED", "Session revoked");
+        }
+        return { userId: payload.sub };
     } catch (e) {
         throw e instanceof AppError ? e : classifyAuthFailure(e);
     }
@@ -190,17 +293,14 @@ export const authMiddleware = createMiddleware<{
             throw new AppError(401, "UNAUTHORIZED", "Missing token");
         }
 
-        const { userId, email } = await verifyAppToken(c.env, header.slice(7));
+        const { userId } = await verifyAppToken(c.env, header.slice(7));
 
         c.set("userId", userId);
-        if (email) {
-            c.set("userEmail", email);
-        }
 
-        const isWrite = c.req.method !== "GET" && c.req.method !== "HEAD" && c.req.path !== "/api/v1/account/delete";
+        const isWrite = c.req.method !== "GET" && c.req.method !== "HEAD";
         if (isWrite) {
             try {
-                await tracing.enterSpan("auth.user.ensure", () => ensureUserExists(c.env, userId));
+                await tracing.enterSpan("auth.user.ensure", () => ensureUserExists(c.env, userId, header));
             } catch (dbErr) {
                 if (dbErr instanceof AppError) throw dbErr;
                 logger.error("auth", "user_sync_failed", {

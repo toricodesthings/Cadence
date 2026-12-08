@@ -9,7 +9,7 @@ vi.mock("../../src/platform/db", () => ({ getDbClient: () => ({}) }));
 
 const { handleMemoryBatch } = await import("../../src/domains/ai/memory/memory-job");
 const { sendMemoryMessages, scheduleLearn, learnPendingKey } = await import("../../src/domains/ai/memory/queue");
-const { FakeRedis } = await import("../helpers/fake-redis");
+const { FakeRedis } = await import("../support/fake-redis");
 const redisAccess = await import("../../src/platform/redis");
 
 const at = "2026-10-12T07:00:00Z";

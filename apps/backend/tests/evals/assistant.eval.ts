@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createUser, getTestDb, startTestDb } from "../helpers/db";
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+import { createUser, getTestDb, startTestDb } from "../support/db";
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 import { getAgentInstance } from "../../src/domains/ai/agent";
 import { optimizationOptions } from "./optimization-options";
 import { getModelId, pickChatModel } from "../../src/domains/ai/model-router";

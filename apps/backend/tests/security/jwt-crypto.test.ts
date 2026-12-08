@@ -10,12 +10,11 @@ vi.mock("jose", async (importOriginal) => ({
             keys.resolve!(...args),
 }));
 
-import { verifyAppToken } from "../../src/platform/auth";
+import { MISTWOOD_RESOURCE, verifyAppToken } from "../../src/platform/auth";
 
-const ISSUER = "https://auth.cadenceapp.cloud";
+const ISSUER = "https://ep-bold-hat-behq8bra.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth";
 const env = {
-    NEON_AUTH_JWKS_URL: "https://auth.cadenceapp.cloud/jwks.json",
-    JWT_ISSUER: ISSUER,
+    MISTWOOD_ISSUER: ISSUER,
     DEPLOYMENT_STAGE: "production",
 } as any;
 const SUB = "11111111-1111-4111-8111-111111111111";
@@ -32,11 +31,19 @@ beforeAll(async () => {
 });
 
 const sign = (
-    opts: { key?: CryptoKey; alg?: string; iss?: string; sub?: string | null; exp?: string | number } = {},
+    opts: {
+        key?: CryptoKey;
+        alg?: string;
+        iss?: string;
+        aud?: string | string[];
+        sub?: string | null;
+        exp?: string | number;
+    } = {},
 ) => {
-    const jwt = new SignJWT({ email: "me@test.dev" })
+    const jwt = new SignJWT({})
         .setProtectedHeader({ alg: opts.alg ?? "EdDSA", kid: "k1" })
         .setIssuer(opts.iss ?? ISSUER)
+        .setAudience(opts.aud ?? [MISTWOOD_RESOURCE, `${ISSUER}/oauth2/userinfo`])
         .setIssuedAt()
         .setExpirationTime(opts.exp ?? "5m");
     if (opts.sub !== null) jwt.setSubject(opts.sub ?? SUB);
@@ -49,7 +56,7 @@ const refused = async (token: string, code: string, status = 401) =>
 
 describe("JWT verification with real signatures", () => {
     it("accepts a token signed by the trusted key and names the person", async () => {
-        expect(await verifyAppToken(env, await sign())).toEqual({ userId: SUB, email: "me@test.dev" });
+        expect(await verifyAppToken(env, await sign())).toEqual({ userId: SUB });
     });
 
     it("refuses an expired token as expired, not as a bad issuer", async () => {
@@ -95,7 +102,7 @@ describe("JWT verification with real signatures", () => {
     });
 
     it("fails closed when production has no trusted issuer configured", async () => {
-        await expect(verifyAppToken({ ...env, JWT_ISSUER: undefined }, await sign())).rejects.toMatchObject({
+        await expect(verifyAppToken({ ...env, MISTWOOD_ISSUER: undefined }, await sign())).rejects.toMatchObject({
             statusCode: 500,
             code: "AUTH_MISCONFIGURED",
         });

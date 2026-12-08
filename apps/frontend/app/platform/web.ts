@@ -1,6 +1,4 @@
-import { authClient } from "../lib/auth-client";
-import type { AvailableAppUpdate, NotificationPermissionState, SocialProvider } from "./runtime";
-import { getAuthCallbackUrl } from "./runtime";
+import type { AvailableAppUpdate, NotificationPermissionState } from "./runtime";
 import { readyRegistration } from "../lib/notifications/device-delivery";
 
 function normalizeNotificationPermission(permission: string): NotificationPermissionState {
@@ -58,31 +56,7 @@ export const webRuntime = {
         if (typeof window !== "undefined") window.open(url, "_blank", "noopener,noreferrer");
         return Promise.resolve();
     },
-    getAuthCallbackUrl,
-    getCurrentAuthCallback(): Promise<URL | null> {
-        if (typeof window === "undefined" || window.location.pathname !== "/auth/callback") {
-            return Promise.resolve(null);
-        }
-
-        return Promise.resolve(new URL(window.location.href));
-    },
-    listenForAuthCallback(): Promise<() => void> {
-        return Promise.resolve(() => undefined);
-    },
-    async beginSocialSignIn(provider: SocialProvider, callbackURL?: string): Promise<void> {
-        await authClient.signIn.social({
-            provider,
-            callbackURL: callbackURL ?? getAuthCallbackUrl(),
-            fetchOptions: { throw: true },
-        });
-    },
-    async beginSocialLink(provider: SocialProvider, callbackURL?: string): Promise<void> {
-        await authClient.linkSocial({
-            provider,
-            callbackURL: callbackURL ?? getAuthCallbackUrl(),
-            fetchOptions: { throw: true },
-        });
-    },
+    async beginMistwoodSignIn(): Promise<void> {},
     async platformFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
         return fetch(input, init);
     },
@@ -92,5 +66,4 @@ export const webRuntime = {
     getNativeStore() {
         return Promise.resolve(null);
     },
-    async resizeWindow() {},
 };

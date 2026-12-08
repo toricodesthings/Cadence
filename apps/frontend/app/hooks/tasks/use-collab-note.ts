@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CollabNoteHandle, collabColorFor, type CollabSnapshot } from "../../lib/notes/collab-session";
 import { useAuthState } from "../auth/use-auth-state";
+import { useSettings } from "../core/use-settings";
 
 const EMPTY: CollabSnapshot = { status: "connecting", peers: [] };
 const NOOP_SUB = () => () => {};
 
 export function useCollabNote(taskId: string | null | undefined, enabled: boolean, present = true) {
     const { authReady, isAuthenticated, session } = useAuthState();
+    const { data: settings } = useSettings();
     const userId = session?.user.id ?? "";
-    const userName = session?.user.name?.trim() || "Member";
+    const userName = settings?.profile?.name?.trim() || session?.user.name?.trim() || "Member";
     const active = Boolean(enabled && taskId && authReady && isAuthenticated && typeof WebSocket !== "undefined");
 
     const user = useMemo(

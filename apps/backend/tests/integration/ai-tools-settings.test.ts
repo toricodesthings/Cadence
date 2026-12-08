@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asSchema } from "ai";
-import { createUser, startTestDb } from "../helpers/db";
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+import { createUser, startTestDb } from "../support/db";
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 import { buildToolRegistry } from "../../src/domains/ai/tools";
 
 const build = (userId: string) => {

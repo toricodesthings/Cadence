@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { asOwner, createUser, startTestDb } from "../helpers/db";
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+import { asOwner, createUser, startTestDb } from "../support/db";
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 import {
     approveConnectRequest,
     declineConnectUrl,

@@ -1,9 +1,7 @@
 import { QueryClient, QueryCache, MutationCache, defaultShouldDehydrateQuery } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { AuthUIBoundary } from "./components/shared/AuthUIBoundary";
-import { useLocation, useNavigate, Link as RouterLink } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { authClient } from "./lib/auth-client";
 import { STALE_TIMES } from "./lib/api/query-keys";
 import { createIDBPersister } from "./lib/api/persister";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -29,15 +27,7 @@ import { startWalSync } from "./lib/api/mutation-executor";
 import { shouldRetry } from "./lib/api/retry";
 import { log, reportError } from "./lib/log";
 import { CADENCE_BUILD_ID, CADENCE_VERSION } from "./lib/constants/app-info";
-import {
-    beginSocialSignIn,
-    checkForAppUpdate,
-    getCurrentAuthCallback,
-    IS_DESKTOP_RUNTIME,
-    listenForAuthCallback,
-    mergedCallbackParams,
-    normalizeRedirectTo,
-} from "./platform/runtime";
+import { checkForAppUpdate, IS_DESKTOP_RUNTIME } from "./platform/runtime";
 import { installDesktopE2EBridge } from "./platform/desktop-e2e";
 import { flushHeldRefetches } from "./lib/api/write-gate";
 import {
@@ -69,57 +59,12 @@ async function reloadToLatest() {
 const QUERY_CACHE_VERSION = "v4";
 const OFFLINE_CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 14;
 
-function Link({ href, ...props }: { href: string } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
-    return <RouterLink to={href} {...props} />;
-}
-
 export function Providers({ children }: { children: ReactNode }) {
     return (
         <AuthStateProvider>
-            <DesktopAuthCallbacks />
             <ProvidersInner>{children}</ProvidersInner>
         </AuthStateProvider>
     );
-}
-
-function DesktopAuthCallbacks() {
-    const navigate = useNavigate();
-    useEffect(() => {
-        if (!IS_DESKTOP_RUNTIME) return;
-
-        let unlisten: (() => void) | undefined;
-        let active = true;
-
-        const handleCallback = (url: URL) => {
-            const params = mergedCallbackParams(url);
-            params.set("redirectTo", normalizeRedirectTo(params.get("redirectTo")));
-
-            const search = params.toString();
-            navigate(search ? `/auth/callback?${search}` : "/auth/callback", { replace: true });
-        };
-
-        void getCurrentAuthCallback().then((url) => {
-            if (active && url) {
-                handleCallback(url);
-            }
-        });
-
-        void listenForAuthCallback((url) => {
-            if (active) {
-                handleCallback(url);
-            }
-        }).then((dispose) => {
-            if (active) unlisten = dispose;
-            else dispose();
-        });
-
-        return () => {
-            active = false;
-            unlisten?.();
-        };
-    }, [navigate]);
-
-    return null;
 }
 
 function ProvidersInner({ children }: { children: ReactNode }) {
@@ -308,86 +253,22 @@ function AccountProviders({ children }: { children: ReactNode }) {
         [accountPersister, session?.user.id],
     );
 
-    const social = useMemo(
-        () => ({
-            providers: ["google", "github"],
-            ...(IS_DESKTOP_RUNTIME
-                ? {
-                      signIn: async (params: unknown) => {
-                          const { provider, callbackURL } = params as { provider: string; callbackURL?: string };
-                          if (provider !== "google" && provider !== "github") {
-                              await authClient.signIn.social({
-                                  provider,
-                                  callbackURL,
-                                  fetchOptions: { throw: true },
-                              });
-                              return;
-                          }
-
-                          await beginSocialSignIn(provider, callbackURL);
-                      },
-                  }
-                : {}),
-        }),
-        [],
-    );
-
     return (
         <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-            <div className="neon-auth-ui">
-                <AuthUIBoundary
-                    authClient={authClient}
-                    navigate={(path) => navigate(path)}
-                    replace={(path) => navigate(path, { replace: true })}
-                    onSessionChange={() => {
-                        queryClient.invalidateQueries();
-                    }}
-                    Link={Link}
-                    social={social}
-                    multiSession={false}
-                    apiKey={false}
-                    magicLink={false}
-                    passkey={false}
-                    oneTap={false}
-                    genericOAuth={undefined}
-                    twoFactor={undefined}
-                    toast={({ variant = "default", message }) => {
-                        if (!message) return;
-
-                        switch (variant) {
-                            case "success":
-                                toast.success(message);
-                                return;
-                            case "error":
-                                toast.error(message);
-                                return;
-                            case "warning":
-                                toast.warning(message);
-                                return;
-                            case "info":
-                                toast.info(message);
-                                return;
-                            default:
-                                toast.message(message);
-                        }
-                    }}
-                >
-                    {authReady && session?.user.id && <BackgroundLayer key={session.user.id} />}
-                    <div className="relative">
-                        <AppMotion>
-                            <TooltipProvider delayDuration={300}>
-                                <WorkspaceStartup>{children}</WorkspaceStartup>
-                                <OfflineBanner />
-                                <RequiredDesktopUpdateGate />
-                                {!pathname.startsWith("/desktop/") && <AccountSync />}
-                                <SharedMoveConfirmHost />
-                            </TooltipProvider>
-                        </AppMotion>
-                    </div>
-                    <Toaster />
-                    <AutoTagOfferDialog />
-                </AuthUIBoundary>
+            {authReady && session?.user.id && <BackgroundLayer key={session.user.id} />}
+            <div className="relative">
+                <AppMotion>
+                    <TooltipProvider delayDuration={300}>
+                        <WorkspaceStartup>{children}</WorkspaceStartup>
+                        <OfflineBanner />
+                        <RequiredDesktopUpdateGate />
+                        {!pathname.startsWith("/desktop/") && <AccountSync />}
+                        <SharedMoveConfirmHost />
+                    </TooltipProvider>
+                </AppMotion>
             </div>
+            <Toaster />
+            <AutoTagOfferDialog />
         </PersistQueryClientProvider>
     );
 }

@@ -52,7 +52,7 @@ You can also [connect an outside assistant through MCP](./CHANGELOG.md) and choo
 
 - **Keep going offline.** The web app and desktop app can open with a recent window of your workspace. Everyday edits wait to sync; a cloud mark and sync review show what is pending or needs attention. Some actions, including assistant requests and settings changes, need a connection.
 - **Make the space yours.** Pick a palette or a seasonal loading scene, use daylight mode, or crop your own photo for the background. Adjust blur, brightness, and accent colours in **Appearance**.
-- **Stay in control of your data.** In **Settings › Data & Export**, request a JSON copy by email or delete your account with a typed confirmation. **Privacy & Data** includes a switch for usage diagnostics. Read the [Privacy Policy](https://cadenceapp.cloud/privacy) for how storage, diagnostics, and AI providers work.
+- **Stay in control of your data.** In **Settings › Data & Privacy**, request a JSON copy by email, or manage and delete your account in **Settings › Profile & Security** (via Mistwood). **Data & Privacy** includes a switch for usage diagnostics. Read the [Privacy Policy](https://cadenceapp.cloud/privacy) for how storage, diagnostics, and AI providers work.
 - **Choose your surface.** Use Cadence in a browser, add the web app to your phone's Home Screen, or use the [Tauri desktop app](https://github.com/toricodesthings/Cadence/releases) for native shortcuts, a quick-capture window, and updates.
 
 <details>
@@ -64,7 +64,7 @@ Recent releases brought offline editing and sync review, connected assistants, r
 
 ## Run it locally
 
-**Requirements:** Node.js 24.21.0 or newer and Corepack/pnpm. Running the full workspace also needs development credentials and bindings for Neon Auth, Neon Postgres, and Cloudflare Workers; see the backend's [`wrangler.jsonc`](./apps/backend/wrangler.jsonc).
+**Requirements:** Node.js 26.13.1 or newer and Corepack/pnpm. Running the full workspace also needs development credentials and bindings for Mistwood, Neon Postgres, and Cloudflare Workers; see the backend's [`wrangler.jsonc`](./apps/backend/wrangler.jsonc).
 
 ```bash
 corepack enable
@@ -97,7 +97,7 @@ pnpm build              # Build workspace apps and packages
 flowchart LR
     Web[Browser and installed web app] --> UI[React workspace]
     Desktop[Tauri desktop shell] --> UI
-    UI --> Auth[Neon Auth]
+    UI --> Auth[Mistwood]
     UI --> API[Hono API on Cloudflare Workers]
     API --> DB[Neon Postgres]
     API --> Media[Private R2 media]

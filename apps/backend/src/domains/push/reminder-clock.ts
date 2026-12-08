@@ -137,13 +137,26 @@ export class ReminderClock extends DurableObject<Env> {
     }
 
     async forget(): Promise<void> {
+        const payload = JSON.stringify({ type: "session_revoked", reason: "deleted" });
         for (const ws of this.ctx.getWebSockets()) {
             try {
+                ws.send(payload);
                 ws.close(WS_CLOSE.accountGone, "account deleted");
             } catch {}
         }
         await this.ctx.storage.deleteAlarm();
         await this.ctx.storage.deleteAll();
+    }
+
+    async revokeSession(reason: "disconnected" | "signed_out"): Promise<void> {
+        await this.ctx.storage.delete("tickets");
+        const payload = JSON.stringify({ type: "session_revoked", reason });
+        for (const ws of this.ctx.getWebSockets()) {
+            try {
+                ws.send(payload);
+                ws.close(WS_CLOSE.sessionRevoked, reason);
+            } catch {}
+        }
     }
 
     async alarm(): Promise<void> {
@@ -306,8 +319,7 @@ export const replanAfterWrites: MiddlewareHandler<{ Bindings: Env; Variables: Au
     if (c.req.method === "GET" || c.req.method === "OPTIONS" || c.res.status >= 300) return;
     const path = c.req.path;
     if (path.startsWith("/api/v1/ai/") && !path.startsWith("/api/v1/ai/memory/")) return;
-    if (["/api/v1/events", "/api/v1/search", "/api/v1/account/delete"].some((prefix) => path.startsWith(prefix)))
-        return;
+    if (["/api/v1/events", "/api/v1/search"].some((prefix) => path.startsWith(prefix))) return;
     const quiet = c.req.method === "PUT" && path === "/api/v1/push/devices";
     const callerId = c.get("userId");
     const origin = originOf(c.req.header(ORIGIN_HEADER));
@@ -405,6 +417,17 @@ export async function forgetReminders(env: Env, userId: string): Promise<void> {
     }
 }
 
+export async function revokeLiveSessions(
+    env: Env,
+    userId: string,
+    reason: "disconnected" | "signed_out",
+): Promise<void> {
+    if (!env.REMINDER_CLOCK) return;
+    try {
+        await env.REMINDER_CLOCK.get(env.REMINDER_CLOCK.idFromName(userId)).revokeSession(reason);
+    } catch {}
+}
+
 export async function connectLive(request: Request, env: Env): Promise<Response> {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
         return new Response("Expected a WebSocket", { status: 426 });
@@ -421,7 +444,7 @@ export async function connectLive(request: Request, env: Env): Promise<Response>
         userId = ticket[1];
     } else {
         try {
-            ({ userId } = await verifyAppToken(env, token));
+            ({ userId } = await verifyAppToken(env, token, { freshRevocation: true }));
         } catch (err) {
             return err instanceof AppError && err.statusCode === 401
                 ? refuseWs(LIVE_PROTOCOL, WS_CLOSE.badToken, "sign in again")

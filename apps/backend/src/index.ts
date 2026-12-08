@@ -33,7 +33,9 @@ import { aiImageRoutes } from "./domains/ai/images/images.route";
 import { memoryRoutes } from "./domains/ai/memory/memory.route";
 import { connectionRoutes } from "./domains/mcp/connections.route";
 import { accountRoutes } from "./domains/account/account.route";
+import { eraseRoutes, revokeRoutes } from "./domains/account/erase.route";
 import { meRoutes } from "./domains/account/me.route";
+import { sessionRoutes } from "./domains/session/session.route";
 import { isMcpRequest, mcpOrigin, mcpProvider } from "./domains/mcp/oauth";
 import { LIVE_PATH, ORIGIN_HEADER, connectLive, replanAfterWrites } from "./domains/push/reminder-clock";
 import { PRESENCE_PATH_RE, connectPresence } from "./domains/sharing/list-presence";
@@ -134,6 +136,10 @@ app.use("/api/v1/*", async (c, next) => {
     }
     await next();
 });
+
+app.route("/api/v1/session", sessionRoutes);
+app.route("/api/v1/mistwood/erase", eraseRoutes);
+app.route("/api/v1/mistwood/revoke", revokeRoutes);
 
 app.use("/api/v1/*", authMiddleware);
 

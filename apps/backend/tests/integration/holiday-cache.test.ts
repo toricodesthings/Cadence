@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiAs } from "../helpers/app";
+import { apiAs } from "../support/app";
 import { proxyRoutes } from "../../src/domains/proxy/proxy.route";
 
 const fetchMock = vi.fn();

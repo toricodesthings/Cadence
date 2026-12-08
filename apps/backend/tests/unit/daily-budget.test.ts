@@ -10,7 +10,7 @@ import {
     withinDailyBudget,
 } from "../../src/platform/daily-budget";
 import { logger } from "../../src/platform/log";
-import { FakeRedis } from "../helpers/fake-redis";
+import { FakeRedis } from "../support/fake-redis";
 import { DAILY_DECISIONS, decideChoice } from "../../src/domains/decisions/decision";
 import { DAILY_EXTRACTIONS, withinDailyCap } from "../../src/domains/ai/memory/memory-job";
 

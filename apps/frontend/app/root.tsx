@@ -1,5 +1,3 @@
-import "./platform/patch-desktop-fetch";
-
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
 import { Loading, LoadingHost } from "./components/shared/Loading";

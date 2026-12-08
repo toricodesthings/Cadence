@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiAs } from "../helpers/app";
-import { asOwner, createUser, startTestDb } from "../helpers/db";
+import { apiAs } from "../support/app";
+import { asOwner, createUser, startTestDb } from "../support/db";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { pushRoutes } from "../../src/domains/push/push.route";
 import { Hono } from "hono";
@@ -350,7 +350,7 @@ describe("reminder clock", () => {
             "INSERT INTO personal_events (user_id, label, month_day, notify) VALUES ($1, 'Mom', '10-08', true) RETURNING id",
             [userId],
         );
-        const db = (await import("../helpers/db")).getTestDb();
+        const db = (await import("../support/db")).getTestDb();
         const ids = async () => JSON.stringify((await loadReminderPlan(db, userId, NOW))?.entries ?? []);
         expect(await ids()).toContain(`personal-event::${id}::2026-10-08`);
 
@@ -373,7 +373,7 @@ describe("reminder clock", () => {
             id,
             member,
         ]);
-        const db = (await import("../helpers/db")).getTestDb();
+        const db = (await import("../support/db")).getTestDb();
         const idsFor = async (u: string) => JSON.stringify((await loadReminderPlan(db, u, NOW))?.entries ?? []);
 
         expect(await idsFor(member)).toContain(`personal-event::${id}::2026-10-08`);
@@ -403,7 +403,7 @@ describe("reminder clock", () => {
             "INSERT INTO routine_members (habit_id, user_id, role, reminder_enabled) VALUES ($1, $2, 'edit', true), ($1, $3, 'view', true)",
             [id, sam, kai],
         );
-        const db = (await import("../helpers/db")).getTestDb();
+        const db = (await import("../support/db")).getTestDb();
         const keysFor = async (u: string) =>
             ((await loadReminderPlan(db, u, NOW))?.entries ?? []).map((e) => e.key).join(",");
 
@@ -932,7 +932,7 @@ describe("live reconnect tickets", () => {
         );
     afterEach(() => vi.unstubAllGlobals());
 
-    it("hands a ticket to a JWT socket, lets it reconnect without Neon Auth, and refuses a made-up or forgotten one", async () => {
+    it("hands a ticket to a JWT socket, lets it reconnect without Mistwood, and refuses a made-up or forgotten one", async () => {
         const env = await vapidEnv();
         const opened = socketRuntime();
         const { clock, state } = clockFor(env);

@@ -6,9 +6,9 @@ import { logger, hashIdentifier } from "../../src/platform/log";
 import * as redisAccess from "../../src/platform/redis";
 import * as resumeStore from "../../src/domains/ai/streaming/resume-store";
 import * as images from "../../src/domains/ai/images/chat-images";
-import { FakeRedis } from "../helpers/fake-redis";
-import { agentOf, finish, streamOf, textChunks, textModel } from "../helpers/ai";
-import { apiAs, TEST_USER_ID } from "../helpers/app";
+import { FakeRedis } from "../support/fake-redis";
+import { agentOf, finish, streamOf, textChunks, textModel } from "../support/ai";
+import { apiAs, TEST_USER_ID } from "../support/app";
 
 vi.mock("../../src/platform/db", () => ({ getDbClient: () => ({}) }));
 vi.mock("../../src/platform/rls", () => ({

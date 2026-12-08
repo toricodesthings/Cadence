@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiAs } from "../helpers/app";
-import { asOwner, createUser, startTestDb } from "../helpers/db";
+import { apiAs } from "../support/app";
+import { asOwner, createUser, startTestDb } from "../support/db";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 const model = vi.hoisted(() => ({
     reply: '{"facts":[]}',
@@ -50,7 +50,7 @@ import { taskRoutes } from "../../src/domains/tasks/tasks.route";
 import { habitRoutes } from "../../src/domains/habits/habits.route";
 import { loadProfile, loadProfileCoverage, recallFacts } from "../../src/domains/ai/memory/memory-store";
 import { withRls } from "../../src/platform/rls";
-import { getTestDb } from "../helpers/db";
+import { getTestDb } from "../support/db";
 
 const env = { OPENROUTER_API_KEY: "k" } as any;
 afterEach(() => {
@@ -1228,6 +1228,8 @@ describe("Full: the 90-day catch-up", () => {
     });
 
     it("counts the nights a batch breaks, says so as an error from the third, and a night that reads resets it", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(now);
         await setMode("full");
         await seedChat(userId, ["I teach on Thursdays"], "2026-09-01T15:00:00Z");
         const { generateText } = await import("ai");

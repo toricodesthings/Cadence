@@ -795,21 +795,16 @@ export async function loadProfileCoverage(
     return { lines, hasRecallCandidates: row.eligible_count > lines.length };
 }
 
-export async function loadContextFacts(
-    tx: Tx,
-    userId: string,
-    ids: string[],
-    today: string,
-    mode: MemoryMode | null,
-): Promise<ProfileLine[]> {
-    if (!ids.length) return [];
-    const rows = await tx
+function activeFactsByIds(tx: Tx, userId: string, ids: string[], today: string, mode: MemoryMode | null) {
+    return tx
         .select({
             id: aiMemories.id,
             content: aiMemories.content,
             saidOn: aiMemories.saidOn,
             lastSeenOn: aiMemories.lastSeenOn,
             sensitive: aiMemories.sensitive,
+            seenCount: aiMemories.seenCount,
+            validThrough: aiMemories.validThrough,
         })
         .from(aiMemories)
         .where(
@@ -819,6 +814,17 @@ export async function loadContextFacts(
                 or(isNull(aiMemories.validThrough), sql`${aiMemories.validThrough} >= ${today}::date`),
             ),
         );
+}
+
+export async function loadContextFacts(
+    tx: Tx,
+    userId: string,
+    ids: string[],
+    today: string,
+    mode: MemoryMode | null,
+): Promise<ProfileLine[]> {
+    if (!ids.length) return [];
+    const rows = await activeFactsByIds(tx, userId, ids, today, mode);
     return withinBudget(rows, today, Number.POSITIVE_INFINITY);
 }
 
@@ -879,24 +885,7 @@ export async function recallFacts(
     const ids = [...score.keys()].filter((id) => !exclude.has(id));
     if (ids.length === 0) return [];
 
-    const rows = await tx
-        .select({
-            id: aiMemories.id,
-            content: aiMemories.content,
-            saidOn: aiMemories.saidOn,
-            lastSeenOn: aiMemories.lastSeenOn,
-            sensitive: aiMemories.sensitive,
-            seenCount: aiMemories.seenCount,
-            validThrough: aiMemories.validThrough,
-        })
-        .from(aiMemories)
-        .where(
-            and(
-                usableBy(userId, mode),
-                inArray(aiMemories.id, ids),
-                or(isNull(aiMemories.validThrough), sql`${aiMemories.validThrough} >= ${today}::date`),
-            ),
-        );
+    const rows = await activeFactsByIds(tx, userId, ids, today, mode);
     const boosted = rows.map((row) => {
         const soon = row.validThrough && daysBetween(today, row.validThrough) <= PROFILE_LIFE_WINDOW_DAYS ? 0.01 : 0;
         return { row, score: (score.get(row.id) ?? 0) + Math.min(row.seenCount, 5) * 0.001 + soon };

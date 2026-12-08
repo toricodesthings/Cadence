@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { asOwner, createUser, getTestDb, startTestDb } from "../helpers/db";
+import { asOwner, createUser, getTestDb, startTestDb } from "../support/db";
 
 const getDbClient = vi.hoisted(() => vi.fn());
 vi.mock("../../src/platform/db", async () => {
-    const { getTestDb } = await import("../helpers/db");
+    const { getTestDb } = await import("../support/db");
     getDbClient.mockImplementation(getTestDb);
     return { getDbClient };
 });

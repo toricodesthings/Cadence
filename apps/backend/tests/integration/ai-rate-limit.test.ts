@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockLanguageModelV4 } from "ai/test";
-import { agentOf, streamOf, textChunks, textModel } from "../helpers/ai";
-import { apiAs, TEST_USER_ID } from "../helpers/app";
+import { agentOf, streamOf, textChunks, textModel } from "../support/ai";
+import { apiAs, TEST_USER_ID } from "../support/app";
 import { hashIdentifier } from "../../src/platform/log";
-import { FakeRedis } from "../helpers/fake-redis";
+import { FakeRedis } from "../support/fake-redis";
 import { rlKeys } from "../../src/domains/ai/safety/rate-limit-keys";
 
 const { getRateLimitRedisMock } = vi.hoisted(() => ({ getRateLimitRedisMock: vi.fn() }));

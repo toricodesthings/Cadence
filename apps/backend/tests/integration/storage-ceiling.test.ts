@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { asOwner, createUser, getTestDb, startTestDb } from "../helpers/db";
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+import { asOwner, createUser, getTestDb, startTestDb } from "../support/db";
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 import { withRls } from "../../src/platform/rls";
 import { assertRowRoom, assertStorageRoom, LARGE_TEXT_CHARS } from "../../src/platform/storage-ceiling";
-import { apiAs } from "../helpers/app";
+import { apiAs } from "../support/app";
 import { taskRoutes } from "../../src/domains/tasks/tasks.route";
 
 beforeAll(startTestDb);

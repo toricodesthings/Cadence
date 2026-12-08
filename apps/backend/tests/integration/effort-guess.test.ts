@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { createUser, getTestDb, startTestDb } from "../helpers/db";
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+import { createUser, getTestDb, startTestDb } from "../support/db";
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 import { suggestEffortGuess } from "../../src/domains/decisions/effort-guess";
 import { createTask, updateTask } from "../../src/domains/tasks/tasks.service";
 import { withRls } from "../../src/platform/rls";

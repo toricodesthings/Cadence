@@ -1,9 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task, TaskBatch } from "@cadence/contracts/task";
-import { apiAs } from "../helpers/app";
-import { createUser, getTestDb, startTestDb } from "../helpers/db";
+import { apiAs } from "../support/app";
+import { createUser, getTestDb, startTestDb } from "../support/db";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 import { taskRoutes } from "../../src/domains/tasks/tasks.route";
 import { tagRoutes } from "../../src/domains/tags/tags.route";
 import { projectRoutes } from "../../src/domains/projects/projects.route";
@@ -101,7 +101,7 @@ describe("batched open task reads", () => {
     });
 
     it("keeps full open lists and full schedule windows", async () => {
-        const { asOwner } = await import("../helpers/db");
+        const { asOwner } = await import("../support/db");
         await asOwner((pg) =>
             pg.query(
                 `INSERT INTO tasks (user_id, title, order_index, due_on)

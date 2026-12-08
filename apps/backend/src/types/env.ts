@@ -3,8 +3,10 @@ export type DeploymentStage = "production" | "staging" | "development";
 export interface Env {
     HYPERDRIVE: Hyperdrive;
 
-    NEON_AUTH_JWKS_URL: string;
-    JWT_ISSUER?: string;
+    MISTWOOD_ISSUER: string;
+    MISTWOOD_CLIENT_ID?: string;
+    MISTWOOD_CLIENT_SECRET?: string;
+    MISTWOOD_ERASE_SECRET?: string;
 
     DEPLOYMENT_STAGE?: string;
     MIN_DESKTOP_VERSION?: string;
@@ -12,13 +14,8 @@ export interface Env {
 
     ENABLE_DEBUG_ROUTES?: string;
     ADMIN_USER_IDS?: string;
-    ADMIN_EMAILS?: string;
 
     USER_ASSETS?: R2Bucket;
-
-    NEON_API_KEY?: string;
-    NEON_PROJECT_ID?: string;
-    NEON_BRANCH_ID?: string;
 
     EMAIL?: SendEmail;
 

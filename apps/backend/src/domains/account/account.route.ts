@@ -1,14 +1,12 @@
 import { Hono } from "hono";
 import { and, desc, eq, gt, inArray } from "drizzle-orm";
-import { z } from "zod";
-import { deleteAccountSchema, type DataExport } from "@cadence/contracts/account";
+import type { DataExport } from "@cadence/contracts/account";
 import { dataExports, listMembers, projects, tasks, users } from "../../db/schema";
-import { markAccountDeleted, type AuthVariables } from "../../platform/auth";
+import { fetchMistwoodUserinfo, markAccountDeleted, markSessionRevoked, type AuthVariables } from "../../platform/auth";
 import { getDbClient } from "../../platform/db";
 import { AppError } from "../../platform/errors";
 import { hashIdentifier, logger } from "../../platform/log";
 import { withRls } from "../../platform/rls";
-import { apiValidator } from "../../platform/validation";
 import { evictFromNoteCollab } from "../notes/note-collab";
 import { forgetReminders } from "../push/reminder-clock";
 import { evictFromPresence } from "../sharing/list-presence";
@@ -17,7 +15,6 @@ import type { Env } from "../../types/env";
 import { backgroundPrefix } from "../settings/background-image";
 import { revokeAllGrants } from "../mcp/oauth";
 import { deliverExport } from "./data-export.service";
-import { withinDailyBudget } from "../../platform/daily-budget";
 
 const EXPORT_COOLDOWN_MS = 60 * 60 * 1000;
 const EXPORT_STUCK_MS = 15 * 60 * 1000;
@@ -40,147 +37,68 @@ async function deletePrefix(bucket: R2Bucket, prefix: string): Promise<void> {
     } while (cursor);
 }
 
-const JWKS_SUFFIX = "/.well-known/jwks.json";
-
-function authBaseUrl(env: Env): string {
-    const jwks = env.NEON_AUTH_JWKS_URL;
-    if (!jwks?.endsWith(JWKS_SUFFIX)) {
-        throw new AppError(503, "ACCOUNT_DELETION_UNAVAILABLE", "Account deletion is not available right now");
+export async function eraseUser(env: Env, userId: string): Promise<void> {
+    const userHash = await hashIdentifier(userId);
+    if (env.USER_ASSETS) {
+        await deletePrefix(env.USER_ASSETS, backgroundPrefix(userId));
+        await deletePrefix(env.USER_ASSETS, `ai-images/${userHash}/`);
     }
-    return jwks.slice(0, -JWKS_SUFFIX.length);
-}
-
-export async function verifyPresence(
-    env: Env,
-    identity: { userId: string; email?: string },
-    proof: { password?: string; otp?: string },
-): Promise<void> {
-    const fail = () =>
-        new AppError(
-            403,
-            "REAUTH_FAILED",
-            proof.password ? "That password isn't right" : "That code isn't right or has expired",
-        );
-    if (!identity.email || (!proof.password && !proof.otp)) {
-        throw new AppError(403, "REAUTH_FAILED", "Confirm it's you with your password or an emailed code");
-    }
-    const base = authBaseUrl(env);
-    const res = proof.password
-        ? await fetch(`${base}/sign-in/email`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email: identity.email, password: proof.password, rememberMe: false }),
-          })
-        : await fetch(`${base}/email-otp/check-verification-otp`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ email: identity.email, type: "sign-in", otp: proof.otp }),
-          });
-    if (!res.ok) throw fail();
-    const body = (await res.json().catch(() => null)) as {
-        user?: { id?: string };
-        success?: boolean;
-        token?: string;
-    } | null;
-    const token = res.headers.get("set-auth-token") ?? body?.token;
-    if (proof.password && token) {
-        await fetch(`${base}/sign-out`, { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(
-            () => {},
-        );
-    }
-    const ok = proof.password ? body?.user?.id === identity.userId : body?.success === true;
-    if (!ok) throw fail();
-}
-
-const REAUTH_TRIES_PER_DAY = 10;
-
-export async function deleteAuthUser(env: Env, userId: string): Promise<void> {
-    const { NEON_API_KEY, NEON_PROJECT_ID, NEON_BRANCH_ID } = env;
-    if (!NEON_API_KEY || !NEON_PROJECT_ID || !NEON_BRANCH_ID) {
-        throw new AppError(503, "ACCOUNT_DELETION_UNAVAILABLE", "Account deletion is not available right now");
-    }
-    if (!z.uuid().safeParse(userId).success) throw new AppError(400, "VALIDATION_ERROR", "Invalid account id");
-    const res = await fetch(
-        `https://console.neon.tech/api/v2/projects/${encodeURIComponent(NEON_PROJECT_ID)}/branches/${encodeURIComponent(NEON_BRANCH_ID)}/auth/users/${userId}`,
-        { method: "DELETE", headers: { Authorization: `Bearer ${NEON_API_KEY}` } },
+    await revokeAllGrants(env, userId);
+    const { ownedListIds, memberListIds, ownedTaskIds, memberTaskIds } = await withRls(
+        getDbClient(env),
+        userId,
+        async (tx) => {
+            const [owned, memberships] = await Promise.all([
+                tx.select({ id: projects.id }).from(projects).where(eq(projects.userId, userId)),
+                tx.select({ listId: listMembers.listId }).from(listMembers).where(eq(listMembers.userId, userId)),
+            ]);
+            const ownedIds = owned.map((r) => r.id);
+            const memberIds = memberships.map((r) => r.listId);
+            const [ownedTasks, memberTasks] = await Promise.all([
+                ownedIds.length > 0
+                    ? tx.select({ id: tasks.id }).from(tasks).where(inArray(tasks.projectId, ownedIds))
+                    : Promise.resolve([]),
+                memberIds.length > 0
+                    ? tx.select({ id: tasks.id }).from(tasks).where(inArray(tasks.projectId, memberIds))
+                    : Promise.resolve([]),
+            ]);
+            await tx.delete(users).where(eq(users.id, userId));
+            return {
+                ownedListIds: ownedIds,
+                memberListIds: memberIds,
+                ownedTaskIds: ownedTasks.map((r) => r.id),
+                memberTaskIds: memberTasks.map((r) => r.id),
+            };
+        },
     );
-    if (!res.ok && res.status !== 404) {
-        throw new AppError(
-            502,
-            "UPSTREAM_ERROR",
-            "Could not remove the sign-in account. Nothing more was deleted; try again",
-            true,
-        );
-    }
+    await markAccountDeleted(env, userId);
+    await markSessionRevoked(env, userId);
+    await Promise.all([
+        ...ownedListIds.map((listId) => evictFromPresence(env, listId)),
+        ...memberListIds.map((listId) => evictFromPresence(env, listId, userId)),
+        evictFromNoteCollab(env, ownedTaskIds),
+        evictFromNoteCollab(env, memberTaskIds, userId),
+    ]);
+    await forgetReminders(env, userId);
+    await forgetCodeMode(env, userId);
+
+    logger.info("auth", "account_deleted", { userHash });
 }
 
 export const accountRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
-    .post("/delete", apiValidator("json", deleteAccountSchema), async (c) => {
-        const userId = c.get("userId");
-        const { NEON_API_KEY, NEON_PROJECT_ID, NEON_BRANCH_ID } = c.env;
-        if (!NEON_API_KEY || !NEON_PROJECT_ID || !NEON_BRANCH_ID) {
-            throw new AppError(503, "ACCOUNT_DELETION_UNAVAILABLE", "Account deletion is not available right now");
-        }
-
-        const { password, otp } = c.req.valid("json");
-        const userHash = await hashIdentifier(userId);
-        if (!(await withinDailyBudget(c.env, "reauth", userHash, REAUTH_TRIES_PER_DAY))) {
-            throw new AppError(429, "TOO_MANY_REQUESTS", "Too many tries. Try again tomorrow.");
-        }
-        await verifyPresence(c.env, { userId, email: c.get("userEmail") }, { password, otp });
-
-        if (c.env.USER_ASSETS) {
-            await deletePrefix(c.env.USER_ASSETS, backgroundPrefix(userId));
-            await deletePrefix(c.env.USER_ASSETS, `ai-images/${userHash}/`);
-        }
-        await revokeAllGrants(c.env, userId);
-        const { ownedListIds, memberListIds, ownedTaskIds, memberTaskIds } = await withRls(
-            getDbClient(c.env),
-            userId,
-            async (tx) => {
-                const [owned, memberships] = await Promise.all([
-                    tx.select({ id: projects.id }).from(projects).where(eq(projects.userId, userId)),
-                    tx.select({ listId: listMembers.listId }).from(listMembers).where(eq(listMembers.userId, userId)),
-                ]);
-                const ownedIds = owned.map((r) => r.id);
-                const memberIds = memberships.map((r) => r.listId);
-                const [ownedTasks, memberTasks] = await Promise.all([
-                    ownedIds.length > 0
-                        ? tx.select({ id: tasks.id }).from(tasks).where(inArray(tasks.projectId, ownedIds))
-                        : Promise.resolve([]),
-                    memberIds.length > 0
-                        ? tx.select({ id: tasks.id }).from(tasks).where(inArray(tasks.projectId, memberIds))
-                        : Promise.resolve([]),
-                ]);
-                await tx.delete(users).where(eq(users.id, userId));
-                return {
-                    ownedListIds: ownedIds,
-                    memberListIds: memberIds,
-                    ownedTaskIds: ownedTasks.map((r) => r.id),
-                    memberTaskIds: memberTasks.map((r) => r.id),
-                };
-            },
-        );
-        await markAccountDeleted(c.env, userId);
-        await Promise.all([
-            ...ownedListIds.map((listId) => evictFromPresence(c.env, listId)),
-            ...memberListIds.map((listId) => evictFromPresence(c.env, listId, userId)),
-            evictFromNoteCollab(c.env, ownedTaskIds),
-            evictFromNoteCollab(c.env, memberTaskIds, userId),
-        ]);
-        await forgetReminders(c.env, userId);
-        await forgetCodeMode(c.env, userId);
-        await deleteAuthUser(c.env, userId);
-
-        logger.info("auth", "account_deleted", { userHash });
-        return c.json({ data: { deleted: true } }, 200);
-    })
     .post("/export", async (c) => {
         const userId = c.get("userId");
-        const email = c.get("userEmail");
         if (!c.env.EMAIL) throw new AppError(503, "DATA_EXPORT_UNAVAILABLE", "Data export is not available right now");
-        if (!email)
+
+        const authorization = c.req.header("Authorization");
+        const info =
+            authorization && c.env.MISTWOOD_ISSUER
+                ? await fetchMistwoodUserinfo(c.env.MISTWOOD_ISSUER, authorization)
+                : null;
+        const email = info?.email?.trim();
+        if (!email) {
             throw new AppError(400, "VALIDATION_ERROR", "Your account has no email address to send the export to");
+        }
 
         const since = new Date(Date.now() - EXPORT_COOLDOWN_MS).toISOString();
         const request = await withRls(getDbClient(c.env), userId, async (tx) => {

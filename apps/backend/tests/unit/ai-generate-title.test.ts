@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockLanguageModelV4 } from "ai/test";
-import { usage } from "../helpers/ai";
+import { usage } from "../support/ai";
 import type { Env } from "../../src/types/env";
 
 const provider = vi.hoisted(() => ({ model: undefined as unknown }));

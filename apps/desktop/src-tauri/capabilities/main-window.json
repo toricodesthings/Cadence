@@ -12,7 +12,6 @@
     "core:window:allow-set-theme",
     "core:window:allow-set-progress-bar",
     "window-state:default",
-    "deep-link:default",
     "global-shortcut:default",
     "keyring:allow-set-secret",
     "keyring:allow-get-secret",
@@ -49,10 +48,10 @@
           "url": "https://api.cadenceapp.cloud/*"
         },
         {
-          "url": "https://ep-proud-hall-bdjzqcpe.neonauth.c-8.us-east-2.aws.neon.tech/*"
+          "url": "https://ep-bold-unit-beztisnz.neonauth.c-9.us-east-2.aws.neon.tech/*"
         },
         {
-          "url": "https://ep-orange-frost-bbu28rxx.neonauth.c-15.us-east-1.aws.neon.tech/*"
+          "url": "https://ep-bold-hat-behq8bra.neonauth.c-9.us-east-2.aws.neon.tech/*"
         }
       ]
     }

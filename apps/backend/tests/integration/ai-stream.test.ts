@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createTestApp, TEST_USER_ID } from "../helpers/app";
+import { createTestApp, TEST_USER_ID } from "../support/app";
 import { hashIdentifier } from "../../src/platform/log";
-import { FakeRedis } from "../helpers/fake-redis";
+import { FakeRedis } from "../support/fake-redis";
 import { openStream, flushChunks, closeStream, isAbortRequested } from "../../src/domains/ai/streaming/resume-store";
 
 const { getDbClientMock, withRlsMock, getRedisMock } = vi.hoisted(() => ({

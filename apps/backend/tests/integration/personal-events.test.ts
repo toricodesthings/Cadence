@@ -1,10 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { apiAs } from "../helpers/app";
-import { createUser, getTestDb, startTestDb } from "../helpers/db";
+import { apiAs } from "../support/app";
+import { createUser, getTestDb, startTestDb } from "../support/db";
 import { withRls } from "../../src/platform/rls";
 import { assertRowRoom } from "../../src/platform/storage-ceiling";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { personalEventRoutes } from "../../src/domains/personal-events/personal-events.route";
 

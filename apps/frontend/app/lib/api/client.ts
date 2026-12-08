@@ -1,11 +1,10 @@
 import { hc } from "hono/client";
 import type { AppType } from "@cadence/backend";
 import { ApiErrorResponse, networkError } from "../../types/api";
-import { jwtExpiry, publishSessionExpiry, readFreshSession } from "../auth/session";
-import { readDesktopAuthSession } from "../desktop-auth-session";
-import { API_BASE_URL, NEON_AUTH_URL } from "../env";
-import { platformFetch } from "../../platform/runtime";
-import { log } from "../log";
+import { fetchWebSession, jwtExpiry, publishSessionExpiry } from "../auth/session";
+import { refreshDesktopAuthSession } from "../desktop-auth-session";
+import { API_BASE_URL } from "../env";
+import { IS_DESKTOP_RUNTIME, platformFetch } from "../../platform/runtime";
 import { REQUEST_TIMEOUT_MS } from "./request-deadline";
 import {
     startupMark,
@@ -42,27 +41,12 @@ export function seedAuthJwtCache(token: unknown, userId: string): boolean {
 
 async function _fetchAuthJwtOnce(): Promise<string | null> {
     startupMark("jwt.start");
-    const response = await fetch(`${NEON_AUTH_URL}/token`, {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    }).catch(() => null);
-
-    if (!response || response.status >= 500 || response.headers.get("content-type")?.includes("text/html")) {
-        log.warn("api-auth", `/token request failed (${response?.status ?? "network"})`);
-        throw networkError();
+    if (IS_DESKTOP_RUNTIME) {
+        const refreshed = await refreshDesktopAuthSession();
+        return refreshed?.jwt && jwtExpiry(refreshed.jwt) > Date.now() ? refreshed.jwt : null;
     }
-    if (response.status === 429) throw networkError();
-    if (!response.ok) {
-        log.warn("api-auth", `/token request failed (${response.status})`);
-        if (response.status !== 401 && response.status !== 403) throw networkError();
-        return null;
-    }
-
-    const payload = (await response.json().catch(() => null)) as { token?: unknown; data?: { token?: unknown } } | null;
-
-    const token = payload?.token ?? payload?.data?.token;
+    const session = await fetchWebSession();
+    const token = session?.session.token;
     return typeof token === "string" && jwtExpiry(token) > Date.now() ? token : null;
 }
 
@@ -85,23 +69,7 @@ async function fetchAuthJwt(): Promise<string | null> {
     }
 
     const generation = _authGeneration;
-    const request = (async () => {
-        let token = await _fetchAuthJwtOnce();
-        if (!token && generation === _authGeneration) {
-            let result;
-            try {
-                result = await readFreshSession();
-            } catch (error) {
-                if ((error as { status?: number })?.status !== 401) throw networkError();
-            }
-            const stored = await readDesktopAuthSession();
-            token =
-                [result?.data?.session?.token, stored?.jwt].find(
-                    (value): value is string => typeof value === "string" && jwtExpiry(value) > Date.now(),
-                ) ?? null;
-        }
-        return token;
-    })()
+    const request = _fetchAuthJwtOnce()
         .then((token) => {
             if (generation !== _authGeneration) return null;
             if (_cachedJwt && Date.now() < _cachedJwtExpiry) return _cachedJwt;

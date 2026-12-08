@@ -1,9 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addDays, atLocal, todayIn } from "@cadence/domain/time";
-import { apiAs } from "../helpers/app";
-import { asOwner, createUser, startTestDb } from "../helpers/db";
+import { apiAs } from "../support/app";
+import { asOwner, createUser, startTestDb } from "../support/db";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 vi.mock("../../src/platform/daily-budget", () => ({ withinDailyBudget: vi.fn(async () => true) }));
 vi.mock("../../src/domains/ai/memory/embedding", async (importOriginal) => ({
     ...(await importOriginal<typeof import("../../src/domains/ai/memory/embedding")>()),

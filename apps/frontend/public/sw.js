@@ -280,9 +280,21 @@ function isOwnApi(href) {
     }
 }
 
+async function fetchSessionToken() {
+    const run = async () => {
+        const response = await fetch("/api/v1/session/token", {
+            method: "POST",
+            credentials: "include",
+            cache: "no-store",
+        });
+        const payload = response.ok ? await response.json() : {};
+        return payload?.data?.token ?? payload?.token ?? null;
+    };
+    return navigator.locks?.request ? navigator.locks.request("cadence-auth-refresh", run) : run();
+}
+
 async function replayQueue(userId) {
-    const response = await fetch("/api/auth/token", { credentials: "include", cache: "no-store" });
-    const { token } = response.ok ? await response.json() : {};
+    const token = await fetchSessionToken();
     if (!token) throw new Error("No session");
     if (jwtSub(token) !== userId) return;
 

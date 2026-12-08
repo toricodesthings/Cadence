@@ -49,9 +49,14 @@ export function AssistantSidePanel({
     const { isTouch, isCompact } = useShellMode();
     const canFullscreen = isMobile && isCompact && isTouch;
     const { session } = useAuthState();
-    const userImage = session?.user?.image;
-    const userInitial = (session?.user?.name || session?.user?.email || "U")[0]!.toUpperCase();
     const { data: settings } = useSettings();
+    const userImage = session?.user?.image;
+    const userInitial = (
+        settings?.profile?.name?.trim() ||
+        session?.user?.name ||
+        session?.user?.email ||
+        "U"
+    )[0]!.toUpperCase();
     const assistantName = settings?.assistant?.assistantName?.trim() || SETTINGS_DEFAULTS.assistant.assistantName;
     const online = useOnlineStatus();
     const usageQuery = useAiUsage(assistantPanelOpen);

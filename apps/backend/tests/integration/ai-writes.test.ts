@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asSchema } from "ai";
-import { apiAs } from "../helpers/app";
-import { asOwner, createUser, getTestDb, startTestDb } from "../helpers/db";
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+import { apiAs } from "../support/app";
+import { asOwner, createUser, getTestDb, startTestDb } from "../support/db";
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 import { taskRoutes } from "../../src/domains/tasks/tasks.route";
 import { projectRoutes } from "../../src/domains/projects/projects.route";
 import { subtaskRoutes } from "../../src/domains/subtasks/subtasks.route";

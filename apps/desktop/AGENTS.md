@@ -1,12 +1,12 @@
 # Cadence Desktop — Agent Rules
 
-Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA and adds OS features: keyring, global shortcuts, native menu, tray, deep links, notifications, auto-update.
+Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA and adds OS features: keyring, global shortcuts, native menu, tray, notifications, auto-update.
 
 - No product UI or logic here. It lives in the frontend under `app/platform/`; see `apps/frontend/AGENTS.md`.
 - Rust lives in `src-tauri/src/lib.rs`. `main.rs` is the entry only; never remove its Windows console-hiding attribute.
 - Never hand-edit `src-tauri/gen/` (generated).
 - oxlint doesn't cover Rust. `typecheck` runs `cargo fmt --check` and `cargo clippy -D warnings`; treat any warning as a failure.
-- Local skills (`apps/desktop/.agents/skills/`): `tauri-v2`.
+- Area skills (in root `.agents/skills/`): `tauri-v2`.
 
 ## Version
 

@@ -1,6 +1,4 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import {
     cancel as cancelOauthServer,
@@ -18,20 +16,42 @@ import { relaunch } from "@tauri-apps/plugin-process";
 import { check } from "@tauri-apps/plugin-updater";
 import { load as loadStore } from "@tauri-apps/plugin-store";
 import { getCurrentWindow, ProgressBarStatus } from "@tauri-apps/api/window";
-import { LogicalSize } from "@tauri-apps/api/dpi";
-import { redirectlessAuthClient } from "../lib/auth-client";
-import { WEB_APP_BASE_URL } from "../lib/env";
+import {
+    API_BASE_URL,
+    MISTWOOD_DESKTOP_CLIENT_ID,
+    MISTWOOD_ISSUER,
+    MISTWOOD_RESOURCE,
+    WEB_APP_BASE_URL,
+} from "../lib/env";
+import { fetchDesktopUserinfo, writeDesktopAuthSession } from "../lib/desktop-auth-session";
+import { jwtSubject } from "../lib/auth/session";
 import { log } from "../lib/log";
-import { DESKTOP_AUTH_STATE_PARAM, prepareDesktopAuthHandoff } from "./desktop-auth-handoff";
-import type { AvailableAppUpdate, NotificationPermissionState, SocialProvider } from "./runtime";
-import { getAuthCallbackUrl } from "./runtime";
+import type { AvailableAppUpdate, NotificationPermissionState } from "./runtime";
 import { markUpdating } from "./desktop-update-state";
 
 const OAUTH_CALLBACK_PORTS = [61827, 61828];
+const OAUTH_SCOPES = "openid profile email offline_access";
+const DESKTOP_OAUTH_TIMEOUT_MS = 10 * 60_000;
+const TOKEN_EXCHANGE_TIMEOUT_MS = 10_000;
 
-interface SingleInstancePayload {
-    args: string[];
-    cwd: string;
+async function createDesktopPkce(port: number) {
+    const b64url = (bytes: Uint8Array) =>
+        btoa(String.fromCharCode(...bytes))
+            .replace(/\+/g, "-")
+            .replace(/\//g, "_")
+            .replace(/=+$/, "");
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+    const nonce = b64url(crypto.getRandomValues(new Uint8Array(24)));
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+    return { verifier, challenge: b64url(new Uint8Array(digest)), expectedState: `${port}.${nonce}` };
+}
+
+export function validateDesktopCallbackState(receivedState: string | null, expectedState: string): boolean {
+    if (!receivedState || receivedState !== expectedState) return false;
+    const dot = receivedState.indexOf(".");
+    if (dot <= 0) return false;
+    const port = Number(receivedState.slice(0, dot));
+    return OAUTH_CALLBACK_PORTS.includes(port) && receivedState.length > dot + 1;
 }
 
 const OAUTH_CALLBACK_SUCCESS_HTML = `<!doctype html>
@@ -168,19 +188,10 @@ const OAUTH_CALLBACK_SUCCESS_HTML = `<!doctype html>
 
 let oauthServerPort: number | null = null;
 let oauthListenerReady: Promise<void> | null = null;
-let latestOauthCallback: URL | null = null;
 const oauthSubscribers = new Set<(url: URL) => void>();
 
 function hasTauriRuntime() {
     return isTauri() && typeof window !== "undefined";
-}
-
-function getDesktopAuthRequestOrigin() {
-    if (typeof window !== "undefined" && window.location.origin.startsWith("http")) {
-        return window.location.origin;
-    }
-
-    return WEB_APP_BASE_URL;
 }
 
 async function stopOauthServer() {
@@ -197,7 +208,6 @@ async function stopOauthServer() {
 function publishOauthCallback(rawUrl: string) {
     try {
         const callbackUrl = new URL(rawUrl);
-        latestOauthCallback = oauthSubscribers.size === 0 ? callbackUrl : null;
 
         void stopOauthServer();
 
@@ -236,52 +246,27 @@ function normalizeNotificationPermission(permission: string): NotificationPermis
     return "default";
 }
 
-function extractAuthRedirectUrl(result: unknown): string {
-    const obj = result as { data?: { url?: string }; url?: string } | null;
-    const redirectUrl = obj?.data?.url ?? obj?.url;
-
-    if (!redirectUrl) {
-        throw new Error("Neon Auth did not return an external redirect URL.");
-    }
-
-    return redirectUrl;
-}
-
-function firstCadenceUrl(urls: Iterable<string>): URL | null {
-    for (const value of urls) {
-        try {
-            const url = new URL(value);
-            if (url.protocol === "cadence:") {
-                return url;
-            }
-        } catch {
-            continue;
-        }
-    }
-
-    return null;
-}
-
 const restoredStores = new Set<string>();
 
-async function beginSocialRedirect(
-    action: "sign-in" | "linking",
-    callbackURL: string | undefined,
-    request: (args: {
-        callbackURL: string;
-        disableRedirect: true;
-        fetchOptions: { throw: true; headers: { origin: string } };
-    }) => Promise<unknown>,
-): Promise<void> {
+let pendingDesktopSignIn: {
+    reject: (err: Error) => void;
+    cleanup: () => void;
+} | null = null;
+
+async function startDesktopMistwoodSignIn(): Promise<void> {
     if (!hasTauriRuntime()) {
-        throw new Error(`Desktop social ${action} requires the Tauri runtime.`);
+        throw new Error("Desktop sign-in requires the Tauri runtime.");
+    }
+    if (!MISTWOOD_DESKTOP_CLIENT_ID) {
+        throw new Error("Desktop sign-in is not configured.");
     }
 
-    const target = callbackURL ? new URL(callbackURL).searchParams.get("redirectTo") : undefined;
+    pendingDesktopSignIn?.cleanup();
+    pendingDesktopSignIn?.reject(new Error("Sign-in restarted"));
+    pendingDesktopSignIn = null;
+
     await ensureOauthListeners();
     await stopOauthServer();
-
-    const authState = await prepareDesktopAuthHandoff(target ?? "/");
 
     const port = await startOauthServer({
         ports: OAUTH_CALLBACK_PORTS,
@@ -289,17 +274,102 @@ async function beginSocialRedirect(
     });
     oauthServerPort = port;
 
-    const oauthCallbackUrl = new URL("/auth/callback", `http://localhost:${port}`);
-    oauthCallbackUrl.searchParams.set("redirectTo", target ?? "/");
-    oauthCallbackUrl.searchParams.set(DESKTOP_AUTH_STATE_PARAM, authState);
+    let cleanup = () => {};
+    let callbackUrl: URL;
+    let verifier: string;
+    let expectedState: string;
+    const issuer = MISTWOOD_ISSUER.replace(/\/$/, "");
+    const redirectUri = `${API_BASE_URL.replace(/\/$/, "")}/api/v1/session/desktop`;
 
-    const result = await request({
-        callbackURL: oauthCallbackUrl.toString(),
-        disableRedirect: true,
-        fetchOptions: { throw: true, headers: { origin: getDesktopAuthRequestOrigin() } },
+    try {
+        const pkce = await createDesktopPkce(port);
+        verifier = pkce.verifier;
+        expectedState = pkce.expectedState;
+
+        const authorizeUrl = new URL(`${issuer}/oauth2/authorize`);
+        authorizeUrl.searchParams.set("response_type", "code");
+        authorizeUrl.searchParams.set("client_id", MISTWOOD_DESKTOP_CLIENT_ID);
+        authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+        authorizeUrl.searchParams.set("scope", OAUTH_SCOPES);
+        authorizeUrl.searchParams.set("resource", MISTWOOD_RESOURCE);
+        authorizeUrl.searchParams.set("state", expectedState);
+        authorizeUrl.searchParams.set("code_challenge", pkce.challenge);
+        authorizeUrl.searchParams.set("code_challenge_method", "S256");
+
+        const callbackPromise = new Promise<URL>((resolve, reject) => {
+            const timeout = window.setTimeout(() => {
+                cleanup();
+                reject(new Error("Desktop sign-in timed out."));
+            }, DESKTOP_OAUTH_TIMEOUT_MS);
+            const listener = (url: URL) => {
+                cleanup();
+                resolve(url);
+            };
+            cleanup = () => {
+                window.clearTimeout(timeout);
+                oauthSubscribers.delete(listener);
+                if (pendingDesktopSignIn?.cleanup === cleanup) pendingDesktopSignIn = null;
+            };
+            oauthSubscribers.add(listener);
+            pendingDesktopSignIn = { reject, cleanup };
+        });
+
+        await openUrl(authorizeUrl.toString());
+        callbackUrl = await callbackPromise;
+    } finally {
+        cleanup();
+        await stopOauthServer();
+    }
+
+    const error = callbackUrl.searchParams.get("error");
+    const code = callbackUrl.searchParams.get("code");
+    const receivedState = callbackUrl.searchParams.get("state");
+
+    if (error || !code || !validateDesktopCallbackState(receivedState, expectedState)) {
+        throw new Error("Invalid desktop OAuth callback.");
+    }
+
+    const tokenRes = await desktopRuntime.platformFetch(`${issuer}/oauth2/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+            grant_type: "authorization_code",
+            client_id: MISTWOOD_DESKTOP_CLIENT_ID,
+            code,
+            code_verifier: verifier,
+            redirect_uri: redirectUri,
+            resource: MISTWOOD_RESOURCE,
+        }).toString(),
+        signal: AbortSignal.timeout(TOKEN_EXCHANGE_TIMEOUT_MS),
     });
 
-    await openUrl(extractAuthRedirectUrl(result));
+    const tokenBody = (await tokenRes.json().catch(() => ({}))) as {
+        access_token?: string;
+        refresh_token?: string;
+    };
+    if (!tokenRes.ok || !tokenBody.access_token) {
+        throw new Error("Token exchange failed.");
+    }
+
+    const info = await fetchDesktopUserinfo(tokenBody.access_token);
+    const sub = info?.sub ?? jwtSubject(tokenBody.access_token);
+    if (!sub) {
+        throw new Error("Missing subject in token.");
+    }
+
+    await writeDesktopAuthSession({
+        jwt: tokenBody.access_token,
+        refreshToken: tokenBody.refresh_token ?? null,
+        data: {
+            session: { token: tokenBody.access_token },
+            user: {
+                id: sub,
+                email: info?.email ?? null,
+                image: info?.picture ?? null,
+            },
+        },
+        persistedAt: Date.now(),
+    });
 }
 
 export const desktopRuntime = {
@@ -330,67 +400,8 @@ export const desktopRuntime = {
 
         await openUrl(url);
     },
-    getAuthCallbackUrl,
-    async getCurrentAuthCallback(): Promise<URL | null> {
-        await ensureOauthListeners();
-
-        if (latestOauthCallback) {
-            const callbackUrl = latestOauthCallback;
-            latestOauthCallback = null;
-            return callbackUrl;
-        }
-
-        if (!hasTauriRuntime()) {
-            return null;
-        }
-
-        const current = await getCurrent();
-        if (!current?.length) {
-            return null;
-        }
-
-        return firstCadenceUrl(current);
-    },
-    async listenForAuthCallback(listener: (url: URL) => void): Promise<() => void> {
-        await ensureOauthListeners();
-
-        oauthSubscribers.add(listener);
-
-        if (!hasTauriRuntime()) {
-            return () => {
-                oauthSubscribers.delete(listener);
-            };
-        }
-
-        const unlistenOpenUrl = await onOpenUrl((urls) => {
-            const url = firstCadenceUrl(urls);
-            if (url) {
-                listener(url);
-            }
-        });
-
-        const unlistenSingleInstance = await listen<SingleInstancePayload>("single-instance", (event) => {
-            const url = firstCadenceUrl(event.payload.args);
-            if (url) {
-                listener(url);
-            }
-        });
-
-        return () => {
-            oauthSubscribers.delete(listener);
-            unlistenOpenUrl();
-            unlistenSingleInstance();
-        };
-    },
-    async beginSocialSignIn(provider: SocialProvider, callbackURL?: string): Promise<void> {
-        await beginSocialRedirect("sign-in", callbackURL, (args) =>
-            redirectlessAuthClient.signIn.social({ provider, ...args }),
-        );
-    },
-    async beginSocialLink(provider: SocialProvider, callbackURL?: string): Promise<void> {
-        await beginSocialRedirect("linking", callbackURL, (args) =>
-            redirectlessAuthClient.linkSocial({ provider, ...args }),
-        );
+    async beginMistwoodSignIn(): Promise<void> {
+        await startDesktopMistwoodSignIn();
     },
     async platformFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
         if (!hasTauriRuntime()) {
@@ -482,16 +493,5 @@ export const desktopRuntime = {
                 await save();
             },
         };
-    },
-    async resizeWindow(width: number, height: number, center?: boolean) {
-        if (!hasTauriRuntime()) {
-            return;
-        }
-
-        const win = getCurrentWindow();
-        await win.setSize(new LogicalSize(width, height));
-        if (center) {
-            await win.center();
-        }
     },
 };

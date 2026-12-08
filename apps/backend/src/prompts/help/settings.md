@@ -1,6 +1,6 @@
 # Settings
 - [About Cadence](?settings=about): version, desktop updates, Reload fresh.
-- [Profile & Security](?settings=account): name, photo, birthday, password, Google/GitHub sign-in, devices, delete account.
+- [Profile & Security](?settings=account): username, pronouns, email, birthday, Mistwood account (photo, sign-in methods, connected apps, delete account), sign out.
 - [Appearance](?settings=appearance): theme, accent, background, motion, low stimulation, density.
 - [Notifications](?settings=notifications): reminders and lead times for tasks, due dates, timed blocks, routines and yearly events; pause, quiet hours, my morning/evening, the dot on Routines; daily summary is upcoming.
 - [Calendar & Time](?settings=datetime): time zone, time and date format, week start, default view, the hour Day and Week open at, and what shows on the calendar (task kinds, holidays, yearly events).

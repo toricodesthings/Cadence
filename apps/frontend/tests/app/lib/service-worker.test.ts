@@ -187,12 +187,7 @@ describe("shell caching", () => {
     });
     it("leaves auth navigations to the network even when an offline shell exists", async () => {
         const w = worker(new Response("<html>offline shell</html>"));
-        for (const path of [
-            "/auth",
-            "/auth/sign-in",
-            "/auth/callback",
-            "/auth/callback?neon_auth_session_verifier=one-time",
-        ]) {
+        for (const path of ["/auth", "/auth/sign-in", "/auth/callback", "/auth/callback?code=one-time"]) {
             expect(await w.request(path, "navigate")).toBeUndefined();
         }
         expect(w.fetch).not.toHaveBeenCalled();
@@ -288,7 +283,7 @@ describe("background sync", () => {
         expect(context.isOwnApi(`${origin}/api/v1/tasks`)).toBe(true);
         expect(context.isOwnApi("/api/v1/inbox")).toBe(true);
         expect(context.isOwnApi("https://evil.example/api/v1/tasks")).toBe(false);
-        expect(context.isOwnApi(`${origin}/api/auth/token`)).toBe(false);
+        expect(context.isOwnApi(`${origin}/api/other/token`)).toBe(false);
         expect(context.isOwnApi("//evil.example/api/v1/x")).toBe(false);
     });
 });

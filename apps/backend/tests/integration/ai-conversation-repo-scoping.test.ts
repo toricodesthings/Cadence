@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { asOwner, createUser, getTestDb, startTestDb } from "../helpers/db";
+import { asOwner, createUser, getTestDb, startTestDb } from "../support/db";
 import {
     appendUserMessage,
     resolveOrCreateConversation,

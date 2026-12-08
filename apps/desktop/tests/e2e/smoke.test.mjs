@@ -43,37 +43,20 @@ describe("Cadence desktop smoke suite", () => {
         assert.match(await driver.getTitle(), /Cadence/);
     });
 
-    it("renders the auth entry route", async () => {
-        await navigateTo("/auth/sign-in");
-        const heading = await driver.wait(
-            until.elementLocated(By.xpath("//h1[contains(., 'Sign in to Cadence')]")),
+    it("renders the signed-out and auth-error states on /auth/sign-in", async () => {
+        await navigateTo("/auth/sign-in?signed_out=1");
+        const signedOutHeading = await driver.wait(
+            until.elementLocated(By.xpath('//h1[contains(., "You\'re signed out")]')),
             15000,
         );
-        assert.match(await heading.getAttribute("textContent"), /Sign in to Cadence/);
-    });
+        assert.match(await signedOutHeading.getAttribute("textContent"), /You're signed out/);
 
-    it("renders the auth callback route safely", async () => {
-        await navigateTo("/auth/callback?redirectTo=%2F");
-        const heading = await driver.wait(until.elementLocated(By.xpath("//h1[contains(., 'Sign-in failed')]")), 15000);
-        assert.equal(await heading.getAttribute("textContent"), "Sign-in failed");
-    });
-
-    it("handles auth callback deep links through single-instance handoff", async () => {
-        await navigateTo("/auth/sign-in");
-
-        const deepLinkUrl = await callBridge("getAuthCallbackUrl", "/from-e2e");
-        assert.equal(deepLinkUrl, "cadence://auth/callback?redirectTo=%2Ffrom-e2e");
-
-        launched.push(spawn(application, [deepLinkUrl], { stdio: "ignore", windowsHide: true }));
-
-        await driver.wait(
-            async () => {
-                const location = await driver.executeScript("return location.pathname + location.search;");
-                return location.startsWith("/auth/callback") && location.includes("redirectTo=%2Ffrom-e2e");
-            },
-            20000,
-            "Cadence did not process the deep-link callback.",
+        await navigateTo("/auth/sign-in?auth_error=STATE");
+        const errorHeading = await driver.wait(
+            until.elementLocated(By.xpath('//h1[contains(., "Sign-in didn\'t finish")]')),
+            15000,
         );
+        assert.match(await errorHeading.getAttribute("textContent"), /Sign-in didn't finish/);
     });
 
     it("uses native HTTP transport for API health checks", async () => {
@@ -83,7 +66,7 @@ describe("Cadence desktop smoke suite", () => {
         assert.equal(health.data.data.status, "ok");
     });
 
-    it("routes Neon Auth requests through the patched native fetch", async () => {
+    it("fetches Mistwood OIDC discovery through native HTTP transport", async () => {
         assert.equal(await callBridge("authFetchStatus"), 200);
     });
 

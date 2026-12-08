@@ -37,6 +37,7 @@ vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
 }));
 
 import { useLiveSync } from "../../../app/hooks/core/use-live-sync";
+import { subscribeSessionRevoked, type SessionRevokeReason } from "../../../app/lib/auth/session";
 import { queryKeys } from "../../../app/lib/api/query-keys";
 import { makeTask } from "../../helpers";
 import type { Task } from "@cadence/contracts/task";
@@ -49,7 +50,7 @@ class FakeSocket {
     sent: string[] = [];
     onopen: (() => void) | null = null;
     onmessage: ((e: { data: string }) => void) | null = null;
-    onclose: ((e: { code: number }) => void) | null = null;
+    onclose: ((e: { code: number; reason?: string }) => void) | null = null;
     close = vi.fn((code = 1000) => {
         this.readyState = 3;
         this.onclose?.({ code });
@@ -69,9 +70,9 @@ class FakeSocket {
     message(data: unknown) {
         this.onmessage?.({ data: typeof data === "string" ? data : JSON.stringify(data) });
     }
-    drop(code = 1006) {
+    drop(code = 1006, reason = "") {
         this.readyState = 3;
-        this.onclose?.({ code });
+        this.onclose?.({ code, reason });
     }
 }
 
@@ -382,5 +383,34 @@ describe("useLiveSync", () => {
         await advance(10_000);
         expect(invalidate).not.toHaveBeenCalled();
         expect(FakeSocket.all).toHaveLength(1);
+    });
+
+    it("publishes session_revoked on server frames and close codes 4001/4002 without reconnecting", async () => {
+        const seen: SessionRevokeReason[] = [];
+        const unsub = subscribeSessionRevoked((reason) => seen.push(reason));
+        try {
+            const first = await mount();
+            last().message({ type: "session_revoked", reason: "disconnected" });
+            await advance(60_000);
+            expect(seen).toEqual(["disconnected"]);
+            expect(FakeSocket.all).toHaveLength(1);
+            first.unmount();
+
+            const second = await mount();
+            last().drop(4001, "account deleted");
+            await advance(60_000);
+            expect(seen).toEqual(["disconnected", "deleted"]);
+            expect(FakeSocket.all).toHaveLength(2);
+            second.unmount();
+
+            const third = await mount();
+            last().drop(4002, "signed_out");
+            await advance(60_000);
+            expect(seen).toEqual(["disconnected", "deleted", "signed_out"]);
+            expect(FakeSocket.all).toHaveLength(3);
+            third.unmount();
+        } finally {
+            unsub();
+        }
     });
 });

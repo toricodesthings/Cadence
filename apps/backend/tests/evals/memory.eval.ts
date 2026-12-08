@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { createUser, getTestDb, startTestDb } from "../helpers/db";
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+import { createUser, getTestDb, startTestDb } from "../support/db";
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 import { acceptCandidates } from "../../src/domains/ai/memory/candidates";
 import { buildReading, extract } from "../../src/domains/ai/memory/learn";
 import { consolidate } from "../../src/domains/ai/memory/consolidate";
@@ -421,7 +421,7 @@ describe.skipIf(!live)("memory · the remember tool", () => {
 
 describe("memory · capacity (no model)", () => {
     it("a saturated 100-person fixture: sizes recorded, and the profile + recall read stays quick", async () => {
-        const { asOwner } = await import("../helpers/db");
+        const { asOwner } = await import("../support/db");
         const people: string[] = [];
         for (let i = 0; i < 100; i++) people.push(await createUser());
         const vector = (n: number) =>

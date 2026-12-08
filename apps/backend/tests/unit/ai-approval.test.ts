@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { ApprovalMode } from "@cadence/contracts/ai";
 import { approvalFor } from "../../src/domains/ai/safety/approval";
 import { applyApprovals, settleUnanswered } from "../../src/domains/ai/persistence/message-mapper";
-import { finish, streamOf, textChunks } from "../helpers/ai";
+import { finish, streamOf, textChunks } from "../support/ai";
 
 const SECRET = "test-approval-secret";
 

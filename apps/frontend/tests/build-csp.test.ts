@@ -22,7 +22,7 @@ describe("deployed CSP", () => {
 
     it("drops dev-only connect sources and narrows images", () => {
         const out = hardenCsp(headers, html);
-        expect(directive(out, "connect-src")).not.toMatch(/localhost|ep-green-forest/);
+        expect(directive(out, "connect-src")).not.toMatch(/localhost/);
         expect(directive(out, "connect-src")).toContain("'self'");
         expect(directive(out, "img-src")).not.toMatch(/ https:( |$)/);
     });

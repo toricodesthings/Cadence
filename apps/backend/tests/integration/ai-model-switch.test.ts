@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { agentOf, textModel } from "../helpers/ai";
-import { apiAs, TEST_USER_ID } from "../helpers/app";
+import { agentOf, textModel } from "../support/ai";
+import { apiAs, TEST_USER_ID } from "../support/app";
 
 const { getDbClientMock, getRedisMock, getRateLimitRedisMock } = vi.hoisted(() => ({
     getDbClientMock: vi.fn(() => ({})),

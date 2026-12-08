@@ -4,15 +4,18 @@ import { dayPeriodOf, getTimeBasedGreeting } from "../../lib/constants/greetings
 import { skyWarmth, useWeather } from "../../hooks/environment/use-weather";
 import { useMinuteClock } from "../../hooks/ui/use-realtime-clock";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
+import { useSettings } from "../../hooks/core/use-settings";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 
 type SkyStyle = CSSProperties & { "--sky-warmth": string };
 
 function useGreeting() {
     const { session } = useAuthState();
+    const { data: settings } = useSettings();
     const { weather, status } = useWeather();
     const now = useMinuteClock();
-    const name = session?.user?.name?.trim().split(/\s+/)[0];
+    const profileName = settings?.profile?.name?.trim() || session?.user?.name?.trim();
+    const name = profileName?.split(/\s+/)[0];
     const greeting = getTimeBasedGreeting(now, name);
     const named = Boolean(name && greeting.endsWith(name));
     const text = (

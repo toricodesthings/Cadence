@@ -1,15 +1,18 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
-import { createTestApp } from "../helpers/app";
-import { asOwner, createUser, getTestDb, startTestDb } from "../helpers/db";
+import { createTestApp } from "../support/app";
+import { asOwner, createUser, getTestDb, startTestDb } from "../support/db";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { accountRoutes } from "../../src/domains/account/account.route";
 import { aiMemories, tags, taskTags, tasks, mutationDedup } from "../../src/db/schema";
 import { withRls } from "../../src/platform/rls";
 
 beforeAll(startTestDb);
+afterEach(() => vi.restoreAllMocks());
+
+const ISSUER = "https://ep-bold-unit-beztisnz.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth";
 
 function accountAs(userId: string, email: string | undefined, sendImpl?: () => Promise<unknown>) {
     const sent: any[] = [];
@@ -20,29 +23,32 @@ function accountAs(userId: string, email: string | undefined, sendImpl?: () => P
             return { messageId: "m" };
         },
     };
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(
+        async () =>
+            new Response(JSON.stringify(email ? { sub: userId, email } : { sub: userId }), {
+                status: 200,
+                headers: { "Content-Type": "application/json" },
+            }),
+    );
     const app = new Hono();
-    app.use("*", async (c, next) => {
-        if (email) c.set("userEmail" as never, email as never);
-        await next();
-    });
     app.route("/", createTestApp("/account", accountRoutes, userId));
-    const call = async (method: string, env: Record<string, unknown> = { EMAIL }) => {
+    const call = async (method: string, env: Record<string, unknown> = { EMAIL, MISTWOOD_ISSUER: ISSUER }) => {
         const pending: Promise<unknown>[] = [];
         const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p), passThroughOnException() {}, props: {} };
         const res = await app.request(
             "http://localhost/account/export",
-            { method },
+            { method, headers: { Authorization: "Bearer test-token" } },
             env,
             ctx as unknown as ExecutionContext,
         );
         await Promise.all(pending);
         return { status: res.status, body: (await res.json()) as any };
     };
-    return { sent, call };
+    return { sent, call, fetchMock };
 }
 
 describe("data export", () => {
-    it("emails one JSON file of only the caller's data and records it", async () => {
+    it("calls userinfo once, emails one JSON file of only the caller's data and records it", async () => {
         const userId = await createUser();
         const otherId = await createUser();
         await withRls(getTestDb(), userId, async (tx) => {
@@ -65,10 +71,18 @@ describe("data export", () => {
             tx.insert(tasks).values({ userId: otherId, title: "Theirs", orderIndex: 0 }),
         );
 
-        const { sent, call } = accountAs(userId, "me@example.com");
+        const { sent, call, fetchMock } = accountAs(userId, "me@example.com");
         const post = await call("POST");
         expect(post.status).toBe(202);
         expect(post.body.data).toMatchObject({ email: "me@example.com", status: "pending" });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledWith(
+            `${ISSUER}/oauth2/userinfo`,
+            expect.objectContaining({
+                headers: { Authorization: "Bearer test-token" },
+                signal: expect.any(AbortSignal),
+            }),
+        );
 
         expect(sent).toHaveLength(1);
         expect(sent[0].to).toBe("me@example.com");
@@ -110,7 +124,7 @@ describe("data export", () => {
 
     it("answers 503 without the email binding and 400 without an address", async () => {
         const userId = await createUser();
-        expect((await accountAs(userId, "a@example.com").call("POST", {})).status).toBe(503);
+        expect((await accountAs(userId, "a@example.com").call("POST", { MISTWOOD_ISSUER: ISSUER })).status).toBe(503);
         expect((await accountAs(userId, undefined).call("POST")).status).toBe(400);
         const count = await asOwner((pg) =>
             pg.query("SELECT count(*)::int AS n FROM data_exports WHERE user_id = $1", [userId]),

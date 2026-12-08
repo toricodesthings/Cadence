@@ -149,7 +149,14 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                                 .limit(MAX_LIST_LIMIT + 1)
                                 .offset(listOffset);
                             const ids = rows.slice(0, MAX_LIST_LIMIT).map((row) => row.id);
-                            const sections = ids.length
+                            const sectionWhere = ids.length
+                                ? and(
+                                      or(eq(taskSections.userId, userId), inArray(taskSections.projectId, memberView)),
+                                      inArray(taskSections.projectId, ids),
+                                      sectionQuery ? ilike(taskSections.name, namePattern(sectionQuery)) : undefined,
+                                  )
+                                : undefined;
+                            const sections = sectionWhere
                                 ? await tx
                                       .select({
                                           id: taskSections.id,
@@ -157,18 +164,7 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                                           projectId: taskSections.projectId,
                                       })
                                       .from(taskSections)
-                                      .where(
-                                          and(
-                                              or(
-                                                  eq(taskSections.userId, userId),
-                                                  inArray(taskSections.projectId, memberView),
-                                              ),
-                                              inArray(taskSections.projectId, ids),
-                                              sectionQuery
-                                                  ? ilike(taskSections.name, namePattern(sectionQuery))
-                                                  : undefined,
-                                          ),
-                                      )
+                                      .where(sectionWhere)
                                       .orderBy(taskSections.orderIndex, taskSections.id)
                                       .limit(SECTION_LIMIT + 1)
                                       .offset(sectionOffset)
@@ -193,24 +189,13 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                                 if (sectionId) counts.set(`${list}|${sectionId}`, n);
                             }
                             const sectionTotals =
-                                !projectId && sections.length > SECTION_LIMIT
+                                !projectId && sectionWhere && sections.length > SECTION_LIMIT
                                     ? new Map(
                                           (
                                               await tx
                                                   .select({ projectId: taskSections.projectId, n: count() })
                                                   .from(taskSections)
-                                                  .where(
-                                                      and(
-                                                          or(
-                                                              eq(taskSections.userId, userId),
-                                                              inArray(taskSections.projectId, memberView),
-                                                          ),
-                                                          inArray(taskSections.projectId, ids),
-                                                          sectionQuery
-                                                              ? ilike(taskSections.name, namePattern(sectionQuery))
-                                                              : undefined,
-                                                      ),
-                                                  )
+                                                  .where(sectionWhere)
                                                   .groupBy(taskSections.projectId)
                                           ).map((row) => [row.projectId, row.n]),
                                       )

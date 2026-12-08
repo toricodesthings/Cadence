@@ -31,6 +31,15 @@
     "marketing-skills@marketingskills": false,
     "claude-security@claude-plugins-official": true,
     "codacy@anthropic-plugin-directory": true,
-    "andrej-karpathy-skills@karpathy-skills": false
+    "andrej-karpathy-skills@karpathy-skills": false,
+    "tori-design@toricodesthings": true
+  },
+  "extraKnownMarketplaces": {
+    "toricodesthings": {
+      "source": {
+        "source": "github",
+        "repo": "toricodesthings/toris-design"
+      }
+    }
   }
 }

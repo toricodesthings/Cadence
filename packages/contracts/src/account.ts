@@ -1,15 +1,6 @@
 import { z } from "zod";
 import { instantSchema, zoneSchema } from "./common";
 
-export const ACCOUNT_DELETE_PHRASE = "delete my account";
-
-export const deleteAccountSchema = z.object({
-    confirmation: z.literal(ACCOUNT_DELETE_PHRASE),
-    password: z.string().min(1).max(256).optional(),
-    otp: z.string().trim().min(4).max(12).optional(),
-});
-export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
-
 export const dataExportRowSchema = z.object({
     id: z.uuid(),
     userId: z.uuid(),

@@ -36,13 +36,12 @@ type RlsClient = DbClient | Tx;
 
 function requireAdmin(c: Context<{ Bindings: Env; Variables: AuthVariables }>) {
     const userId = c.get("userId");
-    const userEmail = c.get("userEmail");
 
-    if (!isAdminUser(c.env, { userId, email: userEmail })) {
+    if (!isAdminUser(c.env, { userId })) {
         throw new AppError(403, "FORBIDDEN", "Admin access required");
     }
 
-    return { userId, userEmail };
+    return { userId };
 }
 
 async function clearUserData(db: RlsClient, userId: string) {
@@ -112,6 +111,6 @@ export const debugRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>
         });
     })
     .get("/capabilities", async (c) => {
-        const { userId, userEmail } = requireAdmin(c);
-        return c.json({ data: { canUseDeveloperTools: true, userId, email: userEmail ?? null } });
+        const { userId } = requireAdmin(c);
+        return c.json({ data: { canUseDeveloperTools: true, userId, email: null } });
     });

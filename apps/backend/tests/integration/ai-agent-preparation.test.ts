@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createUser, asOwner, getTestDb, startTestDb } from "../helpers/db";
+import { createUser, asOwner, getTestDb, startTestDb } from "../support/db";
 import { withRls } from "../../src/platform/rls";
 import { syncUserZoneWithSettings } from "../../src/platform/user-zone";
 import { getAgentInstance } from "../../src/domains/ai/agent";
@@ -9,7 +9,7 @@ import type { UserSettings } from "@cadence/contracts/settings";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 vi.mock("../../src/domains/ai/memory/embedding", () => ({ embedText: vi.fn(), getEmbeddingModelId: () => "fixture" }));
 import { embedText } from "../../src/domains/ai/memory/embedding";
 

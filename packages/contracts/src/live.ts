@@ -29,6 +29,7 @@ export type PresenceMessage = z.infer<typeof presenceMessageSchema>;
 export const WS_CLOSE = {
     reload: 4000,
     accountGone: 4001,
+    sessionRevoked: 4002,
     badToken: 4401,
     forbidden: 4403,
     rateLimited: 4429,

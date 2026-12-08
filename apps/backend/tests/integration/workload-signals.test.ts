@@ -1,5 +1,5 @@
 import { beforeAll, expect, it } from "vitest";
-import { asOwner, createUser, getTestDb, startTestDb } from "../helpers/db";
+import { asOwner, createUser, getTestDb, startTestDb } from "../support/db";
 import { computeWorkloadSignals } from "../../src/platform/metrics";
 
 beforeAll(startTestDb);

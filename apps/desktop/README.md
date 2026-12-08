@@ -5,7 +5,7 @@ Cadence as a native app for Windows and Linux (Ubuntu). It is the web app inside
 ## What the shell adds
 
 - Global shortcuts and a quick-capture window
-- A native menu, notifications and deep links
+- A native menu and notifications
 - Sign-in tokens kept in the OS keyring
 - Automatic updates
 - On Windows, an optional tray icon that keeps reminders coming while the window is closed

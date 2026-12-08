@@ -1,10 +1,10 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asSchema } from "ai";
 import { addDays } from "@cadence/domain/time";
-import { apiAs } from "../helpers/app";
-import { asOwner, createUser, startTestDb } from "../helpers/db";
+import { apiAs } from "../support/app";
+import { asOwner, createUser, startTestDb } from "../support/db";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { loadSnapshot, userClock } from "../../src/domains/ai/turn";
 import { serveMcp } from "../../src/domains/mcp/server";

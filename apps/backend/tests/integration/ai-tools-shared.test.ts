@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { apiAs } from "../helpers/app";
-import { createUser, startTestDb } from "../helpers/db";
-import { tokenOf } from "../helpers/sharing";
+import { apiAs } from "../support/app";
+import { createUser, startTestDb } from "../support/db";
+import { tokenOf } from "../support/sharing";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { buildToolRegistry, type AgentContext } from "../../src/domains/ai/tools/index";
 import { noteRoutes } from "../../src/domains/notes/notes.route";
@@ -328,7 +328,7 @@ describe("assistant tools on shared lists", () => {
         await viewerLists("POST", "/join", { token: tokenOf(cheerLink) });
 
         await ownerShare("PUT", `/${habit.id}/turns`, { order: [ownerId, editorId] });
-        const db = (await import("../helpers/db")).getTestDb();
+        const db = (await import("../support/db")).getTestDb();
         const { withRls } = await import("../../src/platform/rls");
         const { habits: habitsTable } = await import("../../src/db/schema");
         const { eq } = await import("drizzle-orm");

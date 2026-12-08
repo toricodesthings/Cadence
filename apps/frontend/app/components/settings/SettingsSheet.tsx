@@ -3,7 +3,7 @@ import { Info, type LucideIcon } from "lucide-react";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
 import { useUtilityNavigation } from "../../hooks/ui/use-utility-navigation";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
-import { flushAllPendingSettingsMutations } from "../../hooks/core/use-settings";
+import { flushAllPendingSettingsMutations, useSettings } from "../../hooks/core/use-settings";
 import { UtilitySheet } from "../shared/UtilitySheet";
 import { NAV_GROUP, NAV_GROUP_LABEL, NavigationRow } from "../layout/NavigationRow";
 import { SettingsContent, SETTINGS_CATEGORIES, settingsTab } from "./SettingsContent";
@@ -36,8 +36,10 @@ export function SettingsSheet() {
     const { settings: rawTab, openSettings, close } = useUtilityNavigation();
     const settings = settingsTab(rawTab);
     const { session } = useAuthState();
+    const { data: userSettings } = useSettings();
     const shell = useShellMode();
     const user = session?.user;
+    const displayName = userSettings?.profile?.name?.trim() || user?.name || "";
     const lastTab = useRef(settings ?? "menu");
     useEffect(() => {
         if (settings) lastTab.current = settings;
@@ -70,7 +72,7 @@ export function SettingsSheet() {
                         <NavigationRow
                             leading={
                                 <AvatarFace
-                                    person={user && { name: user.name ?? null, image: user.image ?? null }}
+                                    person={user && { name: displayName || null, image: user.image ?? null }}
                                     size={32}
                                 />
                             }
@@ -78,7 +80,7 @@ export function SettingsSheet() {
                         >
                             {user ? (
                                 <span className="flex min-w-0 items-baseline gap-1.5">
-                                    <span className="truncate font-medium">{user.name || user.email}</span>
+                                    <span className="truncate font-medium">{displayName || user.email}</span>
                                     <span className="shrink-0 text-xs tabular-nums text-twilight-text-soft">
                                         #{user.id.slice(0, 4)}
                                     </span>

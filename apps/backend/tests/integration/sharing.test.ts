@@ -1,11 +1,15 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { apiAs } from "../helpers/app";
-import { asOwner, createUser, startTestDb } from "../helpers/db";
-import { tokenOf } from "../helpers/sharing";
+import { apiAs } from "../support/app";
+import { asOwner, createUser, startTestDb } from "../support/db";
+import { tokenOf } from "../support/sharing";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../helpers/db")).getTestDb }));
+vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 
 import { shareRoleEnum } from "../../src/db/schema";
+import { habitRoutes } from "../../src/domains/habits/habits.route";
+import { routineSharingRoutes } from "../../src/domains/habits/routine-sharing.route";
+import { personalEventRoutes } from "../../src/domains/personal-events/personal-events.route";
+import { personalEventSharingRoutes } from "../../src/domains/personal-events/personal-event-sharing.route";
 import { searchRoutes } from "../../src/domains/decisions/search.route";
 import { noteRoutes } from "../../src/domains/notes/notes.route";
 import { projectRoutes } from "../../src/domains/projects/projects.route";
@@ -193,7 +197,7 @@ describe("people and roles", () => {
         await join(ben);
         await asOwner((pg) =>
             pg.query(
-                `UPDATE users SET settings = jsonb_set(settings, '{profile}', '{"pronouns":"he/him"}') WHERE id = $1`,
+                `UPDATE users SET settings = jsonb_set(settings, '{profile,pronouns}', '"he/him"') WHERE id = $1`,
                 [ben],
             ),
         );
@@ -363,5 +367,62 @@ describe("shared note search", () => {
         ]);
         const outsiderNotes = (await apiAs(outsider, "/search", searchRoutes)("GET", "/task-notes")).body.data;
         expect(outsiderNotes).toEqual([]);
+    });
+});
+
+describe("profile from users table", () => {
+    it("reads name and image from users rather than neon_auth for lists, events and routines", async () => {
+        const owner = await createUser({ name: "Cadence Name", image: "https://example.test/cadence.png" });
+        await asOwner((pg) =>
+            pg.query('UPDATE neon_auth."user" SET name = $2, image = $3 WHERE id = $1', [
+                owner,
+                "Stale Auth Name",
+                "https://example.test/stale.png",
+            ]),
+        );
+
+        const list = (await apiAs(owner, "/projects", projectRoutes)("POST", "", { name: "List" })).body.data;
+        const listPeople = (await apiAs(owner, "/lists", sharingRoutes)("GET", `/${list.id}/people`)).body.data;
+        expect(listPeople).toEqual([
+            expect.objectContaining({
+                userId: owner,
+                name: "Cadence Name",
+                image: "https://example.test/cadence.png",
+            }),
+        ]);
+
+        const event = (
+            await apiAs(owner, "/personal-events", personalEventRoutes)("POST", "", {
+                label: "Birthday",
+                monthDay: "05-10",
+                notify: true,
+            })
+        ).body.data;
+        const eventPeople = (
+            await apiAs(owner, "/personal-events", personalEventSharingRoutes)("GET", `/${event.id}/people`)
+        ).body.data;
+        expect(eventPeople).toEqual([
+            expect.objectContaining({
+                userId: owner,
+                name: "Cadence Name",
+                image: "https://example.test/cadence.png",
+            }),
+        ]);
+
+        const habit = (
+            await apiAs(owner, "/habits", habitRoutes)("POST", "", {
+                title: "Walk",
+                recurrenceRule: "FREQ=DAILY",
+            })
+        ).body.data;
+        const routinePeople = (await apiAs(owner, "/habits", routineSharingRoutes)("GET", `/${habit.id}/people`)).body
+            .data;
+        expect(routinePeople).toEqual([
+            expect.objectContaining({
+                userId: owner,
+                name: "Cadence Name",
+                image: "https://example.test/cadence.png",
+            }),
+        ]);
     });
 });
