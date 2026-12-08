@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
@@ -27,13 +27,16 @@ const RT_MAX_AGE_S = 30 * 24 * 60 * 60;
 const REFRESH_MARGIN_S = 120;
 const TOKEN_TIMEOUT_MS = 10_000;
 const REVOKE_TIMEOUT_MS = 5_000;
+// Browsers drop a cookie over 4 KB; imported pictures can be data URLs far larger than that.
+const MAX_COOKIE_PICTURE = 1024;
 const SCOPES = "openid profile email offline_access";
 const DESKTOP_PORTS = new Set(["61827", "61828"]);
 
 export interface SessionUser {
     sub: string;
     email: string | null;
-    picture: string | null;
+    /** Absent when the picture is too large for the cookie; it is then read from users.image. */
+    picture?: string | null;
     signedInAt?: number;
 }
 
@@ -212,6 +215,18 @@ async function syncUserProfile(env: Env, userId: string, picture: string | null,
     } catch {}
 }
 
+async function storedPicture(env: Env, userId: string): Promise<string | null> {
+    if (!env.HYPERDRIVE) return null;
+    try {
+        const [row] = await withRls(getDbClient(env), userId, (tx) =>
+            tx.select({ image: users.image }).from(users).where(eq(users.id, userId)).limit(1),
+        );
+        return row?.image ?? null;
+    } catch {
+        return null;
+    }
+}
+
 interface MistwoodTokenBody {
     access_token?: string;
     refresh_token?: string;
@@ -272,7 +287,7 @@ async function persistMistwoodSession(
     const user: SessionUser = {
         sub,
         email: info?.email ?? fallbackUser?.email ?? null,
-        picture: info?.picture ?? fallbackUser?.picture ?? null,
+        picture: info?.picture ?? (fallbackUser ? fallbackUser.picture : null),
         signedInAt,
     };
 
@@ -282,11 +297,13 @@ async function persistMistwoodSession(
 
     const atMaxAge = accessTokenMaxAge(body.access_token, body.expires_in);
     setCookie(c, AT_COOKIE, body.access_token, cookieOptions(atMaxAge));
-    setCookie(c, USER_COOKIE, await signUserCookie(user, clientSecret), cookieOptions(RT_MAX_AGE_S));
+    const cookieUser =
+        user.picture && user.picture.length > MAX_COOKIE_PICTURE ? { ...user, picture: undefined } : user;
+    setCookie(c, USER_COOKIE, await signUserCookie(cookieUser, clientSecret), cookieOptions(RT_MAX_AGE_S));
     if (body.refresh_token) {
         setCookie(c, RT_COOKIE, body.refresh_token, cookieOptions(RT_MAX_AGE_S));
     }
-    return { sub: user.sub, email: user.email, picture: user.picture };
+    return { sub: user.sub, email: user.email, picture: user.picture ?? null };
 }
 
 export const sessionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
@@ -322,7 +339,14 @@ export const sessionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables 
                 return c.json({
                     data: {
                         token: currentAt,
-                        user: { sub: currentUser.sub, email: currentUser.email, picture: currentUser.picture },
+                        user: {
+                            sub: currentUser.sub,
+                            email: currentUser.email,
+                            picture:
+                                currentUser.picture === undefined
+                                    ? await storedPicture(c.env, currentUser.sub)
+                                    : currentUser.picture,
+                        },
                     },
                 });
             }

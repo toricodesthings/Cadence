@@ -150,6 +150,35 @@ describe("session routes", () => {
         }
     });
 
+    it("GET /callback keeps cadence_user under the browser's 4 KB cookie limit for a data-URL picture", async () => {
+        const accessToken = fakeJwt("11111111-1111-4111-8111-111111111111", 3600);
+        vi.spyOn(globalThis, "fetch")
+            .mockResolvedValueOnce(
+                Response.json({ access_token: accessToken, refresh_token: "rt-1", expires_in: 3600 }),
+            )
+            .mockResolvedValueOnce(
+                Response.json({
+                    sub: "11111111-1111-4111-8111-111111111111",
+                    email: "ada@example.test",
+                    picture: `data:image/webp;base64,${"A".repeat(50_000)}`,
+                }),
+            );
+
+        const app = makeApp();
+        const signInRes = await app.request("/api/v1/session/sign-in?return=/today", {}, baseEnv);
+        const state = new URL(signInRes.headers.get("location")!).searchParams.get("state")!;
+        const flowVal = extractCookieValue(getSetCookies(signInRes), "cadence_flow")!;
+        const res = await app.request(
+            `/api/v1/session/callback?code=auth-code&state=${encodeURIComponent(state)}`,
+            { headers: { Cookie: `cadence_flow=${flowVal}` } },
+            baseEnv,
+        );
+
+        const userCookie = extractCookieValue(getSetCookies(res), "cadence_user")!;
+        expect(userCookie).toBeTruthy();
+        expect(`cadence_user=${userCookie}`.length).toBeLessThan(4096);
+    });
+
     it("POST /token with a fresh cadence_at makes no upstream call", async () => {
         const fetchMock = vi.spyOn(globalThis, "fetch");
         const app = makeApp();

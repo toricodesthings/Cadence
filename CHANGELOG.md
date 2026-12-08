@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Signing in on phones works again for accounts with a profile picture uploaded in Cadence.
+
 ## [2.9.1] - 2026-12-08
 
 ### Fixed
