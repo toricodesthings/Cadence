@@ -242,7 +242,7 @@
     --ls-stars-26: block;
     --ls-window-glow-o: 0.55;
     --ls-cloud-o: 0.45;
-    --ls-moon-filter: blur(1.2px);
+    --ls-moon-filter: blur(0.8px);
     --ls-snow: #dce8fa;
     --ls-fir: color-mix(in srgb, #1e4a3c 70%, var(--loading-mountain-near));
     --ls-fir-lit: color-mix(in srgb, #2f6b52 60%, var(--loading-rim));

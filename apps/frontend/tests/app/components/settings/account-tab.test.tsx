@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
     mutate: vi.fn(),
     completeSignOut: vi.fn(async () => {}),
     openExternalUrl: vi.fn(async () => {}),
+    image: null as string | null,
 }));
 
 vi.mock("../../../../app/hooks/core/use-settings", () => ({
@@ -16,7 +17,7 @@ vi.mock("../../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({
         authReady: true,
         session: {
-            user: { id: "11111111-1111-4111-8111-111111111111", email: "ada@example.test", image: null },
+            user: { id: "11111111-1111-4111-8111-111111111111", email: "ada@example.test", image: mocks.image },
             session: { token: "t" },
         },
         completeSignOut: mocks.completeSignOut,
@@ -45,5 +46,19 @@ describe("AccountTab", () => {
         fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
 
         expect(mocks.mutate).toHaveBeenCalledWith({ profile: { name: "Grace" } });
+    });
+
+    it("renders provider avatars with no-referrer and falls back when loading fails", () => {
+        mocks.image = "https://lh3.googleusercontent.com/a/example";
+        try {
+            render(<AccountTab />);
+            const img = screen.getByAltText("Ada");
+            expect(img.getAttribute("referrerpolicy")).toBe("no-referrer");
+
+            fireEvent.error(img);
+            expect(screen.queryByAltText("Ada")).toBeNull();
+        } finally {
+            mocks.image = null;
+        }
     });
 });

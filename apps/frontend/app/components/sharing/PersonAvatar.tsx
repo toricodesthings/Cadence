@@ -22,8 +22,19 @@ export function AvatarFace({
     size: keyof typeof SIZES;
     className?: string;
 }) {
+    const [failedImage, setFailedImage] = useState<string | null>(null);
     const face = `${SIZES[size]} shrink-0 overflow-hidden rounded-full bg-twilight-surface ring-1 ring-twilight-border ${className}`;
-    if (person?.image) return <img src={person.image} alt="" className={`${face} object-cover`} />;
+    if (person?.image && failedImage !== person.image) {
+        return (
+            <img
+                src={person.image}
+                alt=""
+                referrerPolicy="no-referrer"
+                onError={() => setFailedImage(person.image ?? null)}
+                className={`${face} object-cover`}
+            />
+        );
+    }
     const initial = person?.name?.trim().charAt(0).toUpperCase();
     return (
         <span className={`${face} inline-flex items-center justify-center font-medium text-twilight-text-soft`}>

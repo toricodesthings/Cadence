@@ -6,6 +6,7 @@ import { Button } from "../components/primitives/Button";
 import { CardPage } from "../components/shared/CardPage";
 import { Loading } from "../components/shared/Loading";
 import { API_BASE_URL, MISTWOOD_ACCOUNT_URL } from "../lib/env";
+import { markSignInAttempt, signInJustBounced } from "../lib/auth/session";
 import { beginMistwoodSignIn, IS_DESKTOP_RUNTIME, normalizeRedirectTo, openExternalUrl } from "../platform/runtime";
 
 export function buildWebSignInUrl(returnTo: string): string {
@@ -18,6 +19,7 @@ export default function AuthPage() {
     const { authReady, isAuthenticated } = useAuthState();
     const [desktopError, setDesktopError] = useState(false);
     const [desktopPending, setDesktopPending] = useState(false);
+    const [bounced] = useState(() => !IS_DESKTOP_RUNTIME && signInJustBounced());
 
     const searchParams = new URLSearchParams(location.search);
     const authError = searchParams.get("auth_error");
@@ -38,19 +40,16 @@ export default function AuthPage() {
         if (IS_DESKTOP_RUNTIME) {
             setDesktopError(false);
             setDesktopPending(true);
-            void beginMistwoodSignIn(returnTo)
-                .then(() => {
-                    navigate(returnTo, { replace: true });
-                })
-                .catch(() => {
-                    setDesktopPending(false);
-                    setDesktopError(true);
-                });
+            void beginMistwoodSignIn(returnTo).catch(() => {
+                setDesktopPending(false);
+                setDesktopError(true);
+            });
             return;
         }
 
+        markSignInAttempt();
         window.location.assign(buildWebSignInUrl(returnTo));
-    }, [navigate, returnTo]);
+    }, [returnTo]);
 
     useEffect(() => {
         if (!authReady) return;
@@ -58,11 +57,12 @@ export default function AuthPage() {
             navigate(returnTo, { replace: true });
             return;
         }
-        if (authError || signedOut || isRevoked || desktopError || desktopPending) return;
+        if (authError || signedOut || isRevoked || bounced || desktopError || desktopPending) return;
         startSignIn();
     }, [
         authError,
         authReady,
+        bounced,
         desktopError,
         desktopPending,
         isAuthenticated,
@@ -72,6 +72,8 @@ export default function AuthPage() {
         signedOut,
         startSignIn,
     ]);
+
+    if (authReady && isAuthenticated) return <Loading />;
 
     if (isRevoked) {
         const title =
@@ -118,7 +120,7 @@ export default function AuthPage() {
         );
     }
 
-    if (authError || desktopError) {
+    if (authError || desktopError || bounced) {
         return (
             <CardPage
                 title="Sign-in didn't finish. Try again."
@@ -131,7 +133,7 @@ export default function AuthPage() {
         );
     }
 
-    if (IS_DESKTOP_RUNTIME && desktopPending) {
+    if (IS_DESKTOP_RUNTIME && (desktopPending || authReady)) {
         return (
             <CardPage
                 title="Finish signing in in your browser"

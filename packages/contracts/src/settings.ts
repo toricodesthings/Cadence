@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { instantSchema, localDateSchema, zoneSchema } from "./common";
+import { instantSchema, zoneSchema } from "./common";
 import { TASK_PRIORITY_NAMES } from "./constants";
 import { DATE_STYLES } from "@cadence/nlp/core";
 import type { FocusViewDefinition } from "@cadence/nlp/focus-views";

@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Signing in no longer loops or flickers between screens on phones and the desktop app.
+- The sign-in waiting screen no longer keeps your graphics card busy, and loading screens run more smoothly.
+
 ## [2.9.0] - 2026-12-07
 
 ### Changed

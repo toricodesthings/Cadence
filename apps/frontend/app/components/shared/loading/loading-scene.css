@@ -399,8 +399,7 @@
     );
 }
 
-.ls-branch > svg,
-.ls-xmas > svg {
+.ls-branch > svg {
     display: block;
     width: 100%;
     height: 100%;
@@ -443,9 +442,18 @@
     pointer-events: none;
 }
 
+.ls-xmas svg,
 .ls-xmas-body {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* Origin is the base of the tiers (y 138 of the 170 viewBox), where the old fill-box origin sat. */
+.ls-xmas-body {
+    transform-origin: 50% 81.18%;
     animation: var(--ls-still, ls-ruffle 5.4s var(--ls-ease-sine) -1.7s infinite both);
 }
 
@@ -468,6 +476,11 @@
     inset: 0;
     pointer-events: none;
     background: radial-gradient(transparent 55%, var(--loading-vignette));
+}
+
+.ls-aura-core,
+.ls-aura-inner {
+    will-change: opacity;
 }
 
 .ls-aura-core {
@@ -525,7 +538,9 @@
     animation: var(--ls-still, ls-beat var(--ls-beat) var(--ls-ease-sine) infinite);
 }
 
+/* Own layers: the logo repaints and re-filters every frame, the auras fade with it; keep that off the scene. */
 .ls-logo {
+    will-change: transform;
     filter: var(--ls-logo-filter);
     translate: 2% 1.5%;
 }

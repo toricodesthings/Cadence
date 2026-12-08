@@ -178,6 +178,27 @@ describe("session routes", () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it("POST /token reads cookies the runtime joined with commas (HTTP/3 cookie fields)", async () => {
+        const app = makeApp();
+        const token = fakeJwt("11111111-1111-4111-8111-111111111111", 600);
+        const userCookie = await signUserCookie(
+            { sub: "11111111-1111-4111-8111-111111111111", email: null, picture: null },
+            CLIENT_SECRET,
+        );
+
+        const res = await app.request(
+            "/api/v1/session/token",
+            {
+                method: "POST",
+                headers: { Cookie: `cadence_at=${token}, cadence_user=${userCookie}, cadence_rt=rt-1` },
+            },
+            baseEnv,
+        );
+
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as { data: { token: string } }).data.token).toBe(token);
+    });
+
     it("POST /token with a stale cadence_at refreshes once and rotates cadence_rt", async () => {
         const freshToken = fakeJwt("11111111-1111-4111-8111-111111111111", 3600);
         const staleToken = fakeJwt("11111111-1111-4111-8111-111111111111", 60);

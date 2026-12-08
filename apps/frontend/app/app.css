@@ -2756,7 +2756,7 @@ button.surface-control:not(:disabled):hover {
     mask:
         linear-gradient(#000 0 0) content-box exclude,
         linear-gradient(#000 0 0);
-    animation: cadence-diagonal-sheen 4.6s linear infinite;
+    animation: cadence-diagonal-sheen 4.6s linear 2 both;
 }
 
 @media (prefers-reduced-motion: reduce) {

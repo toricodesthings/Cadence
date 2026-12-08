@@ -39,6 +39,32 @@ describe("session prefetch head script", () => {
         expect(await takePrefetchedSession()).toBeNull();
     });
 
+    it("leaves for Mistwood on a 401 once, then stays put while that sign-in is fresh", async () => {
+        const replace = vi.fn();
+        const original = window.location;
+        Object.defineProperty(window, "location", {
+            configurable: true,
+            value: { pathname: "/today", search: "?view=week", replace },
+        });
+        vi.stubGlobal(
+            "fetch",
+            vi.fn().mockImplementation(async () => new Response(null, { status: 401 })),
+        );
+        try {
+            sessionStorage.clear();
+            new Function(SESSION_PREFETCH_SCRIPT)();
+            expect(await takePrefetchedSession()).toBeNull();
+            expect(replace).toHaveBeenCalledWith("/api/v1/session/sign-in?return=%2Ftoday%3Fview%3Dweek");
+
+            new Function(SESSION_PREFETCH_SCRIPT)();
+            expect(await takePrefetchedSession()).toBeNull();
+            expect(replace).toHaveBeenCalledTimes(1);
+        } finally {
+            sessionStorage.clear();
+            Object.defineProperty(window, "location", { configurable: true, value: original });
+        }
+    });
+
     it("stays off auth, consent and other pages", () => {
         const fetch = vi.fn();
         vi.stubGlobal("fetch", fetch);

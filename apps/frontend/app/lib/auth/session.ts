@@ -19,6 +19,31 @@ export interface AuthSessionData {
 
 export const AUTH_REFRESH_LOCK = "cadence-auth-refresh";
 
+export const SIGN_IN_ATTEMPT_KEY = "cadence-sign-in-at";
+export const SIGN_IN_RETRY_MS = 60_000;
+
+export function markSignInAttempt(now = Date.now()): void {
+    try {
+        sessionStorage.setItem(SIGN_IN_ATTEMPT_KEY, String(now));
+    } catch {}
+}
+
+export function clearSignInAttempt(): void {
+    try {
+        sessionStorage.removeItem(SIGN_IN_ATTEMPT_KEY);
+    } catch {}
+}
+
+// A sign-in that came back without a session; sending the person straight back to Mistwood would loop.
+export function signInJustBounced(now = Date.now()): boolean {
+    try {
+        const at = Number(sessionStorage.getItem(SIGN_IN_ATTEMPT_KEY));
+        return at > 0 && now - at < SIGN_IN_RETRY_MS;
+    } catch {
+        return false;
+    }
+}
+
 export async function withAuthRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
     if (typeof navigator !== "undefined" && typeof navigator.locks?.request === "function") {
         return navigator.locks.request(AUTH_REFRESH_LOCK, fn);

@@ -13,6 +13,7 @@ import { useLocation, useNavigate } from "react-router";
 import { clearAllDeviceLocationData } from "../../lib/location/device-location";
 import { clearCachedBackgroundImages, setBackgroundCacheSessionActive } from "../../lib/themes/background-image-cache";
 import {
+    clearSignInAttempt,
     fetchWebSession,
     jwtExpiry,
     signOutWebSession,
@@ -161,6 +162,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!liveSession?.user.id) return;
         signOutTargetRef.current = null;
+        clearSignInAttempt();
         rememberIdentity(liveSession.user);
         setIdentity(readIdentity());
     }, [liveSession?.user]);
@@ -293,15 +295,17 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         setStatus("anonymous");
     }, [desktopSessionLoaded, liveSession, offlineSession, provisionalSession, sessionRejected, webPending]);
 
+    const hasSession = Boolean(resolvedSession);
     useEffect(() => {
-        if (status !== "anonymous") return;
+        // status lags a session that just arrived by one commit; redirecting then bounces back from /auth.
+        if (status !== "anonymous" || hasSession) return;
         if (!isWorkspacePath(location.pathname)) return;
         if (signOutTargetRef.current) {
             navigate(signOutTargetRef.current, { replace: true });
             return;
         }
         navigate("/auth/sign-in", { replace: true, state: { from: location.pathname } });
-    }, [location.pathname, navigate, status]);
+    }, [hasSession, location.pathname, navigate, status]);
 
     const beginAuthRecovery = useCallback(async () => {
         if (recoveryPromise.current) {

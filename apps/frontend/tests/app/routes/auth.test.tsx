@@ -27,6 +27,7 @@ import AuthPage from "../../../app/routes/auth";
 
 afterEach(() => {
     vi.restoreAllMocks();
+    sessionStorage.clear();
     mocks.auth = { authReady: true, isAuthenticated: false };
 });
 
@@ -113,5 +114,25 @@ describe("AuthPage", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
         expect(assign).toHaveBeenCalledWith("https://api.cadenceapp.cloud/api/v1/session/sign-in?return=%2F");
+    });
+
+    it("shows the retry card instead of looping when a sign-in just came back without a session", () => {
+        const assign = vi.fn();
+        Object.defineProperty(window, "location", {
+            configurable: true,
+            value: { ...window.location, assign },
+        });
+        sessionStorage.setItem("cadence-sign-in-at", String(Date.now()));
+
+        render(
+            <MemoryRouter initialEntries={["/auth/sign-in"]}>
+                <Routes>
+                    <Route path="/auth/:pathname?" element={<AuthPage />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        expect(assign).not.toHaveBeenCalled();
+        expect(screen.getByText("Sign-in didn't finish. Try again.")).toBeTruthy();
     });
 });

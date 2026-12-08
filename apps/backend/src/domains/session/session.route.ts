@@ -1,6 +1,6 @@
-import { and, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import type { Env } from "../../types/env";
 import { appOrigin, getDeploymentStage } from "../../types/env";
@@ -115,6 +115,21 @@ async function verifyUserCookie(raw: string | undefined, secret: string): Promis
     }
 }
 
+// HTTP/3 clients (iOS Safari) send several Cookie fields, which the Workers runtime joins with ", " instead of "; ".
+function getCookie(c: Context, name: string): string | undefined {
+    for (const pair of (c.req.header("cookie") ?? "").split(/;\s*|,\s*(?=[^\s=;,]+=)/)) {
+        const eq = pair.indexOf("=");
+        if (eq <= 0 || pair.slice(0, eq).trim() !== name) continue;
+        const value = pair.slice(eq + 1).trim();
+        try {
+            return decodeURIComponent(value);
+        } catch {
+            return value;
+        }
+    }
+    return undefined;
+}
+
 function decodeJwtPayload(token: string): { sub?: string; exp?: number; iat?: number } | null {
     const parts = token.split(".");
     if (parts.length !== 3 || !parts[1]) return null;
@@ -175,15 +190,24 @@ function accessTokenMaxAge(token: string, expiresIn?: number): number {
     return 3600;
 }
 
-async function syncUserPicture(env: Env, userId: string, picture: string | null) {
+async function syncUserProfile(env: Env, userId: string, picture: string | null, name?: string) {
     if (!env.HYPERDRIVE) return;
     try {
         const db = getDbClient(env);
+        const trimmedName = name?.trim().slice(0, 64) || undefined;
         await withRls(db, userId, async (tx) => {
             await tx
-                .update(users)
-                .set({ image: picture })
-                .where(and(eq(users.id, userId), sql`${users.image} IS DISTINCT FROM ${picture}`));
+                .insert(users)
+                .values({
+                    id: userId,
+                    ...(picture ? { image: picture } : {}),
+                    ...(trimmedName ? { settings: { profile: { name: trimmedName } } } : {}),
+                })
+                .onConflictDoUpdate({
+                    target: users.id,
+                    set: { image: picture },
+                    setWhere: sql`${users.image} IS DISTINCT FROM ${picture}`,
+                });
         });
     } catch {}
 }
@@ -253,7 +277,7 @@ async function persistMistwoodSession(
     };
 
     if (sub && info) {
-        await syncUserPicture(c.env, sub, info.picture ?? null);
+        await syncUserProfile(c.env, sub, info.picture ?? null, info.name);
     }
 
     const atMaxAge = accessTokenMaxAge(body.access_token, body.expires_in);

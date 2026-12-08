@@ -103,6 +103,7 @@ function ProfileFieldRow({ label, value, action }: { label: string; value: strin
 export function AccountTab() {
     const { session, authReady, completeSignOut } = useAuthState();
     const user = session?.user;
+    const [failedImage, setFailedImage] = useState<string | null>(null);
 
     const { data: settings } = useSettings();
     const updateSettings = useUpdateSettings();
@@ -127,10 +128,12 @@ export function AccountTab() {
                 <ProfileBanner>
                     <div className="absolute -bottom-10 left-6 z-10">
                         <div className="w-20 h-20 bg-twilight-base rounded-full border-4 border-twilight-surface flex items-center justify-center overflow-hidden relative">
-                            {user?.image ? (
+                            {user?.image && failedImage !== user.image ? (
                                 <img
                                     src={user.image}
                                     alt={displayName || "User"}
+                                    referrerPolicy="no-referrer"
+                                    onError={() => setFailedImage(user.image ?? null)}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (

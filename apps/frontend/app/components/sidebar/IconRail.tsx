@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import logoSvg from "../../../public/logo.svg?raw";
 import { weekdayOf } from "@cadence/domain/time";
 import { today } from "../../lib/utils/user-zone";
@@ -124,6 +124,7 @@ export function IconRail({
     const location = useLocation();
     const navigate = useNavigate();
     const { session, authReady } = useAuthState();
+    const [failedImage, setFailedImage] = useState<string | null>(null);
     const { data: userSettings } = useSettings();
     const displayName = userSettings?.profile?.name?.trim() || session?.user.name || "";
     const { signOut, dialog: signOutDialog } = useSignOut();
@@ -265,8 +266,14 @@ export function IconRail({
                             aria-label="Profile menu"
                             className="touch-target w-11 h-11 rounded-full bg-accent-primary/10 ring-1 ring-twilight-border overflow-hidden cursor-pointer hover:ring-accent-primary/30 transition-colors flex items-center justify-center"
                         >
-                            {session.user.image ? (
-                                <img src={session.user.image} alt="" className="w-full h-full object-cover" />
+                            {session.user.image && failedImage !== session.user.image ? (
+                                <img
+                                    src={session.user.image}
+                                    alt=""
+                                    referrerPolicy="no-referrer"
+                                    onError={() => setFailedImage(session.user.image ?? null)}
+                                    className="w-full h-full object-cover"
+                                />
                             ) : (
                                 <span className="text-accent-primary text-xs font-semibold font-display">
                                     {(displayName || session.user.email || "U")[0].toUpperCase()}
@@ -283,10 +290,12 @@ export function IconRail({
                     >
                         <div className="flex flex-col items-center justify-center p-4 pb-3">
                             <div className="w-20 h-20 rounded-full bg-accent-primary/10 ring-1 ring-twilight-border mb-3 overflow-hidden flex items-center justify-center">
-                                {session.user.image ? (
+                                {session.user.image && failedImage !== session.user.image ? (
                                     <img
                                         src={session.user.image}
                                         alt="Profile"
+                                        referrerPolicy="no-referrer"
+                                        onError={() => setFailedImage(session.user.image ?? null)}
                                         className="w-full h-full object-cover"
                                     />
                                 ) : (
