@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-07
+
 ### Changed
 
 - Cadence now signs in with your Mistwood account, one account for the family's apps.
