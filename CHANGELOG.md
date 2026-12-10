@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [2.9.3] - 2026-12-10
+
 ### Added
 
 - Your Mistwood picture shows in Cadence, or set a picture that only Cadence shows from Profile & Security.
