@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [2.9.4] - 2026-12-10
+
 ### Changed
 
 - Button labels are larger, lighter and easier to read.
