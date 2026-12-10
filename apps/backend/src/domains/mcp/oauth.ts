@@ -142,9 +142,12 @@ export async function approveConnectRequest(
 ): Promise<string> {
     const kv = requireKv(env);
     const requestHash = await hashIdentifier(request);
-    if (!(await kv.get(requestKey(requestHash)))) throw new AppError(404, "NOT_FOUND", "Connection request not found");
+    const view = await kv.get<McpConnectRequest>(requestKey(requestHash), "json");
+    if (!view) throw new AppError(404, "NOT_FOUND", "Connection request not found");
+    const offered = scopes.filter((s) => view.scopes.includes(s));
+    if (offered.length === 0) throw new AppError(400, "VALIDATION_ERROR", "Choose what this app may do");
     const id = crypto.randomUUID();
-    const approval: Approval = { userId, requestHash, scopes };
+    const approval: Approval = { userId, requestHash, scopes: offered };
     await kv.put(approvalKey(id), JSON.stringify(approval), { expirationTtl: APPROVAL_TTL });
     return `${mcpOrigin(env)}/oauth/callback?state=${encodeURIComponent(request)}&approval=${id}`;
 }
@@ -174,6 +177,7 @@ async function authorize(request: Request, env: Env): Promise<Response> {
     const client = await oauth.lookupClient(authRequest.clientId);
     if (!client) return text("Unknown app. Start connecting again from your assistant.");
 
+    const requested = MCP_SCOPES.filter((s) => authRequest.scope.includes(s));
     const redirectHost = new URL(authRequest.redirectUri).hostname;
     const publisher = authRequest.clientId.startsWith("https://") ? new URL(authRequest.clientId).hostname : null;
     const view: McpConnectRequest = {
@@ -181,7 +185,7 @@ async function authorize(request: Request, env: Env): Promise<Response> {
         publisher,
         redirectHost,
         localRedirect: /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/.test(redirectHost),
-        scopes: [...MCP_SCOPES],
+        scopes: requested.length > 0 ? requested : [...MCP_SCOPES],
     };
 
     const { state, headers } = await oauth.beginUpstream(authRequest);
@@ -234,8 +238,8 @@ async function recordConnection(
     values: { clientId: string; clientName: string; redirectUri: string; scopes: string[] },
 ): Promise<string> {
     const sharedClientId = values.clientId.startsWith("https://");
-    return withRls(getDbClient(env), userId, async (tx) => {
-        await tx
+    const { id, superseded } = await withRls(getDbClient(env), userId, async (tx) => {
+        const old = await tx
             .update(mcpConnections)
             .set({ revokedAt: sql`now()` })
             .where(
@@ -245,13 +249,16 @@ async function recordConnection(
                     sharedClientId ? eq(mcpConnections.redirectUri, values.redirectUri) : undefined,
                     isNull(mcpConnections.revokedAt),
                 ),
-            );
+            )
+            .returning({ id: mcpConnections.id });
         const [row] = await tx
             .insert(mcpConnections)
             .values({ userId, ...values })
             .returning({ id: mcpConnections.id });
-        return row.id;
+        return { id: row.id, superseded: old.map((r) => r.id) };
     });
+    await Promise.all(superseded.map((connectionId) => forgetCodeMode(env, userId, connectionId)));
+    return id;
 }
 
 export async function liveConnectionIds(env: Env, userId: string): Promise<Set<string> | null> {

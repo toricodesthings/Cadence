@@ -186,3 +186,8 @@ describe("Mistwood token verification", () => {
         ).rejects.toMatchObject({ statusCode: 401, code: "UNAUTHORIZED" });
     });
 });
+
+it("markSessionRevoked fails loudly when Redis can't store the revocation", async () => {
+    redisMock.set.mockRejectedValueOnce(new Error("redis down"));
+    await expect(markSessionRevoked(prodEnv, crypto.randomUUID())).rejects.toThrow("redis down");
+});

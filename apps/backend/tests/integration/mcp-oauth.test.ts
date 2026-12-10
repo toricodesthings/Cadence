@@ -306,6 +306,23 @@ describe("approval and callback", () => {
         expect(await rows(userId)).toEqual([]);
     });
 
+    it("offers only the scopes the app asked for, and never approves more", async () => {
+        const t = await setup();
+        const userId = await createUser();
+        const { state } = parseAuthorize(await t.authorize());
+        expect((await readConnectRequest(t.env, state))?.scopes).toEqual(["cadence:read"]);
+        await expect(approveConnectRequest(t.env, userId, state, ["cadence:write"])).rejects.toMatchObject({
+            statusCode: 400,
+        });
+
+        const { state: all } = parseAuthorize(await t.authorize({ scope: "openid" }));
+        expect((await readConnectRequest(t.env, all))?.scopes).toEqual([
+            "cadence:read",
+            "cadence:capture",
+            "cadence:write",
+        ]);
+    });
+
     it("grants only scopes Cadence knows, even if an approval carries others", async () => {
         const t = await setup();
         const userId = await createUser();

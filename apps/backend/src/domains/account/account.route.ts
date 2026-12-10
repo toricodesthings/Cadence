@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, or } from "drizzle-orm";
 import type { DataExport } from "@cadence/contracts/account";
 import { dataExports, listMembers, projects, tasks, users } from "../../db/schema";
 import { fetchMistwoodUserinfo, markAccountDeleted, markSessionRevoked, type AuthVariables } from "../../platform/auth";
@@ -28,6 +28,24 @@ const exportColumns = {
     requestedAt: dataExports.requestedAt,
     completedAt: dataExports.completedAt,
 };
+
+export async function closeUserSockets(env: Env, userId: string): Promise<void> {
+    const { listIds, taskIds } = await withRls(getDbClient(env), userId, async (tx) => {
+        const shared = await tx
+            .selectDistinct({ id: listMembers.listId })
+            .from(listMembers)
+            .innerJoin(projects, eq(projects.id, listMembers.listId))
+            .where(or(eq(listMembers.userId, userId), eq(projects.userId, userId)));
+        const ids = shared.map((r) => r.id);
+        const rows =
+            ids.length > 0 ? await tx.select({ id: tasks.id }).from(tasks).where(inArray(tasks.projectId, ids)) : [];
+        return { listIds: ids, taskIds: rows.map((r) => r.id) };
+    });
+    await Promise.all([
+        ...listIds.map((listId) => evictFromPresence(env, listId, userId)),
+        evictFromNoteCollab(env, taskIds, userId),
+    ]);
+}
 
 export async function eraseUser(env: Env, userId: string): Promise<void> {
     const userHash = await hashIdentifier(userId);

@@ -67,30 +67,57 @@ describe("session routes", () => {
         expect(location.searchParams.get("state")).toBeTruthy();
 
         const cookies = getSetCookies(res);
-        const flowCookie = cookies.find((c) => c.startsWith("cadence_flow="));
+        const flowCookie = cookies.find((c) => c.startsWith("__Host-cadence_flow="));
         expect(flowCookie).toContain("HttpOnly");
         expect(flowCookie).toContain("Secure");
         expect(flowCookie).toContain("SameSite=Lax");
-        expect(flowCookie).toContain("Path=/api/v1/session");
+        expect(flowCookie).toContain("Path=/;");
     });
 
     it("GET /sign-in clamps a foreign return URL to /", async () => {
         const app = makeApp();
         const signInRes = await app.request("/api/v1/session/sign-in?return=https://evil.example/steal", {}, baseEnv);
-        const flowVal = extractCookieValue(getSetCookies(signInRes), "cadence_flow")!;
+        const flowVal = extractCookieValue(getSetCookies(signInRes), "__Host-cadence_flow")!;
         const decoded = JSON.parse(Buffer.from(flowVal, "base64url").toString("utf8"));
         expect(decoded.returnTo).toBe("/");
+    });
+
+    it.each(["/api/v1/session/sign-in", "/today%0d%0aSet-Cookie:x=1", `/${"a".repeat(3000)}`])(
+        "GET /sign-in clamps an unsafe return path %# to /",
+        async (path) => {
+            const res = await makeApp().request(`/api/v1/session/sign-in?return=${path}`, {}, baseEnv);
+            expect(res.headers.get("cache-control")).toBe("no-store");
+            const flowVal = extractCookieValue(getSetCookies(res), "__Host-cadence_flow")!;
+            expect(JSON.parse(Buffer.from(flowVal, "base64url").toString("utf8")).returnTo).toBe("/");
+        },
+    );
+
+    it("POST /token and /sign-out refuse a sibling origin and touch nothing", async () => {
+        const fetchMock = vi.spyOn(globalThis, "fetch");
+        for (const path of ["/api/v1/session/token", "/api/v1/session/sign-out"]) {
+            const res = await makeApp().request(
+                path,
+                {
+                    method: "POST",
+                    headers: { Origin: "https://evil.cadenceapp.cloud", Cookie: "__Host-cadence_rt=rt-1" },
+                },
+                baseEnv,
+            );
+            expect(res.status).toBe(403);
+            expect(getSetCookies(res)).toEqual([]);
+        }
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("GET /callback with wrong state redirects to auth_error without calling token endpoint", async () => {
         const fetchMock = vi.spyOn(globalThis, "fetch");
         const app = makeApp();
         const signInRes = await app.request("/api/v1/session/sign-in?return=/today", {}, baseEnv);
-        const flowVal = extractCookieValue(getSetCookies(signInRes), "cadence_flow")!;
+        const flowVal = extractCookieValue(getSetCookies(signInRes), "__Host-cadence_flow")!;
 
         const res = await app.request(
             "/api/v1/session/callback?code=abc&state=wrong-state",
-            { headers: { Cookie: `cadence_flow=${flowVal}` } },
+            { headers: { Cookie: `__Host-cadence_flow=${flowVal}` } },
             baseEnv,
         );
 
@@ -127,11 +154,11 @@ describe("session routes", () => {
         const app = makeApp();
         const signInRes = await app.request("/api/v1/session/sign-in?return=/today", {}, baseEnv);
         const state = new URL(signInRes.headers.get("location")!).searchParams.get("state")!;
-        const flowVal = extractCookieValue(getSetCookies(signInRes), "cadence_flow")!;
+        const flowVal = extractCookieValue(getSetCookies(signInRes), "__Host-cadence_flow")!;
 
         const res = await app.request(
             `/api/v1/session/callback?code=auth-code&state=${encodeURIComponent(state)}`,
-            { headers: { Cookie: `cadence_flow=${flowVal}` } },
+            { headers: { Cookie: `__Host-cadence_flow=${flowVal}` } },
             baseEnv,
         );
 
@@ -140,13 +167,13 @@ describe("session routes", () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
 
         const cookies = getSetCookies(res);
-        for (const name of ["cadence_at", "cadence_rt", "cadence_user"]) {
+        for (const name of ["__Host-cadence_at", "__Host-cadence_rt", "__Host-cadence_user"]) {
             const c = cookies.find((line) => line.startsWith(`${name}=`));
             expect(c).toBeTruthy();
             expect(c).toContain("HttpOnly");
             expect(c).toContain("Secure");
             expect(c).toContain("SameSite=Lax");
-            expect(c).toContain("Path=/api/v1/session");
+            expect(c).toContain("Path=/;");
         }
     });
 
@@ -167,16 +194,16 @@ describe("session routes", () => {
         const app = makeApp();
         const signInRes = await app.request("/api/v1/session/sign-in?return=/today", {}, baseEnv);
         const state = new URL(signInRes.headers.get("location")!).searchParams.get("state")!;
-        const flowVal = extractCookieValue(getSetCookies(signInRes), "cadence_flow")!;
+        const flowVal = extractCookieValue(getSetCookies(signInRes), "__Host-cadence_flow")!;
         const res = await app.request(
             `/api/v1/session/callback?code=auth-code&state=${encodeURIComponent(state)}`,
-            { headers: { Cookie: `cadence_flow=${flowVal}` } },
+            { headers: { Cookie: `__Host-cadence_flow=${flowVal}` } },
             baseEnv,
         );
 
-        const userCookie = extractCookieValue(getSetCookies(res), "cadence_user")!;
+        const userCookie = extractCookieValue(getSetCookies(res), "__Host-cadence_user")!;
         expect(userCookie).toBeTruthy();
-        expect(`cadence_user=${userCookie}`.length).toBeLessThan(4096);
+        expect(`__Host-cadence_user=${userCookie}`.length).toBeLessThan(4096);
     });
 
     it("POST /token with a fresh cadence_at makes no upstream call", async () => {
@@ -192,7 +219,9 @@ describe("session routes", () => {
             "/api/v1/session/token",
             {
                 method: "POST",
-                headers: { Cookie: `cadence_at=${token}; cadence_user=${userCookie}; cadence_rt=rt-1` },
+                headers: {
+                    Cookie: `__Host-cadence_at=${token}; __Host-cadence_user=${userCookie}; __Host-cadence_rt=rt-1`,
+                },
             },
             baseEnv,
         );
@@ -219,7 +248,9 @@ describe("session routes", () => {
             "/api/v1/session/token",
             {
                 method: "POST",
-                headers: { Cookie: `cadence_at=${token}, cadence_user=${userCookie}, cadence_rt=rt-1` },
+                headers: {
+                    Cookie: `__Host-cadence_at=${token}, __Host-cadence_user=${userCookie}, __Host-cadence_rt=rt-1`,
+                },
             },
             baseEnv,
         );
@@ -228,7 +259,7 @@ describe("session routes", () => {
         expect(((await res.json()) as { data: { token: string } }).data.token).toBe(token);
     });
 
-    it("POST /token with a stale cadence_at refreshes once and rotates cadence_rt", async () => {
+    it("POST /token with a stale cadence_at refreshes once and rotates __Host-cadence_rt", async () => {
         const freshToken = fakeJwt("11111111-1111-4111-8111-111111111111", 3600);
         const staleToken = fakeJwt("11111111-1111-4111-8111-111111111111", 60);
         const userCookie = await signUserCookie(
@@ -263,7 +294,9 @@ describe("session routes", () => {
             "/api/v1/session/token",
             {
                 method: "POST",
-                headers: { Cookie: `cadence_at=${staleToken}; cadence_user=${userCookie}; cadence_rt=rt-old` },
+                headers: {
+                    Cookie: `__Host-cadence_at=${staleToken}; __Host-cadence_user=${userCookie}; __Host-cadence_rt=rt-old`,
+                },
             },
             baseEnv,
         );
@@ -271,8 +304,8 @@ describe("session routes", () => {
         expect(res.status).toBe(200);
         expect(fetchMock).toHaveBeenCalledTimes(2);
         const cookies = getSetCookies(res);
-        expect(extractCookieValue(cookies, "cadence_rt")).toBe("rt-rotated");
-        expect(extractCookieValue(cookies, "cadence_at")).toBe(freshToken);
+        expect(extractCookieValue(cookies, "__Host-cadence_rt")).toBe("rt-rotated");
+        expect(extractCookieValue(cookies, "__Host-cadence_at")).toBe(freshToken);
     });
 
     it("POST /token on invalid_grant answers 401 and clears cookies", async () => {
@@ -290,23 +323,23 @@ describe("session routes", () => {
         const app = makeApp();
         const res = await app.request(
             "/api/v1/session/token",
-            { method: "POST", headers: { Cookie: `cadence_user=${userCookie}; cadence_rt=rt-revoked` } },
+            { method: "POST", headers: { Cookie: `__Host-cadence_user=${userCookie}; __Host-cadence_rt=rt-revoked` } },
             baseEnv,
         );
 
         expect(res.status).toBe(401);
         const cookies = getSetCookies(res);
-        expect(cookies.some((c) => c.startsWith("cadence_rt=;") && c.includes("Max-Age=0"))).toBe(true);
-        expect(cookies.some((c) => c.startsWith("cadence_at=;") && c.includes("Max-Age=0"))).toBe(true);
+        expect(cookies.some((c) => c.startsWith("__Host-cadence_rt=;") && c.includes("Max-Age=0"))).toBe(true);
+        expect(cookies.some((c) => c.startsWith("__Host-cadence_at=;") && c.includes("Max-Age=0"))).toBe(true);
     });
 
-    it("POST /token rejects a refresh when cadence_user is missing or tampered, revoking cadence_rt", async () => {
+    it("POST /token rejects a refresh when cadence_user is missing or tampered, revoking __Host-cadence_rt", async () => {
         const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
         const app = makeApp();
 
         const stripped = await app.request(
             "/api/v1/session/token",
-            { method: "POST", headers: { Cookie: "cadence_rt=rt-stolen" } },
+            { method: "POST", headers: { Cookie: "__Host-cadence_rt=rt-stolen" } },
             baseEnv,
         );
         expect(stripped.status).toBe(401);
@@ -316,7 +349,10 @@ describe("session routes", () => {
         ).toString("base64url");
         const tampered = await app.request(
             "/api/v1/session/token",
-            { method: "POST", headers: { Cookie: `cadence_user=${unsigned}.bad-sig; cadence_rt=rt-stolen` } },
+            {
+                method: "POST",
+                headers: { Cookie: `__Host-cadence_user=${unsigned}.bad-sig; __Host-cadence_rt=rt-stolen` },
+            },
             baseEnv,
         );
         expect(tampered.status).toBe(401);
@@ -346,15 +382,17 @@ describe("session routes", () => {
             "/api/v1/session/token",
             {
                 method: "POST",
-                headers: { Cookie: `cadence_at=${token}; cadence_user=${userCookie}; cadence_rt=rt-1` },
+                headers: {
+                    Cookie: `__Host-cadence_at=${token}; __Host-cadence_user=${userCookie}; __Host-cadence_rt=rt-1`,
+                },
             },
             baseEnv,
         );
 
         expect(res.status).toBe(401);
         const cookies = getSetCookies(res);
-        expect(cookies.some((c) => c.startsWith("cadence_rt=;") && c.includes("Max-Age=0"))).toBe(true);
-        expect(cookies.some((c) => c.startsWith("cadence_at=;") && c.includes("Max-Age=0"))).toBe(true);
+        expect(cookies.some((c) => c.startsWith("__Host-cadence_rt=;") && c.includes("Max-Age=0"))).toBe(true);
+        expect(cookies.some((c) => c.startsWith("__Host-cadence_at=;") && c.includes("Max-Age=0"))).toBe(true);
     });
 
     it("POST /check requires a bearer token", async () => {

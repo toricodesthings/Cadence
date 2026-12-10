@@ -33,18 +33,6 @@
           "url": "http://127.0.0.1:8787/*"
         },
         {
-          "url": "http://localhost:61827/*"
-        },
-        {
-          "url": "http://127.0.0.1:61827/*"
-        },
-        {
-          "url": "http://localhost:61828/*"
-        },
-        {
-          "url": "http://127.0.0.1:61828/*"
-        },
-        {
           "url": "https://api.cadenceapp.cloud/*"
         },
         {

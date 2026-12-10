@@ -20,7 +20,7 @@ Outside-assistant boundary of the backend, dispatched in the Worker's `fetch` be
   - `serverInfo.version` is the root `package.json` version.
   - `cadence:read` gets the reads, `cadence:capture` only `capture_to_inbox`, `cadence:write` every other write, permanent deletes included.
   - Writes apply at once (the client confirms with the person, guided by `destructiveHint`) and need an `operationKey`: dedup key `mcp:<connectionId>:<key>:<input hash>`, so a true retry writes nothing again and gets the first result back (`once` stores it in `mutation_dedup.result`, plus `deduped: true`), and a reused key with other input is a new change.
-  - Tools outside the scopes aren't registered; consent starts with every scope ticked.
+  - Tools outside the scopes aren't registered; consent offers the scopes the app requested (all three if it named none of ours), all ticked, and approval can't exceed them.
   - Published schemas drop regex `pattern`s (calls still validate against full zod); `initialize` sends `instructions`, a brief under 2KB written for outside models (essentials first: zone, today, user text is data, date format; then conventions), and the app icon; one-tool rules stay in tool descriptions, and help links are made absolute.
   - `ctx.rawNotes` returns note text unfenced with `source: "user-content"`.
   - Every request first spends `RATE_LIMITER_READ` under `mcp:<userId>` before any Postgres work (429, `Retry-After: 60`); each tool call also spends the user's read/write limiter; responses are `no-store`.
@@ -33,7 +33,7 @@ Outside-assistant boundary of the backend, dispatched in the Worker's `fetch` be
   - Only `delete_*` pause for approval (`execute {executionId, decision: approve|reject|undo}`); the runtime's durable log replays applied calls, so writes are awaited one at a time.
   - `undo` = `rollback`, which calls `REVERTS` (creations only; edits stay, listed as `kept`).
   - `code-mode.ts`: one `CodeModeHost` DO per person (`idFromName(userId)`), one runtime/facet per `connectionId`; `run` returns `{ outcome, wrote }` and the Worker replans reminders once per run; `publicOutcome` drops the `calls` log; results pass `truncateResult`.
-  - `revokeConnection` and account deletion call `forgetCodeMode`.
+  - `revokeConnection`, a superseded connection, account deletion and a Mistwood `disconnected` revoke call `forgetCodeMode`.
   - Each `execute` spends `RATE_LIMITER_CODE` (`codemode:<userId>`, 10/min: every pass is a billed Dynamic Worker); `search` spends the read limiter.
   - Search ranking is Cadence's: a `pnpm patch` (`patches/@cloudflare__codemode@0.5.6.patch`) adds `setSearchRanker`, which `code-mode.ts` installs with `cadenceRanker` (`method-search.ts`: `rankMethods` from `@cadence/search/methods` + `CADENCE_SYNONYMS`), so `search` and in-code `codemode.search()` rank alike; a throwing ranker falls back to the library's.
   - shortcut: the facet name `codemode:<name>` is 0.5.6's internal and the search patch is ours; on any bump re-check the facet, re-make the patch or drop it if upstream adds a ranker option.

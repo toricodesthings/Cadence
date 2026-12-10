@@ -3,8 +3,10 @@ import { z } from "zod";
 import type { Env } from "../../types/env";
 import { markSessionRevoked, type AuthVariables } from "../../platform/auth";
 import { AppError } from "../../platform/errors";
+import { forgetCodeMode } from "../mcp/code-mode";
+import { revokeAllGrants } from "../mcp/oauth";
 import { revokeLiveSessions } from "../push/reminder-clock";
-import { eraseUser } from "./account.route";
+import { closeUserSockets, eraseUser } from "./account.route";
 
 const eraseBodySchema = z.object({
     sub: z.uuid(),
@@ -70,7 +72,13 @@ export const revokeRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }
         throw new AppError(400, "VALIDATION_ERROR", "Invalid sub");
     }
 
-    await markSessionRevoked(c.env, parsed.data.sub);
-    await revokeLiveSessions(c.env, parsed.data.sub, parsed.data.reason);
+    const { sub, reason } = parsed.data;
+    await markSessionRevoked(c.env, sub);
+    await Promise.all([
+        revokeLiveSessions(c.env, sub, reason),
+        closeUserSockets(c.env, sub),
+        // Assistants act as the user in Cadence, so they lose access along with Cadence itself.
+        reason === "disconnected" && revokeAllGrants(c.env, sub).then(() => forgetCodeMode(c.env, sub)),
+    ]);
     return c.body(null, 204);
 });

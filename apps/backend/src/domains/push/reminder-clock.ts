@@ -423,9 +423,7 @@ export async function revokeLiveSessions(
     reason: "disconnected" | "signed_out",
 ): Promise<void> {
     if (!env.REMINDER_CLOCK) return;
-    try {
-        await env.REMINDER_CLOCK.get(env.REMINDER_CLOCK.idFromName(userId)).revokeSession(reason);
-    } catch {}
+    await env.REMINDER_CLOCK.get(env.REMINDER_CLOCK.idFromName(userId)).revokeSession(reason);
 }
 
 export async function connectLive(request: Request, env: Env): Promise<Response> {

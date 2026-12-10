@@ -59,6 +59,8 @@ const OAUTH_CALLBACK_SUCCESS_HTML = `<!doctype html>
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <meta name="referrer" content="no-referrer" />
+        <script>history.replaceState(null, "", location.pathname);</script>
         <title>Cadence</title>
         <style>
             :root {
@@ -209,8 +211,6 @@ function publishOauthCallback(rawUrl: string) {
     try {
         const callbackUrl = new URL(rawUrl);
 
-        void stopOauthServer();
-
         oauthSubscribers.forEach((listener) => {
             listener(callbackUrl);
         });
@@ -302,6 +302,8 @@ async function startDesktopMistwoodSignIn(): Promise<void> {
                 reject(new Error("Desktop sign-in timed out."));
             }, DESKTOP_OAUTH_TIMEOUT_MS);
             const listener = (url: URL) => {
+                // Stray hits on the loopback port (favicon, another tab) must not end the sign-in.
+                if (url.pathname !== "/callback" || url.searchParams.get("state") !== expectedState) return;
                 cleanup();
                 resolve(url);
             };

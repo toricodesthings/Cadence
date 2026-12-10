@@ -41,7 +41,7 @@ export async function authenticateWsRequest(
 
     let userId: string;
     try {
-        ({ userId } = await verifyAppToken(env, token));
+        ({ userId } = await verifyAppToken(env, token, { freshRevocation: true }));
     } catch (err) {
         return {
             ok: false,

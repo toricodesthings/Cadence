@@ -115,7 +115,13 @@ export async function readDesktopAuthSession(): Promise<StoredDesktopAuthSession
             return memoryCache;
         }
 
-        const hydrated = { ...stored, jwt: jwt ?? null, refreshToken: refreshToken ?? null };
+        const data = (stored as { data?: DesktopAuthSessionData }).data;
+        const hydrated = {
+            ...stored,
+            jwt: jwt ?? null,
+            refreshToken: refreshToken ?? null,
+            data: data && { ...data, session: { ...data.session, token: jwt ?? undefined } },
+        };
         memoryCache = isStoredDesktopAuthSession(hydrated) ? hydrated : null;
         return memoryCache;
     }
@@ -156,7 +162,7 @@ export async function writeDesktopAuthSession(session: StoredDesktopAuthSession)
             }
 
             await adapter.set(DESKTOP_AUTH_STORAGE_KEY, {
-                data: session.data,
+                data: { ...session.data, session: { ...session.data.session, token: undefined } },
                 persistedAt: session.persistedAt,
             });
             emitDesktopAuthSessionChange(session);

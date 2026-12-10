@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { formatErrorResponse } from "../../src/platform/errors";
 import { asOwner, createUser, startTestDb } from "../support/db";
+import { seedSharedList } from "../support/sharing";
 
 vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
 vi.mock("../../src/platform/redis", () => ({
@@ -72,5 +73,39 @@ describe("POST /api/v1/mistwood/erase", () => {
         expect(res.status).toBe(401);
         expect(await userExists(me)).toBe(true);
         expect(await count("tasks", me)).toBe(1);
+    });
+});
+
+describe("closeUserSockets", () => {
+    it("evicts the user from every shared list and its notes, never from private ones", async () => {
+        const { closeUserSockets } = await import("../../src/domains/account/account.route");
+        const { owner, member, listId } = await seedSharedList("edit");
+        const privateList = crypto.randomUUID();
+        const sharedTask = crypto.randomUUID();
+        await asOwner(async (pg) => {
+            await pg.query("INSERT INTO projects (id, user_id, name) VALUES ($1, $2, 'Mine')", [privateList, owner]);
+            await pg.query("INSERT INTO tasks (id, user_id, project_id, title, order_index) VALUES ($1,$2,$3,'A',1)", [
+                sharedTask,
+                owner,
+                listId,
+            ]);
+            await pg.query("INSERT INTO tasks (user_id, project_id, title, order_index) VALUES ($1,$2,'B',1)", [
+                owner,
+                privateList,
+            ]);
+        });
+        const rooms = (evict: (room: string, userId: string) => void) =>
+            ({
+                idFromName: (name: string) => name,
+                get: (name: string) => ({ evict: (u: string) => evict(name, u) }),
+            }) as never;
+
+        for (const userId of [owner, member]) {
+            const presence = vi.fn();
+            const collab = vi.fn();
+            await closeUserSockets({ LIST_PRESENCE: rooms(presence), NOTE_COLLAB: rooms(collab) } as never, userId);
+            expect(presence.mock.calls).toEqual([[listId, userId]]);
+            expect(collab.mock.calls).toEqual([[sharedTask, userId]]);
+        }
     });
 });

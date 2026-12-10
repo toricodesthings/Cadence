@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
 import type { Env } from "../../types/env";
-import { appOrigin, getDeploymentStage } from "../../types/env";
+import { appOrigin, getDeploymentStage, isAllowedOrigin } from "../../types/env";
 import {
     fetchMistwoodUserinfo,
     isSessionRevoked,
@@ -16,11 +16,12 @@ import { AppError, createErrorBody } from "../../platform/errors";
 import { withRls } from "../../platform/rls";
 import { users } from "../../db/schema";
 
-const COOKIE_PATH = "/api/v1/session";
-const FLOW_COOKIE = "cadence_flow";
-const RT_COOKIE = "cadence_rt";
-const AT_COOKIE = "cadence_at";
-const USER_COOKIE = "cadence_user";
+const SESSION_PATH = "/api/v1/session";
+// __Host- needs Path=/ and no Domain, so no sibling *.cadenceapp.cloud page can plant or overwrite these.
+const FLOW_COOKIE = "__Host-cadence_flow";
+const RT_COOKIE = "__Host-cadence_rt";
+const AT_COOKIE = "__Host-cadence_at";
+const USER_COOKIE = "__Host-cadence_user";
 
 const FLOW_MAX_AGE_S = 10 * 60;
 const RT_MAX_AGE_S = 30 * 24 * 60 * 60;
@@ -144,7 +145,16 @@ function decodeJwtPayload(token: string): { sub?: string; exp?: number; iat?: nu
 }
 
 function safeReturnPath(raw?: string | null): string {
-    if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/";
+    if (
+        !raw ||
+        !raw.startsWith("/") ||
+        raw.startsWith("//") ||
+        raw.startsWith("/api/") ||
+        raw.includes("\\") ||
+        raw.length > 2048 ||
+        /[\x00-\x1f\x7f]/.test(raw)
+    )
+        return "/";
     return raw;
 }
 
@@ -161,14 +171,14 @@ function cookieOptions(maxAge: number) {
         httpOnly: true,
         secure: true,
         sameSite: "Lax" as const,
-        path: COOKIE_PATH,
+        path: "/",
         maxAge,
     };
 }
 
 function clearSessionCookies(c: Context) {
     for (const name of [RT_COOKIE, AT_COOKIE, USER_COOKIE]) {
-        deleteCookie(c, name, { path: COOKIE_PATH, secure: true, httpOnly: true, sameSite: "Lax" });
+        deleteCookie(c, name, { path: "/", secure: true, httpOnly: true, sameSite: "Lax" });
     }
 }
 
@@ -306,7 +316,18 @@ async function persistMistwoodSession(
     return { sub: user.sub, email: user.email, picture: user.picture ?? null };
 }
 
+const COOKIE_POSTS = new Set([`${SESSION_PATH}/token`, `${SESSION_PATH}/sign-out`]);
+
 export const sessionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+    .use(async (c, next) => {
+        // SameSite=Lax still lets a sibling *.cadenceapp.cloud page post these with the session cookies.
+        const origin = c.req.header("Origin");
+        if (c.req.method === "POST" && COOKIE_POSTS.has(c.req.path) && origin && !isAllowedOrigin(origin, c.env)) {
+            throw new AppError(403, "FORBIDDEN", "Request origin not allowed");
+        }
+        await next();
+        c.header("Cache-Control", "no-store");
+    })
     .post("/token", async (c) => {
         const { issuer, clientId, clientSecret } = requireOAuthConfig(c.env, true);
         const currentAt = getCookie(c, AT_COOKIE);
@@ -393,7 +414,7 @@ export const sessionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables 
     })
     .post("/sign-out", async (c) => {
         await revokeRefreshToken(c.env, getCookie(c, RT_COOKIE));
-        deleteCookie(c, FLOW_COOKIE, { path: COOKIE_PATH, secure: true, httpOnly: true, sameSite: "Lax" });
+        deleteCookie(c, FLOW_COOKIE, { path: "/", secure: true, httpOnly: true, sameSite: "Lax" });
         clearSessionCookies(c);
         return c.body(null, 204);
     })
@@ -426,7 +447,7 @@ export const sessionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables 
     })
     .get("/callback", async (c) => {
         const flow = decodeJsonCookie<FlowState>(getCookie(c, FLOW_COOKIE));
-        deleteCookie(c, FLOW_COOKIE, { path: COOKIE_PATH, secure: true, httpOnly: true, sameSite: "Lax" });
+        deleteCookie(c, FLOW_COOKIE, { path: "/", secure: true, httpOnly: true, sameSite: "Lax" });
 
         const code = c.req.query("code");
         const state = c.req.query("state");

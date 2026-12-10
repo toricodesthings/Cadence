@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- Button labels are larger, lighter and easier to read.
+- Connected assistants ask only for what they need, and disconnecting Cadence in Mistwood disconnects them too.
+- Sign-in and sign-out are sturdier.
+
 ## [2.9.3] - 2026-12-10
 
 ### Added

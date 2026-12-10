@@ -6,9 +6,14 @@ import { formatErrorResponse } from "../../src/platform/errors";
 const eraseUserMock = vi.hoisted(() => vi.fn(async () => {}));
 const markSessionRevokedMock = vi.hoisted(() => vi.fn(async () => {}));
 const revokeLiveSessionsMock = vi.hoisted(() => vi.fn(async () => {}));
+const closeUserSocketsMock = vi.hoisted(() => vi.fn(async () => {}));
+const revokeAllGrantsMock = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("../../src/domains/account/account.route", () => ({
     eraseUser: eraseUserMock,
+    closeUserSockets: closeUserSocketsMock,
 }));
+vi.mock("../../src/domains/mcp/oauth", () => ({ revokeAllGrants: revokeAllGrantsMock }));
+vi.mock("../../src/domains/mcp/code-mode", () => ({ forgetCodeMode: vi.fn(async () => {}) }));
 vi.mock("../../src/platform/auth", async (importOriginal) => ({
     ...(await importOriginal<typeof import("../../src/platform/auth")>()),
     markSessionRevoked: markSessionRevokedMock,
@@ -37,6 +42,9 @@ afterEach(() => {
     eraseUserMock.mockClear();
     markSessionRevokedMock.mockClear();
     revokeLiveSessionsMock.mockClear();
+    closeUserSocketsMock.mockClear();
+    revokeAllGrantsMock.mockClear();
+    markSessionRevokedMock.mockImplementation(async () => {});
 });
 
 describe("POST /api/v1/mistwood/erase", () => {
@@ -170,6 +178,9 @@ describe("POST /api/v1/mistwood/revoke", () => {
         expect(disconnected.status).toBe(204);
         expect(markSessionRevokedMock).toHaveBeenCalledWith(env, SUB);
         expect(revokeLiveSessionsMock).toHaveBeenCalledWith(env, SUB, "disconnected");
+        expect(closeUserSocketsMock).toHaveBeenCalledWith(env, SUB);
+        expect(revokeAllGrantsMock).toHaveBeenCalledWith(env, SUB);
+        revokeAllGrantsMock.mockClear();
 
         const defaulted = await app.request(
             "/api/v1/mistwood/revoke",
@@ -182,5 +193,22 @@ describe("POST /api/v1/mistwood/revoke", () => {
         );
         expect(defaulted.status).toBe(204);
         expect(revokeLiveSessionsMock).toHaveBeenLastCalledWith(env, SUB, "signed_out");
+        expect(revokeAllGrantsMock).not.toHaveBeenCalled();
+    });
+
+    it("reports failure when the revocation can't be recorded, so Mistwood can retry", async () => {
+        markSessionRevokedMock.mockImplementation(async () => {
+            throw new Error("redis down");
+        });
+        const res = await makeApp().request(
+            "/api/v1/mistwood/revoke",
+            {
+                method: "POST",
+                headers: { "content-type": "application/json", Authorization: `Bearer ${SECRET}` },
+                body: JSON.stringify({ sub: SUB }),
+            },
+            { MISTWOOD_ERASE_SECRET: SECRET } as Env,
+        );
+        expect(res.ok).toBe(false);
     });
 });

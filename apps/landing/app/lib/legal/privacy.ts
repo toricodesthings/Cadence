@@ -6,7 +6,7 @@ export const PRIVACY: LegalDoc = {
     description:
         "What Cadence stores, who else handles it, how the AI assistant uses your data, and what is still unfinished. Plain language, nothing hidden.",
     lede: "What Cadence holds about you, who else touches it, and where the honest gaps are. Where something is unfinished or could not be verified, it is written down instead of smoothed over.",
-    updated: "2026-11-25",
+    updated: "2026-12-10",
     inShort: [
         "Cadence is run by one person with no company behind it. The apps contain no advertising or third-party analytics code, and your data is not sold.",
         "Your workspace lives in a Neon Postgres database, separated per account by row-level security. Cloudflare runs the servers.",
@@ -324,7 +324,7 @@ export const PRIVACY: LegalDoc = {
                 {
                     kind: "list",
                     items: [
-                        "The web app sets first-party `HttpOnly` cookies under `/api/v1/session` named `cadence_flow`, `cadence_rt`, `cadence_at`, and `cadence_user`. They hold the state of a sign-in in progress and your signed-in session. Without them you cannot stay signed in.",
+                        "The web app sets first-party `HttpOnly` cookies named `__Host-cadence_flow`, `__Host-cadence_rt`, `__Host-cadence_at`, and `__Host-cadence_user`. They hold the state of a sign-in in progress and your signed-in session. Without them you cannot stay signed in.",
                         "The connected-assistant server sets one short-lived `__Host-` cookie during a consent flow.",
                         "No advertising, analytics or tracking cookies are set by any Cadence app or by this website.",
                     ],

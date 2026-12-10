@@ -543,7 +543,10 @@ describe("connections API", () => {
         expect(await zoneOf()).toEqual(before);
 
         const { hashIdentifier } = await import("../../src/platform/log");
-        kv.map.set(`cadence:mcp-request:${await hashIdentifier(state)}`, JSON.stringify({ clientName: "Claude" }));
+        kv.map.set(
+            `cadence:mcp-request:${await hashIdentifier(state)}`,
+            JSON.stringify({ clientName: "Claude", scopes: ["cadence:read"] }),
+        );
         expect((await api("POST", `/requests/${state}/approve`, { ...body, timezone: "Mars/Olympus" })).status).toBe(
             400,
         );

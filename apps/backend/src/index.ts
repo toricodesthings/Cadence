@@ -3,7 +3,7 @@ import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { bodyLimit } from "hono/body-limit";
 import type { Env } from "./types/env";
-import { appOrigin, getDeploymentStage, getAllowedOrigins } from "./types/env";
+import { PRODUCTION_ORIGIN, appOrigin, getDeploymentStage, isAllowedOrigin } from "./types/env";
 import { authMiddleware } from "./platform/auth";
 import { createErrorBody, formatErrorResponse } from "./platform/errors";
 import { createRequestContext, getRequestId, logErrorResponse, setRequestErrorCode } from "./platform/request-log";
@@ -42,23 +42,7 @@ import { LIVE_PATH, ORIGIN_HEADER, connectLive, replanAfterWrites } from "./doma
 import { PRESENCE_PATH_RE, connectPresence } from "./domains/sharing/list-presence";
 import { NOTE_COLLAB_PATH_RE, connectNoteCollab } from "./domains/notes/note-collab";
 
-const PRODUCTION_ORIGIN = "https://dashboard.cadenceapp.cloud";
-
 export const app = new Hono<{ Bindings: Env; Variables: import("./platform/auth").AuthVariables }>();
-
-function isAllowedOrigin(origin: string, env: Env): boolean {
-    if (origin === PRODUCTION_ORIGIN) return true;
-
-    const extraOrigins = getAllowedOrigins(env);
-    if (extraOrigins.includes(origin)) return true;
-
-    const stage = getDeploymentStage(env);
-    if (stage === "development" && origin.startsWith("http://localhost:")) {
-        return true;
-    }
-
-    return false;
-}
 
 function areDebugRoutesEnabled(env: Env): boolean {
     const stage = getDeploymentStage(env);

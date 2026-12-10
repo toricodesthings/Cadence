@@ -80,4 +80,20 @@ export function getAllowedOrigins(env: Env): string[] {
         .filter(Boolean);
 }
 
+export const PRODUCTION_ORIGIN = "https://dashboard.cadenceapp.cloud";
+
+export function isAllowedOrigin(origin: string, env: Env): boolean {
+    if (origin === PRODUCTION_ORIGIN) return true;
+
+    const extraOrigins = getAllowedOrigins(env);
+    if (extraOrigins.includes(origin)) return true;
+
+    const stage = getDeploymentStage(env);
+    if (stage === "development" && origin.startsWith("http://localhost:")) {
+        return true;
+    }
+
+    return false;
+}
+
 export const appOrigin = (env: Env) => (env.APP_ORIGIN ?? "https://dashboard.cadenceapp.cloud").replace(/\/$/, "");

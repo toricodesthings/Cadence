@@ -130,9 +130,7 @@ function setBounded<V>(map: Map<string, V>, key: string, value: V) {
 
 export async function markAccountDeleted(env: Env, userId: string): Promise<void> {
     ensuredUsers.delete(userId);
-    try {
-        await getRateLimitRedis(env)?.set(deletedKey(await hashIdentifier(userId)), "1", { ex: DELETED_TTL_S });
-    } catch {}
+    await getRateLimitRedis(env)?.set(deletedKey(await hashIdentifier(userId)), "1", { ex: DELETED_TTL_S });
 }
 
 export async function markSessionRevoked(
@@ -142,11 +140,9 @@ export async function markSessionRevoked(
 ): Promise<void> {
     setBounded(revokedBefore, userId, Math.max(revokedBefore.get(userId) ?? 0, nowSeconds));
     setBounded(revokedCheckedAt, userId, Date.now());
-    try {
-        await getRateLimitRedis(env)?.set(revokedKey(await hashIdentifier(userId)), String(nowSeconds), {
-            ex: REVOKED_TTL_S,
-        });
-    } catch {}
+    await getRateLimitRedis(env)?.set(revokedKey(await hashIdentifier(userId)), String(nowSeconds), {
+        ex: REVOKED_TTL_S,
+    });
 }
 
 export async function isSessionRevoked(

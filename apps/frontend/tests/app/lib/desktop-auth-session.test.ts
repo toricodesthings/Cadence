@@ -76,6 +76,7 @@ it("round-trips both jwt and refreshToken through the keyring", async () => {
 
     expect(keyring.store.get("desktop_oauth_jwt")).toBe("secret.jwt.token");
     expect(keyring.store.get("desktop_oauth_refresh")).toBe("refresh-token-123");
+    expect(JSON.stringify([...nativeData.values()])).not.toContain("secret.jwt.token");
 
     vi.resetModules();
     const freshMod = await import("../../../app/lib/desktop-auth-session");
