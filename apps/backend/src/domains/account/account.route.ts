@@ -13,6 +13,8 @@ import { evictFromPresence } from "../sharing/list-presence";
 import { forgetCodeMode } from "../mcp/code-mode";
 import type { Env } from "../../types/env";
 import { backgroundPrefix } from "../settings/background-image";
+import { avatarPrefix } from "../settings/avatar-image";
+import { deletePhotos } from "../settings/user-photos";
 import { revokeAllGrants } from "../mcp/oauth";
 import { deliverExport } from "./data-export.service";
 
@@ -27,21 +29,12 @@ const exportColumns = {
     completedAt: dataExports.completedAt,
 };
 
-async function deletePrefix(bucket: R2Bucket, prefix: string): Promise<void> {
-    let cursor: string | undefined;
-    do {
-        const page = await bucket.list({ prefix, cursor });
-        const keys = page.objects.map((object) => object.key);
-        if (keys.length > 0) await bucket.delete(keys);
-        cursor = page.truncated ? page.cursor : undefined;
-    } while (cursor);
-}
-
 export async function eraseUser(env: Env, userId: string): Promise<void> {
     const userHash = await hashIdentifier(userId);
     if (env.USER_ASSETS) {
-        await deletePrefix(env.USER_ASSETS, backgroundPrefix(userId));
-        await deletePrefix(env.USER_ASSETS, `ai-images/${userHash}/`);
+        await deletePhotos(env.USER_ASSETS, backgroundPrefix(userId));
+        await deletePhotos(env.USER_ASSETS, avatarPrefix(userId));
+        await deletePhotos(env.USER_ASSETS, `ai-images/${userHash}/`);
     }
     await revokeAllGrants(env, userId);
     const { ownedListIds, memberListIds, ownedTaskIds, memberTaskIds } = await withRls(

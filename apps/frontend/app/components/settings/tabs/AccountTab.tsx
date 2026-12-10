@@ -1,10 +1,13 @@
-import React, { useState, useTransition } from "react";
+import React, { useRef, useState, useTransition } from "react";
 import { formatInZone } from "@cadence/domain/time";
 import { getUserZone } from "../../../lib/utils/user-zone";
-import { ExternalLink, LogOut, UserRound } from "lucide-react";
+import { Camera, ExternalLink, LogOut, UserRound } from "lucide-react";
 import { Button, Input } from "../../primitives";
 import { SettingsSection, SettingsRow } from "../layout/SettingsLayout";
-import { useSettings, useUpdateSettings } from "../../../hooks/core/use-settings";
+import { useMyPicture, useSettings, useUpdateSettings } from "../../../hooks/core/use-settings";
+import { useClearProfilePicture, useSetProfilePicture } from "../../../hooks/ui/use-profile-picture";
+import { PhotoCropDialog } from "../appearance/PhotoCropDialog";
+import { toastError } from "../../../lib/utils/error-toast";
 import { useAuthState } from "../../../hooks/auth/use-auth-state";
 import * as Dialog from "../../primitives/Dialog";
 import { DatePicker } from "../../shared/DatePicker";
@@ -103,7 +106,12 @@ function ProfileFieldRow({ label, value, action }: { label: string; value: strin
 export function AccountTab() {
     const { session, authReady, completeSignOut } = useAuthState();
     const user = session?.user;
+    const picture = useMyPicture();
     const [failedImage, setFailedImage] = useState<string | null>(null);
+    const [pendingFile, setPendingFile] = useState<File | null>(null);
+    const fileInput = useRef<HTMLInputElement>(null);
+    const setPicture = useSetProfilePicture();
+    const clearPicture = useClearProfilePicture();
 
     const { data: settings } = useSettings();
     const updateSettings = useUpdateSettings();
@@ -127,19 +135,52 @@ export function AccountTab() {
             <div className="profile-card-bg rounded-2xl border border-twilight-border overflow-hidden">
                 <ProfileBanner>
                     <div className="absolute -bottom-10 left-6 z-10">
-                        <div className="w-20 h-20 bg-twilight-base rounded-full border-4 border-twilight-surface flex items-center justify-center overflow-hidden relative">
-                            {user?.image && failedImage !== user.image ? (
+                        <button
+                            type="button"
+                            aria-label="Change your picture in Cadence"
+                            disabled={!user || setPicture.isPending}
+                            onClick={() => fileInput.current?.click()}
+                            className="group w-20 h-20 bg-twilight-base rounded-full border-4 border-twilight-surface flex items-center justify-center overflow-hidden relative cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:cursor-default"
+                        >
+                            {picture && failedImage !== picture ? (
                                 <img
-                                    src={user.image}
+                                    src={picture}
                                     alt={displayName || "User"}
                                     referrerPolicy="no-referrer"
-                                    onError={() => setFailedImage(user.image ?? null)}
+                                    onError={() => setFailedImage(picture)}
                                     className="w-full h-full object-cover"
                                 />
                             ) : (
                                 <UserRound size={32} className="text-twilight-text-muted" aria-hidden="true" />
                             )}
-                        </div>
+                            <span className="absolute inset-0 flex items-center justify-center bg-twilight-deep/60 text-twilight-text opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-disabled:opacity-0 pointer-coarse:opacity-60">
+                                <Camera size={22} aria-hidden="true" />
+                            </span>
+                        </button>
+                        <input
+                            ref={fileInput}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            aria-label="Choose your picture"
+                            className="hidden"
+                            onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                event.target.value = "";
+                                if (file) setPendingFile(file);
+                            }}
+                        />
+                        {pendingFile && (
+                            <PhotoCropDialog
+                                kind="picture"
+                                file={pendingFile}
+                                isUploading={setPicture.isPending}
+                                onCancel={() => setPendingFile(null)}
+                                onConfirm={async (cropped) => {
+                                    await setPicture.mutateAsync(cropped);
+                                    setPendingFile(null);
+                                }}
+                            />
+                        )}
                     </div>
                 </ProfileBanner>
                 <div className="pt-14 pb-6 px-6 relative">
@@ -177,6 +218,37 @@ export function AccountTab() {
                                     saveLabel="Save Changes"
                                     field={textField("they/them")}
                                 />
+                            }
+                        />
+                        <ProfileFieldRow
+                            label="Picture"
+                            value={profile.picture ? "Only in Cadence" : "From your Mistwood account"}
+                            action={
+                                profile.picture ? (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="min-h-11"
+                                        disabled={clearPicture.isPending}
+                                        onClick={() =>
+                                            clearPicture.mutate(undefined, {
+                                                onError: (error) => toastError(error, "Couldn't switch your picture"),
+                                            })
+                                        }
+                                    >
+                                        Use Mistwood's
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="min-h-11"
+                                        disabled={!user}
+                                        onClick={() => fileInput.current?.click()}
+                                    >
+                                        Change
+                                    </Button>
+                                )
                             }
                         />
                         <ProfileFieldRow

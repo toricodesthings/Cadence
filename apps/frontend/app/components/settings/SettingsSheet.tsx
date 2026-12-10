@@ -3,7 +3,7 @@ import { Info, type LucideIcon } from "lucide-react";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
 import { useUtilityNavigation } from "../../hooks/ui/use-utility-navigation";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
-import { flushAllPendingSettingsMutations, useSettings } from "../../hooks/core/use-settings";
+import { flushAllPendingSettingsMutations, useMyPicture, useSettings } from "../../hooks/core/use-settings";
 import { UtilitySheet } from "../shared/UtilitySheet";
 import { NAV_GROUP, NAV_GROUP_LABEL, NavigationRow } from "../layout/NavigationRow";
 import { SettingsContent, SETTINGS_CATEGORIES, settingsTab } from "./SettingsContent";
@@ -39,6 +39,7 @@ export function SettingsSheet() {
     const { data: userSettings } = useSettings();
     const shell = useShellMode();
     const user = session?.user;
+    const picture = useMyPicture();
     const displayName = userSettings?.profile?.name?.trim() || user?.name || "";
     const lastTab = useRef(settings ?? "menu");
     useEffect(() => {
@@ -71,10 +72,7 @@ export function SettingsSheet() {
                     <div className={NAV_GROUP}>
                         <NavigationRow
                             leading={
-                                <AvatarFace
-                                    person={user && { name: displayName || null, image: user.image ?? null }}
-                                    size={32}
-                                />
+                                <AvatarFace person={user && { name: displayName || null, image: picture }} size={32} />
                             }
                             onClick={() => navigateTo("account")}
                         >

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
     stopSharing: vi.fn(),
 }));
 
+vi.mock("../../../app/hooks/core/use-settings", () => ({ useMyPicture: () => null }));
 vi.mock("../../../app/hooks/ui/use-shell-mode", () => ({
     useShellMode: () => ({ isPhone: false, isTouch: false, isCompact: false, isWide: true }),
 }));

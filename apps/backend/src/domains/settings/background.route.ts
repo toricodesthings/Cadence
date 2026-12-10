@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import {
@@ -8,15 +7,11 @@ import {
     BACKGROUND_IMAGE_LIMITS,
     backgroundUploadMetaSchema,
 } from "@cadence/contracts/settings";
-import { users } from "../../db/schema";
 import type { AuthVariables } from "../../platform/auth";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { checkIdempotency, getIdempotencyKey, recordMutation } from "../../platform/idempotency";
-import { hashIdentifier, logger } from "../../platform/log";
-import { getRequestId } from "../../platform/request-log";
 import { withCallerRls } from "../../platform/caller-rls";
 import { apiValidator } from "../../platform/validation";
-import type { Tx } from "../../types/db";
 import type { Env } from "../../types/env";
 import { requireBucket, sanitizeStillWebp, webpResponse } from "../../platform/webp";
 import {
@@ -26,39 +21,11 @@ import {
     backgroundPrefix,
 } from "./background-image";
 import type { SettingsView } from "@cadence/contracts/settings";
-import { normalizeSettings } from "./settings.service";
+import { deletePhotos, readSettings, warnCleanupFailed, writeSettings } from "./user-photos";
 
 const UPLOAD_BODY_SLACK = 64 * 1024;
 
 const uploadFormSchema = backgroundUploadMetaSchema.extend({ file: z.instanceof(File) });
-
-async function readSettings(tx: Tx, userId: string): Promise<SettingsView> {
-    const [user] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    return normalizeSettings((user?.settings ?? {}) as Record<string, any>);
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-async function writeSettings(tx: Tx, userId: string, settings: Record<string, any>): Promise<SettingsView> {
-    const [row] = await tx
-        .update(users)
-        .set({ settings })
-        .where(eq(users.id, userId))
-        .returning({ settings: users.settings });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    return normalizeSettings((row?.settings ?? {}) as Record<string, any>);
-}
-
-async function deleteBackgrounds(bucket: R2Bucket, userId: string, keepId?: string): Promise<void> {
-    const keep = keepId ? backgroundObjectKey(userId, keepId) : null;
-    let cursor: string | undefined;
-    do {
-        const page = await bucket.list({ prefix: backgroundPrefix(userId), cursor });
-        const keys = page.objects.map((object) => object.key).filter((key) => key !== keep);
-        if (keys.length > 0) await bucket.delete(keys);
-        cursor = page.truncated ? page.cursor : undefined;
-    } while (cursor);
-}
 
 export const backgroundRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
     .post(
@@ -122,13 +89,9 @@ export const backgroundRoutes = new Hono<{ Bindings: Env; Variables: AuthVariabl
                 throw error;
             }
 
-            await deleteBackgrounds(bucket, userId, id).catch(async (error) => {
-                logger.warn("storage", "background_cleanup_failed", {
-                    requestId: getRequestId(c),
-                    userHash: await hashIdentifier(userId),
-                    message: error instanceof Error ? error.message : String(error),
-                });
-            });
+            await deletePhotos(bucket, backgroundPrefix(userId), key).catch((error) =>
+                warnCleanupFailed(c, "background_cleanup_failed", userId, error),
+            );
 
             return c.json({ data: settings }, 201);
         },
@@ -147,7 +110,7 @@ export const backgroundRoutes = new Hono<{ Bindings: Env; Variables: AuthVariabl
         const userId = c.get("userId");
         const bucket = requireBucket(c.env, "Background");
 
-        await deleteBackgrounds(bucket, userId);
+        await deletePhotos(bucket, backgroundPrefix(userId));
 
         const settings = await withCallerRls(c, async (tx) => {
             const current = await readSettings(tx, userId);

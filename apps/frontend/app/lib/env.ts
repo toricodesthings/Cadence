@@ -30,6 +30,8 @@ export const API_BASE_URL =
     RUNTIME_TARGET === "web" && !import.meta.env.DEV && typeof window !== "undefined"
         ? window.location.origin
         : requirePublicEnv("VITE_API_BASE_URL", DEV_API_BASE_URL);
+export const pictureSrc = (src: string | null | undefined) =>
+    src?.startsWith("/") ? `${API_BASE_URL}${src}` : (src ?? undefined);
 export const WEB_APP_BASE_URL =
     (import.meta.env.VITE_WEB_APP_BASE_URL as string | undefined) ??
     (import.meta.env.DEV ? DEV_WEB_APP_BASE_URL : PROD_WEB_APP_BASE_URL);

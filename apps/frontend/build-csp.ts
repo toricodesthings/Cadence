@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 
 const DEV_CONNECT_SOURCES = ["http://localhost:8787", "ws://localhost:8787"];
-const IMG_SRC = "img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com";
+const IMG_SRC =
+    "img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com https://accounts.mistwood.link";
 
 export function inlineScriptHashes(html: string): string[] {
     return [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(

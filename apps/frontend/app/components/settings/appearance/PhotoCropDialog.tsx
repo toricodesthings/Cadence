@@ -12,15 +12,34 @@ import {
 } from "../../primitives/Dialog";
 import { Button } from "../../primitives/Button";
 import { cropImage, loadCropSource, releaseCropSource, type CropSource } from "../../../lib/utils/image";
+import { AVATAR_LIMITS } from "@cadence/contracts/settings";
 import { RangeSlider } from "./RangeSlider";
 
-const CROP_ASPECT = 16 / 9;
+const KINDS = {
+    background: {
+        aspect: 16 / 9,
+        title: "Position your background",
+        confirm: "Set background",
+        alt: "Preview of your background crop",
+        hint: "Drag or use the position sliders. Tall screens may crop the sides further.",
+        crop: (source: CropSource, area: Area) => cropImage(source, area),
+    },
+    picture: {
+        aspect: 1,
+        title: "Your picture in Cadence",
+        confirm: "Apply",
+        alt: "Preview of your picture crop",
+        hint: "Drag or use the position sliders. Only Cadence shows this picture.",
+        crop: (source: CropSource, area: Area) => cropImage(source, area, AVATAR_LIMITS.size, 0.82),
+    },
+} as const;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 const CROP_AREA = { border: "1px solid var(--color-moonlit-soft)", boxShadow: "none", color: "transparent" } as const;
 const CROP_AREA_CLASS = "before:!border-white/15 after:!border-white/15 opacity-40";
 
 interface PhotoCropDialogProps {
+    kind?: keyof typeof KINDS;
     file: File | null;
     isUploading: boolean;
     onCancel: () => void;
@@ -42,7 +61,8 @@ function StageNotice({ failed }: { failed: boolean }) {
     );
 }
 
-export function PhotoCropDialog({ file, isUploading, onCancel, onConfirm }: PhotoCropDialogProps) {
+export function PhotoCropDialog({ kind = "background", file, isUploading, onCancel, onConfirm }: PhotoCropDialogProps) {
+    const copy = KINDS[kind];
     const [source, setSource] = useState<CropSource | null>(null);
     const [failed, setFailed] = useState(false);
     const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
@@ -89,9 +109,9 @@ export function PhotoCropDialog({ file, isUploading, onCancel, onConfirm }: Phot
         setError(null);
         setCropping(true);
         try {
-            await onConfirm(await cropImage(source, area));
+            await onConfirm(await copy.crop(source, area));
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not set your background. Please try again.");
+            setError(cause instanceof Error ? cause.message : "Couldn't save that photo. Please try again.");
         } finally {
             confirming.current = false;
             setCropping(false);
@@ -110,7 +130,7 @@ export function PhotoCropDialog({ file, isUploading, onCancel, onConfirm }: Phot
         <Dialog open={file !== null} onOpenChange={(open) => !open && !busy && onCancel()}>
             <DialogContent className="flex flex-col sm:max-w-xl [&>*]:shrink-0" hideCloseButton={busy}>
                 <DialogHeader className="pr-6">
-                    <DialogTitle>Position your background</DialogTitle>
+                    <DialogTitle>{copy.title}</DialogTitle>
                     <DialogDescription>
                         Drag to move, zoom to frame it. Nothing is uploaded until you confirm.
                     </DialogDescription>
@@ -118,12 +138,13 @@ export function PhotoCropDialog({ file, isUploading, onCancel, onConfirm }: Phot
 
                 <div
                     data-sheet-no-drag
-                    className="relative aspect-[16/9] w-full touch-none select-none overflow-hidden rounded-2xl bg-twilight-deep ring-1 ring-white/10"
+                    className={`relative ${kind === "picture" ? "aspect-square sm:mx-auto sm:max-w-sm" : "aspect-[16/9]"} w-full touch-none select-none overflow-hidden rounded-2xl bg-twilight-deep ring-1 ring-white/10`}
                 >
                     {source ? (
                         <Cropper
                             image={source.url}
-                            aspect={CROP_ASPECT}
+                            aspect={copy.aspect}
+                            cropShape={kind === "picture" ? "round" : "rect"}
                             objectFit="cover"
                             crop={crop}
                             zoom={zoom}
@@ -135,7 +156,7 @@ export function PhotoCropDialog({ file, isUploading, onCancel, onConfirm }: Phot
                             onCropSizeChange={setCropSize}
                             onMediaLoaded={setMedia}
                             showGrid
-                            mediaProps={{ alt: "Preview of your background crop", draggable: false }}
+                            mediaProps={{ alt: copy.alt, draggable: false }}
                             style={{ cropAreaStyle: CROP_AREA }}
                             classes={{ cropAreaClassName: CROP_AREA_CLASS }}
                         />
@@ -182,7 +203,7 @@ export function PhotoCropDialog({ file, isUploading, onCancel, onConfirm }: Phot
 
                 <p className="flex items-center gap-1.5 text-[11px] text-twilight-text-muted">
                     <Move size={11} aria-hidden="true" />
-                    Drag or use the position sliders. Tall screens may crop the sides further.
+                    {copy.hint}
                 </p>
 
                 <DialogFooter className="gap-2">
@@ -190,7 +211,7 @@ export function PhotoCropDialog({ file, isUploading, onCancel, onConfirm }: Phot
                         Cancel
                     </Button>
                     <Button type="button" onClick={handleConfirm} disabled={!source || !area || busy}>
-                        Set background
+                        {copy.confirm}
                     </Button>
                 </DialogFooter>
             </DialogContent>

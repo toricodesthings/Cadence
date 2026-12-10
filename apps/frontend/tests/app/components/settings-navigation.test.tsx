@@ -28,6 +28,7 @@ vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
 vi.mock("../../../app/components/settings/SignOutButton", () => ({ SignOutButton: () => <button>Sign out</button> }));
 vi.mock("../../../app/hooks/core/use-settings", () => ({
     flushAllPendingSettingsMutations: vi.fn(),
+    useMyPicture: () => null,
     useSettings: () => ({ data: undefined }),
 }));
 vi.mock("../../../app/components/settings/tabs/AccountTab", () => ({ AccountTab: () => <p>Account controls</p> }));

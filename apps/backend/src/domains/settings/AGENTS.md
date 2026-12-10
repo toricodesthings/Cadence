@@ -7,6 +7,7 @@ Part of the backend: `apps/backend/AGENTS.md` §6 applies.
 `settings.service.ts` owns `normalizeSettings` and `patchSettings(tx, userId, patch)` (row lock, normalize, `sanitizeBackgroundPatch`, zone pin, no write when nothing changes); `PATCH /settings` and the assistant's `update_settings` both call it.
 
 - **settings** (`/settings`, `/settings/background`): GET + PATCH (deep-merge via `deepPartial`); background = one photo per user in R2 (`USER_ASSETS`): POST upload (WebP-only, metadata stripped), GET own image, DELETE
+- **picture** (`/settings/avatar`, public `GET /avatars/:userId/:id`): one Cadence-only picture per user in R2; PUT sets `users.image` and server-owned `settings.profile.picture`, which stops the Mistwood picture sync; DELETE restores Mistwood's picture from userinfo
 
 **Settings:**
 - the contract's `userSettingsSchema` types the `users.settings` column; reads return `normalizeSettings` → `SettingsView` (stored over defaults).

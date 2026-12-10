@@ -11,7 +11,7 @@ import {
     Trash2,
 } from "lucide-react";
 import { useAuthState } from "../hooks/auth/use-auth-state";
-import { useSettings } from "../hooks/core/use-settings";
+import { useMyPicture, useSettings } from "../hooks/core/use-settings";
 import { useWorkspaceSync } from "../hooks/core/use-workspace-sync";
 import { useUtilityNavigation } from "../hooks/ui/use-utility-navigation";
 import { MainLayout } from "../components/layout/MainLayout";
@@ -22,7 +22,7 @@ function ProfileCard({ onOpen }: { onOpen: () => void }) {
     const { data: settings } = useSettings();
     const profileName = settings?.profile?.name?.trim() || session?.user?.name?.trim();
     const name = profileName?.split(" ")[0]?.trim() || "there";
-    const image = session?.user?.image;
+    const image = useMyPicture();
     const initial = (profileName || session?.user?.email || "U")[0]!.toUpperCase();
 
     return (

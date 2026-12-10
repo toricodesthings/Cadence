@@ -164,8 +164,12 @@ export function releaseCropSource(source: CropSource): void {
     discardCanvas(source.canvas);
 }
 
-export async function cropImage(source: CropSource, rect: CropRect): Promise<File> {
-    const limit = BACKGROUND_IMAGE_LIMITS.maxDimension;
+export async function cropImage(
+    source: CropSource,
+    rect: CropRect,
+    limit: number = BACKGROUND_IMAGE_LIMITS.maxDimension,
+    quality = 0.95,
+): Promise<File> {
     const scale = Math.min(1, limit / Math.max(rect.width, rect.height));
     const width = Math.max(1, Math.round(rect.width * scale));
     const height = Math.max(1, Math.round(rect.height * scale));
@@ -179,7 +183,7 @@ export async function cropImage(source: CropSource, rect: CropRect): Promise<Fil
     context.drawImage(source.canvas, rect.x, rect.y, rect.width, rect.height, 0, 0, width, height);
 
     try {
-        return new File([await canvasToBlob(canvas, 0.95)], "background.webp", { type: "image/webp" });
+        return new File([await canvasToBlob(canvas, quality)], "photo.webp", { type: "image/webp" });
     } finally {
         discardCanvas(canvas);
     }

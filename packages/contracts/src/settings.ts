@@ -126,6 +126,8 @@ export const backgroundImageSchema = z.object({
 });
 export type BackgroundImage = z.infer<typeof backgroundImageSchema>;
 
+export const AVATAR_LIMITS = { maxBytes: 64 * 1024, maxDimension: 512, size: 256 } as const;
+
 export const BACKGROUND_IMAGE_DEFAULTS = { blur: 0, brightness: 80 } as const;
 
 export const backgroundUploadMetaSchema = z.object({
@@ -149,6 +151,7 @@ export const userSettingsSchema = z.object({
             name: z.string().trim().min(1).max(64).optional(),
             pronouns: z.string().optional(),
             birthday: z.string().nullable().optional(),
+            picture: z.string().max(200).nullable().optional(),
         })
         .optional(),
     appearance: z
@@ -465,6 +468,7 @@ const SERVER_OWNED_ASSISTANT = {
     fieldAsk: true,
 } as const;
 const patchSource = userSettingsSchema.extend({
+    profile: userSettingsSchema.shape.profile.unwrap().omit({ picture: true }).optional(),
     assistant: userSettingsSchema.shape.assistant
         .unwrap()
         .omit(SERVER_OWNED_ASSISTANT)
@@ -544,6 +548,7 @@ export const SETTINGS_DEFAULTS = {
     profile: {
         pronouns: "",
         birthday: null as string | null,
+        picture: null as string | null,
     },
     appearance: {
         theme: "twilight" as const,

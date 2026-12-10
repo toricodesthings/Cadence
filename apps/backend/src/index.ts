@@ -24,6 +24,7 @@ import { subtaskRoutes } from "./domains/subtasks/subtasks.route";
 import { sectionRoutes } from "./domains/sections/sections.route";
 import { settingsRoutes } from "./domains/settings/settings.route";
 import { backgroundRoutes } from "./domains/settings/background.route";
+import { avatarFileRoutes, avatarRoutes } from "./domains/settings/avatar.route";
 import { pushRoutes } from "./domains/push/push.route";
 import { eventRoutes } from "./domains/events/events.route";
 import { proxyRoutes } from "./domains/proxy/proxy.route";
@@ -140,6 +141,7 @@ app.use("/api/v1/*", async (c, next) => {
 app.route("/api/v1/session", sessionRoutes);
 app.route("/api/v1/mistwood/erase", eraseRoutes);
 app.route("/api/v1/mistwood/revoke", revokeRoutes);
+app.route("/api/v1/avatars", avatarFileRoutes);
 
 app.use("/api/v1/*", authMiddleware);
 
@@ -176,6 +178,7 @@ const apiApp = app
     .route("/api/v1", noteRoutes)
     .route("/api/v1/sections", sectionRoutes)
     .route("/api/v1/settings/background", backgroundRoutes)
+    .route("/api/v1/settings/avatar", avatarRoutes)
     .route("/api/v1/settings", settingsRoutes)
     .route("/api/v1/events", eventRoutes)
     .route("/api/v1/push", pushRoutes)

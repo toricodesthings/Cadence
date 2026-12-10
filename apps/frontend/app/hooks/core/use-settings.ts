@@ -7,6 +7,7 @@ import type { UserSettings, DeepPartial } from "../../types/settings";
 import { SETTINGS_DEFAULTS } from "../../types/settings";
 import { useAuthState } from "../auth/use-auth-state";
 import { deepMerge } from "@cadence/contracts/settings";
+import { pictureSrc } from "../../lib/env";
 
 const SETTINGS_KEY = (userId: string | undefined) => ["settings", userId ?? "anonymous"] as const;
 const registeredFlushers = new Set<() => Promise<void>>();
@@ -53,6 +54,13 @@ export function useSettings() {
         initialDataUpdatedAt: 0,
         staleTime: 60_000,
     });
+}
+
+/** The picture set in Cadence wins over the one Mistwood sends. */
+export function useMyPicture(): string | null {
+    const { session } = useAuthState();
+    const { data } = useSettings();
+    return pictureSrc(data?.profile?.picture ?? session?.user.image) ?? null;
 }
 
 export function useSettingsCache() {

@@ -5,6 +5,7 @@ import type { Project } from "@cadence/contracts/project";
 import { useListPeople, usePersonInList } from "../../hooks/sharing/use-list-people";
 import { PickerSurface } from "../shared/PickerSurface";
 import { ProfileCard } from "./ProfileCard";
+import { pictureSrc } from "../../lib/env";
 
 const SIZES = {
     16: "size-4 text-[9px]",
@@ -27,7 +28,7 @@ export function AvatarFace({
     if (person?.image && failedImage !== person.image) {
         return (
             <img
-                src={person.image}
+                src={pictureSrc(person.image)}
                 alt=""
                 referrerPolicy="no-referrer"
                 onError={() => setFailedImage(person.image ?? null)}

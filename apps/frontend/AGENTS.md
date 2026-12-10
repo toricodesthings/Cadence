@@ -38,7 +38,7 @@ React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static 
 - UI text says Routines and Lists, never Habits or Projects. Code keeps `habit` / `project`.
 - Never show `err.message`. Use `toastError(err, "Couldn't …")`.
 - Never log tokens, OAuth URLs or callback query strings.
-- Sign-in is delegated to Mistwood (`/api/v1/session/*` on web, PKCE + `/api/v1/session/desktop` relay on desktop). Cadence edits only its own username (`settings.profile.name`); email, photo, sign-in methods and deletion live in Mistwood.
+- Sign-in is delegated to Mistwood (`/api/v1/session/*` on web, PKCE + `/api/v1/session/desktop` relay on desktop). Cadence edits its own username (`settings.profile.name`) and picture (`settings.profile.picture`, server-owned; `useMyPicture` prefers it over Mistwood's); email, sign-in methods and deletion live in Mistwood.
 - Leave for the MCP origin only via the URL the consent hook returns (`location.assign`).
 
 ## Toasts, Undo, confirm

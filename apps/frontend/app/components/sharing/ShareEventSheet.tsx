@@ -1,6 +1,7 @@
 import type { SharedEvent } from "@cadence/contracts/personal-event";
 import type { ListPerson } from "@cadence/contracts/sharing";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
+import { useMyPicture } from "../../hooks/core/use-settings";
 import {
     useCreateEventLink,
     useEventPeople,
@@ -22,6 +23,7 @@ function ShareEventBody({
 }) {
     const { session } = useAuthState();
     const me = session?.user;
+    const myPicture = useMyPicture();
     const isOwner = event.access === "owner";
     const shared = event.members.length > 0;
     const { data: fetched } = useEventPeople(event);
@@ -33,7 +35,7 @@ function ShareEventBody({
     const people: ListPerson[] | undefined =
         fetched ??
         (isOwner && !shared && me
-            ? [{ userId: me.id, name: me.name ?? null, image: me.image ?? null, pronouns: null, role: "owner" }]
+            ? [{ userId: me.id, name: me.name ?? null, image: myPicture, pronouns: null, role: "owner" }]
             : undefined);
 
     return (

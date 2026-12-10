@@ -7,11 +7,20 @@ const mocks = vi.hoisted(() => ({
     completeSignOut: vi.fn(async () => {}),
     openExternalUrl: vi.fn(async () => {}),
     image: null as string | null,
+    own: null as string | null,
+    clear: vi.fn(),
 }));
 
 vi.mock("../../../../app/hooks/core/use-settings", () => ({
-    useSettings: () => ({ data: { ...SETTINGS_DEFAULTS, profile: { ...SETTINGS_DEFAULTS.profile, name: "Ada" } } }),
+    useSettings: () => ({
+        data: { ...SETTINGS_DEFAULTS, profile: { ...SETTINGS_DEFAULTS.profile, name: "Ada", picture: mocks.own } },
+    }),
+    useMyPicture: () => mocks.own ?? mocks.image,
     useUpdateSettings: () => ({ mutate: mocks.mutate }),
+}));
+vi.mock("../../../../app/hooks/ui/use-profile-picture", () => ({
+    useSetProfilePicture: () => ({ isPending: false, mutateAsync: vi.fn() }),
+    useClearProfilePicture: () => ({ isPending: false, mutate: mocks.clear }),
 }));
 vi.mock("../../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({
@@ -30,12 +39,13 @@ vi.mock("../../../../app/platform/runtime", () => ({
 import { AccountTab } from "../../../../app/components/settings/tabs/AccountTab";
 
 describe("AccountTab", () => {
-    it("saves username via settings mutation and shows no password, picture-upload, or delete controls", () => {
+    it("saves username via settings mutation and shows no password or delete controls", () => {
         render(<AccountTab />);
 
         expect(screen.queryByText(/Delete account/i)).toBeNull();
         expect(screen.queryByText(/Password/i)).toBeNull();
-        expect(screen.queryByLabelText(/avatar|photo|upload/i)).toBeNull();
+        expect(screen.getByRole("button", { name: "Change your picture in Cadence" })).toBeTruthy();
+        expect(screen.getByText("From your Mistwood account")).toBeTruthy();
         expect(screen.getByRole("button", { name: /Manage your Mistwood account/i })).toBeTruthy();
 
         const editButtons = screen.getAllByRole("button", { name: "Edit" });
@@ -59,6 +69,21 @@ describe("AccountTab", () => {
             expect(screen.queryByAltText("Ada")).toBeNull();
         } finally {
             mocks.image = null;
+        }
+    });
+
+    it("shows the Cadence-only picture over Mistwood's and can switch back", () => {
+        mocks.image = "https://accounts.mistwood.link/api/picture/x";
+        mocks.own = "http://localhost:8787/api/v1/avatars/u/p";
+        try {
+            render(<AccountTab />);
+            expect(screen.getByAltText("Ada").getAttribute("src")).toBe(mocks.own);
+            expect(screen.getByText("Only in Cadence")).toBeTruthy();
+            fireEvent.click(screen.getByRole("button", { name: "Use Mistwood's" }));
+            expect(mocks.clear).toHaveBeenCalled();
+        } finally {
+            mocks.image = null;
+            mocks.own = null;
         }
     });
 });

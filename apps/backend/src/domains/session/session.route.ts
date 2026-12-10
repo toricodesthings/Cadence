@@ -193,7 +193,7 @@ function accessTokenMaxAge(token: string, expiresIn?: number): number {
     return 3600;
 }
 
-async function syncUserProfile(env: Env, userId: string, picture: string | null, name?: string) {
+export async function syncUserProfile(env: Env, userId: string, picture: string | null, name?: string) {
     if (!env.HYPERDRIVE) return;
     try {
         const db = getDbClient(env);
@@ -209,7 +209,7 @@ async function syncUserProfile(env: Env, userId: string, picture: string | null,
                 .onConflictDoUpdate({
                     target: users.id,
                     set: { image: picture },
-                    setWhere: sql`${users.image} IS DISTINCT FROM ${picture}`,
+                    setWhere: sql`${users.image} IS DISTINCT FROM ${picture} AND ${users.settings} -> 'profile' ->> 'picture' IS NULL`,
                 });
         });
     } catch {}
