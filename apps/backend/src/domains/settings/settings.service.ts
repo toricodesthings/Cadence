@@ -12,8 +12,7 @@ import { users } from "../../db/schema";
 import type { Tx } from "../../types/db";
 import { sanitizeBackgroundPatch } from "./background-image";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-function isPlainObject(value: unknown): value is Record<string, any> {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -41,12 +40,17 @@ export function migrateLegacySettings<T>(stored: T): T {
     };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-export function normalizeSettings(stored: Record<string, any>): SettingsView {
+export function normalizeSettings(stored: unknown): SettingsView {
     const merged = deepMerge<SettingsView>(SETTINGS_DEFAULTS, migrateLegacySettings(stored));
 
-    if (stored.preferredView && !stored.tasks?.defaultView) {
-        merged.tasks = { ...merged.tasks, defaultView: stored.preferredView };
+    if (isPlainObject(stored) && typeof stored.preferredView === "string") {
+        const tasks = isPlainObject(stored.tasks) ? stored.tasks : undefined;
+        if (!tasks?.defaultView) {
+            merged.tasks = {
+                ...merged.tasks,
+                defaultView: stored.preferredView as SettingsView["tasks"]["defaultView"],
+            };
+        }
     }
 
     return merged;
@@ -64,8 +68,7 @@ export async function patchSettings(
         .limit(1)
         .for("update");
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    const before = normalizeSettings((user?.settings || {}) as Record<string, any>);
+    const before = normalizeSettings(user?.settings ?? {});
     const merged = deepMerge<SettingsView>(before, sanitizeBackgroundPatch(before, patch));
     if (JSON.stringify(merged) === JSON.stringify(before)) return { before, after: before };
 
@@ -78,6 +81,5 @@ export async function patchSettings(
         .where(eq(users.id, userId))
         .returning({ settings: users.settings });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    return { before, after: normalizeSettings((updated?.settings ?? {}) as Record<string, any>) };
+    return { before, after: normalizeSettings(updated?.settings ?? {}) };
 }

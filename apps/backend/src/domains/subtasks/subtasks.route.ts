@@ -16,15 +16,14 @@ import {
     reorderSubtaskSchema,
 } from "@cadence/contracts/subtask";
 import { uuidParamSchema, taskIdParamSchema } from "@cadence/contracts/common";
-import type { Context } from "hono";
+import type { Input } from "hono";
+import type { AppContext } from "../../platform/types";
 import type { Env } from "../../types/env";
 import type { AuthVariables } from "../../platform/auth";
 import { throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
 
-type SubtaskContext = Context<{ Bindings: Env; Variables: AuthVariables }>;
-
-async function subtasksByTask(c: SubtaskContext, taskIds: string[]) {
+async function subtasksByTask<P extends string, I extends Input>(c: AppContext<P, I>, taskIds: string[]) {
     const userId = c.get("userId");
     const uniqueTaskIds = [...new Set(taskIds)];
     c.header("Cache-Control", "private, no-store");
@@ -43,10 +42,8 @@ async function subtasksByTask(c: SubtaskContext, taskIds: string[]) {
     return c.json({ data });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function updateSubtask(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    c: Context<{ Bindings: Env; Variables: AuthVariables }, any, any>,
+async function updateSubtask<P extends string, I extends Input>(
+    c: AppContext<P, I>,
     id: string,
     values: Partial<typeof subtasks.$inferInsert>,
 ) {

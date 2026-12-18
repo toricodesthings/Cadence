@@ -62,8 +62,7 @@ export const settingsRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables
                 .where(eq(users.id, userId))
                 .limit(1);
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-            const normalized = normalizeSettings((user?.settings ?? {}) as Record<string, any>);
+            const normalized = normalizeSettings(user?.settings ?? {});
             const merged = deepMerge<SettingsView>(normalized, {
                 tasks: {
                     intelligence: {
@@ -195,8 +194,7 @@ export const settingsRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables
             tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1),
         );
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-        const normalized = normalizeSettings((user?.settings ?? {}) as Record<string, any>);
+        const normalized = normalizeSettings(user?.settings ?? {});
         return c.json({ data: normalized });
     })
     .get("/notification-state", async (c) => {

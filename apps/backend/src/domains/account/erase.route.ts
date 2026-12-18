@@ -77,7 +77,6 @@ export const revokeRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }
     await Promise.all([
         revokeLiveSessions(c.env, sub, reason),
         closeUserSockets(c.env, sub),
-        // Assistants act as the user in Cadence, so they lose access along with Cadence itself.
         reason === "disconnected" && revokeAllGrants(c.env, sub).then(() => forgetCodeMode(c.env, sub)),
     ]);
     return c.body(null, 204);

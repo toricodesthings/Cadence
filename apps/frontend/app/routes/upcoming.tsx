@@ -276,11 +276,13 @@ export default function Upcoming() {
         let next = activeTagId ? tasks.filter((task) => task.tagIds?.includes(activeTagId)) : tasks;
 
         if (activeDefinition && intelligenceEnabled && focusViewsEnabled) {
-            next = applyFocusView(next, activeDefinition, { clock: nlpClock(), dayOf: dayOfInstant });
+            next = applyFocusView(next, activeDefinition, {
+                clock: { ...nlpClock(), today: todayISO },
+                dayOf: dayOfInstant,
+            });
         }
 
         return next;
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
     }, [activeDefinition, activeTagId, focusViewsEnabled, intelligenceEnabled, tasks, todayISO]);
 
     const projectById = useMemo(() => new Map(projects.map((project) => [project.id, project] as const)), [projects]);

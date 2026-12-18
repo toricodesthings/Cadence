@@ -11,10 +11,19 @@ import type { Env } from "../../types/env";
 import { AVATAR_CACHE_CONTROL, avatarObjectKey, avatarPrefix, avatarUrl } from "./avatar-image";
 import { deletePhotos, readSettings, warnCleanupFailed, writeSettings } from "./user-photos";
 
-// users.image is what everyone sees; profile.picture marks it as Cadence's own, which stops the Mistwood sync.
-async function setPicture(tx: Tx, userId: string, image: string | null, own: string | null): Promise<SettingsView> {
+async function setPicture(
+    tx: Tx,
+    userId: string,
+    publicImage: string | null,
+    cadenceOverridePicture: string | null,
+): Promise<SettingsView> {
     const current = await readSettings(tx, userId);
-    return writeSettings(tx, userId, { ...current, profile: { ...current.profile, picture: own } }, image);
+    return writeSettings(
+        tx,
+        userId,
+        { ...current, profile: { ...current.profile, picture: cadenceOverridePicture } },
+        publicImage,
+    );
 }
 
 export const avatarRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()

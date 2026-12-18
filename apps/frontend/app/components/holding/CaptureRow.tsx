@@ -464,39 +464,47 @@ export function CaptureRow({
                 analysis: { ...item!.analysis, userOverrides: { ...overrides, tagIds: [...rowTagIds, tagId] } },
             });
     };
-    const startPress = (e: React.PointerEvent) => {
-        if (e.pointerType !== "touch" || (e.target as HTMLElement).closest("button:not([data-capture-title])")) return;
+    const startPress = (e: PointerEvent) => {
+        if (
+            e.pointerType !== "touch" ||
+            (e.target as HTMLElement).closest("button:not([data-capture-title]), [data-subtask-panel]")
+        )
+            return;
         longPressed.current = false;
         timer.current = setTimeout(() => {
             longPressed.current = true;
             onToggleSelection?.();
         }, 500);
     };
-    const dragOver = (e: React.DragEvent) => {
-        if (!e.dataTransfer.types.includes(TAG_DRAG_TYPE)) return;
+    const dragOver = (e: DragEvent) => {
+        if (!e.dataTransfer?.types.includes(TAG_DRAG_TYPE)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = "copy";
         setTagOver(true);
     };
-    const dragLeave = (e: React.DragEvent<HTMLElement>) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node)) setTagOver(false);
+    const dragLeave = (e: DragEvent) => {
+        if (!rowRef.current?.contains(e.relatedTarget as Node)) setTagOver(false);
     };
-    const dropTag = (e: React.DragEvent) => {
-        const tagId = e.dataTransfer.getData(TAG_DRAG_TYPE);
+    const dropTag = (e: DragEvent) => {
+        const tagId = e.dataTransfer?.getData(TAG_DRAG_TYPE);
         if (!tagId) return;
         e.preventDefault();
         setTagOver(false);
         addTag(tagId);
     };
-    const keyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-        if ((e.target as HTMLElement).closest("[role=menu]")) return;
-        if (e.target !== e.currentTarget && !["1", "2", "3", "x"].includes(e.key)) return;
+    const rowRef = useRef<HTMLElement>(null);
+    const keyDownRef = useRef<(e: KeyboardEvent) => void>(() => {});
+    keyDownRef.current = (e: KeyboardEvent) => {
+        const currentTarget = rowRef.current;
+        if (!currentTarget) return;
+        if ((e.target as HTMLElement).closest("[role=menu], [data-subtask-panel]")) return;
+        if (e.target !== currentTarget && !["1", "2", "3", "x"].includes(e.key)) return;
         const actions: Record<string, () => void> = {
             "1": () => place(todayISO()),
             "2": () => place(tomorrowISO()),
             "3": () => place(),
             x: () =>
-                item ? place(undefined, true) : (e.currentTarget.querySelector("button") as HTMLButtonElement)?.click(),
+                item ? place(undefined, true) : (currentTarget.querySelector("button") as HTMLButtonElement)?.click(),
             Enter: onOpen,
             Backspace: discard,
             Delete: discard,
@@ -507,13 +515,74 @@ export function CaptureRow({
             const rows = [...document.querySelectorAll<HTMLElement>("[data-capture-row]")].filter(
                 (row) => row.getClientRects().length,
             );
-            rows[rows.indexOf(e.currentTarget) + (["ArrowDown", "j"].includes(e.key) ? 1 : -1)]?.focus();
+            rows[rows.indexOf(currentTarget) + (["ArrowDown", "j"].includes(e.key) ? 1 : -1)]?.focus();
         } else if (actions[e.key] && !disabled) {
             e.preventDefault();
             e.stopPropagation();
             actions[e.key]();
         }
     };
+    const rowHandlersRef = useRef({
+        keyDown: keyDownRef.current,
+        startPress,
+        cancelPress,
+        dragOver,
+        dragLeave,
+        dropTag,
+        onToggleSelection,
+        onFocusRow,
+    });
+    rowHandlersRef.current = {
+        keyDown: keyDownRef.current,
+        startPress,
+        cancelPress,
+        dragOver,
+        dragLeave,
+        dropTag,
+        onToggleSelection,
+        onFocusRow,
+    };
+    useEffect(() => {
+        const node = rowRef.current;
+        if (!node) return;
+        const onKeyDown = (e: KeyboardEvent) => rowHandlersRef.current.keyDown(e);
+        const onPointerDown = (e: PointerEvent) => rowHandlersRef.current.startPress(e);
+        const onCancel = () => rowHandlersRef.current.cancelPress();
+        const onDragOver = (e: DragEvent) => rowHandlersRef.current.dragOver(e);
+        const onDragLeave = (e: DragEvent) => rowHandlersRef.current.dragLeave(e);
+        const onDrop = (e: DragEvent) => rowHandlersRef.current.dropTag(e);
+        const onFocusIn = () => rowHandlersRef.current.onFocusRow?.();
+        const onClickCapture = (e: MouseEvent) => {
+            if (e.shiftKey || longPressed.current) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!longPressed.current) rowHandlersRef.current.onToggleSelection?.();
+                longPressed.current = false;
+            }
+        };
+        node.addEventListener("keydown", onKeyDown);
+        node.addEventListener("pointerdown", onPointerDown);
+        node.addEventListener("pointerup", onCancel);
+        node.addEventListener("pointercancel", onCancel);
+        node.addEventListener("pointermove", onCancel);
+        node.addEventListener("dragover", onDragOver);
+        node.addEventListener("dragleave", onDragLeave);
+        node.addEventListener("drop", onDrop);
+        node.addEventListener("focusin", onFocusIn);
+        node.addEventListener("click", onClickCapture, true);
+        return () => {
+            node.removeEventListener("keydown", onKeyDown);
+            node.removeEventListener("pointerdown", onPointerDown);
+            node.removeEventListener("pointerup", onCancel);
+            node.removeEventListener("pointercancel", onCancel);
+            node.removeEventListener("pointermove", onCancel);
+            node.removeEventListener("dragover", onDragOver);
+            node.removeEventListener("dragleave", onDragLeave);
+            node.removeEventListener("drop", onDrop);
+            node.removeEventListener("focusin", onFocusIn);
+            node.removeEventListener("click", onClickCapture, true);
+        };
+    }, []);
     const menuProps: RowMenuProps = {
         item,
         task,
@@ -535,32 +604,14 @@ export function CaptureRow({
             onColumn={dropOnColumn}
         >
             <RowContextMenu {...menuProps}>
-                <article // oxlint-disable-line jsx-a11y/no-noninteractive-element-interactions
+                <article
+                    ref={rowRef}
                     data-focus-kind={item ? "inbox" : "task"}
                     data-focus-id={object.id}
                     aria-label={title}
                     data-selected={selected}
                     data-capture-row={object.id}
                     tabIndex={tabIndex}
-                    onFocus={() => {
-                        onFocusRow?.();
-                    }}
-                    onPointerDown={startPress}
-                    onDragOver={dragOver}
-                    onDragLeave={dragLeave}
-                    onDrop={dropTag}
-                    onPointerUp={cancelPress}
-                    onPointerCancel={cancelPress}
-                    onPointerMove={cancelPress}
-                    onKeyDown={keyDown}
-                    onClickCapture={(e) => {
-                        if (e.shiftKey || longPressed.current) {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            if (!longPressed.current) onToggleSelection?.();
-                            longPressed.current = false;
-                        }
-                    }}
                     className={rowClass(selected, tagOver)}
                 >
                     <div className="flex min-h-9 items-start gap-2">
@@ -646,12 +697,7 @@ export function CaptureRow({
                         />
                     )}
                     {task && (
-                        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer convenience; keyboard path is on the inner controls
-                        <div
-                            className={task.origin === "thought" ? "pl-[3.875rem]" : "pl-10"}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onKeyDown={(e) => e.stopPropagation()}
-                        >
+                        <div data-subtask-panel="" className={task.origin === "thought" ? "pl-[3.875rem]" : "pl-10"}>
                             <InlineSubtaskPanel
                                 id={subtaskPanelId}
                                 taskId={task.id}

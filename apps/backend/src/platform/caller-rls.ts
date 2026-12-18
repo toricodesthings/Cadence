@@ -1,13 +1,11 @@
-import type { Context } from "hono";
+import type { Input } from "hono";
 import { getDbClient } from "./db";
 import { withRls } from "./rls";
-import type { AuthVariables } from "./auth";
-import type { Env } from "../types/env";
+import type { AppContext } from "./types";
 import type { Tx } from "../types/db";
 
-export function withCallerRls<T>(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    c: Context<{ Bindings: Env; Variables: AuthVariables }, any, any>,
+export function withCallerRls<T, P extends string = string, I extends Input = Input>(
+    c: AppContext<P, I>,
     fn: (tx: Tx, userId: string) => Promise<T>,
 ): Promise<T> {
     const userId = c.get("userId");

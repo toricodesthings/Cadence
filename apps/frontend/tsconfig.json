@@ -1,6 +1,12 @@
 {
     "extends": "../../tsconfig.base.json",
-    "include": ["**/*", "**/.server/**/*", "**/.client/**/*", ".react-router/types/**/*"],
+    "include": [
+        "**/*",
+        "**/.server/**/*",
+        "**/.client/**/*",
+        ".react-router/types/**/*",
+        "../backend/src/types/text-modules.d.ts"
+    ],
     "compilerOptions": {
         "lib": ["DOM", "DOM.Iterable", "ES2022", "ES2024.Promise"],
         "types": ["node", "vite/client"],

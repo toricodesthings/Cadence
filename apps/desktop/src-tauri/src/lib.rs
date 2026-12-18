@@ -1,3 +1,6 @@
+#[cfg(windows)]
+mod win32_ffi;
+
 #[cfg(desktop)]
 use tauri::{
     menu::{MenuBuilder, SubmenuBuilder},
@@ -45,8 +48,6 @@ fn emit_desktop_command<R: Runtime>(app: &AppHandle<R>, command: &str, value: Op
     );
 }
 
-/// Launch flags from the taskbar Jump List, mapped to the desktop command they stand for.
-/// Allowlisted: any other argument is ignored.
 fn launch_command(args: &[String]) -> Option<DesktopCommandPayload> {
     args.iter().find_map(|arg| {
         let (command, value) = match arg.as_str() {
@@ -61,7 +62,6 @@ fn launch_command(args: &[String]) -> Option<DesktopCommandPayload> {
     })
 }
 
-/// A cold launch's command waits here until the main window's listener is ready to take it, once.
 #[derive(Default)]
 struct PendingLaunch(std::sync::Mutex<Option<DesktopCommandPayload>>);
 
@@ -155,137 +155,36 @@ fn build_app_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<tauri::menu::
         .build()
 }
 
-/// Windows Efficiency mode: while Cadence is in the background, mark the host process as EcoQoS
-/// and ask WebView2 to use less memory; undo both on focus.
-#[cfg(windows)]
-mod efficiency {
-    use tauri::{Runtime, WebviewWindow};
-    use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
-        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
-    };
-    use windows_core::Interface;
-    use windows_sys::Win32::System::Threading::{
-        GetCurrentProcess, ProcessPowerThrottling, SetProcessInformation,
-        PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-        PROCESS_POWER_THROTTLING_STATE,
-    };
+#[cfg(any(windows, test))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct StartupBackgroundHost {
+    tray_installed_at_startup: bool,
+}
 
-    pub fn set<R: Runtime>(window: &WebviewWindow<R>, on: bool) {
-        let state = PROCESS_POWER_THROTTLING_STATE {
-            Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
-            ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-            StateMask: if on {
-                PROCESS_POWER_THROTTLING_EXECUTION_SPEED
-            } else {
-                0
-            },
-        };
-        // Best effort: older Windows builds reject it, and nothing depends on it.
-        // nosemgrep
-        unsafe {
-            SetProcessInformation(
-                GetCurrentProcess(),
-                ProcessPowerThrottling,
-                &state as *const _ as *const _,
-                std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
-            );
+#[cfg(any(windows, test))]
+impl StartupBackgroundHost {
+    fn from_startup_preference(enabled_at_startup: bool) -> Self {
+        Self {
+            tray_installed_at_startup: enabled_at_startup,
         }
-        // nosemgrep
-        let _ = window.with_webview(move |webview| unsafe {
-            if let Ok(core) = webview.controller().CoreWebView2() {
-                if let Ok(core) = core.cast::<ICoreWebView2_19>() {
-                    let _ = core.SetMemoryUsageTargetLevel(if on {
-                        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
-                    } else {
-                        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
-                    });
-                }
-            }
-        });
+    }
+
+    fn should_hide_on_close(self) -> bool {
+        self.tray_installed_at_startup
+    }
+
+    fn starts_hidden(self, first_run_of_version: bool, autostart_launched: bool) -> bool {
+        !first_run_of_version && autostart_launched && self.tray_installed_at_startup
     }
 }
 
-/// Windows taskbar Jump List: two private tasks that relaunch Cadence with a flag. The running
-/// instance receives it through single-instance; a cold start queues it in `PendingLaunch`.
-#[cfg(windows)]
-mod jump_list {
-    use windows::core::{Interface, Result, HSTRING, PCWSTR};
-    use windows::Win32::Storage::EnhancedStorage::PKEY_Title;
-    use windows::Win32::System::Com::StructuredStorage::{
-        PROPVARIANT, PROPVARIANT_0, PROPVARIANT_0_0, PROPVARIANT_0_0_0,
-    };
-    use windows::Win32::System::Com::{
-        CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED,
-    };
-    use windows::Win32::System::Variant::VT_LPWSTR;
-    use windows::Win32::UI::Shell::Common::{IObjectArray, IObjectCollection};
-    use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
-    use windows::Win32::UI::Shell::{
-        DestinationList, EnumerableObjectCollection, ICustomDestinationList, IShellLinkW,
-        SHStrDupW, ShellLink,
-    };
-
-    const TASKS: [(&str, &str); 2] = [
-        ("Quick Capture", "--quick-capture"),
-        ("Open Schedule", "--schedule"),
-    ];
-
-    unsafe fn task(exe: &HSTRING, title: &str, arg: &str) -> Result<IShellLinkW> {
-        let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
-        link.SetPath(exe)?;
-        link.SetArguments(&HSTRING::from(arg))?;
-        link.SetIconLocation(exe, 0)?;
-        // Jump List titles must be VT_LPWSTR; PropVariantClear (Drop) frees the string.
-        let title = PROPVARIANT {
-            Anonymous: PROPVARIANT_0 {
-                Anonymous: std::mem::ManuallyDrop::new(PROPVARIANT_0_0 {
-                    vt: VT_LPWSTR,
-                    Anonymous: PROPVARIANT_0_0_0 {
-                        pwszVal: SHStrDupW(PCWSTR(HSTRING::from(title).as_ptr()))?,
-                    },
-                    ..Default::default()
-                }),
-            },
-        };
-        let store: IPropertyStore = link.cast()?;
-        store.SetValue(&PKEY_Title, &title)?;
-        store.Commit()?;
-        Ok(link)
-    }
-
-    /// Best effort: a missing Jump List never stops Cadence from starting.
-    pub fn install() -> Result<()> {
-        // nosemgrep
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-            let exe = HSTRING::from(std::env::current_exe().unwrap_or_default().as_os_str());
-            let list: ICustomDestinationList =
-                CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
-            let mut slots = 0u32;
-            let _removed: IObjectArray = list.BeginList(&mut slots)?;
-            let tasks: IObjectCollection =
-                CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
-            for (title, arg) in TASKS {
-                tasks.AddObject(&task(&exe, title, arg)?)?;
-            }
-            list.AddUserTasks(&tasks.cast::<IObjectArray>()?)?;
-            list.CommitList()
-        }
-    }
-}
-
-/// Windows only: lets Cadence keep running (and delivering reminders) after the main window
-/// closes, with a tray icon as the only way back. Opt-in, read once at startup from the same
-/// preference store the frontend writes — enabling it from Settings takes effect on next launch,
-/// never retroactively, so a tray never silently appears without a way back.
 #[cfg(windows)]
 mod background {
-    use super::{emit_desktop_command, focus_main_window};
+    use super::{emit_desktop_command, focus_main_window, StartupBackgroundHost};
     use tauri::{
         menu::MenuBuilder,
         tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-        App, Runtime,
+        App,
     };
     use tauri_plugin_store::StoreExt;
 
@@ -302,10 +201,9 @@ mod background {
             .unwrap_or(false)
     }
 
-    /// Builds the tray icon only when the person already opted in before this launch.
-    pub fn setup(app: &App) -> tauri::Result<()> {
+    pub fn setup(app: &App) -> tauri::Result<StartupBackgroundHost> {
         if !requested_at_startup(app) {
-            return Ok(());
+            return Ok(StartupBackgroundHost::from_startup_preference(false));
         }
 
         let menu = MenuBuilder::new(app)
@@ -321,7 +219,6 @@ mod background {
             .show_menu_on_left_click(false)
             .on_menu_event(|app, event| match event.id().0.as_str() {
                 "tray.open" => focus_main_window(app),
-                // Capture without pulling the whole app forward; the hidden main window still listens.
                 "tray.capture" => emit_desktop_command(app, "open-quick-capture", Some("task")),
                 "tray.quit" => app.exit(0),
                 _ => {}
@@ -342,19 +239,15 @@ mod background {
         }
 
         builder.build(app)?;
-        Ok(())
+        Ok(StartupBackgroundHost::from_startup_preference(true))
     }
 
-    /// A login launch (autostart passes this flag) with the tray ready starts quietly in the tray.
-    /// The updater relaunches with the same args, so the first launch of a new version always shows.
-    pub fn starts_hidden(app: &App) -> bool {
+    pub fn starts_hidden(app: &App, host: StartupBackgroundHost) -> bool {
         let first_run_of_version = record_version(app);
-        !first_run_of_version
-            && std::env::args().any(|arg| arg == AUTOSTART_ARG)
-            && app.tray_by_id(TRAY_ID).is_some()
+        let autostart_launched = std::env::args().any(|arg| arg == AUTOSTART_ARG);
+        host.starts_hidden(first_run_of_version, autostart_launched)
     }
 
-    /// Stores the running version; true when it differs from the last launch (e.g. just updated).
     fn record_version(app: &App) -> bool {
         let Ok(store) = app.store(PREFERENCES_STORE) else {
             return true;
@@ -370,15 +263,8 @@ mod background {
         let _ = store.save();
         true
     }
-
-    /// Hide instead of quitting exactly when the tray exists, so the window is never hidden
-    /// without a way back in.
-    pub fn should_hide_on_close<R: Runtime>(app: &tauri::AppHandle<R>) -> bool {
-        app.tray_by_id(TRAY_ID).is_some()
-    }
 }
 
-/// Native store files live under AppData; a name with a separator would escape it.
 fn store_path(app: &tauri::AppHandle, name: &str) -> Result<std::path::PathBuf, String> {
     use tauri::Manager;
     if name.is_empty() || name.contains(['/', '\\', '.']) {
@@ -408,7 +294,6 @@ fn restore_if_corrupt(path: &std::path::Path) -> std::io::Result<bool> {
     Ok(true)
 }
 
-/// Run after a store saved: keep a last-good copy, replaced atomically, only if the file is valid.
 #[tauri::command]
 fn store_snapshot(app: tauri::AppHandle, name: String) -> Result<(), String> {
     snapshot(&store_path(&app, &name)?).map_err(|e| e.to_string())
@@ -423,7 +308,6 @@ fn snapshot(path: &std::path::Path) -> std::io::Result<()> {
     std::fs::rename(&tmp, path.with_extension("dat.bak"))
 }
 
-/// Menu items that bring the main window forward and send it a command (with its value).
 #[cfg(desktop)]
 const MENU_COMMANDS: &[(&str, &str, Option<&str>)] = &[
     ("file.quick_capture", "open-quick-capture", Some("task")),
@@ -446,13 +330,9 @@ const MENU_COMMANDS: &[(&str, &str, Option<&str>)] = &[
     ("help.feedback", "show-settings", Some("about")),
 ];
 
-/// Windows: efficiency mode only while no Cadence window has focus, and closing the main window
-/// hides it while background delivery is on.
 fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::WindowEvent) {
     #[cfg(windows)]
     if let tauri::WindowEvent::Focused(focused) = event {
-        // Efficient only while no Cadence window has focus: typing in Quick Capture
-        // must not leave the host throttled just because the main window lost focus.
         let app = window.app_handle();
         let any_focused = *focused
             || app
@@ -460,13 +340,16 @@ fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::WindowE
                 .values()
                 .any(|w| w.is_focused().unwrap_or(false));
         if let Some(main) = app.get_webview_window(MAIN_WINDOW_LABEL) {
-            efficiency::set(&main, !any_focused);
+            win32_ffi::efficiency::set(&main, !any_focused);
         }
     }
     #[cfg(windows)]
     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
         if window.label() == MAIN_WINDOW_LABEL
-            && background::should_hide_on_close(window.app_handle())
+            && window
+                .app_handle()
+                .try_state::<StartupBackgroundHost>()
+                .is_some_and(|host| host.should_hide_on_close())
         {
             api.prevent_close();
             let _ = window.hide();
@@ -476,7 +359,6 @@ fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::WindowE
     let _ = (window, event);
 }
 
-/// Logging, the background host and jump list (Windows), the first show, then the menu, shortcuts and updater.
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.handle().plugin(
         tauri_plugin_log::Builder::default()
@@ -489,16 +371,19 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     )?;
 
     #[cfg(windows)]
-    background::setup(app)?;
+    let background_host = {
+        let host = background::setup(app)?;
+        app.manage(host);
+        host
+    };
 
     #[cfg(windows)]
-    if let Err(error) = jump_list::install() {
+    if let Err(error) = win32_ffi::jump_list::install() {
         log::warn!("jump list: {error}");
     }
 
-    // The main window starts hidden (tauri.conf.json) so a login launch never flashes it.
     #[cfg(windows)]
-    let show_main = !background::starts_hidden(app);
+    let show_main = !background::starts_hidden(app, background_host);
     #[cfg(not(windows))]
     let show_main = true;
     if show_main {
@@ -539,7 +424,6 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 pub fn run() {
     let builder = tauri::Builder::default();
 
-    // Desktop-only plugins: none of these have an Android/iOS implementation.
     // single-instance must stay the first plugin registered.
     #[cfg(desktop)]
     let builder = builder
@@ -547,7 +431,6 @@ pub fn run() {
             let command = launch_command(&argv);
             let _ = app.emit("single-instance", SingleInstancePayload { args: argv, cwd });
             match command {
-                // Quick Capture opens its own small window without pulling the main one forward.
                 Some(command) if command.command == "open-quick-capture" => {
                     emit_desktop_command(app, &command.command, command.value.as_deref());
                 }
@@ -560,7 +443,6 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_keyring::init())
         .plugin(tauri_plugin_oauth::init())
-        // Main window only: size, position, maximized. Never visibility, so a launch always shows the window.
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(
@@ -572,7 +454,6 @@ pub fn run() {
                 .build(),
         );
 
-    // Windows only: relaunches Cadence on login so background delivery survives a restart.
     #[cfg(windows)]
     let builder = builder.plugin(
         tauri_plugin_autostart::Builder::new()
@@ -604,7 +485,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{launch_command, restore_if_corrupt, snapshot};
+    use super::{launch_command, restore_if_corrupt, snapshot, StartupBackgroundHost};
 
     #[test]
     fn a_torn_store_comes_back_from_its_last_good_copy() {
@@ -620,8 +501,8 @@ mod tests {
             "a valid file is left alone"
         );
 
-        std::fs::write(&path, r#"{"ops":[1,"#).unwrap(); // crash mid-write
-        snapshot(&path).unwrap(); // a torn file never replaces the good copy
+        std::fs::write(&path, r#"{"ops":[1,"#).unwrap();
+        snapshot(&path).unwrap();
         assert!(restore_if_corrupt(&path).unwrap());
         assert_eq!(read(), r#"{"ops":[1]}"#);
 
@@ -640,5 +521,18 @@ mod tests {
         assert_eq!(schedule.command, "navigate-schedule");
         assert!(launch_command(&args(&["cadence.exe", "--sync-now", "--autostart"])).is_none());
         assert!(launch_command(&args(&["cadence.exe", "cadence://navigate-schedule"])).is_none());
+    }
+
+    #[test]
+    fn startup_background_host_locks_tray_behavior_at_launch() {
+        let disabled = StartupBackgroundHost::from_startup_preference(false);
+        assert!(!disabled.should_hide_on_close());
+        assert!(!disabled.starts_hidden(false, true));
+
+        let enabled = StartupBackgroundHost::from_startup_preference(true);
+        assert!(enabled.should_hide_on_close());
+        assert!(enabled.starts_hidden(false, true));
+        assert!(!enabled.starts_hidden(true, true));
+        assert!(!enabled.starts_hidden(false, false));
     }
 }

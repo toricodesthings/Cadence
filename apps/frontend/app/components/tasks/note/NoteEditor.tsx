@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import Collaboration from "@tiptap/extension-collaboration";
@@ -365,18 +365,24 @@ export function NoteEditor({
 
     useEffect(() => () => clearTimeout(timer.current), []);
 
-    const onWrapperClick = (event: MouseEvent<HTMLDivElement>) => {
-        if (editable || !editor || !onRequestEdit) return;
-        if ((event.target as HTMLElement).closest("a")) event.preventDefault();
-        onRequestEdit(posAtPoint(editor, event.clientX, event.clientY));
-    };
+    const wrapperRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const node = wrapperRef.current;
+        if (!node || editable || !editor || !onRequestEdit) return;
+        const onClick = (event: MouseEvent) => {
+            if ((event.target as HTMLElement).closest("a")) event.preventDefault();
+            onRequestEdit(posAtPoint(editor, event.clientX, event.clientY));
+        };
+        node.addEventListener("click", onClick);
+        return () => node.removeEventListener("click", onClick);
+    }, [editable, editor, onRequestEdit]);
 
     if (!editor) return null;
 
     return (
-        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
         <div
-            onClick={onWrapperClick}
+            ref={wrapperRef}
             data-note-surface={variant}
             data-escape-owner={slash ? "" : undefined}
             data-hint={commandHint && empty ? "" : undefined}

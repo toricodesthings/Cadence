@@ -1,7 +1,3 @@
-// Lint rules for every shared package (packages/AGENTS.md). Packages stay pure and platform-neutral:
-// no I/O, no browser or Node globals, no hidden clock or randomness, no console, sub-path imports only.
-// Each may import only the @cadence packages below it in `layers`, never an app, backend platform code,
-// Drizzle, Hono, React or workers-types, and never a catch-all helpers/utils/misc module.
 const forbidden = [
     "drizzle-orm",
     "hono",

@@ -147,7 +147,7 @@ function FixedSummary({ fixed, onOpen }: { fixed: FixedLine; onOpen: () => void 
     const start = fixed.start ? formatTime(fixed.start.toISOString()) : null;
     const end = fixed.end ? formatTime(fixed.end.toISOString()) : null;
     return (
-        <div className="w-full px-1 pb-0.5 @container">
+        <div className="relative z-10 w-full px-1 pb-0.5 @container">
             <button
                 type="button"
                 onClick={(e) => {
@@ -183,7 +183,7 @@ function DayChips({ items, sourceId, onSelectTask }: DayChipsProps) {
         <CalendarTaskChip key={task.id} task={task} variant="pill" month sourceId={sourceId} onSelect={onSelectTask} />
     );
     return (
-        <div className="w-full px-1 pb-1 flex flex-col gap-[2px]">
+        <div className="relative z-10 w-full px-1 pb-1 flex flex-col gap-[2px]">
             {items.slice(0, MAX_VISIBLE_TASKS).map(chip)}
 
             {hiddenCount > 0 && (
@@ -239,11 +239,6 @@ function FullDayCell({
     const dayOfWeek = weekdayOf(day);
     const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
 
-    const handleCellClick = (e: React.MouseEvent) => {
-        if ((e.target as HTMLElement).closest("button, [data-task-chip]")) return;
-        onSelect(day);
-    };
-
     const handleContextMenu = (e: React.MouseEvent) => {
         e.preventDefault();
         if (!onContextAdd) return;
@@ -269,11 +264,9 @@ function FullDayCell({
           : "text-twilight-text-soft";
 
     return (
-        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer convenience; keyboard path is on the inner controls
         <div
             ref={setNodeRef}
             data-day={dateStr}
-            onClick={handleCellClick}
             onContextMenu={handleContextMenu}
             data-lift
             data-state={isToday ? "today" : isSelected ? "selected" : undefined}
@@ -292,6 +285,7 @@ function FullDayCell({
                 onClick={() => onSelect(day)}
                 className={`
                     px-2 py-1 w-full text-left flex items-center justify-between cursor-pointer
+                    after:absolute after:inset-0 after:content-['']
                     ${dateTone}
                 `}
             >

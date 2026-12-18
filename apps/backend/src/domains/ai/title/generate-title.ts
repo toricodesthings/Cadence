@@ -1,5 +1,3 @@
-// oxlint-disable-next-line triple-slash-reference -- the frontend typecheck compiles this file without backend src/types
-/// <reference path="../../../types/text-modules.d.ts" />
 import { generateText } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { deriveFallbackTitle, normalizeTitle } from "@cadence/domain/ai-title";

@@ -52,34 +52,30 @@ function FitDayCardBody({ output }: { output: DayPlan }) {
     const planned = output.day;
     const stale = planned < today;
     const day = stale ? today : planned;
-    const placedOut = output.placed ?? [];
-    const didntFitOut = output.didntFit ?? [];
-    const notSizedOut = output.notSized ?? [];
     const fit = useFitDay(day);
     const [state, setState] = useState<"open" | "placed" | "closed">("open");
-    const initial = useMemo<FitDayResult | null>(
-        () =>
-            stale
-                ? null
-                : {
-                      placed: placedOut.map((p) => ({
-                          taskId: p.id,
-                          start: toInstant(p.start),
-                          end: toInstant(p.end),
-                      })),
-                      didntFit: didntFitOut.map((t) => t.id),
-                      // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
-                      notSized: notSizedOut.map((t) => t.id),
-                  },
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
-        [output, stale],
-    ); // eslint-disable-line react-hooks/exhaustive-deps -- the arrays come from `output`
+    const initial = useMemo<FitDayResult | null>(() => {
+        if (stale) return null;
+        return {
+            placed: (output.placed ?? []).map((p) => ({
+                taskId: p.id,
+                start: toInstant(p.start),
+                end: toInstant(p.end),
+            })),
+            didntFit: (output.didntFit ?? []).map((t) => t.id),
+            notSized: (output.notSized ?? []).map((t) => t.id),
+        };
+    }, [output, stale]);
     const titles = useMemo(
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
-        () => new Map([...placedOut, ...didntFitOut, ...notSizedOut].map((t) => [t.id, t.title])),
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
+        () =>
+            new Map(
+                [...(output.placed ?? []), ...(output.didntFit ?? []), ...(output.notSized ?? [])].map((t) => [
+                    t.id,
+                    t.title,
+                ]),
+            ),
         [output],
-    ); // eslint-disable-line react-hooks/exhaustive-deps -- as above
+    );
 
     if (state === "placed")
         return (

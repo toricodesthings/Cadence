@@ -21,20 +21,21 @@ export interface ToolRenderContext<N extends ToolName = ToolName> {
     reply?: (text: string) => void;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type RetiredRenderContext = Omit<ToolRenderContext, "part"> & { part: any };
-
 export type Outcome = "done" | "declined" | "failed" | "unanswered";
 
 const WAITING_STATES = new Set(["input-available", "approval-requested", "approval-responded"]);
 
-type SettlingPart = { state?: string; output?: { ok?: boolean }; approval?: { reason?: string } };
+type SettlingPart = { state?: string; output?: unknown; approval?: { reason?: string } };
+
+function isFailedOutput(output: unknown): boolean {
+    return typeof output === "object" && output !== null && "ok" in output && output.ok === false;
+}
 
 export function outcomeOf(part: SettlingPart | undefined, stale = false): Outcome | null {
     const state = part?.state;
-    if (state === "output-available") return part!.output?.ok === false ? "failed" : "done";
+    if (state === "output-available") return isFailedOutput(part?.output) ? "failed" : "done";
     if (state === "output-error") return "failed";
-    if (state === "output-denied") return part!.approval?.reason === "Not answered" ? "unanswered" : "declined";
+    if (state === "output-denied") return part?.approval?.reason === "Not answered" ? "unanswered" : "declined";
     return stale && WAITING_STATES.has(state ?? "") ? "unanswered" : null;
 }
 
@@ -55,7 +56,7 @@ export function ApprovalCard({
     children,
     ...shell
 }: ShellProps & {
-    ctx: ToolRenderContext | RetiredRenderContext;
+    ctx: ToolRenderContext;
     doneText: string;
     declinedText?: string;
     removed?: string[];
@@ -119,7 +120,7 @@ export function DeleteApprovalCard({
     );
 }
 
-export function useUnticked(ctx: ToolRenderContext | RetiredRenderContext) {
+export function useUnticked(ctx: ToolRenderContext) {
     const [off, setOff] = useState<ReadonlySet<number>>(new Set());
     const onToggle = (index: number) =>
         ctx.answer

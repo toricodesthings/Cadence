@@ -158,10 +158,11 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
                 <legend className="mb-1.5 text-xs font-medium text-twilight-text-muted">It would be able to</legend>
                 {(Object.keys(MCP_SCOPE_COPY) as McpScope[]).map((scope) => {
                     const on = chosen.has(scope);
+                    const switchId = `mcp-scope-${scope}`;
                     return (
-                        // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- pointer convenience; keyboard path is on the inner controls
                         <label
                             key={scope}
+                            htmlFor={switchId}
                             className={`flex cursor-pointer items-center justify-between gap-4 rounded-2xl border py-1.5 pl-4 pr-2 transition-colors duration-300 ${
                                 on
                                     ? "border-accent-primary/25 bg-accent-primary/[0.06]"
@@ -177,6 +178,7 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
                                 </span>
                             </span>
                             <Switch
+                                id={switchId}
                                 checked={on}
                                 disabled={leaving}
                                 onCheckedChange={(next) => {

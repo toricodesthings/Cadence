@@ -10,22 +10,24 @@ export function backgroundObjectKey(userId: string, id: string): string {
     return `${backgroundPrefix(userId)}${id}.webp`;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-export function sanitizeBackgroundPatch<T extends Record<string, any>>(stored: Record<string, any>, patch: T): T {
-    const appearance = patch.appearance;
+export function sanitizeBackgroundPatch<T extends object>(
+    stored: { appearance?: { backgroundImage?: unknown } },
+    patch: T,
+): T {
+    const appearance = (patch as { appearance?: unknown }).appearance;
     if (!appearance || typeof appearance !== "object") return patch;
 
     const hasImage = Boolean(stored.appearance?.backgroundImage);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    const next: Record<string, any> = { ...appearance };
+    const next: Record<string, unknown> = { ...(appearance as Record<string, unknown>) };
 
     if ("backgroundImage" in next) {
         const requested = next.backgroundImage;
         delete next.backgroundImage;
         if (hasImage && requested && typeof requested === "object") {
+            const reqRecord = requested as Record<string, unknown>;
             const adjustments: Record<string, unknown> = {};
             for (const key of ["accent", "blur", "brightness"] as const) {
-                if (requested[key] !== undefined) adjustments[key] = requested[key];
+                if (reqRecord[key] !== undefined) adjustments[key] = reqRecord[key];
             }
             if (Object.keys(adjustments).length > 0) next.backgroundImage = adjustments;
         }

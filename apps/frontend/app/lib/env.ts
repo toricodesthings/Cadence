@@ -1,3 +1,4 @@
+import { rawFetch } from "./api/raw-fetch";
 import { log } from "./log";
 
 const DEV_API_BASE_URL = "http://localhost:8787";
@@ -47,8 +48,7 @@ export const MISTWOOD_DESKTOP_CLIENT_ID =
 export const MISTWOOD_RESOURCE = "https://api.cadenceapp.cloud";
 
 if (import.meta.env.DEV && typeof window !== "undefined") {
-    // oxlint-disable-next-line eslint/no-restricted-globals -- dev-only reachability check
-    fetch(`${API_BASE_URL}/health`, { method: "GET" })
+    rawFetch(`${API_BASE_URL}/health`, { method: "GET" })
         .then((res) => {
             if (!res.ok) {
                 log.error(

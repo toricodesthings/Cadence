@@ -1,4 +1,4 @@
-import type { Context } from "hono";
+import type { AppContext } from "./types";
 import { tracing } from "cloudflare:workers";
 import { logger, hashIdentifier, shorten, issuesFromError, type IssueSummary, type LogLevel } from "./log";
 
@@ -61,28 +61,23 @@ function levelForStatus(status: number): LogLevel {
     return "info";
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-export function getRequestId(c: Context<any>) {
+export function getRequestId(c: AppContext) {
     return c.get("requestId");
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-function getRouteLabel(c: Context<any>) {
+function getRouteLabel(c: AppContext) {
     return c.req.routePath || c.req.path;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-export function setRequestErrorCode(c: Context<any>, errorCode: string) {
+export function setRequestErrorCode(c: AppContext, errorCode: string) {
     c.set("errorCode", errorCode);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-function markLogged(c: Context<any>) {
+function markLogged(c: AppContext) {
     c.set("logged", true);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-async function baseLogFields(c: Context<any>, requestId: string) {
+async function baseLogFields(c: AppContext, requestId: string) {
     const userId = c.var.userId;
     return {
         requestId,
@@ -107,8 +102,7 @@ function sanitizeClientRequestId(raw: string | undefined): string | undefined {
 }
 
 export function createRequestContext() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    return async (c: Context<any>, next: () => Promise<void>) => {
+    return async (c: AppContext, next: () => Promise<void>) => {
         const requestId = crypto.randomUUID();
 
         const clientRequestId = sanitizeClientRequestId(c.req.header(REQUEST_ID_HEADER));
@@ -140,8 +134,7 @@ export function createRequestContext() {
     };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-export async function logValidationFailure(c: Context<any>, target: string, issues: IssueSummary[], rawData: unknown) {
+export async function logValidationFailure(c: AppContext, target: string, issues: IssueSummary[], rawData: unknown) {
     const requestId = getRequestId(c);
     const record = rawData && typeof rawData === "object" ? (rawData as Record<string, unknown>) : {};
     const allowedKeys =
@@ -158,8 +151,7 @@ export async function logValidationFailure(c: Context<any>, target: string, issu
     });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-export async function logErrorResponse(c: Context<any>, error: unknown, status: number, errorCode: string) {
+export async function logErrorResponse(c: AppContext, error: unknown, status: number, errorCode: string) {
     const requestId = getRequestId(c);
 
     markLogged(c);

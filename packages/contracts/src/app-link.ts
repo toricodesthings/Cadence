@@ -30,8 +30,7 @@ const MAX_WEBSITE = 2048;
 
 export function parseWebsite(input: string): string | null {
     const text = input.trim();
-    // oxlint-disable-next-line eslint/no-control-regex -- rejecting control characters is the point
-    if (!text || text.length > MAX_WEBSITE || /[\s\u0000-\u001f\u007f]/.test(text)) return null;
+    if (!text || text.length > MAX_WEBSITE || /[\s\p{Cc}]/u.test(text)) return null;
     let url: URL;
     try {
         url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);

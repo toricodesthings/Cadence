@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent } from "react";
+import type { CSSProperties } from "react";
 import type { Habit, HabitLog } from "@cadence/contracts/habit";
 import { routineTimeOn } from "@cadence/domain/repeats";
 import { listTimes } from "./RoutineTimes";
@@ -88,14 +88,6 @@ export function RoutineMeta({ habit, today, showStreaks }: { habit: Habit; today
     return text ? <span className="block truncate text-xs text-twilight-text-muted">{text}</span> : null;
 }
 
-export function openOnCardClick(onSelect: () => void) {
-    return (event: MouseEvent<HTMLElement>) => {
-        const target = event.target as HTMLElement;
-        if (!event.currentTarget.contains(target) || target.closest("button, a, input, [role=menuitem]")) return;
-        onSelect();
-    };
-}
-
 export function RoutineIdentity({
     habit,
     today,
@@ -115,7 +107,7 @@ export function RoutineIdentity({
             onClick={onSelect}
             aria-pressed={selected}
             aria-label={`Open ${habit.title}`}
-            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--routine-tone)]/60"
+            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--routine-tone)]/60"
         >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--routine-tone)_14%,transparent)] text-[var(--routine-tone)]">
                 <RoutineMark emoji={habit.emoji} size={16} />
@@ -176,6 +168,12 @@ export function RoutineWeekRow({
             onEdit={edit}
         />
     );
+    const grip = sortable.grip ? <span className="relative z-10 flex shrink-0">{sortable.grip}</span> : null;
+    const menu = (
+        <div className="relative z-10 shrink-0">
+            <HabitMenu habit={habit} onEdit={edit} />
+        </div>
+    );
     const identity = (
         <RoutineIdentity
             habit={habit}
@@ -188,20 +186,18 @@ export function RoutineWeekRow({
 
     if (stacked) {
         return (
-            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- pointer convenience; keyboard path is on the inner controls
             <section
                 ref={sortable.ref}
                 style={style}
                 aria-label={habit.title}
-                onClick={openOnCardClick(onSelect)}
-                className={`group cursor-pointer rounded-[1.5rem] border px-3 py-3 transition-colors ${selected ? "border-[color-mix(in_srgb,var(--routine-tone)_30%,transparent)] bg-[color-mix(in_srgb,var(--routine-tone)_6%,transparent)]" : "surface-card"} ${sortable.isDragging ? DRAGGING : ""} ${dim}`}
+                className={`group relative cursor-pointer rounded-[1.5rem] border px-3 py-3 transition-colors ${selected ? "border-[color-mix(in_srgb,var(--routine-tone)_30%,transparent)] bg-[color-mix(in_srgb,var(--routine-tone)_6%,transparent)]" : "surface-card"} ${sortable.isDragging ? DRAGGING : ""} ${dim}`}
             >
                 <div className="flex items-center gap-1">
-                    {sortable.grip}
+                    {grip}
                     {identity}
-                    <HabitMenu habit={habit} onEdit={edit} />
+                    {menu}
                 </div>
-                <div className="mt-2 grid grid-cols-7 gap-1">
+                <div className="relative z-10 mt-2 grid grid-cols-7 gap-1">
                     {days.map((day, col) => (
                         <div key={day.iso} className="flex flex-col items-center gap-1">
                             <span
@@ -222,25 +218,23 @@ export function RoutineWeekRow({
 
     return (
         <HabitContextMenu habit={habit} onEdit={edit}>
-            {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- pointer convenience; keyboard path is on the inner controls */}
             <div
                 ref={sortable.ref}
                 style={style}
                 role="row"
-                onClick={openOnCardClick(onSelect)}
-                className={`group grid cursor-pointer ${weekGridColumns(showWeekCount)} items-center rounded-2xl px-2 py-2 transition-colors ${selected ? "bg-[color-mix(in_srgb,var(--routine-tone)_7%,transparent)]" : "hover:bg-white/[0.025]"} ${sortable.isDragging ? `surface-card ${DRAGGING}` : ""} ${dim}`}
+                className={`group relative grid cursor-pointer ${weekGridColumns(showWeekCount)} items-center rounded-2xl px-2 py-2 transition-colors ${selected ? "bg-[color-mix(in_srgb,var(--routine-tone)_7%,transparent)]" : "hover:bg-white/[0.025]"} ${sortable.isDragging ? `surface-card ${DRAGGING}` : ""} ${dim}`}
             >
                 <div role="rowheader" className="flex min-w-0 items-center gap-1 pr-2">
-                    {sortable.grip}
+                    {grip}
                     {identity}
-                    <HabitMenu habit={habit} onEdit={edit} />
+                    {menu}
                 </div>
                 {days.map((day, col) => (
                     <div
                         key={day.iso}
                         role="gridcell"
                         data-today={day.iso === today || undefined}
-                        className={`flex justify-center ${day.iso === today ? "-my-2 self-stretch items-center bg-accent-primary/[0.045] py-2" : ""}`}
+                        className={`relative z-10 flex justify-center ${day.iso === today ? "-my-2 self-stretch items-center bg-accent-primary/[0.045] py-2" : ""}`}
                     >
                         {cell(day, col)}
                     </div>

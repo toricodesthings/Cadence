@@ -29,13 +29,13 @@ Type names: `X`, `XRow`, `InsertX`, `UpdateX`. Use `CreateXInput` / `UpdateXInpu
 
 **Row**
 - Must equal Drizzle's `$inferSelect` exactly.
-- Change a column → update its `xRowSchema` in the same change. The backend's `tests/unit/contract-parity.test.ts` fails `tsc` otherwise.
+- Change a column → update its `xRowSchema` in the same change. The backend's `tests/unit/db/schema/core.test.ts` fails `tsc` otherwise.
 - A column with `.default()` but no `.notNull()` is `.nullable()`.
 
 **Entity**
 - May differ from Row on purpose: literal unions for priority/effort, `.optional()` for fields partial reads omit.
 - The parity test covers Row only. When changing an Entity, check it field by field against its consumers.
-- The frontend's `tests/app/lib/api/rpc-parity.test.ts` pins each read route to its Entity.
+- The frontend's `tests/e2e/rpc-parity.test.ts` pins each read route to its Entity.
 
 **Input**
 - Server post-parse types use `z.infer`: defaults are filled in.
@@ -62,7 +62,7 @@ Each rule has one home. Reuse it; never re-derive it in an app.
 | Module | Owns |
 |---|---|
 | `time.ts` | every Instant / LocalDate / WallTime / Zone conversion, series expansion |
-| `task-temporal.ts` | a task's read shape and reschedule (new `TaskReadShape` → add to `task-temporal.golden.test.ts`) |
+| `task-temporal.ts` | a task's read shape and reschedule (new `TaskReadShape` → add to `task-temporal.test.ts`) |
 | `nlp-draft.ts` | `resolveDraft`, `appliesWithoutChoice`: the only place a parse becomes a draft |
 | `reminders.ts` | `deriveReminders`, `dueAlert` |
 | `repeats.ts` | Fixed / Routine / Task rules |

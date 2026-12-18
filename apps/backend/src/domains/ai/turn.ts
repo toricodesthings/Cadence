@@ -1,4 +1,4 @@
-import { addDays, formatInZone, isZone, todayIn, toZonedIso, type Zone } from "@cadence/domain/time";
+import { addDays, formatInZone, isZone, todayIn, toZonedIso, wallTimeOf, type Zone } from "@cadence/domain/time";
 import { weekRoom } from "@cadence/domain/fit-day";
 import { withLoadShares } from "../../platform/load-share";
 import { taskDay } from "@cadence/domain/task-recurrence";
@@ -17,36 +17,41 @@ type SnapshotTools = Pick<
     "get_schedule_window" | "get_tasks" | "get_habit_status_today" | "get_inbox_items" | "get_events"
 >;
 
+type ScheduleSnapshot = {
+    tasks: unknown;
+    more?: unknown;
+    routines: Array<{ id: string; targetTime: string | null }>;
+};
+type RoutinesSnapshot = { statuses: Array<{ habitId: string; [k: string]: unknown }> };
+type EventsSnapshot = { events: Array<{ daysUntil: number; [k: string]: unknown }> };
+
 export async function loadSnapshot(
     tools: SnapshotTools,
     today: string,
     eventsSnapshot?: ReturnType<typeof projectEvents>,
     limit = 5,
 ): Promise<string> {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    const read = async (t: { execute?: unknown }, input: object): Promise<any> => {
+    const read = async <T = unknown>(t: { execute?: unknown }, input: object): Promise<T | undefined> => {
         const result = await (t.execute as (input: object, options: object) => Promise<unknown>)(input, {
             toolCallId: "snapshot",
             messages: [],
         });
-        return (result as { ok?: boolean })?.ok === false ? undefined : result;
+        return (result as { ok?: boolean })?.ok === false ? undefined : (result as T);
     };
     const [schedule, overdue, routines, capture, events] = await Promise.all([
-        read(tools.get_schedule_window, { start: today, end: today, includeDone: false, limit: 12 }),
+        read<ScheduleSnapshot>(tools.get_schedule_window, { start: today, end: today, includeDone: false, limit: 12 }),
         read(tools.get_tasks, { dueWindow: "overdue", limit }),
-        read(tools.get_habit_status_today, {}),
+        read<RoutinesSnapshot>(tools.get_habit_status_today, {}),
         read(tools.get_inbox_items, { includeProcessed: false, limit }),
-        eventsSnapshot ?? read(tools.get_events, {}),
+        eventsSnapshot ?? read<EventsSnapshot>(tools.get_events, {}),
     ]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    const targetTime = new Map<string, string | null>(schedule?.routines.map((r: any) => [r.id, r.targetTime]));
+    const targetTime = new Map<string, string | null>(schedule?.routines.map((r) => [r.id, r.targetTime]));
     return JSON.stringify({
         schedule: schedule && { tasks: schedule.tasks, more: schedule.more },
         overdue,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-        routines: routines?.statuses.map((s: any) => ({ ...s, targetTime: targetTime.get(s.habitId) ?? undefined })),
+        routines: routines?.statuses.map((s) => ({ ...s, targetTime: targetTime.get(s.habitId) ?? undefined })),
         capture,
-        events: events?.events.filter((e: { daysUntil: number }) => e.daysUntil <= 7),
+        events: events?.events.filter((e) => e.daysUntil <= 7),
     });
 }
 
@@ -119,8 +124,9 @@ export function userClock(timezone: string | undefined, currentDate: string) {
     const tz = isZone(timezone) ? timezone : "UTC";
     const parsed = new Date(currentDate);
     const now = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+    const today = todayIn(tz, now);
     const weekday = formatInZone(now, tz, { weekday: "long" });
-    const iso = toZonedIso(now, tz);
-    const localTime = `${iso.slice(0, 10)} ${iso.slice(11, 16)} ${iso.slice(19)} (${weekday})`; // time-ok: slicing the zoned ISO string for the prompt, not deriving a day
-    return { timezone: tz, now, today: todayIn(tz, now), localTime };
+    const offset = toZonedIso(now, tz).slice(19);
+    const localTime = `${today} ${wallTimeOf(now, tz)} ${offset} (${weekday})`;
+    return { timezone: tz, now, today, localTime };
 }

@@ -1,6 +1,6 @@
 # Notes — Agent Instructions
 
-Loaded with the [frontend guide](../../../AGENTS.md); its § numbers are referenced here. Edit here, not there.
+Loaded with `apps/frontend/AGENTS.md`. Edit notes rules here, not there.
 
 - **Notes:**
   - one `NoteSession` per account + canonical owner per tab (`lib/notes/note-session.ts`, held by `note-registry.ts`, read through `useTaskNote`): it owns content generations, the acknowledged revision, one in-flight save (≈600ms idle, ≤2s while typing),

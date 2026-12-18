@@ -54,6 +54,10 @@ export function validateDesktopCallbackState(receivedState: string | null, expec
     return OAUTH_CALLBACK_PORTS.includes(port) && receivedState.length > dot + 1;
 }
 
+export function isMatchingOAuthCallback(url: URL, expectedState: string): boolean {
+    return url.pathname === "/callback" && url.searchParams.get("state") === expectedState;
+}
+
 const OAUTH_CALLBACK_SUCCESS_HTML = `<!doctype html>
 <html lang="en">
     <head>
@@ -101,7 +105,6 @@ const OAUTH_CALLBACK_SUCCESS_HTML = `<!doctype html>
                 animation: card-in 0.6s var(--ease) both;
             }
 
-            /* Diagonal light sweep along the border, same as the app's cards */
             main::after {
                 content: "";
                 position: absolute;
@@ -302,8 +305,7 @@ async function startDesktopMistwoodSignIn(): Promise<void> {
                 reject(new Error("Desktop sign-in timed out."));
             }, DESKTOP_OAUTH_TIMEOUT_MS);
             const listener = (url: URL) => {
-                // Stray hits on the loopback port (favicon, another tab) must not end the sign-in.
-                if (url.pathname !== "/callback" || url.searchParams.get("state") !== expectedState) return;
+                if (!isMatchingOAuthCallback(url, expectedState)) return;
                 cleanup();
                 resolve(url);
             };

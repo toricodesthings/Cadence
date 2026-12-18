@@ -1,5 +1,5 @@
 import { newRowId } from "../../lib/api/optimistic-id";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getToolName, lastAssistantMessageIsCompleteWithApprovalResponses, type ChatStatus, type UIMessage } from "ai";
@@ -380,9 +380,12 @@ export function useAssistantConversation({
         startNewConversation();
     }, [messages, syncMessagesToCache, setMessages, startNewConversation, clearAttachments]);
 
-    useLayoutEffect(() => {
+    const startFreshOnFirstOpen = useEffectEvent(() => {
         if (firstOpenFor(queryClient) && !resumeLastChat && activeConversationId) handleNewChat();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on the panel's first open
+    });
+    useLayoutEffect(() => {
+        startFreshOnFirstOpen();
+    }, []);
 
     const restoring =
         messages.length === 0 && !isFreshThread && (historyLoading || (history?.messages.length ?? 0) > 0);

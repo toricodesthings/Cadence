@@ -1,6 +1,6 @@
 # Tasks, Subtasks & Notes — Agent Instructions
 
-Part of the backend: `apps/backend/AGENTS.md` §6 (envelope, idempotency) and §5 (ownership, RLS) apply to every route here.
+Part of the backend: `apps/backend/AGENTS.md` (envelope, idempotency, ownership, RLS) applies to every route here.
 
 ## Routes
 

@@ -176,7 +176,21 @@ export function DurationChips({
     const [phase, setPhase] = useState<Phase>({ kind: "ask" });
     const box = useRef<HTMLDivElement>(null);
 
-    useEffect(onShown, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when it renders
+    const onShownRef = useRef(onShown);
+    useEffect(() => {
+        onShownRef.current();
+    }, []);
+
+    const saving = phase.kind === "saving";
+    useEffect(() => {
+        const node = box.current;
+        if (!node) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape" && !saving) toast.dismiss(id);
+        };
+        node.addEventListener("keydown", onKeyDown);
+        return () => node.removeEventListener("keydown", onKeyDown);
+    }, [id, saving]);
 
     const save = async (value: DurationValue, anchored: boolean) => {
         setPhase({ kind: "saving", value, anchored });
@@ -196,14 +210,10 @@ export function DurationChips({
     const name = toastName(title, 40);
     const label = (value: DurationValue) => formatValue(value);
     return (
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- pointer convenience; keyboard path is on the inner controls
         <div
             ref={box}
             role="group"
             aria-label="How long did it take?"
-            onKeyDown={(event) => {
-                if (event.key === "Escape" && phase.kind !== "saving") toast.dismiss(id);
-            }}
             className="flex w-full max-w-sm flex-col gap-2 text-sm text-twilight-text"
         >
             <div role="status" aria-live="polite" className="contents">

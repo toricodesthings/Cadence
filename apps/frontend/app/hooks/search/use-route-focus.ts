@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef } from "react";
+import { useEffect, useEffectEvent, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router";
 import { openTaskDetails } from "../../lib/actions/task-details";
 
@@ -58,8 +58,14 @@ export function useRouteFocus(opts?: { onFocusMatch?: (params: RouteFocusParams)
         );
     }, [setSearchParams]);
 
+    const focusKind = focusParams?.focusKind;
+    const focusId = focusParams?.focusId;
+    const notifyFocusMatch = useEffectEvent(() => {
+        if (focusParams) opts?.onFocusMatch?.(focusParams);
+    });
+
     useEffect(() => {
-        if (!focusParams) return;
+        if (!focusKind || !focusId) return;
 
         attemptRef.current = 0;
         const maxAttempts = 20;
@@ -69,7 +75,7 @@ export function useRouteFocus(opts?: { onFocusMatch?: (params: RouteFocusParams)
             attemptRef.current++;
 
             const el = document.querySelector(
-                `[data-focus-kind="${focusParams.focusKind}"][data-focus-id="${focusParams.focusId}"]`,
+                `[data-focus-kind="${focusKind}"][data-focus-id="${focusId}"]`,
             ) as HTMLElement | null;
 
             if (el) {
@@ -80,7 +86,7 @@ export function useRouteFocus(opts?: { onFocusMatch?: (params: RouteFocusParams)
                 );
 
                 el.classList.add("focus-pulse-soft");
-                opts?.onFocusMatch?.(focusParams);
+                notifyFocusMatch();
 
                 cleanupTimerRef.current = setTimeout(() => {
                     el.classList.remove("focus-pulse-soft");
@@ -92,7 +98,7 @@ export function useRouteFocus(opts?: { onFocusMatch?: (params: RouteFocusParams)
             if (attemptRef.current < maxAttempts) {
                 setTimeout(tryFocus, interval);
             } else {
-                if (focusParams.focusKind === "task" && focusParams.focusId) openTaskDetails(focusParams.focusId);
+                if (focusKind === "task" && focusId) openTaskDetails(focusId);
                 clearFocusParams();
             }
         };
@@ -104,7 +110,7 @@ export function useRouteFocus(opts?: { onFocusMatch?: (params: RouteFocusParams)
             clearTimeout(cleanupTimerRef.current);
             clearTimeout(settleTimerRef.current);
         };
-    }, [focusParams?.focusKind, focusParams?.focusId]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [focusKind, focusId, clearFocusParams]);
 
     return { focusParams, clearFocusParams };
 }

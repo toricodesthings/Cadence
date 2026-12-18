@@ -56,7 +56,6 @@ export function useSettings() {
     });
 }
 
-/** The picture set in Cadence wins over the one Mistwood sends. */
 export function useMyPicture(): string | null {
     const { session } = useAuthState();
     const { data } = useSettings();

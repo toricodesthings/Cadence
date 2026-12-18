@@ -24,7 +24,7 @@ export function SlashCommandMenu({
     onPick: (command: SlashCommand) => void;
 }) {
     return (
-        <motion.ul
+        <motion.div
             id={SLASH_MENU_ID}
             role="listbox"
             aria-label="Commands"
@@ -37,15 +37,20 @@ export function SlashCommandMenu({
             {commands.map((command, i) => {
                 const Icon = ICONS[command.id];
                 return (
-                    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- pointer convenience; keyboard path is on the inner controls
-                    <li
+                    <div
                         key={command.id}
                         id={slashOptionId(command.id)}
-                        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- pointer convenience; keyboard path is on the inner controls
                         role="option"
                         aria-selected={i === activeIndex}
+                        tabIndex={-1}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => onPick(command)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                onPick(command);
+                            }
+                        }}
                         className={cn(
                             "flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 transition-colors",
                             i === activeIndex ? "bg-accent-primary/12" : "hover:bg-twilight-surface-hover",
@@ -56,9 +61,9 @@ export function SlashCommandMenu({
                         </span>
                         <span className="text-sm font-medium text-twilight-text">{command.label}</span>
                         <span className="truncate text-xs text-twilight-text-soft">{command.description}</span>
-                    </li>
+                    </div>
                 );
             })}
-        </motion.ul>
+        </motion.div>
     );
 }

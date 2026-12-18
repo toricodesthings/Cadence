@@ -1,4 +1,3 @@
-// Cadence UI conventions as Oxlint rules (jsPlugins, ESLint-plugin format). Registered in .oxlintrc.json.
 // shortcut: jsPlugins is alpha in oxlint 1.x; if an upgrade breaks it, port these visitors to scripts/check-ui.mjs.
 
 const CLASS_HELPERS = new Set(["cn", "clsx", "cva", "twMerge"]);

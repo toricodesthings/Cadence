@@ -125,9 +125,24 @@ export function Sidebar({
                         >
                             <SidebarPanel onSearchOpen={onSearchOpen} />
 
-                            {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer convenience; keyboard path is on the inner controls */}
                             <div
+                                role="separator"
+                                aria-orientation="vertical"
+                                aria-label="Resize sidebar"
+                                aria-valuenow={width}
+                                aria-valuemin={SIDEBAR_MIN_WIDTH}
+                                aria-valuemax={SIDEBAR_MAX_WIDTH}
+                                tabIndex={0}
                                 onMouseDown={startResizing}
+                                onKeyDown={(e) => {
+                                    if (e.key === "ArrowLeft") {
+                                        e.preventDefault();
+                                        setWidth(Math.max(SIDEBAR_MIN_WIDTH, width - 16));
+                                    } else if (e.key === "ArrowRight") {
+                                        e.preventDefault();
+                                        setWidth(Math.min(SIDEBAR_MAX_WIDTH, width + 16));
+                                    }
+                                }}
                                 className={`
                                     absolute top-0 right-0 h-full w-1 cursor-col-resize z-50
                                     transition-colors duration-200

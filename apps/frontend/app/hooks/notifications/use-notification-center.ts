@@ -227,27 +227,30 @@ export function useNotificationCenter() {
         [client, queryClient, authReady, isAuthenticated, userId],
     );
 
+    const dismissalSnapshot = useMemo(
+        () => ({ version, state: getDismissalState(), readIds: new Set(readIds) }),
+        [version],
+    );
+
     const allNotifications = useMemo(() => {
         const now = nowRef.current;
         const candidates = deriveCandidates(tasks, habits, now, { personalEvents: notifiedEvents, prefs });
         const filtered = filterByBehavior(candidates, now, {
             ...prefs,
             bundleMissedHabits,
-            hidden: getDismissalState(),
+            hidden: dismissalSnapshot.state,
         });
         filtered.sort((a, b) => {
             if (a.priority !== b.priority) return a.priority === "high" ? -1 : 1;
             return new Date(b.triggerAt).getTime() - new Date(a.triggerAt).getTime();
         });
         return filtered;
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tasks, habits, notifiedEvents, prefs, bundleMissedHabits, version]);
+    }, [tasks, habits, notifiedEvents, prefs, bundleMissedHabits, dismissalSnapshot.state]);
 
     const notifications = useMemo(() => {
-        const presented = applyPresentationRules(allNotifications, getDismissalState(), nowRef.current);
-        return presented.map((n) => ({ ...n, read: readIds.has(n.id) }));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [allNotifications, version]);
+        const presented = applyPresentationRules(allNotifications, dismissalSnapshot.state, nowRef.current);
+        return presented.map((n) => ({ ...n, read: dismissalSnapshot.readIds.has(n.id) }));
+    }, [allNotifications, dismissalSnapshot]);
 
     const grouped = useMemo(() => {
         const now = nowRef.current;

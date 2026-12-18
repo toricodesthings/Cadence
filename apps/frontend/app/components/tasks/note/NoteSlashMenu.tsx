@@ -67,7 +67,6 @@ export function NoteSlashMenu({
                         className="max-h-72 overflow-y-auto overscroll-contain"
                     >
                         {commands.map((cmd, i) => (
-                            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- pointer convenience; keyboard path is on the inner controls
                             <div
                                 key={cmd.id}
                                 id={slashOptionId(cmd.id)}
@@ -77,6 +76,12 @@ export function NoteSlashMenu({
                                 tabIndex={-1}
                                 onMouseEnter={() => onHover(i)}
                                 onClick={() => onPick(cmd)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        onPick(cmd);
+                                    }
+                                }}
                                 className={cn(
                                     MENU_ITEM,
                                     "gap-3",

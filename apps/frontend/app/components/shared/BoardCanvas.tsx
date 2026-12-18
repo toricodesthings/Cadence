@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { EASE_OUT_EXPO } from "../../lib/constants/motion";
 import { PAGE_GAP, useColumnSwipe } from "../../hooks/ui/use-column-swipe";
@@ -161,16 +161,19 @@ export function BoardCanvas({
             ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
     }, [activeColumnId]);
 
+    const syncActiveColumn = useEffectEvent((id: string) => {
+        setActiveColumnId(id);
+    });
+
     useEffect(() => {
         if (!columns.length) {
-            setActiveColumnId("");
+            syncActiveColumn("");
             return;
         }
 
         if (!columns.some((column) => column.id === activeColumnId)) {
-            setActiveColumnId(columns[0].id);
+            syncActiveColumn(columns[0].id);
         }
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
     }, [activeColumnId, columns]);
 
     if (!columns.length) {

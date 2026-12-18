@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { bodyLimit } from "hono/body-limit";
@@ -7,6 +8,7 @@ import { PRODUCTION_ORIGIN, appOrigin, getDeploymentStage, isAllowedOrigin } fro
 import { authMiddleware } from "./platform/auth";
 import { createErrorBody, formatErrorResponse } from "./platform/errors";
 import { createRequestContext, getRequestId, logErrorResponse, setRequestErrorCode } from "./platform/request-log";
+import type { AppContext } from "./platform/types";
 import { taskRoutes } from "./domains/tasks/tasks.route";
 import { projectRoutes } from "./domains/projects/projects.route";
 import { sharingRoutes } from "./domains/sharing/sharing.route";
@@ -67,8 +69,7 @@ app.use(
     cors({
         origin: (origin, c) => {
             if (!origin) return PRODUCTION_ORIGIN;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-            if (isAllowedOrigin(origin, (c as any).env)) {
+            if (isAllowedOrigin(origin, (c as unknown as AppContext).env)) {
                 return origin;
             }
             return PRODUCTION_ORIGIN;
@@ -85,13 +86,12 @@ app.onError(async (err, c) => {
     const res = formatErrorResponse(err, getRequestId(c));
     setRequestErrorCode(c, res.errorCode);
     await logErrorResponse(c, err, res.status, res.errorCode);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    return c.json(res.body, res.status as any);
+    return c.json(res.body, res.status as ContentfulStatusCode);
 });
 
 app.route("/health", healthRoutes);
 
-function rateLimitResponse(c: import("hono").Context) {
+function rateLimitResponse(c: AppContext) {
     setRequestErrorCode(c, "TOO_MANY_REQUESTS");
     return c.json(
         createErrorBody({

@@ -1,4 +1,5 @@
-import { Hono, type Context } from "hono";
+import { Hono, type Input } from "hono";
+import type { AppContext } from "../../platform/types";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { usageEvents, users } from "../../db/schema";
@@ -29,9 +30,8 @@ async function isTrackingAllowed(
     return user.settings.privacy?.[setting] !== false;
 }
 
-async function recordUsage(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    c: Context<{ Bindings: Env; Variables: AuthVariables }, any, any>,
+async function recordUsage<P extends string, I extends Input>(
+    c: AppContext<P, I>,
     events: { event: string; metadata?: Record<string, unknown> | null }[],
 ) {
     const userId = c.get("userId");

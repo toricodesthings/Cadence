@@ -54,7 +54,7 @@ export function TimedCalendarColumn({
     const ref = useRef<HTMLDivElement>(null);
     const [contextMinute, setContextMinute] = useState<number | null>(null);
     const layouts = useMemo(() => buildTimedTaskLayouts(tasks), [tasks]);
-    const minuteAt = (e: React.MouseEvent) => {
+    const minuteAt = (e: { clientY: number }) => {
         const rect = ref.current?.getBoundingClientRect();
         if (!rect) return 9 * 60;
         const slot = Math.round((e.clientY - rect.top) / ((CALENDAR_SLOT_MINUTES / 60) * HOUR_HEIGHT));
@@ -69,6 +69,28 @@ export function TimedCalendarColumn({
             anchorX,
             anchorY,
         });
+    const onGridClickRef = useRef(onGridClick);
+    onGridClickRef.current = onGridClick;
+    useEffect(() => {
+        const node = ref.current;
+        if (!node) return;
+        const onClick = (e: MouseEvent) => {
+            if ((e.target as HTMLElement).closest("button, [data-task-chip]")) return;
+            const rect = node.getBoundingClientRect();
+            const slot = Math.round((e.clientY - rect.top) / ((CALENDAR_SLOT_MINUTES / 60) * HOUR_HEIGHT));
+            const minute = Math.max(0, Math.min(24 * 60 - CALENDAR_SLOT_MINUTES, slot * CALENDAR_SLOT_MINUTES));
+            onGridClickRef.current?.({
+                date: dateStr,
+                startHour: Math.floor(minute / 60),
+                startMinute: minute % 60,
+                tab: "task",
+                anchorX: e.clientX,
+                anchorY: e.clientY,
+            });
+        };
+        node.addEventListener("click", onClick);
+        return () => node.removeEventListener("click", onClick);
+    }, [dateStr]);
     return (
         <ContextMenu.Root
             onOpenChange={(open) => {
@@ -81,20 +103,21 @@ export function TimedCalendarColumn({
             }}
         >
             <ContextMenu.Trigger asChild>
-                {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer convenience; keyboard path is on the inner controls */}
                 <div
                     ref={ref}
                     data-calendar-column={dateStr}
                     className={`relative min-w-0 flex-1 cursor-pointer transition-colors duration-150 ${className} ${isToday ? "calendar-today-column" : ""} ${activeDropPreview?.dateStr === dateStr ? "bg-twilight-border/10" : ""}`}
                     style={{ height: DAY_GRID_HEIGHT }}
-                    onClick={(e) => {
-                        if (!(e.target as HTMLElement).closest("[data-task-chip]"))
-                            create(minuteAt(e), "task", e.clientX, e.clientY);
-                    }}
                     onContextMenu={(e) => {
                         if (!(e.target as HTMLElement).closest("[data-task-chip]")) setContextMinute(minuteAt(e));
                     }}
                 >
+                    <button
+                        type="button"
+                        aria-label={`Add to schedule on ${dateStr}`}
+                        onClick={(e) => create(e.detail === 0 ? 9 * 60 : minuteAt(e), "task", e.clientX, e.clientY)}
+                        className="absolute inset-0 cursor-pointer bg-transparent"
+                    />
                     <TimeSlotDropLayer
                         dateStr={dateStr}
                         activeMinutes={
@@ -107,7 +130,7 @@ export function TimedCalendarColumn({
                         <div
                             key={i}
                             aria-hidden="true"
-                            className={`absolute inset-x-0 border-t ${i % 2 ? "border-twilight-border/10" : "border-twilight-border/20"}`}
+                            className={`pointer-events-none absolute inset-x-0 border-t ${i % 2 ? "border-twilight-border/10" : "border-twilight-border/20"}`}
                             style={{ top: (i / 2) * HOUR_HEIGHT }}
                         />
                     ))}

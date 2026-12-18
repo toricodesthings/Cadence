@@ -1,6 +1,6 @@
 # Decisions — Agent Instructions
 
-Part of the backend: see `apps/backend/AGENTS.md` §9 and `src/prompts/decisions/` for the prompts.
+Part of the backend: see `apps/backend/AGENTS.md` and `src/prompts/decisions/` for the prompts.
 
 A decision model returns probabilities over app-supplied options, never text, so it can only pick the user's own ids.
 

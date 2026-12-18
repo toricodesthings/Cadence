@@ -21,14 +21,14 @@ function listZones(): string[] {
     return ["UTC", ...all.filter((zone) => zone !== "UTC")];
 }
 
-function zoneOffsetLabel(zone: string, atISO: string): string {
-    const offset = formatInZone(atISO, zone, { timeZoneName: "shortOffset" }).split(", ").pop() ?? "";
+function zoneOffsetLabel(zone: string, at: Date): string {
+    const offset = formatInZone(at, zone, { timeZoneName: "shortOffset" }).split(", ").pop() ?? "";
     return offset.replace("GMT", "UTC") || "UTC+0";
 }
 
 function TimezoneRow({ value, onChange }: { value: string; onChange: (value: string) => void }) {
     const device = deviceZone();
-    const now = useMinuteClock().toISOString(); // time-ok: the current instant, shown in the chosen zone
+    const now = useMinuteClock();
     const options = useMemo(
         () =>
             listZones().map((zone) => ({

@@ -3,7 +3,7 @@ import type { Habit } from "@cadence/contracts/habit";
 import { isRoutinePaused, routineTone, sortRoutines, type RoutineSort } from "../../lib/utils/habits";
 import { DRAGGING, SortableRoutines, useSortableRoutine } from "./SortableRoutines";
 import { HabitContextMenu, HabitMenu } from "./HabitMenu";
-import { RoutineIdentity, openOnCardClick } from "./RoutineWeekRow";
+import { RoutineIdentity } from "./RoutineWeekRow";
 import { monthStats, RoutineMonthGrid } from "./RoutineMonthGrid";
 
 export function HabitsMonthView({
@@ -109,16 +109,14 @@ function RoutineMonthCard({
         .join(" · ");
     return (
         <HabitContextMenu habit={habit} onEdit={edit}>
-            {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- pointer convenience; keyboard path is on the inner controls */}
             <section
                 ref={sortable.ref}
                 aria-label={habit.title}
-                onClick={openOnCardClick(onSelect)}
                 style={{ ...sortable.style, "--routine-tone": routineTone(habit.colorAccent) } as CSSProperties}
-                className={`group cursor-pointer rounded-[1.5rem] border p-4 sm:p-5 transition-colors ${isRoutinePaused(habit) ? "opacity-60" : ""} ${selected ? "border-[color-mix(in_srgb,var(--routine-tone)_30%,transparent)] bg-[color-mix(in_srgb,var(--routine-tone)_6%,transparent)]" : "surface-card"} ${sortable.isDragging ? DRAGGING : ""}`}
+                className={`group relative cursor-pointer rounded-[1.5rem] border p-4 sm:p-5 transition-colors ${isRoutinePaused(habit) ? "opacity-60" : ""} ${selected ? "border-[color-mix(in_srgb,var(--routine-tone)_30%,transparent)] bg-[color-mix(in_srgb,var(--routine-tone)_6%,transparent)]" : "surface-card"} ${sortable.isDragging ? DRAGGING : ""}`}
             >
                 <div className="flex items-center gap-1">
-                    {sortable.grip}
+                    {sortable.grip ? <span className="relative z-10 flex shrink-0">{sortable.grip}</span> : null}
                     <RoutineIdentity
                         habit={habit}
                         today={today}
@@ -126,9 +124,11 @@ function RoutineMonthCard({
                         selected={selected}
                         onSelect={onSelect}
                     />
-                    <HabitMenu habit={habit} onEdit={edit} />
+                    <div className="relative z-10 shrink-0">
+                        <HabitMenu habit={habit} onEdit={edit} />
+                    </div>
                 </div>
-                <div className="mt-4">
+                <div className="relative z-10 mt-4">
                     <RoutineMonthGrid
                         habit={habit}
                         year={year}

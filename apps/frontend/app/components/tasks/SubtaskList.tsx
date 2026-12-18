@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import React, { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { X, GripVertical } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -123,11 +123,14 @@ export function SubtaskList({
 
     const [newTitle, setNewTitle] = useState("");
     const addRef = useRef<HTMLInputElement>(null);
+    const notifyFocused = useEffectEvent(() => {
+        onFocused?.();
+    });
     useEffect(() => {
         if (!focusAdd || isLoading) return;
         addRef.current?.focus();
-        onFocused?.();
-    }, [focusAdd, isLoading]); // eslint-disable-line react-hooks/exhaustive-deps -- once per ask
+        notifyFocused();
+    }, [focusAdd, isLoading]);
 
     const handleCreate = (e: React.KeyboardEvent<HTMLInputElement>) => {
         if (e.key === "Enter" && newTitle.trim()) {

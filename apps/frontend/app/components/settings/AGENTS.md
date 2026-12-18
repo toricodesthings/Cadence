@@ -1,6 +1,6 @@
 # Settings — Agent Instructions
 
-Loaded with the [frontend guide](../../../AGENTS.md); its § numbers are referenced here. Edit here, not there.
+Loaded with `apps/frontend/AGENTS.md`. Edit settings rules here, not there.
 
 - **Settings:**
   - `?settings=` opens the desktop dialog or compact `SettingsSheet`; `menu` shows categories (Shortcuts hidden on phones) and sign-out, with Profile & Security inside Settings.

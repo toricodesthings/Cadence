@@ -25,6 +25,7 @@ export function NoteFindBar({
     const [replacement, setReplacement] = useState("");
     const [replacing, setReplacing] = useState(false);
     const input = useRef<HTMLInputElement>(null);
+    const barRef = useRef<HTMLDivElement>(null);
     const find = useEditorState({
         editor,
         selector: ({ editor: e }) => {
@@ -46,20 +47,27 @@ export function NoteFindBar({
     };
     const label = !query ? "" : find.count === 0 ? "No matches" : `${find.current + 1} of ${find.count}`;
 
+    useEffect(() => {
+        const node = barRef.current;
+        if (!node) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                onClose();
+                editor.commands.focus();
+            }
+        };
+        node.addEventListener("keydown", onKeyDown);
+        return () => node.removeEventListener("keydown", onKeyDown);
+    }, [editor, onClose]);
+
     return (
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- pointer convenience; keyboard path is on the inner controls
         <div
+            ref={barRef}
             role="search"
             aria-label="Find in note"
             className={cn("glass-surface space-y-2 rounded-2xl p-2", className)}
-            onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onClose();
-                    editor.commands.focus();
-                }
-            }}
         >
             <div className="flex items-center gap-1.5">
                 <SearchField

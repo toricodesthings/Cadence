@@ -1,7 +1,3 @@
-# Cadence Desktop — Rust lint + a debug build per OS. The smoke suite builds the
-# debug binary itself, so Linux/Windows build via e2e. macOS is not a target yet.
-# Frontend-only changes don't trigger this; run it by hand (workflow_dispatch) when needed.
-
 name: Cadence Desktop
 
 on:
@@ -39,7 +35,6 @@ jobs:
     desktop:
         name: Desktop (${{ matrix.os }})
         runs-on: ${{ matrix.os }}
-        # A healthy run takes ~5 minutes; a stuck one fails here instead of at GitHub's 6-hour default.
         timeout-minutes: 30
         strategy:
             fail-fast: false
@@ -64,7 +59,6 @@ jobs:
                   toolchain: stable
                   components: clippy, rustfmt
 
-            # Caches target/ and ~/.cargo/bin (so tauri-driver compiles once).
             - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
               with:
                   workspaces: apps/desktop/src-tauri -> target
@@ -94,9 +88,7 @@ jobs:
                   cargo install --git https://github.com/chippers/msedgedriver-tool
                   & "$HOME/.cargo/bin/msedgedriver-tool.exe"
                   $PWD.Path >> $env:GITHUB_PATH
-                  # Pin tauri-driver to this exact binary so the stock Edge driver can never win on PATH.
                   "TAURI_NATIVE_DRIVER=$($PWD.Path)\msedgedriver.exe" >> $env:GITHUB_ENV
-                  # Log both versions so a mismatch is obvious in the run output.
                   & "$($PWD.Path)\msedgedriver.exe" --version
                   (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
 

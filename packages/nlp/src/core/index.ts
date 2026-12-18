@@ -90,12 +90,17 @@ export interface NlpClock {
     weekStart: "Sunday" | "Monday" | "Saturday";
 }
 
-// time-ok: LocalDate arithmetic, zone-free (nlp cannot import @cadence/domain)
 const toUtc = (d: LocalDate): number => {
     const [y, m, day] = d.split("-").map(Number);
     return Date.UTC(y, m - 1, day);
 };
-const fromUtc = (ms: number): LocalDate => new Date(ms).toISOString().slice(0, 10); // time-ok: UTC ms of a LocalDate, zone-free
+const fromUtc = (ms: number): LocalDate => {
+    const dt = new Date(ms);
+    const y = String(dt.getUTCFullYear()).padStart(4, "0");
+    const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(dt.getUTCDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+};
 
 export function addDaysLocal(d: LocalDate, n: number): LocalDate {
     return fromUtc(toUtc(d) + n * 86_400_000);

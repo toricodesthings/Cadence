@@ -22,8 +22,7 @@ export function fenceData(args: {
     );
 }
 
-// oxlint-disable-next-line no-control-regex -- stripping control chars is the point
-const CONTROL_CHARS = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
+const CONTROL_CHARS = /(?!\t|\n|\r)\p{Cc}/gu;
 
 const INJECTION_LEAD_INS: Array<{ pattern: RegExp; label: string }> = [
     {

@@ -300,17 +300,13 @@ export function MainLayout({
 
     useThemeSync();
 
+    const nlpEnabled = settings?.tasks?.intelligence?.nlpEnabled;
+    const focusViewsEnabled = settings?.tasks?.intelligence?.focusViewsEnabled;
     useEffect(() => {
-        const intelligence = settings?.tasks?.intelligence;
-        if (intelligence?.nlpEnabled === false || intelligence?.focusViewsEnabled === false) {
+        if (nlpEnabled === false || focusViewsEnabled === false) {
             clearActiveFocusView();
         }
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
-    }, [
-        clearActiveFocusView,
-        settings?.tasks?.intelligence?.focusViewsEnabled,
-        settings?.tasks?.intelligence?.nlpEnabled,
-    ]);
+    }, [clearActiveFocusView, focusViewsEnabled, nlpEnabled]);
 
     useEffect(() => {
         if (shell.isWide) {

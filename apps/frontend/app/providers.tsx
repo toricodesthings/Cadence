@@ -24,6 +24,7 @@ import { SharedMoveConfirmHost } from "./components/sharing/MoveToSharedConfirm"
 import { SPRINGS } from "./lib/constants/motion";
 import { getWalSnapshot, initWal } from "./lib/api/offline-wal";
 import { startWalSync } from "./lib/api/mutation-executor";
+import { rawFetch } from "./lib/api/raw-fetch";
 import { shouldRetry } from "./lib/api/retry";
 import { log, reportError } from "./lib/log";
 import { CADENCE_BUILD_ID, CADENCE_VERSION } from "./lib/constants/app-info";
@@ -188,8 +189,7 @@ function AccountProviders({ children }: { children: ReactNode }) {
         const check = async () => {
             if (shown || document.visibilityState !== "visible") return;
             try {
-                // oxlint-disable-next-line eslint/no-restricted-globals -- static build asset, not the API
-                const response = await fetch("/version.json", { cache: "no-store" });
+                const response = await rawFetch("/version.json", { cache: "no-store" });
                 const { buildId } = (await response.json()) as { buildId?: string };
                 if (!buildId || buildId === CADENCE_BUILD_ID) return;
             } catch {

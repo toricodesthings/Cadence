@@ -2,7 +2,8 @@ import { zValidator } from "@hono/zod-validator";
 import type { ValidationTargets } from "hono";
 import type { ZodSchema } from "zod";
 import { createErrorBody } from "./errors";
-import { logValidationFailure, setRequestErrorCode } from "./request-log";
+import { getRequestId, logValidationFailure, setRequestErrorCode } from "./request-log";
+import type { AppContext } from "./types";
 import type { IssueSummary } from "./log";
 
 function formatIssues(issues: Array<{ code: string; message: string; path?: PropertyKey[] }>): IssueSummary[] {
@@ -19,8 +20,7 @@ export function apiValidator<T extends keyof ValidationTargets, S extends ZodSch
             return;
         }
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-        const ctx = c as any;
+        const ctx = c as unknown as AppContext;
         const issues = formatIssues(result.error.issues);
         setRequestErrorCode(ctx, "INVALID_REQUEST");
         await logValidationFailure(ctx, target, issues, result.data);
@@ -30,7 +30,7 @@ export function apiValidator<T extends keyof ValidationTargets, S extends ZodSch
                 code: "INVALID_REQUEST",
                 message: "Request validation failed",
                 status: 400,
-                requestId: ctx.get("requestId"),
+                requestId: getRequestId(ctx),
                 issues,
             }),
             400,

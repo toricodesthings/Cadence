@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { X } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import { dayWindow, nextGridMark, type DayHours } from "@cadence/domain/find-time";
@@ -167,11 +167,13 @@ export function FitDayPreview({
     const [placing, setPlacing] = useState(false);
     const [sizing, setSizing] = useState(0);
 
+    const planDay = useEffectEvent(() => fit.plan(ordered));
+
     useEffect(() => {
         if (!recompute || !fit.ready) return;
-        setDraft(fit.plan(ordered));
+        setDraft(planDay());
         setRecompute(false);
-    }, [recompute, fit.ready, fit.plan]); // eslint-disable-line react-hooks/exhaustive-deps -- `ordered` is read at the moment of laying out
+    }, [recompute, fit.ready]);
 
     const titleOf = (id: string) => fit.byId.get(id)?.title ?? titles?.get(id) ?? "Task";
     const dayChanged = async () => {

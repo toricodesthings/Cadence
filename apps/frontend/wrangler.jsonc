@@ -7,12 +7,8 @@
         "directory": "./build/client",
         "binding": "ASSETS",
         "not_found_handling": "single-page-application",
-        // Hashed assets are served directly (immutable caching via _headers); a missing one is not
-        // a navigation, so it still reaches the Worker, which answers 404 instead of the SPA shell.
         "run_worker_first": ["/api/v1/*"],
     },
-    // Same-origin API: /api/v1/* goes to the backend over a service binding (no CORS preflight,
-    // no second TLS handshake). The MCP/OAuth origin and desktop stay on api.cadenceapp.cloud.
     "services": [{ "binding": "BACKEND", "service": "cadence-backend" }],
     "observability": {
         "logs": { "enabled": true, "invocation_logs": false },

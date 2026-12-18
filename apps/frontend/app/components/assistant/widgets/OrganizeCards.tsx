@@ -1,6 +1,6 @@
 import { Check, Filter, FolderPen, Tag as TagIcon } from "lucide-react";
 import { IdentityBlock, TagPill } from "./ProposalCard";
-import { ApprovalCard, DeleteApprovalCard, type RetiredRenderContext, type ToolRenderContext } from "./ApprovalCard";
+import { ApprovalCard, DeleteApprovalCard, type ToolRenderContext } from "./ApprovalCard";
 import { useTagsLookup } from "./card-lookups";
 import { useAssistantPersona } from "../../../hooks/ai/use-assistant-persona";
 import { useEditableProjects } from "../../../hooks/projects/use-own-projects";
@@ -199,7 +199,7 @@ function useFilterSummary(filters: ViewFilters = {}) {
     );
 }
 
-export function CreateFocusViewCard({ ctx }: { ctx: ToolRenderContext<"save_focus_view"> | RetiredRenderContext }) {
+export function CreateFocusViewCard({ ctx }: { ctx: ToolRenderContext<"save_focus_view"> }) {
     const input = ctx.part?.input ?? {};
     const name: string = input.name ?? "this view";
     const summary = useFilterSummary(input.filters);
@@ -234,7 +234,7 @@ function focusViewChanges(
         .join(" · ");
 }
 
-export function UpdateFocusViewCard({ ctx }: { ctx: ToolRenderContext<"save_focus_view"> | RetiredRenderContext }) {
+export function UpdateFocusViewCard({ ctx }: { ctx: ToolRenderContext<"save_focus_view"> }) {
     const { data: views } = useFocusViews();
     const input = ctx.part?.input ?? {};
     const current = views?.find((view) => view.id === input.focusViewId)?.name;

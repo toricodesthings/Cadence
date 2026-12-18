@@ -1,6 +1,6 @@
 # App Links — Agent Instructions
 
-Loaded with the [frontend guide](../../../AGENTS.md); its § numbers are referenced here. Edit here, not there.
+Loaded with `apps/frontend/AGENTS.md`. Edit app-link rules here, not there.
 
 - **App links:**
   - a task or routine can save one app (`linkedAppId`, a `@cadence/contracts/app-link` id; never a URL) that its details open with one tap.

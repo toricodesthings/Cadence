@@ -17,7 +17,6 @@ import { withRls } from "../../platform/rls";
 import { users } from "../../db/schema";
 
 const SESSION_PATH = "/api/v1/session";
-// __Host- needs Path=/ and no Domain, so no sibling *.cadenceapp.cloud page can plant or overwrite these.
 const FLOW_COOKIE = "__Host-cadence_flow";
 const RT_COOKIE = "__Host-cadence_rt";
 const AT_COOKIE = "__Host-cadence_at";
@@ -152,7 +151,7 @@ function safeReturnPath(raw?: string | null): string {
         raw.startsWith("/api/") ||
         raw.includes("\\") ||
         raw.length > 2048 ||
-        /[\x00-\x1f\x7f]/.test(raw)
+        /\p{Cc}/u.test(raw)
     )
         return "/";
     return raw;
@@ -166,14 +165,14 @@ function basicAuthHeader(clientId: string, clientSecret: string): string {
     return `Basic ${btoa(`${encodeURIComponent(clientId)}:${encodeURIComponent(clientSecret)}`)}`;
 }
 
-function cookieOptions(maxAge: number) {
-    return {
+function setHostCookie(c: Context, name: `__Host-${string}`, value: string, opts: { maxAge: number }): void {
+    setCookie(c, name, value, {
         httpOnly: true,
         secure: true,
-        sameSite: "Lax" as const,
+        sameSite: "Lax",
         path: "/",
-        maxAge,
-    };
+        maxAge: opts.maxAge,
+    });
 }
 
 function clearSessionCookies(c: Context) {
@@ -306,28 +305,32 @@ async function persistMistwoodSession(
     }
 
     const atMaxAge = accessTokenMaxAge(body.access_token, body.expires_in);
-    setCookie(c, AT_COOKIE, body.access_token, cookieOptions(atMaxAge));
+    setHostCookie(c, AT_COOKIE, body.access_token, { maxAge: atMaxAge });
     const cookieUser =
         user.picture && user.picture.length > MAX_COOKIE_PICTURE ? { ...user, picture: undefined } : user;
-    setCookie(c, USER_COOKIE, await signUserCookie(cookieUser, clientSecret), cookieOptions(RT_MAX_AGE_S));
+    setHostCookie(c, USER_COOKIE, await signUserCookie(cookieUser, clientSecret), { maxAge: RT_MAX_AGE_S });
     if (body.refresh_token) {
-        setCookie(c, RT_COOKIE, body.refresh_token, cookieOptions(RT_MAX_AGE_S));
+        setHostCookie(c, RT_COOKIE, body.refresh_token, { maxAge: RT_MAX_AGE_S });
     }
     return { sub: user.sub, email: user.email, picture: user.picture ?? null };
 }
 
 const COOKIE_POSTS = new Set([`${SESSION_PATH}/token`, `${SESSION_PATH}/sign-out`]);
 
+async function rejectCrossOriginCookiePost(
+    c: Context<{ Bindings: Env; Variables: AuthVariables }>,
+    next: () => Promise<void>,
+) {
+    const origin = c.req.header("Origin");
+    if (c.req.method === "POST" && COOKIE_POSTS.has(c.req.path) && origin && !isAllowedOrigin(origin, c.env)) {
+        throw new AppError(403, "FORBIDDEN", "Request origin not allowed");
+    }
+    await next();
+    c.header("Cache-Control", "no-store");
+}
+
 export const sessionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
-    .use(async (c, next) => {
-        // SameSite=Lax still lets a sibling *.cadenceapp.cloud page post these with the session cookies.
-        const origin = c.req.header("Origin");
-        if (c.req.method === "POST" && COOKIE_POSTS.has(c.req.path) && origin && !isAllowedOrigin(origin, c.env)) {
-            throw new AppError(403, "FORBIDDEN", "Request origin not allowed");
-        }
-        await next();
-        c.header("Cache-Control", "no-store");
-    })
+    .use(rejectCrossOriginCookiePost)
     .post("/token", async (c) => {
         const { issuer, clientId, clientSecret } = requireOAuthConfig(c.env, true);
         const currentAt = getCookie(c, AT_COOKIE);
@@ -425,12 +428,9 @@ export const sessionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables 
         const verifier = randomBase64Url(32);
         const challenge = await pkceChallenge(verifier);
 
-        setCookie(
-            c,
-            FLOW_COOKIE,
-            encodeJsonCookie({ state, verifier, returnTo } satisfies FlowState),
-            cookieOptions(FLOW_MAX_AGE_S),
-        );
+        setHostCookie(c, FLOW_COOKIE, encodeJsonCookie({ state, verifier, returnTo } satisfies FlowState), {
+            maxAge: FLOW_MAX_AGE_S,
+        });
 
         const redirectUri = `${callbackOrigin(c.env)}/api/v1/session/callback`;
         const authorizeUrl = new URL(`${issuer}/oauth2/authorize`);

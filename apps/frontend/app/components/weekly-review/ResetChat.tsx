@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useStickToBottom } from "use-stick-to-bottom";
 import { CalendarRange, Flag, Gauge, MoveRight, Sunrise, Target } from "lucide-react";
 import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/ai";
@@ -75,12 +75,15 @@ export function ResetChat() {
     }, [setAssistantPanelOpen, setSurface]);
 
     const started = useRef(false);
-    useEffect(() => {
+    const startInitialConversation = useEffectEvent(() => {
         if (started.current) return;
         started.current = true;
         if (savedId && savedId !== activeConversationId) conversation.handleSelectConversation(savedId);
         else if (!savedId) conversation.handleNewChat();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on mount
+    });
+    useEffect(() => {
+        startInitialConversation();
+    }, []);
     useEffect(() => {
         if (started.current && activeConversationId) saveId(activeConversationId);
     }, [activeConversationId, saveId]);

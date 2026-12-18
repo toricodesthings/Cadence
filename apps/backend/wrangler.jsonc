@@ -5,7 +5,6 @@
     "compatibility_date": "2026-02-23",
     // global_fetch_strictly_public: SSRF guard the OAuth provider needs to fetch CIMD client documents.
     "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-    // Prompt markdown (src/prompts) bundles as text.
     "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
     // Run next to Neon (aws-us-east-1): each request makes several sequential queries,
     // so a nearby Worker turns ~20-100ms per round trip into ~1-3ms.
@@ -20,7 +19,6 @@
             "invocation_logs": true,
             "persist": true,
         },
-        // Per-dependency timing (Hyperdrive, KV, R2, rate limits); 5% is plenty at this traffic.
         "traces": {
             "enabled": true,
             "head_sampling_rate": 0.05,
@@ -35,8 +33,6 @@
         },
     ],
 
-    // Private bucket for user photo backgrounds. No public access or r2.dev URL:
-    // objects are read only through the authenticated /settings/background route.
     "r2_buckets": [
         {
             "binding": "USER_ASSETS",
@@ -44,10 +40,8 @@
         },
     ],
 
-    // Email Sending: mails people their data export (domains/account). mail.cadenceapp.cloud is the onboarded sending domain
     "send_email": [{ "name": "EMAIL" }],
 
-    // OAuth provider storage for outside assistants (MCP): clients, grants, token hashes.
     "kv_namespaces": [
         {
             "binding": "OAUTH_KV",
@@ -56,8 +50,6 @@
     ],
 
     "ratelimits": [
-        // Per IP, before auth. Offices and mobile carriers put many people behind one IP,
-        // so this only stops floods; the per-user limits below do the real work.
         {
             "name": "RATE_LIMITER",
             "namespace_id": "2026031501",
@@ -83,7 +75,6 @@
             "namespace_id": "2026031505",
             "simple": { "limit": 6, "period": 60 },
         },
-        // Each Code Mode pass is a Dynamic Worker (billed per unique worker per day); this caps a runaway client.
         {
             "name": "RATE_LIMITER_CODE",
             "namespace_id": "2026031506",
@@ -91,8 +82,6 @@
         },
     ],
 
-    // Memory's per-person work: the nightly pass from the cron, learning and scrubs as delayed messages from events.
-    // max_concurrency caps load on Neon and OpenRouter; failures retry, then land in the dead-letter queue.
     "queues": {
         "producers": [{ "binding": "MEMORY_QUEUE", "queue": "cadence-memory" }],
         "consumers": [
@@ -107,8 +96,6 @@
         ],
     },
 
-    // One ReminderClock per person (domains/push): sends reminders from a plan on alarms, so nothing polls Neon.
-    // CodeModeHost: one per person, runs Code Mode (domains/mcp/code-mode.ts) in Dynamic Workers loaded through LOADER.
     "durable_objects": {
         "bindings": [
             { "name": "REMINDER_CLOCK", "class_name": "ReminderClock" },
@@ -118,7 +105,6 @@
         ],
     },
     "worker_loaders": [{ "binding": "LOADER" }],
-    // Inherited by env.dev.
     "migrations": [
         { "tag": "v1", "new_sqlite_classes": ["ReminderClock"] },
         { "tag": "v2", "new_sqlite_classes": ["CodeModeHost"] },
@@ -137,30 +123,24 @@
             "pattern": "api.cadenceapp.cloud",
             "custom_domain": true,
         },
-        // The MCP server and its OAuth endpoints (domains/mcp).
         {
             "pattern": "mcp.cadenceapp.cloud",
             "custom_domain": true,
         },
     ],
 
-    // AI_*_MODEL override the chat, title and memory-embedding models (unset or empty = the built-in default in domains/ai).
-    // AI_DECISION_MODEL is a dated OpenRouter *decision* model ID (domains/decisions); unset = pre-sorted captures and "did you mean" stay off.
     // Set AI_DECISION_MODEL here, not only in the dashboard: deploys overwrite it.
     "vars": {
         "DEPLOYMENT_STAGE": "production",
         "MISTWOOD_ISSUER": "https://ep-bold-hat-behq8bra.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth",
         "MISTWOOD_CLIENT_ID": "VXEfpLaTzgDAuZrNPJbJCnENPAbkgMat",
-        // Public half of the Web Push key pair. The private half is the VAPID_PRIVATE_KEY secret.
         "VAPID_PUBLIC_KEY": "BPQMDLo4FUNgt4CTWVPFeqAxGU7ni1Cn8trfCiq5N3antgRnaL3QI34L4Fykn3buTQ9Nv_YlmOg3nGVCsQ2WJw4",
         "AI_CHAT_MODEL": "anthropic/claude-haiku-5.5",
         "AI_CHAT_MODEL_BASIC": "deepseek/deepseek-v4.1-flash",
         "AI_TITLE_MODEL": "openai/gpt-oss-20b:nitro",
         "AI_EMBEDDING_MODEL": "qwen/qwen3-embedding-8b",
         "AI_DECISION_MODEL": "microsoft/microsoft-decision-1-20261009",
-        // Everyone's assistant spend per UTC day (USD); reaching it rests the assistant until midnight UTC.
         "AI_DAILY_SPEND_CAP_USD": "10",
-        // Oldest desktop app version allowed before prompting a required update.
         "MIN_DESKTOP_VERSION": "2.9.0",
     },
 
@@ -189,7 +169,6 @@
                 },
             ],
             "send_email": [{ "name": "EMAIL", "remote": true }],
-            // MCP and its OAuth endpoints share the dev server's origin; consent opens the local web app.
             "vars": {
                 "DEPLOYMENT_STAGE": "development",
                 "MISTWOOD_ISSUER": "https://ep-bold-unit-beztisnz.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth",

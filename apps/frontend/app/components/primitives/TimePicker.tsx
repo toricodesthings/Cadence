@@ -269,12 +269,12 @@ function DesktopTimePicker({
                         const isCurrent = item === value;
                         const isHighlighted = i === highlight;
                         return (
-                            // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- option driven by the input via aria-activedescendant
                             <div
                                 key={item}
                                 id={`${listId}-${i}`}
                                 role="option"
                                 aria-selected={isCurrent}
+                                tabIndex={-1}
                                 onMouseDown={(e) => {
                                     e.preventDefault();
                                     commit(item);

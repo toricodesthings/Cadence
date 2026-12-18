@@ -40,25 +40,27 @@ import { log } from "../../lib/log";
 import { forgetIdentity, readIdentity, rememberIdentity } from "../../lib/auth/offline-identity";
 import { useOnlineStatus } from "../core/use-online-status";
 
-type AuthStatus =
-    | "bootstrapping"
-    | "authenticated"
-    | "offline"
-    | "provisional"
-    | "anonymous"
-    | "refreshing"
-    | "recoverable_error";
+export type AuthState =
+    | { status: "bootstrapping"; session: null }
+    | { status: "refreshing"; session: null }
+    | { status: "recoverable_error"; session: null }
+    | { status: "anonymous"; session: null }
+    | { status: "authenticated"; session: ResolvedSessionData }
+    | { status: "offline"; session: DesktopAuthSessionData }
+    | { status: "provisional"; session: DesktopAuthSessionData };
+
+type AuthStatus = AuthState["status"];
+type RecoveryState = "idle" | "refreshing" | "recoverable_error";
 
 type ResolvedSessionData = AuthSessionData | DesktopAuthSessionData;
 
-interface AuthStateContextValue {
+type AuthStateContextValue = AuthState & {
     status: AuthStatus;
-    session: ResolvedSessionData | null;
     isAuthenticated: boolean;
     authReady: boolean;
     beginAuthRecovery: () => Promise<boolean>;
     completeSignOut: () => Promise<void>;
-}
+};
 
 const AuthStateContext = createContext<AuthStateContextValue | null>(null);
 
@@ -67,7 +69,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
     const navigate = useNavigate();
     const location = useLocation();
     const online = useOnlineStatus();
-    const [status, setStatus] = useState<AuthStatus>("bootstrapping");
+    const [recoveryState, setRecoveryState] = useState<RecoveryState>("idle");
     const [webSession, setWebSession] = useState<AuthSessionData | null>(null);
     const [webPending, setWebPending] = useState(!IS_DESKTOP_RUNTIME);
     const [webError, setWebError] = useState<unknown>(null);
@@ -231,8 +233,8 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
                 setSessionRejected(true);
                 setWebSession(null);
                 setDesktopSession(null);
+                setRecoveryState("idle");
                 void clearDesktopAuthSession().catch(() => undefined);
-                setStatus("anonymous");
             }),
         [clearLocalSession],
     );
@@ -255,57 +257,44 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
                 setSessionRejected(true);
                 setWebSession(null);
                 setDesktopSession(null);
-                setStatus("anonymous");
+                setRecoveryState("idle");
             }),
         [clearLocalSession, navigate],
     );
 
-    const statusRef = useRef(status);
-    statusRef.current = status;
-
-    useEffect(() => {
-        if (sessionRejected) {
-            setStatus("anonymous");
-            return;
-        }
-        if (liveSession) {
-            setStatus("authenticated");
-            return;
-        }
-
-        if (offlineSession) {
-            setStatus("offline");
-            return;
-        }
-
-        if (provisionalSession) {
-            setStatus("provisional");
-            return;
-        }
-
+    const authState = useMemo<AuthState>(() => {
+        if (sessionRejected) return { status: "anonymous", session: null };
+        if (recoveryState === "refreshing") return { status: "refreshing", session: null };
+        if (liveSession) return { status: "authenticated", session: liveSession };
+        if (offlineSession) return { status: "offline", session: offlineSession };
+        if (provisionalSession) return { status: "provisional", session: provisionalSession };
         if (!desktopSessionLoaded || webPending) {
-            setStatus((current) => (current === "recoverable_error" ? "refreshing" : "bootstrapping"));
-            return;
+            return {
+                status: recoveryState === "recoverable_error" ? "refreshing" : "bootstrapping",
+                session: null,
+            };
         }
+        if (recoveryState === "recoverable_error") return { status: "recoverable_error", session: null };
+        return { status: "anonymous", session: null };
+    }, [
+        desktopSessionLoaded,
+        liveSession,
+        offlineSession,
+        provisionalSession,
+        recoveryState,
+        sessionRejected,
+        webPending,
+    ]);
 
-        if (statusRef.current === "recoverable_error") {
-            return;
-        }
-
-        setStatus("anonymous");
-    }, [desktopSessionLoaded, liveSession, offlineSession, provisionalSession, sessionRejected, webPending]);
-
-    const hasSession = Boolean(resolvedSession);
     useEffect(() => {
-        // status lags a session that just arrived by one commit; redirecting then bounces back from /auth.
-        if (status !== "anonymous" || hasSession) return;
+        if (authState.status !== "anonymous") return;
         if (!isWorkspacePath(location.pathname)) return;
         if (signOutTargetRef.current) {
             navigate(signOutTargetRef.current, { replace: true });
             return;
         }
         navigate("/auth/sign-in", { replace: true, state: { from: location.pathname } });
-    }, [hasSession, location.pathname, navigate, status]);
+    }, [authState.status, location.pathname, navigate]);
 
     const beginAuthRecovery = useCallback(async () => {
         if (recoveryPromise.current) {
@@ -314,7 +303,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         const revision = authRevision.current;
         recoveryPromise.current = (async () => {
             clearAuthJwtCache();
-            setStatus("refreshing");
+            setRecoveryState("refreshing");
 
             try {
                 if (IS_DESKTOP_RUNTIME) {
@@ -323,7 +312,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
                     if (refreshed?.data) {
                         setSessionRejected(false);
                         setDesktopSession(refreshed);
-                        setStatus("authenticated");
+                        setRecoveryState("idle");
                         return true;
                     }
                 } else {
@@ -333,7 +322,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
                         setSessionRejected(false);
                         setWebSession(fresh);
                         setWebPending(false);
-                        setStatus("authenticated");
+                        setRecoveryState("idle");
                         return true;
                     }
                 }
@@ -344,7 +333,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
             }
 
             if (revision !== authRevision.current) return false;
-            setStatus("recoverable_error");
+            setRecoveryState("recoverable_error");
             return false;
         })();
 
@@ -366,22 +355,24 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         setSessionRejected(true);
         setWebSession(null);
         setDesktopSession(null);
-        setStatus("anonymous");
+        setRecoveryState("idle");
         navigate("/auth/sign-in?signed_out=1", { replace: true });
     }, [clearLocalSession, navigate]);
 
     const value = useMemo<AuthStateContextValue>(
         () => ({
-            status,
-            session: resolvedSession,
-            isAuthenticated: Boolean(resolvedSession),
+            ...authState,
+            isAuthenticated: authState.session !== null,
             authReady:
-                status === "provisional" ||
-                (desktopSessionLoaded && !webPending && status !== "bootstrapping" && status !== "refreshing"),
+                authState.status === "provisional" ||
+                (desktopSessionLoaded &&
+                    !webPending &&
+                    authState.status !== "bootstrapping" &&
+                    authState.status !== "refreshing"),
             beginAuthRecovery,
             completeSignOut,
         }),
-        [desktopSessionLoaded, resolvedSession, status, webPending, beginAuthRecovery, completeSignOut],
+        [authState, desktopSessionLoaded, webPending, beginAuthRecovery, completeSignOut],
     );
 
     return <AuthStateContext.Provider value={value}>{children}</AuthStateContext.Provider>;

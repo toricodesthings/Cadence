@@ -1,6 +1,6 @@
 # Settings — Agent Instructions
 
-Part of the backend: `apps/backend/AGENTS.md` §6 applies.
+Part of the backend: `apps/backend/AGENTS.md` applies.
 
 ## Routes
 

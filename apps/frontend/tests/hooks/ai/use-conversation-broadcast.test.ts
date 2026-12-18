@@ -1,0 +1,77 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderHook, waitFor } from "@testing-library/react";
+import { useConversationBroadcast } from "../../../app/hooks/ai/use-conversation-broadcast";
+
+const CHANNEL = "cadence:ai:chat";
+
+const tick = async () => {
+    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+describe("useConversationBroadcast", () => {
+    const channels: BroadcastChannel[] = [];
+    const open = () => {
+        const c = new BroadcastChannel(CHANNEL);
+        channels.push(c);
+        return c;
+    };
+    afterEach(() => {
+        for (const c of channels.splice(0)) c.close();
+    });
+
+    it.each(["stream-started", "stream-finished"] as const)(
+        "invokes the handler for a %s message from another tab",
+        async (type) => {
+            const handler = vi.fn();
+            renderHook(() => useConversationBroadcast(handler));
+
+            open().postMessage({ type, conversationId: "conv-1", senderId: "other-tab" });
+            await waitFor(() => expect(handler).toHaveBeenCalledWith(type, "conv-1", undefined));
+        },
+    );
+
+    it("forwards the title on a title-updated message", async () => {
+        const handler = vi.fn();
+        renderHook(() => useConversationBroadcast(handler));
+
+        open().postMessage({
+            type: "title-updated",
+            conversationId: "abc",
+            senderId: "x",
+            title: "Plan My Taxes",
+        });
+        await waitFor(() => expect(handler).toHaveBeenCalledWith("title-updated", "abc", "Plan My Taxes"));
+    });
+
+    it("ignores echoes carrying this tab's own senderId", async () => {
+        const sniff = open();
+        let ownId: string | undefined;
+        sniff.onmessage = (e) => {
+            ownId = (e.data as { senderId?: string }).senderId;
+        };
+
+        const handler = vi.fn();
+        const { result } = renderHook(() => useConversationBroadcast(handler));
+
+        result.current("stream-finished", "conv-1");
+        await waitFor(() => expect(ownId).toBeDefined());
+        expect(handler).not.toHaveBeenCalled();
+
+        open().postMessage({ type: "stream-started", conversationId: "conv-2", senderId: ownId });
+        await tick();
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    it("broadcast() posts the typed payload to other tabs", async () => {
+        const received: unknown[] = [];
+        const listener = open();
+        listener.onmessage = (e) => received.push(e.data);
+
+        const { result } = renderHook(() => useConversationBroadcast(vi.fn()));
+        result.current("stream-started", "conv-9");
+        await waitFor(() => expect(received).toHaveLength(1));
+
+        expect(received[0]).toMatchObject({ type: "stream-started", conversationId: "conv-9" });
+        expect((received[0] as { senderId?: string }).senderId).toBeTruthy();
+    });
+});

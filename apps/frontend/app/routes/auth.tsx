@@ -6,7 +6,7 @@ import { Button } from "../components/primitives/Button";
 import { CardPage } from "../components/shared/CardPage";
 import { Loading } from "../components/shared/Loading";
 import { API_BASE_URL, MISTWOOD_ACCOUNT_URL } from "../lib/env";
-import { markSignInAttempt, signInJustBounced } from "../lib/auth/session";
+import { isWithinSignInLoopCooldown, markSignInAttempt } from "../lib/auth/session";
 import { beginMistwoodSignIn, IS_DESKTOP_RUNTIME, normalizeRedirectTo, openExternalUrl } from "../platform/runtime";
 
 export function buildWebSignInUrl(returnTo: string): string {
@@ -19,7 +19,7 @@ export default function AuthPage() {
     const { authReady, isAuthenticated } = useAuthState();
     const [desktopError, setDesktopError] = useState(false);
     const [desktopPending, setDesktopPending] = useState(false);
-    const [bounced] = useState(() => !IS_DESKTOP_RUNTIME && signInJustBounced());
+    const [bounced] = useState(() => !IS_DESKTOP_RUNTIME && isWithinSignInLoopCooldown());
 
     const searchParams = new URLSearchParams(location.search);
     const authError = searchParams.get("auth_error");

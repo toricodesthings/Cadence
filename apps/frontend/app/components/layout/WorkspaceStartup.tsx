@@ -33,8 +33,7 @@ function sampleContext(route: ReturnType<typeof startupRoute>, cache: CacheClass
         route,
         cache,
         platform: IS_DESKTOP_RUNTIME ? "desktop" : "web",
-        // oxlint-disable-next-line eslint/no-restricted-properties -- telemetry category, not layout
-        viewport: window.innerWidth < 1120 ? "compact" : "wide",
+        viewport: document.documentElement.clientWidth < 1120 ? "compact" : "wide",
     } as const;
 }
 
@@ -43,10 +42,9 @@ function isOnScreen(img: HTMLImageElement) {
     return (
         r.width > 0 &&
         r.height > 0 &&
-        r.top < window.innerHeight &&
+        r.top < document.documentElement.clientHeight &&
         r.bottom > 0 &&
-        // oxlint-disable-next-line eslint/no-restricted-properties -- on-screen check, not layout
-        r.left < window.innerWidth &&
+        r.left < document.documentElement.clientWidth &&
         r.right > 0
     );
 }
@@ -166,19 +164,23 @@ export function WorkspaceStartup({ children }: { children: ReactNode }) {
         return () => cancelAnimationFrame(frame);
     }, [pending]);
     const hidden = pending || !revealed;
+    const hasSettings = Boolean(settings);
+    const usageDiagnostics = settings?.privacy?.usageDiagnostics;
+    const crashReports = settings?.privacy?.crashReports;
+    const statusRef = useRef(status);
+    statusRef.current = status;
+
     useEffect(() => {
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
-        setDiagnosticsEnabled(Boolean(settings) && settings?.privacy?.usageDiagnostics !== false);
-        setCrashReportsEnabled(Boolean(settings) && settings?.privacy?.crashReports !== false);
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
-    }, [settings?.privacy?.usageDiagnostics, settings?.privacy?.crashReports, Boolean(settings)]);
+        setDiagnosticsEnabled(hasSettings && usageDiagnostics !== false);
+        setCrashReportsEnabled(hasSettings && crashReports !== false);
+    }, [hasSettings, usageDiagnostics, crashReports]);
 
     useEffect(() => {
         if (!authReady || !isAuthenticated || !isWorkspacePath(pathname)) return;
         if (!restoring && cacheClass.current === "unknown") cacheClass.current = cacheClassOf(client);
         if (pending) {
             startupMark("required_data.start");
-            if (settings?.privacy?.usageDiagnostics)
+            if (usageDiagnostics)
                 reportFailureOnce(
                     state,
                     reportedFailures.current,
@@ -188,8 +190,8 @@ export function WorkspaceStartup({ children }: { children: ReactNode }) {
         }
         if (hidden) return;
         startupMark("reveal.ready");
-        if (status === "provisional" && !reported.current) cacheClass.current = "provisional";
-        if (!settings || settings.privacy.usageDiagnostics === false || reported.current) return;
+        if (statusRef.current === "provisional" && !reported.current) cacheClass.current = "provisional";
+        if (!hasSettings || usageDiagnostics === false || reported.current) return;
         reported.current = true;
         let delivered = false;
         const cancel = measureReveal((result) => {
@@ -202,7 +204,6 @@ export function WorkspaceStartup({ children }: { children: ReactNode }) {
             cancel();
             if (!delivered) reported.current = false;
         };
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
     }, [
         authReady,
         isAuthenticated,
@@ -212,9 +213,8 @@ export function WorkspaceStartup({ children }: { children: ReactNode }) {
         pathname,
         client,
         restoring,
-        settings?.privacy?.usageDiagnostics,
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
-        Boolean(settings),
+        usageDiagnostics,
+        hasSettings,
     ]);
     return (
         <StartupRenderContext value={trackRender}>

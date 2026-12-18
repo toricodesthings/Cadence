@@ -122,28 +122,23 @@ type ChatMessage = {
     metadata?: Record<string, unknown>;
 };
 
-function extractText(parts: unknown[]): string {
-    return (
-        parts
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-            .map((p) => (p && typeof p === "object" && (p as any).type === "text" ? String((p as any).text ?? "") : ""))
-            .filter(Boolean)
-            .join("\n")
-            .trim()
-    );
+function isTextPart(part: unknown): part is { type: "text"; text?: unknown; [k: string]: unknown } {
+    return typeof part === "object" && part !== null && (part as { type?: unknown }).type === "text";
 }
 
-function stripNonceFromMessage(message: { parts?: unknown[]; [k: string]: unknown }, nonce: string): ChatMessage {
-    const parts = (message.parts ?? []).map((p) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-        if (p && typeof p === "object" && (p as any).type === "text" && typeof (p as any).text === "string") {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-            return { ...(p as any), text: stripNonce((p as any).text, nonce) };
-        }
-        return p;
-    });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    return { ...(message as any), parts };
+function extractText(parts: unknown[]): string {
+    return parts
+        .map((p) => (isTextPart(p) ? String(p.text ?? "") : ""))
+        .filter(Boolean)
+        .join("\n")
+        .trim();
+}
+
+function stripNonceFromMessage(message: ChatMessage, nonce: string): ChatMessage {
+    const parts = (message.parts ?? []).map((p) =>
+        isTextPart(p) && typeof p.text === "string" ? { ...p, text: stripNonce(p.text, nonce) } : p,
+    );
+    return { ...message, parts };
 }
 
 type StoredTurn = {
@@ -337,8 +332,7 @@ export const aiRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
         const userHash = await hashIdentifier(userId);
         const body = c.req.valid("json");
         const limits = resolveLimits(c.env);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-        const requestStartedAt: number = (c as Context<any>).get("requestStartedAt");
+        const requestStartedAt = c.get("requestStartedAt");
         const since = () => Date.now() - requestStartedAt;
         const diagnosticClockStart = performance.now();
         const diagnosticArrivalOffset = since();
@@ -587,8 +581,7 @@ export const aiRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
                 ),
                 abortSignal: abortController.signal,
                 timeout: { totalMs: STREAM_TIMEOUT_MS, firstChunkMs: FIRST_CHUNK_TIMEOUT_MS },
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-                originalMessages: uiMessages as any,
+                originalMessages: uiMessages as never,
                 generateMessageId: () => assistantMessageId,
                 messageMetadata: ({ part }) => {
                     if (part.type === "finish-step") {
@@ -596,8 +589,11 @@ export const aiRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
                         stepTokens += meterUsage(part.usage);
                     }
                     return part.type === "finish"
-                        ? // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-                          ({ totalUsage: (part as any).totalUsage, model: modelId, promptHash } as any)
+                        ? {
+                              totalUsage: "totalUsage" in part ? part.totalUsage : undefined,
+                              model: modelId,
+                              promptHash,
+                          }
                         : undefined;
                 },
                 onError: (error) => {
@@ -615,8 +611,7 @@ export const aiRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
                     const titleSpend = (await titlePromise)?.spend;
                     c.executionCtx.waitUntil(addDailySpend(c.env, (spend.costUsd ?? 0) + (titleSpend?.costUsd ?? 0)));
                     try {
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-                        const cleaned = stripNonceFromMessage(responseMessage as any, nonce);
+                        const cleaned = stripNonceFromMessage(responseMessage as unknown as ChatMessage, nonce);
                         await withCallerRls(c, async (tx) => {
                             await saveAssistantMessage(tx, userId, conversationId, cleaned, {
                                 status,

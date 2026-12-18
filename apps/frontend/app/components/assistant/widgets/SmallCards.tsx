@@ -1,6 +1,6 @@
 import { FolderPlus, TagIcon, Flame, Check, CalendarHeart, Columns3 } from "lucide-react";
 import { IdentityBlock } from "./ProposalCard";
-import { ApprovalCard, DeleteApprovalCard, type RetiredRenderContext, type ToolRenderContext } from "./ApprovalCard";
+import { ApprovalCard, DeleteApprovalCard, type ToolRenderContext } from "./ApprovalCard";
 import { useHabitLookup, useSectionLookup, useTagsLookup } from "./card-lookups";
 import { TaskDestination } from "./TaskDestination";
 import { useAssistantPersona } from "../../../hooks/ai/use-assistant-persona";
@@ -309,8 +309,19 @@ function eventSubtitle(draft: EventDraft) {
     return parts.join(" · ") || undefined;
 }
 
-export function CreateEventCard({ ctx }: { ctx: ToolRenderContext<"save_event"> | RetiredRenderContext }) {
-    const draft: EventDraft = ctx.part?.input?.patch ?? ctx.part?.input ?? {};
+type CreateEventContext =
+    | ToolRenderContext<"save_event">
+    | (Omit<ToolRenderContext<"save_event">, "part"> & {
+          part: Omit<ToolRenderContext<"save_event">["part"], "input"> & { input?: EventDraft };
+      });
+
+function isEventDraft(input: CreateEventContext["part"]["input"]): input is EventDraft {
+    return !!input && !("patch" in input) && !("eventId" in input);
+}
+
+export function CreateEventCard({ ctx }: { ctx: CreateEventContext }) {
+    const input = ctx.part?.input;
+    const draft: EventDraft = input && "patch" in input ? (input.patch ?? {}) : isEventDraft(input) ? input : {};
     const title = eventTitle(draft, "this event");
     return (
         <ApprovalCard
@@ -337,7 +348,7 @@ function eventChanges(patch: EventDraft) {
     return patch.emoji ? "New emoji" : "No emoji";
 }
 
-export function UpdateEventCard({ ctx }: { ctx: ToolRenderContext<"save_event"> | RetiredRenderContext }) {
+export function UpdateEventCard({ ctx }: { ctx: ToolRenderContext<"save_event"> }) {
     const lookupEvent = useEventLookup();
     const input = ctx.part?.input ?? {};
     const current = lookupEvent(input.eventId ?? "");

@@ -106,14 +106,14 @@ export function HelpPage() {
         ),
     })).filter((group) => group.features.length > 0);
 
+    const featureId = feature?.id;
     useEffect(() => {
-        if (previousFeature.current === feature?.id) return;
-        previousFeature.current = feature?.id;
-        const heading = feature ? guideHeadingRef.current : headingRef.current;
+        if (previousFeature.current === featureId) return;
+        previousFeature.current = featureId;
+        const heading = featureId ? guideHeadingRef.current : headingRef.current;
         heading?.focus({ preventScroll: true });
         heading?.scrollIntoView({ block: "nearest", behavior: "instant" });
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
-    }, [feature?.id]);
+    }, [featureId]);
 
     return (
         <ScrollAreaWrapper>

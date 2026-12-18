@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams } from "react-router";
 import { FOCUS_VIEW_PRESETS } from "@cadence/nlp/focus-views";
 import { DEFINITION_PARAMS, definitionFromParams, definitionToParams } from "@cadence/nlp/focus-views/url";
@@ -31,21 +31,32 @@ export function useFocusViewUrl(capture: boolean) {
             : "";
     const adopting = useRef(Boolean(urlOrder || preset || urlSaved || urlCustom));
 
-    useEffect(() => {
-        if (urlOrder && urlOrder !== captureOrder) setCaptureOrder(urlOrder);
-    }, [urlOrder]); // eslint-disable-line react-hooks/exhaustive-deps -- applies when the address changes, not when the store does
-    useEffect(() => {
-        if (preset && preset.id !== activePresetId) setPreset(preset);
-    }, [preset?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-    useEffect(() => {
-        if (urlSaved && urlSaved !== activeSavedViewId && savedViews.some((v) => v.id === urlSaved))
-            applySavedView(urlSaved);
-    }, [urlSaved, savedViews]); // eslint-disable-line react-hooks/exhaustive-deps
+    const presetId = preset?.id;
+    const adoptOrder = useEffectEvent((order: CaptureOrder | null) => {
+        if (order && order !== captureOrder) setCaptureOrder(order);
+    });
+    const adoptPreset = useEffectEvent((id: string | undefined) => {
+        if (id && preset && id !== activePresetId) setPreset(preset);
+    });
+    const adoptSaved = useEffectEvent((saved: string | null, views: typeof savedViews) => {
+        if (saved && saved !== activeSavedViewId && views.some((v) => v.id === saved)) applySavedView(saved);
+    });
+    const adoptCustom = useEffectEvent((key: string) => {
+        if (key && urlCustom && key !== (customKey && JSON.stringify(customDefinition))) setCustomDefinition(urlCustom);
+    });
 
     useEffect(() => {
-        if (urlCustom && urlCustomKey !== (customKey && JSON.stringify(customDefinition)))
-            setCustomDefinition(urlCustom);
-    }, [urlCustomKey]); // eslint-disable-line react-hooks/exhaustive-deps
+        adoptOrder(urlOrder);
+    }, [urlOrder]);
+    useEffect(() => {
+        adoptPreset(presetId);
+    }, [presetId]);
+    useEffect(() => {
+        adoptSaved(urlSaved, savedViews);
+    }, [urlSaved, savedViews]);
+    useEffect(() => {
+        adoptCustom(urlCustomKey);
+    }, [urlCustomKey]);
 
     useEffect(() => {
         if (adopting.current) {

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Proposal } from "@cadence/domain/find-time";
 import { formatInZone, type Zone } from "@cadence/domain/time";
@@ -40,6 +40,16 @@ export function FindTimeToast({
 
     useToastLinger(id, box, CADENCE_UNDO_DURATION, busy, index);
 
+    useEffect(() => {
+        const node = box.current;
+        if (!node) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape" && !busy) toast.dismiss(id);
+        };
+        node.addEventListener("keydown", onKeyDown);
+        return () => node.removeEventListener("keydown", onKeyDown);
+    }, [id, busy]);
+
     const another = async () => {
         setBusy(true);
         try {
@@ -54,14 +64,10 @@ export function FindTimeToast({
     const day = formatInZone(proposal.start, zone, { weekday: "long" });
     const spoken = `${toastName(title, 40)} placed ${day}, ${formatTime(proposal.start)} to ${formatTime(proposal.end)}.`;
     return (
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- pointer convenience; keyboard path is on the inner controls
         <div
             ref={box}
             role="group"
             aria-label="Find a time"
-            onKeyDown={(event) => {
-                if (event.key === "Escape" && !busy) toast.dismiss(id);
-            }}
             className="flex w-full max-w-sm flex-col gap-2 text-sm text-twilight-text"
         >
             <div role="status" aria-live="polite" className="contents">

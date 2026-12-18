@@ -34,8 +34,7 @@ export function clearSignInAttempt(): void {
     } catch {}
 }
 
-// A sign-in that came back without a session; sending the person straight back to Mistwood would loop.
-export function signInJustBounced(now = Date.now()): boolean {
+export function isWithinSignInLoopCooldown(now = Date.now()): boolean {
     try {
         const at = Number(sessionStorage.getItem(SIGN_IN_ATTEMPT_KEY));
         return at > 0 && now - at < SIGN_IN_RETRY_MS;
@@ -53,7 +52,6 @@ export async function withAuthRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
 
 export async function fetchWebSession(): Promise<AuthSessionData | null> {
     return withAuthRefreshLock(async () => {
-        // oxlint-disable-next-line eslint/no-restricted-globals -- session token endpoint
         const response = await fetch(`${API_BASE_URL}/api/v1/session/token`, {
             method: "POST",
             credentials: "include",
@@ -98,7 +96,6 @@ export async function fetchWebSession(): Promise<AuthSessionData | null> {
 }
 
 export async function signOutWebSession(): Promise<void> {
-    // oxlint-disable-next-line eslint/no-restricted-globals -- session sign-out endpoint
     await fetch(`${API_BASE_URL}/api/v1/session/sign-out`, {
         method: "POST",
         credentials: "include",

@@ -8,6 +8,7 @@ import type {
     RoutineDurationKey,
     RoutineDurationView,
 } from "@cadence/contracts/memory";
+import type { UserSettings } from "@cadence/contracts/settings";
 import { shouldAsk, referenceMinutes, type DurationAskState, type GroupHistory } from "@cadence/domain/duration-ask";
 import { addDays, daysBetween, todayIn, type LocalDate } from "@cadence/domain/time";
 import { estimateDuration } from "@cadence/nlp/duration";
@@ -45,23 +46,20 @@ async function historyOf(tx: Tx, userId: string, group: string, today: LocalDate
     };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-const writeAsk = (tx: Tx, userId: string, settings: Record<string, any>, value: DurationAskState) =>
+const writeAsk = (tx: Tx, userId: string, settings: UserSettings, value: DurationAskState) =>
     tx
         .update(users)
         .set({ settings: { ...settings, assistant: { ...settings.assistant, durationAsk: value } } })
         .where(eq(users.id, userId));
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-async function lockedSettings(tx: Tx, userId: string): Promise<Record<string, any>> {
+async function lockedSettings(tx: Tx, userId: string): Promise<UserSettings> {
     const [row] = await tx
         .select({ settings: users.settings })
         .from(users)
         .where(eq(users.id, userId))
         .limit(1)
         .for("update");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    return (row?.settings ?? {}) as Record<string, any>;
+    return row?.settings ?? {};
 }
 
 export async function askDuration(

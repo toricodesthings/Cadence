@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useContext } from "react";
+import { useState, useEffect, useMemo, useCallback, useContext, useRef } from "react";
 import { StartupRenderContext } from "./core/use-workspace-startup";
 import type { ParseResult, ParsedEntity } from "@cadence/nlp/core";
 import type { SourceSurface } from "@cadence/nlp/core";
@@ -224,14 +224,18 @@ export function useNlpParse(options: UseNlpParseOptions): NlpParseOutput & { fin
         enabled,
         zone,
     ]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` covers every option by value
-    const output = useMemo(() => computeNlp(parse, options, zone), [parse, key]);
+    const stableRef = useRef({ key, options, zone });
+    if (stableRef.current.key !== key) {
+        stableRef.current = { key, options, zone };
+    }
+    const stable = stableRef.current;
+    const output = useMemo(() => computeNlp(parse, stable.options, stable.zone), [parse, stable]);
 
     const finalize = useCallback(async () => {
-        const loaded = enabled && input.trim() ? await loadParse().catch(() => null) : null;
-        return computeNlp(loaded, options, getUserZone());
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key]);
+        const { enabled: isEnabled = true, input: text } = stable.options;
+        const loaded = isEnabled && text.trim() ? await loadParse().catch(() => null) : null;
+        return computeNlp(loaded, stable.options, getUserZone());
+    }, [stable]);
 
     return { ...output, finalize };
 }

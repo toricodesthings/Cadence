@@ -1,6 +1,6 @@
 # Notifications — Agent Instructions
 
-Loaded with the [frontend guide](../../../AGENTS.md); its § numbers are referenced here. Edit here, not there.
+Loaded with `apps/frontend/AGENTS.md`. Edit notification rules here, not there.
 
 - **Notification center** (`components/notifications/NotificationCenter.tsx`, responsive `NotificationsSheet.tsx` at `?notifications=true`): derivation is client-side (`reminder-engine.ts`, 60s scan in `use-notification-center.ts`, reads start after workspace reveal; routine reminders read today's range data and fire only while today's log is open);
 - read/dismiss/defer state is a localStorage-backed module store with best-effort notification-state API sync.

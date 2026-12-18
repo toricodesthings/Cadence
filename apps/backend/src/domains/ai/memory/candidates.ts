@@ -89,14 +89,11 @@ export function isInstructionShaped(text: string): boolean {
 }
 
 export function cleanText(text: string): string {
-    return (
-        text
-            // eslint-disable-next-line no-control-regex
-            .replace(/[\u0000-\u001f\u007f]+/g, " ")
-            .replace(/[<>`]/g, "")
-            .replace(/\s+/g, " ")
-            .trim()
-    );
+    return text
+        .replace(/\p{Cc}+/gu, " ")
+        .replace(/[<>`]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
 }
 
 function isSavable(kind: string, content: string, flags: readonly string[]): boolean {

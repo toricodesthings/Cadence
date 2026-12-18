@@ -37,7 +37,7 @@ import {
     UpdateProjectCard,
     UpdateTagCard,
 } from "./widgets/OrganizeCards";
-import { outcomeOf, type RetiredRenderContext, type ToolRenderContext } from "./widgets/ApprovalCard";
+import { outcomeOf, type ToolPartOf, type ToolRenderContext } from "./widgets/ApprovalCard";
 import { SettingsCard } from "./widgets/SettingsCard";
 import { AskCard } from "./widgets/AskCard";
 import { RememberReceipt } from "./widgets/RememberReceipt";
@@ -120,11 +120,11 @@ const TOOL_REGISTRY: { [N in ToolName]: { label: string; render?: (ctx: ToolRend
 };
 
 const RETIRED_CAPTURE_WRITES = new Set(["structure_inbox_item", "structure_captures"]);
-const RETIRED_WRITES: Record<string, (ctx: RetiredRenderContext) => React.ReactNode> = {
-    create_event: (ctx) => <CreateEventCard ctx={ctx} />,
-    update_event: (ctx) => <UpdateEventCard ctx={ctx} />,
-    create_focus_view: (ctx) => <CreateFocusViewCard ctx={ctx} />,
-    update_focus_view: (ctx) => <UpdateFocusViewCard ctx={ctx} />,
+const RETIRED_WRITES: Record<string, (ctx: ToolRenderContext<never>) => React.ReactNode> = {
+    create_event: card(CreateEventCard),
+    update_event: card(UpdateEventCard),
+    create_focus_view: card(CreateFocusViewCard),
+    update_focus_view: card(UpdateFocusViewCard),
 };
 
 function RetiredProposal({ applied }: { applied: boolean }) {
@@ -150,25 +150,29 @@ export function getToolDescriptor(toolName: string | undefined): ToolDescriptor 
         : undefined;
 }
 
+function hasDecisionCommit(output: unknown): boolean {
+    return typeof output === "object" && output !== null && "decision" in output && output.decision === "commit";
+}
+
 export function ToolPart({
     part,
     answer,
     stale,
     reply,
 }: {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    part: any;
+    part: AssistantToolPart;
     answer?: ToolRenderContext["answer"];
     stale?: boolean;
     reply?: ToolRenderContext["reply"];
 }) {
     const toolName = safeToolName(part);
     const descriptor = getToolDescriptor(toolName);
-    if (toolName?.startsWith("propose_")) return <RetiredProposal applied={part?.output?.decision === "commit"} />;
+    if (toolName?.startsWith("propose_")) return <RetiredProposal applied={hasDecisionCommit(part.output)} />;
     if (toolName && RETIRED_CAPTURE_WRITES.has(toolName))
         return <RetiredProposal applied={outcomeOf(part, true) === "done"} />;
+    const typedPart = part as ToolPartOf<never>;
     const retired = toolName ? RETIRED_WRITES[toolName] : undefined;
-    if (retired) return <>{retired({ part, toolName: toolName!, answer, stale })}</>;
+    if (retired) return <>{retired({ part: typedPart, toolName: toolName!, answer, stale })}</>;
 
     if (!descriptor) {
         return (
@@ -177,7 +181,7 @@ export function ToolPart({
                     {
                         label: "Working…",
                         tool: toolName,
-                        input: part?.input,
+                        input: part.input,
                         pending: isInFlight(part),
                         failed: isFailed(part),
                     },
@@ -195,7 +199,7 @@ export function ToolPart({
         return <WriteConfirmChip label={descriptor.label} />;
     }
 
-    return <>{descriptor.render?.({ part, toolName: toolName!, answer, stale, reply })}</>;
+    return <>{descriptor.render?.({ part: typedPart, toolName: toolName!, answer, stale, reply })}</>;
 }
 
 export function isInFlight(part: { state?: string } | undefined): boolean {

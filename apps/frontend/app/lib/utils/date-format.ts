@@ -42,10 +42,10 @@ export function getDateFormatConfig(): Readonly<DateFormatConfig> {
 const WEEK_START_NAME = { 0: "Sunday", 1: "Monday", 6: "Saturday" } as const;
 const dmy = () => _config.dateStyle === "dmy";
 const plain = (text: string) => text.replace(/[  ]/g, " ");
-const format = (value: Instant | LocalDate, options: Intl.DateTimeFormatOptions, locale = "en-US") =>
+const format = (value: Instant | LocalDate | Date, options: Intl.DateTimeFormatOptions, locale = "en-US") =>
     plain(formatInZone(value, getUserZone(), options, locale));
 
-export const dayOfInstant = (instant: Instant): LocalDate => dayOf(instant, getUserZone());
+export const dayOfInstant = (instant: Instant | Date): LocalDate => dayOf(instant, getUserZone());
 
 export const toDay = (value: Instant | LocalDate): LocalDate => (isLocalDate(value) ? value : dayOfInstant(value));
 
@@ -59,7 +59,7 @@ export function blockEnd(day: LocalDate, start: Instant, time: WallTime): Instan
     return Date.parse(sameDay) > Date.parse(start) ? sameDay : fromTimeValue(addDays(day, 1), time);
 }
 
-export function formatTime(instant: Instant): string {
+export function formatTime(instant: Instant | Date): string {
     return _config.timeDisplay === "24h"
         ? format(instant, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
         : format(instant, { hour: "numeric", minute: "2-digit", hour12: true });
@@ -90,7 +90,7 @@ export function formatShortDate(value: Instant | LocalDate): string {
     return format(toDay(value), { month: "short", day: "numeric" }, dmy() ? "en-GB" : "en-US");
 }
 
-export function formatShortDateTime(instant: Instant): string {
+export function formatShortDateTime(instant: Instant | Date): string {
     return `${format(instant, { month: "short", day: "numeric" }, dmy() ? "en-GB" : "en-US")}, ${formatTime(instant)}`;
 }
 

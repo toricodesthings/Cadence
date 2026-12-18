@@ -1,4 +1,36 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/.dev.vars)",
+      "Read(apps/frontend/e2e_credentials.md)",
+      "Bash(git * --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .*)",
+      "Bash(git clean *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *merge*)",
+      "Bash(*drizzle-kit push*)"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git tag*)",
+      "Bash(pnpm release*)",
+      "Bash(pnpm deploy:*)",
+      "Bash(pnpm db:migrate:prod*)",
+      "Bash(wrangler deploy*)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {
@@ -30,16 +62,7 @@
     "playwright@claude-plugins-official": true,
     "marketing-skills@marketingskills": false,
     "claude-security@claude-plugins-official": true,
-    "codacy@anthropic-plugin-directory": true,
-    "andrej-karpathy-skills@karpathy-skills": false,
-    "tori-design@toricodesthings": true
+    "codacy@anthropic-plugin-directory": true
   },
-  "extraKnownMarketplaces": {
-    "toricodesthings": {
-      "source": {
-        "source": "github",
-        "repo": "toricodesthings/toris-design"
-      }
-    }
-  }
+  "extraKnownMarketplaces": {}
 }

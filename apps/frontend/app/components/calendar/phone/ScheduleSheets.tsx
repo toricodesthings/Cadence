@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Check } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import { UtilitySheet } from "../../shared/UtilitySheet";
@@ -60,9 +60,11 @@ export function LightenTodaySheet({
     onMove: (tasks: Task[], to: "tomorrow" | "holding") => void;
 }) {
     const [chosen, setChosen] = useState<Set<string>>(() => new Set());
+    const resetChosen = useEffectEvent(() => {
+        setChosen(new Set(tasks.map((task) => task.id)));
+    });
     useEffect(() => {
-        if (open) setChosen(new Set(tasks.map((task) => task.id)));
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
+        if (open) resetChosen();
     }, [open]);
 
     const picked = tasks.filter((task) => chosen.has(task.id));

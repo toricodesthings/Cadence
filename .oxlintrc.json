@@ -1,11 +1,52 @@
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
-    "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y"],
+    "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y", "import"],
     "jsPlugins": ["./tools/oxlint-cadence.mjs"],
     "categories": {
         "correctness": "warn"
     },
     "rules": {
+        "eslint/complexity": [
+            "error",
+            {
+                "max": 10
+            }
+        ],
+        "eslint/max-depth": [
+            "error",
+            {
+                "max": 3
+            }
+        ],
+        "eslint/max-params": [
+            "error",
+            {
+                "max": 7
+            }
+        ],
+        "import/no-cycle": [
+            "error",
+            {
+                "ignoreTypes": true
+            }
+        ],
+        "oxc/no-barrel-file": "error",
+        "eslint/no-restricted-imports": [
+            "error",
+            {
+                "patterns": [
+                    {
+                        "regex": "^(@radix-ui/|radix-ui$)",
+                        "message": "Use app/components/primitives."
+                    }
+                ]
+            }
+        ],
+        "cadence/ui-words": "error",
+        "cadence/no-dom-title": "error",
+        "cadence/focus-visible": "error",
+        "cadence/surface-tokens": "error",
+        "cadence/no-z-index": "error",
         "react-hooks/rules-of-hooks": "warn",
         "react-hooks/exhaustive-deps": "warn",
         "react/refs": "off",
@@ -186,7 +227,11 @@
             }
         },
         {
-            "files": ["apps/frontend/app/components/primitives/**"],
+            "files": [
+                "apps/frontend/app/components/primitives/**",
+                "apps/frontend/app/components/feedback/Toaster.tsx",
+                "apps/frontend/app/components/shared/ResponsiveOverlayPanel.tsx"
+            ],
             "rules": {
                 "eslint/no-restricted-imports": [
                     "error",
@@ -202,6 +247,32 @@
                             {
                                 "regex": "^@tauri-apps/",
                                 "message": "Platform code lives behind app/platform/."
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": [
+                "apps/frontend/app/hooks/ui/use-desktop-command-preferences.ts",
+                "apps/frontend/app/routes/desktop.quick-capture.tsx"
+            ],
+            "rules": {
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        "paths": [
+                            {
+                                "name": "@cadence/backend",
+                                "allowTypeImports": true,
+                                "message": "Only the AppType; call the API through the RPC client."
+                            }
+                        ],
+                        "patterns": [
+                            {
+                                "regex": "^(@radix-ui/|radix-ui$)",
+                                "message": "Use app/components/primitives."
                             }
                         ]
                     }
@@ -278,16 +349,6 @@
             ],
             "rules": {
                 "eslint/no-restricted-properties": "off"
-            }
-        },
-        {
-            "files": ["apps/frontend/app/**", "apps/landing/app/**"],
-            "rules": {
-                "cadence/ui-words": "error",
-                "cadence/no-dom-title": "error",
-                "cadence/focus-visible": "error",
-                "cadence/surface-tokens": "error",
-                "cadence/no-z-index": "error"
             }
         },
         {
@@ -477,6 +538,337 @@
             ],
             "rules": {
                 "cadence/no-z-index": "off"
+            }
+        },
+        {
+            "files": [
+                "apps/backend/scripts/report-cache-economics.mjs",
+                "apps/backend/src/domains/ai/agent.ts",
+                "apps/backend/src/domains/ai/ai.route.ts",
+                "apps/backend/src/domains/ai/images/images.route.ts",
+                "apps/backend/src/domains/ai/memory/backfill.ts",
+                "apps/backend/src/domains/ai/memory/consolidate.ts",
+                "apps/backend/src/domains/ai/memory/duration.ts",
+                "apps/backend/src/domains/ai/memory/learn.ts",
+                "apps/backend/src/domains/ai/memory/memory.route.ts",
+                "apps/backend/src/domains/ai/memory/planning.service.ts",
+                "apps/backend/src/domains/ai/memory/signals.ts",
+                "apps/backend/src/domains/ai/model-router.ts",
+                "apps/backend/src/domains/ai/prompt/prompt-composer.ts",
+                "apps/backend/src/domains/ai/safety/approval.ts",
+                "apps/backend/src/domains/ai/safety/rate-limit.ts",
+                "apps/backend/src/domains/ai/steps.ts",
+                "apps/backend/src/domains/ai/tools/calendar.ts",
+                "apps/backend/src/domains/ai/tools/events.ts",
+                "apps/backend/src/domains/ai/tools/habits.ts",
+                "apps/backend/src/domains/ai/tools/inbox.ts",
+                "apps/backend/src/domains/ai/tools/index.ts",
+                "apps/backend/src/domains/ai/tools/memory.ts",
+                "apps/backend/src/domains/ai/tools/projections.ts",
+                "apps/backend/src/domains/ai/tools/projects.ts",
+                "apps/backend/src/domains/ai/tools/said.ts",
+                "apps/backend/src/domains/ai/tools/shared-guard.ts",
+                "apps/backend/src/domains/ai/tools/tasks.ts",
+                "apps/backend/src/domains/decisions/decision.ts",
+                "apps/backend/src/domains/decisions/placement.ts",
+                "apps/backend/src/domains/decisions/reset.ts",
+                "apps/backend/src/domains/habits/habits.service.ts",
+                "apps/backend/src/domains/inbox/inbox.service.ts",
+                "apps/backend/src/domains/mcp/server.ts",
+                "apps/backend/src/domains/notes/note-collab.ts",
+                "apps/backend/src/domains/notes/notes.service.ts",
+                "apps/backend/src/domains/proxy/proxy.route.ts",
+                "apps/backend/src/domains/push/plan.ts",
+                "apps/backend/src/domains/push/reminder-clock.ts",
+                "apps/backend/src/domains/session/session.route.ts",
+                "apps/backend/src/domains/settings/background-image.ts",
+                "apps/backend/src/domains/sharing/sharing.service.ts",
+                "apps/backend/src/domains/subtasks/subtasks.service.ts",
+                "apps/backend/src/domains/tasks/task-nlp.ts",
+                "apps/backend/src/domains/tasks/tasks.read.ts",
+                "apps/backend/src/domains/tasks/tasks.route.ts",
+                "apps/backend/src/domains/tasks/tasks.service.ts",
+                "apps/backend/src/index.ts",
+                "apps/backend/src/platform/auth.ts",
+                "apps/backend/src/platform/list-access.ts",
+                "apps/backend/src/platform/metrics.ts",
+                "apps/backend/src/platform/ws-auth.ts",
+                "apps/backend/tests/evals/assistant.eval.ts",
+                "apps/backend/tests/evals/cache-economics.ts",
+                "apps/backend/tests/evals/cache-resume.eval.ts",
+                "apps/backend/tests/evals/cache.eval.ts",
+                "apps/backend/tests/evals/decisions.eval.ts",
+                "apps/frontend/app/components/assistant/AssistantComposer.tsx",
+                "apps/frontend/app/components/assistant/AssistantSidePanel.tsx",
+                "apps/frontend/app/components/assistant/AssistantThread.tsx",
+                "apps/frontend/app/components/assistant/ConversationListItem.tsx",
+                "apps/frontend/app/components/assistant/DurationChips.tsx",
+                "apps/frontend/app/components/assistant/MemoryOverlay.tsx",
+                "apps/frontend/app/components/assistant/MessageBubble.tsx",
+                "apps/frontend/app/components/assistant/ToolActivityChip.tsx",
+                "apps/frontend/app/components/assistant/tool-registry.tsx",
+                "apps/frontend/app/components/assistant/widgets/ApprovalCard.tsx",
+                "apps/frontend/app/components/assistant/widgets/CaptureCards.tsx",
+                "apps/frontend/app/components/assistant/widgets/OrganizeCards.tsx",
+                "apps/frontend/app/components/assistant/widgets/ProposalCard.tsx",
+                "apps/frontend/app/components/assistant/widgets/RememberReceipt.tsx",
+                "apps/frontend/app/components/assistant/widgets/SmallCards.tsx",
+                "apps/frontend/app/components/assistant/widgets/SubtaskEditCard.tsx",
+                "apps/frontend/app/components/assistant/widgets/TaskBatchCard.tsx",
+                "apps/frontend/app/components/assistant/widgets/TaskListCards.tsx",
+                "apps/frontend/app/components/assistant/widgets/UpdateTasksCard.tsx",
+                "apps/frontend/app/components/calendar/CalendarDayCell.tsx",
+                "apps/frontend/app/components/calendar/CalendarEventPopover.tsx",
+                "apps/frontend/app/components/calendar/CalendarGrid.tsx",
+                "apps/frontend/app/components/calendar/CalendarTaskChip.tsx",
+                "apps/frontend/app/components/calendar/DayView.tsx",
+                "apps/frontend/app/components/calendar/TimedCalendarColumn.tsx",
+                "apps/frontend/app/components/calendar/WeekView.tsx",
+                "apps/frontend/app/components/calendar/YearView.tsx",
+                "apps/frontend/app/components/calendar/phone/DayAgenda.tsx",
+                "apps/frontend/app/components/calendar/phone/DayStrip.tsx",
+                "apps/frontend/app/components/calendar/phone/MonthFold.tsx",
+                "apps/frontend/app/components/calendar/phone/ScheduleRow.tsx",
+                "apps/frontend/app/components/desktop/UpdateDialog.tsx",
+                "apps/frontend/app/components/events/EventCard.tsx",
+                "apps/frontend/app/components/events/EventList.tsx",
+                "apps/frontend/app/components/events/PersonalEventEditor.tsx",
+                "apps/frontend/app/components/events/PersonalEventEditorDialog.tsx",
+                "apps/frontend/app/components/focus-views/FocusViewBar.tsx",
+                "apps/frontend/app/components/habits/CheeringPanel.tsx",
+                "apps/frontend/app/components/habits/CreateHabitDialog.tsx",
+                "apps/frontend/app/components/habits/HabitEditor.tsx",
+                "apps/frontend/app/components/habits/HabitMenu.tsx",
+                "apps/frontend/app/components/habits/RoutineDayCell.tsx",
+                "apps/frontend/app/components/habits/RoutineShareMeta.tsx",
+                "apps/frontend/app/components/habits/RoutineSteps.tsx",
+                "apps/frontend/app/components/habits/SortableRoutines.tsx",
+                "apps/frontend/app/components/help/HelpPage.tsx",
+                "apps/frontend/app/components/holding/CaptureGreeting.tsx",
+                "apps/frontend/app/components/holding/CaptureInput.tsx",
+                "apps/frontend/app/components/holding/CaptureRow.tsx",
+                "apps/frontend/app/components/holding/ClarifySheet.tsx",
+                "apps/frontend/app/components/holding/HoldingFeed.tsx",
+                "apps/frontend/app/components/holding/HoldingPlannerPanel.tsx",
+                "apps/frontend/app/components/holding/PlaceSheet.tsx",
+                "apps/frontend/app/components/kanban/KanbanBoard.tsx",
+                "apps/frontend/app/components/layout/MainLayout.tsx",
+                "apps/frontend/app/components/layout/MobileNavigation.tsx",
+                "apps/frontend/app/components/layout/WorkspaceMenuSheet.tsx",
+                "apps/frontend/app/components/layout/WorkspaceStartup.tsx",
+                "apps/frontend/app/components/notifications/NotificationCenter.tsx",
+                "apps/frontend/app/components/notifications/NotificationPreview.tsx",
+                "apps/frontend/app/components/notifications/NotificationRow.tsx",
+                "apps/frontend/app/components/primitives/Dialog.tsx",
+                "apps/frontend/app/components/primitives/SearchField.tsx",
+                "apps/frontend/app/components/primitives/TimePicker.tsx",
+                "apps/frontend/app/components/quick-add/QuickAddSurface.tsx",
+                "apps/frontend/app/components/settings/SettingsContent.tsx",
+                "apps/frontend/app/components/settings/SettingsSheet.tsx",
+                "apps/frontend/app/components/settings/appearance/BackgroundLayer.tsx",
+                "apps/frontend/app/components/settings/appearance/PhotoCropDialog.tsx",
+                "apps/frontend/app/components/settings/appearance/ThemeCarousel.tsx",
+                "apps/frontend/app/components/settings/tabs/AboutTab.tsx",
+                "apps/frontend/app/components/settings/tabs/AccountTab.tsx",
+                "apps/frontend/app/components/settings/tabs/LocationTab.tsx",
+                "apps/frontend/app/components/shared/ActiveFilterBar.tsx",
+                "apps/frontend/app/components/shared/AppPane.tsx",
+                "apps/frontend/app/components/shared/AppPicker.tsx",
+                "apps/frontend/app/components/shared/BoardCanvas.tsx",
+                "apps/frontend/app/components/shared/CompactPageControls.tsx",
+                "apps/frontend/app/components/shared/Composer.tsx",
+                "apps/frontend/app/components/shared/ControlsSheet.tsx",
+                "apps/frontend/app/components/shared/Loading.tsx",
+                "apps/frontend/app/components/shared/ResponsiveOverlayPanel.tsx",
+                "apps/frontend/app/components/shared/RoutineAgendaRow.tsx",
+                "apps/frontend/app/components/shared/UtilitySheet.tsx",
+                "apps/frontend/app/components/shared/loading/LoadingLanterns.tsx",
+                "apps/frontend/app/components/shared/loading/LoadingParticles.tsx",
+                "apps/frontend/app/components/shared/loading/flight.ts",
+                "apps/frontend/app/components/sharing/CreatedBy.tsx",
+                "apps/frontend/app/components/sharing/ProfileCard.tsx",
+                "apps/frontend/app/components/sharing/ShareEventSheet.tsx",
+                "apps/frontend/app/components/sharing/ShareHeader.tsx",
+                "apps/frontend/app/components/sharing/ShareListDialog.tsx",
+                "apps/frontend/app/components/sharing/ShareRoutineSheet.tsx",
+                "apps/frontend/app/components/sharing/SharedEventMark.tsx",
+                "apps/frontend/app/components/sharing/SharedMark.tsx",
+                "apps/frontend/app/components/sidebar/IconRail.tsx",
+                "apps/frontend/app/components/sidebar/NavLink.tsx",
+                "apps/frontend/app/components/sidebar/ProjectLink.tsx",
+                "apps/frontend/app/components/sidebar/Sidebar.tsx",
+                "apps/frontend/app/components/sidebar/SidebarPanel.tsx",
+                "apps/frontend/app/components/sidebar/TagBubble.tsx",
+                "apps/frontend/app/components/tasks/AddTaskInput.tsx",
+                "apps/frontend/app/components/tasks/DeadlineTrigger.tsx",
+                "apps/frontend/app/components/tasks/DraftRow.tsx",
+                "apps/frontend/app/components/tasks/EmptyState.tsx",
+                "apps/frontend/app/components/tasks/FindTimeSheet.tsx",
+                "apps/frontend/app/components/tasks/QuickScheduleSurface.tsx",
+                "apps/frontend/app/components/tasks/SectionedTaskList.tsx",
+                "apps/frontend/app/components/tasks/SortableTaskCard.tsx",
+                "apps/frontend/app/components/tasks/TakesRow.tsx",
+                "apps/frontend/app/components/tasks/TaskCard.tsx",
+                "apps/frontend/app/components/tasks/TaskCheckbox.tsx",
+                "apps/frontend/app/components/tasks/TaskComposer.tsx",
+                "apps/frontend/app/components/tasks/TaskContextMenu.tsx",
+                "apps/frontend/app/components/tasks/TaskEditor.tsx",
+                "apps/frontend/app/components/tasks/TaskList.tsx",
+                "apps/frontend/app/components/tasks/TaskNoteInline.tsx",
+                "apps/frontend/app/components/tasks/TaskNoteRoom.tsx",
+                "apps/frontend/app/components/tasks/TaskViewPanel.tsx",
+                "apps/frontend/app/components/tasks/TookRow.tsx",
+                "apps/frontend/app/components/tasks/note/NoteEditor.tsx",
+                "apps/frontend/app/components/tasks/note/NoteMoreMenu.tsx",
+                "apps/frontend/app/components/tasks/note/NotePhoneChrome.tsx",
+                "apps/frontend/app/components/today/DaySpine.tsx",
+                "apps/frontend/app/components/today/FitDayPreview.tsx",
+                "apps/frontend/app/components/weekly-review/InstructionField.tsx",
+                "apps/frontend/app/components/weekly-review/ResetChat.tsx",
+                "apps/frontend/app/components/weekly-review/WeekView.tsx",
+                "apps/frontend/app/components/weekly-review/WeeklyResetSidebar.tsx",
+                "apps/frontend/app/components/weekly-review/steps/InboxStep.tsx",
+                "apps/frontend/app/components/weekly-review/steps/shared.tsx",
+                "apps/frontend/app/hooks/ai/use-assistant-conversation.ts",
+                "apps/frontend/app/hooks/ai/use-chat-attachments.ts",
+                "apps/frontend/app/hooks/ai/use-planning-offers.tsx",
+                "apps/frontend/app/hooks/ai/use-reset-suggestions.ts",
+                "apps/frontend/app/hooks/auth/use-auth-state.tsx",
+                "apps/frontend/app/hooks/calendar/use-schedule-data.ts",
+                "apps/frontend/app/hooks/calendar/use-schedule-navigation.ts",
+                "apps/frontend/app/hooks/core/use-keyboard-shortcuts.ts",
+                "apps/frontend/app/hooks/core/use-live-sync.ts",
+                "apps/frontend/app/hooks/core/use-weekly-review-actions.ts",
+                "apps/frontend/app/hooks/environment/use-holiday-overlay.ts",
+                "apps/frontend/app/hooks/environment/use-user-location.ts",
+                "apps/frontend/app/hooks/environment/use-weather.ts",
+                "apps/frontend/app/hooks/habits/use-create-habit.ts",
+                "apps/frontend/app/hooks/habits/use-virtual-habit-tasks.ts",
+                "apps/frontend/app/hooks/inbox/use-process-inbox-to-task.ts",
+                "apps/frontend/app/hooks/notifications/use-browser-notifications.ts",
+                "apps/frontend/app/hooks/notifications/use-device-delivery.ts",
+                "apps/frontend/app/hooks/notifications/use-notification-center.ts",
+                "apps/frontend/app/hooks/search/use-did-you-mean.ts",
+                "apps/frontend/app/hooks/search/use-universal-search.ts",
+                "apps/frontend/app/hooks/sharing/use-join-announcements.ts",
+                "apps/frontend/app/hooks/tasks/use-apply-instruction.ts",
+                "apps/frontend/app/hooks/tasks/use-collab-note.ts",
+                "apps/frontend/app/hooks/tasks/use-create-task.ts",
+                "apps/frontend/app/hooks/tasks/use-task-note.ts",
+                "apps/frontend/app/hooks/ui/use-column-swipe.ts",
+                "apps/frontend/app/hooks/ui/use-focus-view-url.ts",
+                "apps/frontend/app/hooks/ui/use-theme-sync.ts",
+                "apps/frontend/app/hooks/use-nlp-parse.ts",
+                "apps/frontend/app/hooks/use-typed-when.ts",
+                "apps/frontend/app/lib/ai/messages.ts",
+                "apps/frontend/app/lib/ai/settings-labels.ts",
+                "apps/frontend/app/lib/ai/stream-error.ts",
+                "apps/frontend/app/lib/api/cache-sync.ts",
+                "apps/frontend/app/lib/api/client.ts",
+                "apps/frontend/app/lib/api/describe-change.ts",
+                "apps/frontend/app/lib/api/helpers.ts",
+                "apps/frontend/app/lib/api/mutation-executor.ts",
+                "apps/frontend/app/lib/api/track-event.ts",
+                "apps/frontend/app/lib/auth/session.ts",
+                "apps/frontend/app/lib/desktop-auth-session.ts",
+                "apps/frontend/app/lib/holidays/location-resolver.ts",
+                "apps/frontend/app/lib/notes/markdown-transforms.ts",
+                "apps/frontend/app/lib/notes/note-merge.ts",
+                "apps/frontend/app/lib/notes/note-session.ts",
+                "apps/frontend/app/lib/notifications/device-delivery.ts",
+                "apps/frontend/app/lib/startup-timing.ts",
+                "apps/frontend/app/lib/utils/cadence-toast.ts",
+                "apps/frontend/app/lib/utils/calendar/schedule-model.ts",
+                "apps/frontend/app/lib/utils/task/day-load.ts",
+                "apps/frontend/app/lib/utils/task/day-pulse.ts",
+                "apps/frontend/app/lib/utils/task/instruction-preview.ts",
+                "apps/frontend/app/lib/utils/task/suggested-placement.ts",
+                "apps/frontend/app/lib/utils/task/task-scheduling.ts",
+                "apps/frontend/app/lib/utils/task/typed-task-input.ts",
+                "apps/frontend/app/platform/desktop.ts",
+                "apps/frontend/app/routes/auth.tsx",
+                "apps/frontend/app/routes/browse.tsx",
+                "apps/frontend/app/routes/connect.tsx",
+                "apps/frontend/app/routes/events.tsx",
+                "apps/frontend/app/routes/home.tsx",
+                "apps/frontend/app/routes/join.tsx",
+                "apps/frontend/app/routes/project.tsx",
+                "apps/frontend/app/routes/routines.tsx",
+                "apps/frontend/app/routes/schedule.tsx",
+                "apps/frontend/app/routes/tag.tsx",
+                "apps/frontend/app/routes/today.tsx",
+                "apps/frontend/app/routes/trash.tsx",
+                "apps/frontend/app/routes/upcoming.tsx",
+                "apps/frontend/app/routes/weekly-review.tsx",
+                "apps/frontend/app/stores/focus-view-store.ts",
+                "apps/frontend/public/sw.js",
+                "apps/landing/app/components/CloudPass.tsx",
+                "apps/landing/app/components/journey/BoughSegmentScene.tsx",
+                "apps/landing/app/lib/branch.ts"
+            ],
+            "rules": {
+                "eslint/complexity": "off"
+            }
+        },
+        {
+            "files": [
+                "apps/backend/src/domains/ai/ai.route.ts",
+                "apps/backend/src/domains/ai/memory/memory-job.ts",
+                "apps/backend/src/domains/ai/memory/replay.ts",
+                "apps/backend/src/domains/ai/tools/tasks.ts",
+                "apps/backend/src/domains/decisions/decision.ts",
+                "apps/backend/src/domains/proxy/proxy.route.ts",
+                "apps/backend/src/domains/settings/background-image.ts",
+                "apps/backend/src/platform/auth.ts",
+                "apps/backend/tests/evals/assistant.eval.ts",
+                "apps/backend/tests/evals/cache.eval.ts",
+                "apps/frontend/app/hooks/tasks/use-apply-instruction.ts",
+                "apps/frontend/app/lib/ai/messages.ts",
+                "apps/frontend/app/lib/desktop-auth-session.ts"
+            ],
+            "rules": {
+                "eslint/max-depth": "off"
+            }
+        },
+        {
+            "files": ["apps/backend/src/domains/ai/agent.ts"],
+            "rules": {
+                "eslint/max-params": "off"
+            }
+        },
+        {
+            "files": [
+                "apps/backend/src/domains/ai/tools/calendar.ts",
+                "apps/backend/src/domains/ai/tools/events.ts",
+                "apps/backend/src/domains/ai/tools/focus-views.ts",
+                "apps/backend/src/domains/ai/tools/habits.ts",
+                "apps/backend/src/domains/ai/tools/inbox.ts",
+                "apps/backend/src/domains/ai/tools/index.ts",
+                "apps/backend/src/domains/ai/tools/memory.ts",
+                "apps/backend/src/domains/ai/tools/metrics.ts",
+                "apps/backend/src/domains/ai/tools/projects.ts",
+                "apps/backend/src/domains/ai/tools/settings.ts",
+                "apps/backend/src/domains/ai/tools/tags.ts",
+                "apps/backend/src/domains/ai/tools/tasks.ts",
+                "apps/backend/src/domains/mcp/code-mode.ts",
+                "apps/backend/src/domains/mcp/oauth.ts",
+                "apps/backend/src/domains/mcp/server.ts",
+                "apps/backend/src/domains/sharing/sharing-route-helpers.ts",
+                "apps/backend/src/domains/sharing/sharing.service.ts",
+                "apps/backend/src/domains/tasks/tasks.read.ts",
+                "apps/backend/src/domains/tasks/tasks.service.ts",
+                "apps/frontend/app/components/sharing/PersonAvatar.tsx",
+                "apps/frontend/app/components/sharing/ProfileCard.tsx",
+                "apps/frontend/app/components/sharing/ShareHeader.tsx"
+            ],
+            "rules": {
+                "import/no-cycle": "off"
+            }
+        },
+        {
+            "files": ["apps/backend/src/db/schema.ts", "apps/frontend/app/components/primitives/index.ts"],
+            "rules": {
+                "oxc/no-barrel-file": "off"
             }
         }
     ]

@@ -1,4 +1,3 @@
-// A deliberate exception needs `// time-ok: <reason>` on the same line; each one is a review question.
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";

@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
-import type { SettingsView } from "@cadence/contracts/settings";
+import type { SettingsView, UserSettings } from "@cadence/contracts/settings";
 import { users } from "../../db/schema";
 import { hashIdentifier, logger } from "../../platform/log";
 import { getRequestId } from "../../platform/request-log";
@@ -9,15 +9,13 @@ import { normalizeSettings } from "./settings.service";
 
 export async function readSettings(tx: Tx, userId: string): Promise<SettingsView> {
     const [user] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    return normalizeSettings((user?.settings ?? {}) as Record<string, any>);
+    return normalizeSettings(user?.settings ?? {});
 }
 
 export async function writeSettings(
     tx: Tx,
     userId: string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    settings: Record<string, any>,
+    settings: UserSettings,
     image?: string | null,
 ): Promise<SettingsView> {
     const [row] = await tx
@@ -25,8 +23,7 @@ export async function writeSettings(
         .set({ settings, ...(image !== undefined && { image }) })
         .where(eq(users.id, userId))
         .returning({ settings: users.settings });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    return normalizeSettings((row?.settings ?? {}) as Record<string, any>);
+    return normalizeSettings(row?.settings ?? {});
 }
 
 export async function deletePhotos(bucket: R2Bucket, prefix: string, keepKey?: string): Promise<void> {

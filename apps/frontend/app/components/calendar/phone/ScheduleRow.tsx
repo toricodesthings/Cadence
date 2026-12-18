@@ -62,10 +62,15 @@ export function ScheduleRow({
     const doneOpacity = useTransform(x, [0, COMMIT], [0, 1]);
     const tray = useRef<HTMLDivElement>(null);
     const [actionsWidth, setActionsWidth] = useState(ACTIONS_WIDTH);
-    // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
     useLayoutEffect(() => {
-        if (tray.current) setActionsWidth(tray.current.offsetWidth);
-    });
+        const el = tray.current;
+        if (!movable || !el) return;
+        setActionsWidth(el.offsetWidth);
+        if (typeof ResizeObserver === "undefined") return;
+        const observer = new ResizeObserver(() => setActionsWidth(el.offsetWidth));
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [movable]);
     const actionsOpacity = useTransform(x, [-actionsWidth, -24, 0], [1, 0.4, 0]);
 
     const { setNodeRef, listeners, isDragging } = useDraggable({

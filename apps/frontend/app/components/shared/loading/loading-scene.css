@@ -451,9 +451,9 @@
     overflow: visible;
 }
 
-/* Origin is the base of the tiers (y 138 of the 170 viewBox), where the old fill-box origin sat. */
 .ls-xmas-body {
-    transform-origin: 50% 81.18%;
+    --ls-tier-base-y: 81.18%;
+    transform-origin: 50% var(--ls-tier-base-y);
     animation: var(--ls-still, ls-ruffle 5.4s var(--ls-ease-sine) -1.7s infinite both);
 }
 

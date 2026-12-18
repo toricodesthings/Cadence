@@ -172,8 +172,7 @@ const BOUNDS = new Set(["minLength", "maxLength", "minimum", "maximum", "minItem
 export function slimSchema(node: unknown): unknown {
     if (Array.isArray(node)) return node.map(slimSchema);
     if (!node || typeof node !== "object") return node;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    const out: Record<string, any> = {};
+    const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(node)) {
         if (BOUNDS.has(key) || (key === "additionalProperties" && value === false)) continue;
         out[key] =
@@ -184,18 +183,27 @@ export function slimSchema(node: unknown): unknown {
     return foldAnyOf(out);
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-function foldAnyOf(node: Record<string, any>): Record<string, any> {
+function foldAnyOf(node: Record<string, unknown>): Record<string, unknown> {
     const { anyOf, ...rest } = node;
     if (!Array.isArray(anyOf) || anyOf.length < 2) return node;
-    const literals = anyOf.every(
-        (b) =>
-            b && "const" in b && typeof b.type === "string" && b.type === anyOf[0].type && Object.keys(b).length === 2,
-    );
-    if (literals) return { ...rest, type: anyOf[0].type, enum: anyOf.map((b) => b.const) };
-    const nonNull = anyOf.filter((b) => b?.type !== "null");
+    const first = anyOf[0];
+    const firstType = isRecord(first) && typeof first.type === "string" ? first.type : null;
+    const literals =
+        firstType !== null &&
+        anyOf.every(
+            (b): b is Record<string, unknown> =>
+                isRecord(b) && "const" in b && b.type === firstType && Object.keys(b).length === 2,
+        );
+    if (literals) return { ...rest, type: firstType, enum: anyOf.map((b) => b.const) };
+    const nonNull = anyOf.filter((b) => !isRecord(b) || b.type !== "null");
     const [only] = nonNull;
-    if (nonNull.length === 1 && typeof only.type === "string" && !("enum" in only) && !("const" in only)) {
+    if (
+        nonNull.length === 1 &&
+        isRecord(only) &&
+        typeof only.type === "string" &&
+        !("enum" in only) &&
+        !("const" in only)
+    ) {
         return { ...only, ...rest, type: [only.type, "null"] };
     }
     return { ...rest, anyOf };
@@ -222,8 +230,7 @@ function orNull(schema: unknown): unknown {
 export function nullableOptionals(node: unknown): unknown {
     if (Array.isArray(node)) return node.map(nullableOptionals);
     if (!isRecord(node)) return node;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    const out: Record<string, any> = {};
+    const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(node)) {
         out[key] =
             key === "properties" && isRecord(value)
@@ -276,15 +283,16 @@ export async function validateLenient<R extends { success: boolean; value?: unkn
         }
         const err = result.error as { cause?: { issues?: unknown }; issues?: unknown } | undefined;
         const issues = (err?.cause?.issues ?? err?.issues ?? []) as { path?: PropertyKey[] }[];
-        const at = (path: PropertyKey[]) =>
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-            path.reduce<any>(
-                (node, key) => (node && typeof node === "object" ? node[key as string] : undefined),
+        const at = (path: PropertyKey[]): unknown =>
+            path.reduce<unknown>(
+                (node, key) =>
+                    node && typeof node === "object" ? (node as Record<string, unknown>)[String(key)] : undefined,
                 input,
             );
         const paths = issues.map((issue) => issue.path ?? []);
-        // oxlint-disable-next-line unicorn/no-useless-spread -- the loop pushes onto `paths`
-        for (const path of [...paths]) {
+        const initialLength = paths.length;
+        for (let i = 0; i < initialLength; i++) {
+            const path = paths[i]!;
             const target = at(path);
             if (isRecord(target))
                 paths.push(
@@ -308,8 +316,12 @@ export async function validateLenient<R extends { success: boolean; value?: unkn
         if (!fixes.length) return result;
         input = structuredClone(input);
         for (const path of fixes) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-            const parent = path.slice(0, -1).reduce<any>((node, key) => node[key as string], input);
+            const parent = path
+                .slice(0, -1)
+                .reduce<unknown>((node, key) => (node as Record<string, unknown>)[String(key)], input) as Record<
+                string,
+                unknown
+            >;
             if (parent[String(path.at(-1))] !== null) ignored.push(path.join("."));
             delete parent[String(path.at(-1))];
         }
@@ -343,8 +355,8 @@ const NULL_CLAUSE = /[;,]\s*(?:or\s+)?null\b[^.;]*/g;
 function withClear(schema: unknown, clearable: string[]): unknown {
     if (!clearable.length || !isRecord(schema) || !isRecord(schema.properties) || !isRecord(schema.properties.patch))
         return schema;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    const patch = schema.properties.patch as Record<string, any>;
+    const patch = schema.properties.patch;
+    if (!isRecord(patch.properties)) return schema;
     const properties: Record<string, unknown> = Object.fromEntries(
         Object.entries(patch.properties).map(([name, field]) => [
             name,

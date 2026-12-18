@@ -136,22 +136,14 @@ export default function ProjectView() {
     const { tasks, rationaleByTaskId } = useMemo(() => {
         let filtered = activeTagId ? (rawTasks ?? []).filter((t) => t.tagIds.includes(activeTagId)) : (rawTasks ?? []);
         if (activeDefinition && intelligenceEnabled && focusViewsEnabled) {
-            filtered = applyFocusView(filtered, activeDefinition, { clock: nlpClock(), dayOf: dayOfInstant });
+            filtered = applyFocusView(filtered, activeDefinition, {
+                clock: { ...nlpClock(), today: todayISO },
+                dayOf: dayOfInstant,
+            });
         }
         if (intelligenceEnabled && sortMode === "smart") return rankTasksForRoute(filtered, "project", guessOf);
         return { tasks: sortTasks(filtered, sortMode), rationaleByTaskId: {} as Record<string, string | null> };
-        // oxlint-disable-next-line react/exhaustive-deps -- deps are deliberate here
-    }, [
-        rawTasks,
-        activeTagId,
-        sortMode,
-        activeDefinition,
-        intelligenceEnabled,
-        focusViewsEnabled,
-        projectId,
-        todayISO,
-        guessOf,
-    ]);
+    }, [rawTasks, activeTagId, sortMode, activeDefinition, intelligenceEnabled, focusViewsEnabled, todayISO, guessOf]);
 
     const handleRenameOpen = () => setRenameOpen(true);
 

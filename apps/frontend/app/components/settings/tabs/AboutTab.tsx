@@ -79,9 +79,8 @@ function DesktopUpdatePanel() {
         }
     };
 
-    const checkedAt = lastChecked?.toISOString(); // time-ok: the instant of the check, shown in the user's zone
-    const checkedLabel = checkedAt
-        ? `Last checked: ${dayOfInstant(checkedAt) === today() ? formatTime(checkedAt) : formatShortDateTime(checkedAt)}`
+    const checkedLabel = lastChecked
+        ? `Last checked: ${dayOfInstant(lastChecked) === today() ? formatTime(lastChecked) : formatShortDateTime(lastChecked)}`
         : null;
 
     let Icon = RefreshCw;

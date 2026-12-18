@@ -42,6 +42,17 @@ export function UtilitySheet({
 }) {
     const scroll = useRef<HTMLDivElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
+    const footerRef = useRef<HTMLDivElement>(null);
+    const hasFooter = Boolean(footer);
+    useEffect(() => {
+        const node = footerRef.current;
+        if (!node) return;
+        const onMouseDown = (e: MouseEvent) => {
+            if ((e.target as Element).closest("button")) e.preventDefault();
+        };
+        node.addEventListener("mousedown", onMouseDown);
+        return () => node.removeEventListener("mousedown", onMouseDown);
+    }, [hasFooter]);
     useEffect(() => {
         if (scroll.current) scroll.current.scrollTop = 0;
         if (open && !header)
@@ -148,13 +159,7 @@ export function UtilitySheet({
             </div>
 
             {footer ? (
-                // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- pointer convenience; keyboard path is on the inner controls
-                <div
-                    className="shrink-0"
-                    onMouseDown={(e) => {
-                        if ((e.target as Element).closest("button")) e.preventDefault();
-                    }}
-                >
+                <div ref={footerRef} className="shrink-0">
                     {footer}
                 </div>
             ) : null}

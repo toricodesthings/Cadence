@@ -269,25 +269,11 @@ export function TaskCard({
         onSelect?.(task.id);
     };
 
-    const shouldIgnoreCardOpen = (target: EventTarget | null) => {
-        if (!(target instanceof HTMLElement)) return false;
-        return Boolean(
-            target.closest(
-                '[data-no-open="true"], [data-no-dnd="true"], button, input, textarea, select, a, [role="menu"], [role="menuitem"]',
-            ),
-        );
-    };
-
     return (
-        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- pointer convenience; keyboard path is on the inner controls
         <article
             data-focus-kind="task"
             data-focus-id={task.id}
             data-task-card={isBoardCard ? "board" : "list"}
-            onClick={(e) => {
-                if (shouldIgnoreCardOpen(e.target)) return;
-                handleSelect(e);
-            }}
             className={`
                 ${COLLECTION_ROW_SURFACE} flex cursor-pointer
                 ${
@@ -319,7 +305,11 @@ export function TaskCard({
             )}
 
             {dragHandleProps && access.canEdit && (
-                <div className={isBoardCard ? "-ml-1 -mr-1.5 flex" : `${titleLine} -ml-2 -mr-1.5`}>
+                <div
+                    className={
+                        isBoardCard ? "relative z-10 -ml-1 -mr-1.5 flex" : `relative z-10 ${titleLine} -ml-2 -mr-1.5`
+                    }
+                >
                     <div
                         ref={dragHandleProps.ref}
                         role={dragHandleProps.attributes?.role}
@@ -339,7 +329,7 @@ export function TaskCard({
                 </div>
             )}
 
-            <div className={`flex shrink-0 flex-col items-center ${subtasksShown ? "self-stretch" : ""}`}>
+            <div className={`relative z-10 flex shrink-0 flex-col items-center ${subtasksShown ? "self-stretch" : ""}`}>
                 {isBoardCard ? (
                     <TaskCheckbox task={task} compact />
                 ) : (
@@ -362,7 +352,7 @@ export function TaskCard({
                         }}
                         aria-label={`Open ${task.title}${task.priority > 0 ? `, ${priorityConfig.label} priority` : ""}`}
                         aria-pressed={isTaskSelected}
-                        className={`w-full rounded-2xl text-left cursor-pointer ${isBoardCard ? "p-0" : "p-1 -m-1"}`}
+                        className={`w-full rounded-2xl text-left cursor-pointer after:absolute after:inset-0 after:content-[''] ${isBoardCard ? "p-0" : "p-1 -m-1"}`}
                     >
                         <div className={`flex items-start gap-2 ${isBoardCard && !isCompactCard ? "pt-[5px]" : ""}`}>
                             {showUrgentIcon ? (
@@ -449,7 +439,7 @@ export function TaskCard({
                     </button>
 
                     {orderedSubtasks.length > 0 ? (
-                        <div className="mt-1">
+                        <div className="relative z-10 mt-1">
                             <SubtaskChip
                                 subtasks={orderedSubtasks}
                                 open={subtaskUi.open}
@@ -460,14 +450,16 @@ export function TaskCard({
                     ) : null}
 
                     <fieldset disabled={!access.canEdit} className="contents">
-                        <InlineSubtaskPanel
-                            id={subtaskPanelId}
-                            taskId={task.id}
-                            subtasks={orderedSubtasks}
-                            open={subtaskUi.open}
-                            adding={subtaskUi.adding}
-                            onAddingChange={subtaskUi.setAdding}
-                        />
+                        <div className="relative z-10">
+                            <InlineSubtaskPanel
+                                id={subtaskPanelId}
+                                taskId={task.id}
+                                subtasks={orderedSubtasks}
+                                open={subtaskUi.open}
+                                adding={subtaskUi.adding}
+                                onAddingChange={subtaskUi.setAdding}
+                            />
+                        </div>
                     </fieldset>
                 </div>
             </div>
@@ -475,8 +467,8 @@ export function TaskCard({
             <div
                 className={
                     isBoardCard
-                        ? `absolute right-1.5 flex items-center gap-2 pointer-coarse:right-2 ${isCompactCard ? "top-4" : "top-2 pointer-fine:top-3"}`
-                        : `${titleLine} gap-2.5`
+                        ? `absolute right-1.5 z-10 flex items-center gap-2 pointer-coarse:right-2 ${isCompactCard ? "top-4" : "top-2 pointer-fine:top-3"}`
+                        : `relative z-10 ${titleLine} gap-2.5`
                 }
             >
                 {task.isPinned ? (

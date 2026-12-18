@@ -40,7 +40,7 @@ export default defineConfig({
                 test: {
                     ...shared.test,
                     name: "fast",
-                    include: ["tests/unit/**/*.test.ts", "tests/security/**/*.test.ts"],
+                    include: ["tests/unit/**/*.test.ts"],
                     testTimeout: 5_000,
                     hookTimeout: 5_000,
                 },

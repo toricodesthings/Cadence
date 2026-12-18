@@ -60,7 +60,7 @@ export function useDurationGuesser(): (task: Guessable) => DurationGuess | null 
     );
 }
 
-export function useDurationGuess(task: Guessable): DurationGuess | null {
+export function useDurationGuess({ id, title, projectId }: Guessable): DurationGuess | null {
     const guess = useDurationGuesser();
-    return useMemo(() => guess(task), [guess, task.id, task.title, task.projectId]); // eslint-disable-line react-hooks/exhaustive-deps -- only these fields matter
+    return useMemo(() => guess({ id, title, projectId }), [guess, id, title, projectId]);
 }

@@ -232,8 +232,7 @@ const allTools = coreTools;
 type AnyTool = {
     description?: string;
     inputSchema: unknown;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    execute?: (input: unknown, options: object) => Promise<any>;
+    execute?: (input: unknown, options: object) => Promise<unknown>;
 };
 
 async function openConnection(env: Env, userId: string, connectionId: string) {
@@ -316,10 +315,16 @@ export function publishedTools(
         const toolCallId = write
             ? `${dryRun ? DRY_RUN_PREFIX : ""}mcp:${connectionId}:${operationKey ?? crypto.randomUUID()}:${await hashIdentifier(JSON.stringify(input))}`
             : "mcp";
-        const result = await tool.execute(input, { toolCallId, messages: [] });
-        if (result?.ok === false) return fail(result);
+        const result = (await tool.execute(input, { toolCallId, messages: [] })) as
+            | ({ ok?: boolean; dryRun?: boolean; text?: string } & Record<string, unknown>)
+            | undefined;
+        if (result?.ok === false) return fail(result as unknown as Failure);
         if (write && !result?.dryRun) onWrite();
-        return ok(name === "get_cadence_help" ? { ...result, text: absoluteLinks(result.text, app) } : result);
+        return ok(
+            name === "get_cadence_help" && result && typeof result.text === "string"
+                ? { ...result, text: absoluteLinks(result.text, app) }
+                : result,
+        );
     };
 
     const entries: PublishedEntry[] = [];

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bell, BellOff, LogOut, Trash2, ArrowUpRight, Pencil } from "lucide-react";
 import { Tip } from "../primitives/Tooltip";
 import * as ContextMenu from "../primitives/ContextMenu";
@@ -37,6 +37,25 @@ export function EventCard({
 }: EventActions & { item: PersonalEventViewModel; onRename: (event: MaybeSharedEvent, label: string) => void }) {
     const isOwner = (item.event.access ?? "owner") === "owner";
     const tinted = Boolean(eventToneColor(item.event.color));
+    const cardRef = useRef<HTMLDivElement>(null);
+    const openRef = useRef(onOpen);
+    openRef.current = onOpen;
+    useEffect(() => {
+        const node = cardRef.current;
+        if (!node) return;
+        const onClick = (e: MouseEvent) => {
+            if (
+                !(e.target instanceof Element) ||
+                e.target.closest(
+                    "button, a, input, select, textarea, [role='menuitem'], [role='switch'], [contenteditable='true']",
+                )
+            )
+                return;
+            openRef.current(item.event);
+        };
+        node.addEventListener("click", onClick);
+        return () => node.removeEventListener("click", onClick);
+    }, [item.event]);
     return (
         <ContextMenu.Root
             onOpenChange={(isOpen) => {
@@ -48,23 +67,19 @@ export function EventCard({
             }}
         >
             <ContextMenu.Trigger asChild>
-                {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- pointer convenience; keyboard path is on the inner controls */}
                 <div
+                    ref={cardRef}
                     data-event-card={item.event.id}
                     style={eventToneStyle(item.event.color)}
-                    onClick={(e) => {
-                        if (
-                            !(e.target instanceof Element) ||
-                            e.target.closest(
-                                "button, a, input, select, textarea, [role='menuitem'], [role='switch'], [contenteditable='true']",
-                            )
-                        )
-                            return;
-                        onOpen(item.event);
-                    }}
                     data-lift
-                    className={`surface-card group cursor-pointer rounded-[1.7rem] p-4 transition-[border-color,background-color,box-shadow] duration-300 hover:border-[color-mix(in_srgb,var(--event-tone)_28%,transparent)]! hover:shadow-[0_18px_44px_color-mix(in_srgb,var(--event-tone)_12%,transparent)] ${tinted ? "border-[color-mix(in_srgb,var(--event-tone)_18%,transparent)]! [background-image:linear-gradient(color-mix(in_srgb,var(--event-tone)_7%,transparent),color-mix(in_srgb,var(--event-tone)_7%,transparent))]" : ""}`}
+                    className={`surface-card group relative cursor-pointer rounded-[1.7rem] p-4 transition-[border-color,background-color,box-shadow] duration-300 hover:border-[color-mix(in_srgb,var(--event-tone)_28%,transparent)]! hover:shadow-[0_18px_44px_color-mix(in_srgb,var(--event-tone)_12%,transparent)] ${tinted ? "border-[color-mix(in_srgb,var(--event-tone)_18%,transparent)]! [background-image:linear-gradient(color-mix(in_srgb,var(--event-tone)_7%,transparent),color-mix(in_srgb,var(--event-tone)_7%,transparent))]" : ""}`}
                 >
+                    <button
+                        type="button"
+                        aria-label={`Open ${item.event.label}`}
+                        onClick={() => onOpen(item.event)}
+                        className="absolute inset-0 cursor-pointer rounded-[1.7rem]"
+                    />
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
                             <span
@@ -82,7 +97,7 @@ export function EventCard({
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="relative z-10 flex items-center gap-1 shrink-0">
                             <Tip label={item.event.notify ? "Reminder on" : "Reminder off"} side="top">
                                 <button
                                     type="button"
@@ -131,7 +146,7 @@ export function EventCard({
                         </p>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-end gap-2">
+                    <div className="relative z-10 mt-3 flex items-center justify-end gap-2">
                         <Button
                             type="button"
                             variant="ghost"
@@ -194,14 +209,14 @@ function EventTitle({ label, onRename }: { label: string; onRename: (label: stri
                 }
             }}
             aria-label="Event name"
-            className={`${text} w-full rounded-lg bg-white/[0.04] px-1.5 -mx-1.5 outline-none ring-1 ring-[color-mix(in_srgb,var(--event-tone)_35%,transparent)]`}
+            className={`relative z-10 ${text} w-full rounded-lg bg-white/[0.04] px-1.5 -mx-1.5 outline-none ring-1 ring-[color-mix(in_srgb,var(--event-tone)_35%,transparent)]`}
         />
     ) : (
         <button
             type="button"
             onClick={() => setEditing(true)}
             aria-label={`Rename ${label}`}
-            className={`${text} line-clamp-2 cursor-text rounded-lg px-1.5 -mx-1.5 text-left transition-colors hover:bg-white/[0.05] hover:text-[var(--event-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`}
+            className={`relative z-10 ${text} line-clamp-2 cursor-text rounded-lg px-1.5 -mx-1.5 text-left transition-colors hover:bg-white/[0.05] hover:text-[var(--event-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`}
         >
             {label}
         </button>

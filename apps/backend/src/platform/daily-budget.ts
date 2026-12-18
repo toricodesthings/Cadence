@@ -1,3 +1,4 @@
+import { todayIn } from "@cadence/domain/time";
 import { getRateLimitRedis } from "./redis";
 import type { Env } from "../types/env";
 import { logger } from "./log";
@@ -13,7 +14,7 @@ export async function withinDailyBudget(
     const redis = getRateLimitRedis(env);
     if (!redis) return true;
     try {
-        const key = `budget:${bucket}:${userHash}:${now.toISOString().slice(0, 10)}`; // time-ok: a cost-control bucket named by the UTC date
+        const key = `budget:${bucket}:${userHash}:${todayIn("UTC", now)}`;
         const used = await redis.incr(key);
         if (used === 1) await redis.expire(key, 26 * 60 * 60);
         return used <= limit;
@@ -24,7 +25,7 @@ export async function withinDailyBudget(
 
 export const DEFAULT_DAILY_SPEND_CAP_USD = 10;
 
-const spendKey = (now: Date) => `budget:ai-spend:${now.toISOString().slice(0, 10)}`; // time-ok: a cost-control bucket named by the UTC date
+const spendKey = (now: Date) => `budget:ai-spend:${todayIn("UTC", now)}`;
 
 export function dailySpendCap(env: Env): number {
     const cap = Number(env.AI_DAILY_SPEND_CAP_USD?.trim() || NaN);

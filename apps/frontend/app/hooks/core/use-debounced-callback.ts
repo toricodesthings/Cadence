@@ -18,7 +18,6 @@ export function useDebouncedCallback<T extends (...args: never[]) => void>(
                 callbackRef.current(...args);
             }, delay);
         },
-        // eslint-disable-next-line react-hooks/exhaustive-deps
         [delay],
     );
 }

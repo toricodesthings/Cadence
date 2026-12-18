@@ -1,8 +1,9 @@
 import type { LiveChange } from "@cadence/contracts/live";
 import { eq } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
-import type { Context } from "hono";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Env } from "../types/env";
+import type { AppContext } from "./types";
 import { AppError, createErrorBody } from "./errors";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyOptions } from "jose";
 import { getRequestId, setRequestErrorCode } from "./request-log";
@@ -25,6 +26,7 @@ export type AuthVariables = {
     requestId: string;
     requestStartedAt: number;
     errorCode?: string;
+    logged?: boolean;
     liveAudience?: string[];
     liveChanges?: LiveChange[];
 };
@@ -92,8 +94,7 @@ function classifyAuthFailure(error: unknown) {
     return new AppError(401, "UNAUTHORIZED", "Invalid token");
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-function respondWithError(c: Context<any>, error: AppError) {
+function respondWithError(c: AppContext, error: AppError) {
     setRequestErrorCode(c, error.code);
     return c.json(
         createErrorBody({
@@ -103,8 +104,7 @@ function respondWithError(c: Context<any>, error: AppError) {
             isRetryable: error.isRetryable,
             requestId: getRequestId(c),
         }),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-        error.statusCode as any,
+        error.statusCode as ContentfulStatusCode,
     );
 }
 
@@ -305,8 +305,7 @@ export const authMiddleware = createMiddleware<{
                 });
             }
         }
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped JSON / Hono generic boundary
-    } catch (e: any) {
+    } catch (e: unknown) {
         return respondWithError(c, e instanceof AppError ? e : classifyAuthFailure(e));
     }
 

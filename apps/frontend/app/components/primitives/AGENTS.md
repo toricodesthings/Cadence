@@ -1,8 +1,9 @@
 # Primitives — Agent Instructions
 
-Loaded with the [frontend guide](../../../AGENTS.md); its § numbers are referenced here. Edit here, not there.
+Loaded with `apps/frontend/AGENTS.md`. Edit primitive rules here, not there.
 
 - `app/components/primitives/` (check here before styling a new Radix wrapper; primitives import `cn` from `lib/utils`).
+- Core controls: `Button`, `Input`, `Switch`, `Skeleton`, `ScrollArea`, `ActivityBadge`, `SegmentedControl`, `Select`, `SearchSelect`, `SearchField`, `TimePicker`, `Dialog`, `AlertDialog`, `ContextMenu`, `DropdownMenu`, `Popover`, `Tooltip`.
 - `SegmentedControl`: header view switchers and the compact board column chooser in `shared/BoardCanvas` (column body pages sideways via `useColumnSwipe` with spring on release); a chooser wider than its scroller lets horizontal drags scroll instead of scrubbing; short choices take `size` and per-option `tone`; chosen fill is a lens on `useLensScrub`.
 - `Select` (`ValueSelect` is it at every size), `SearchSelect` (a `Select` with a search box for long lists: countries, regions, time zones),
 - `SearchField` (the one search box: leading icon, Clear, `loading`, `variant` field|bare, `size` sm|md|lg, `trailing`; `SearchTrigger` is its look as a button that opens search elsewhere; never hand-roll a search `<input>`).

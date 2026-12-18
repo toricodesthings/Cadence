@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useMemo, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import type { TimeOfDay } from "@cadence/contracts/planning";
 import { dayHoursOf, type DayHours, type Proposal } from "@cadence/domain/find-time";
@@ -128,10 +128,15 @@ function SheetBody({
     const [editingLength, setEditingLength] = useState(false);
     const [before] = useState(() => temporalOf(task));
 
+    const requestPlan = useEffectEvent(
+        (targetDay: LocalDate, taskId: string, durationEstimate: Task["durationEstimate"]) =>
+            find.planFor({ ...task, id: taskId, durationEstimate }, targetDay),
+    );
+
     useEffect(() => {
         let current = true;
         setPlan(null);
-        void find.planFor(task, day).then((next) => {
+        void requestPlan(day, task.id, task.durationEstimate).then((next) => {
             if (current) {
                 setPlan(next);
                 setIndex(0);
@@ -141,7 +146,7 @@ function SheetBody({
         return () => {
             current = false;
         };
-    }, [day, task.durationEstimate, task.id]); // eslint-disable-line react-hooks/exhaustive-deps -- planFor changes identity with every cache update
+    }, [day, task.durationEstimate, task.id]);
 
     const days = useMemo(() => Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(today(), i)), []);
     const proposal = plan?.proposals[index] ?? null;
