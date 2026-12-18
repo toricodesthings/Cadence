@@ -28,14 +28,14 @@
         "db:check": "drizzle-kit check",
         "db:migrate": "drizzle-kit migrate",
         "db:migrate:prod": "DB_TARGET=prod drizzle-kit migrate",
-        "db:check:prod": "node scripts/check-prod-migrations.mjs",
+        "db:check:prod": "bun --env-file=.dev.vars scripts/check-prod-migrations.mjs",
         "db:studio": "drizzle-kit studio",
         "eval:full": "node scripts/run-evals.mjs full",
         "eval:embeddings": "node scripts/run-evals.mjs embeddings",
         "eval:cache": "node scripts/run-evals.mjs cache",
         "eval:cache:resume": "node scripts/run-evals.mjs cache-resume",
         "eval:cache:matched": "node scripts/run-evals.mjs cache-matched",
-        "eval:cache:report": "node scripts/report-cache-economics.mjs"
+        "eval:cache:report": "bun --env-file=.dev.vars scripts/report-cache-economics.mjs"
     },
     "dependencies": {
         "@block65/webcrypto-web-push": "^2.0.0",

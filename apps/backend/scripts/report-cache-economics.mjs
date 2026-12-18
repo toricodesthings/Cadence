@@ -7,9 +7,6 @@ const [matchedId, probeId] = process.argv.slice(2);
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/;
 if (!uuid.test(matchedId ?? "") || !uuid.test(probeId ?? ""))
     throw new Error("Usage: eval:cache:report <matched UUID> <initial probe UUID>");
-try {
-    process.loadEnvFile(fileURLToPath(new URL("../.dev.vars", import.meta.url)));
-} catch {}
 const directory = fileURLToPath(new URL("../../../output/evals/", import.meta.url));
 const load = (name) => JSON.parse(readFileSync(join(directory, name), "utf8"));
 const finite = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0;

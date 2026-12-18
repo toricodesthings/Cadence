@@ -2,9 +2,6 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 
 const here = new URL("..", import.meta.url);
-try {
-    process.loadEnvFile(new URL(".dev.vars", here));
-} catch {}
 const url = process.env.PROD_MANAGEMENT_DATABASE_URL;
 if (!url) {
     console.warn("check-prod-migrations: PROD_MANAGEMENT_DATABASE_URL unset in apps/backend/.dev.vars, skipping.");
