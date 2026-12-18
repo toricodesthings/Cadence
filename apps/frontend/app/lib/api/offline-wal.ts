@@ -280,7 +280,9 @@ export async function clearWal(): Promise<void> {
 
 export async function retryFailedEntries(): Promise<void> {
     await mutate((entries) =>
-        entries.map((e) => (e.status === "failed" ? { ...e, status: "pending" as const, error: undefined } : e)),
+        entries.map((e) =>
+            e.status === "failed" ? { ...e, status: "pending" as const, error: undefined, conflict: false } : e,
+        ),
     );
 }
 
