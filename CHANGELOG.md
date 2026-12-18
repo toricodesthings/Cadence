@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Retrying a note that had a conflict no longer reopens the conflict review.
+- Typed reminders and "not before" dates now show in the "Cadence understood" summary.
+- Undo on a toast stays reachable over a dialog that was open when the app loaded.
+
 ## [2.9.4] - 2026-12-10
 
 ### Changed
