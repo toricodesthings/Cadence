@@ -108,6 +108,13 @@ function readEntities(parsed: CanonicalNlpSnapshot, zone: Zone) {
             case "scheduled_start":
                 found.temporal = temporalOf(entity.type, value, zone);
                 break;
+            case "not_before":
+            case "reminder":
+                break;
+            default: {
+                const unhandled: never = entity.type;
+                throw new Error(`Unhandled entity type: ${String(unhandled)}`);
+            }
         }
     }
     return found;

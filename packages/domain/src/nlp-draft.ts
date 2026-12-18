@@ -233,5 +233,11 @@ function applyEntity(fields: DraftFields, e: ParsedEntity, ctx: DraftContext, ma
         case "duration":
             fields.durationMinutes = (e.normalizedValue as { minutes: number }).minutes;
             break;
+        case "tag":
+            break;
+        default: {
+            const unhandled: never = e.type;
+            throw new Error(`Unhandled entity type: ${String(unhandled)}`);
+        }
     }
 }

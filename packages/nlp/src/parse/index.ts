@@ -249,6 +249,8 @@ function buildSummary(entities: ParsedEntity[]): string | null {
         switch (entity.type) {
             case "due_date":
             case "scheduled_start":
+            case "not_before":
+            case "reminder":
             case "recurrence":
             case "duration":
                 parts.push((entity.normalizedValue as { humanLabel: string }).humanLabel);
@@ -265,6 +267,10 @@ function buildSummary(entities: ParsedEntity[]): string | null {
             case "waiting_on":
                 parts.push(`Waiting on ${(entity.normalizedValue as { person: string }).person}`);
                 break;
+            default: {
+                const unhandled: never = entity.type;
+                throw new Error(`Unhandled entity type: ${String(unhandled)}`);
+            }
         }
     }
 
