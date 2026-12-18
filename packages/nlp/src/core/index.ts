@@ -43,17 +43,49 @@ export type ParsedEntityType =
     | "not_before"
     | "reminder";
 
-export interface ParsedEntity {
+export interface ResolvedRefValue {
     id: string;
-    type: ParsedEntityType;
-    sourceText: string;
-    start: number;
-    end: number;
-    consumed?: { start: number; end: number };
-    confidence: ConfidenceTier;
-    normalizedValue: unknown;
-    explanation: string;
+    resolvedId: string;
+    name: string;
 }
+
+export interface RelativeReminderValue {
+    beforeMinutes: number;
+    humanLabel: string;
+}
+
+export interface EntityValueMap {
+    due_date: DateValue;
+    scheduled_start: DateValue;
+    not_before: DateValue;
+    reminder: DateValue | RelativeReminderValue;
+    recurrence: RecurrenceValue;
+    priority: TaskPriority;
+    project: ResolvedRefValue;
+    tag: ResolvedRefValue;
+    waiting_on: { person: string };
+    duration: DurationValue;
+}
+
+export type ParsedEntity = {
+    [T in ParsedEntityType]: {
+        id: string;
+        type: T;
+        sourceText: string;
+        start: number;
+        end: number;
+        consumed?: { start: number; end: number };
+        confidence: ConfidenceTier;
+        normalizedValue: EntityValueMap[T];
+        explanation: string;
+    };
+}[ParsedEntityType];
+
+export type EntityOf<T extends ParsedEntityType> = Extract<ParsedEntity, { type: T }>;
+
+export type DateEntity = EntityOf<"due_date" | "scheduled_start" | "not_before" | "reminder"> & {
+    normalizedValue: DateValue;
+};
 
 export interface ParseResult {
     rawInput: string;

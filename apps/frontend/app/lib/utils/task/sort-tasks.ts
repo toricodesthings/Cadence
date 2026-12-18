@@ -26,18 +26,12 @@ function manualSort(a: Task, b: Task): number {
     return a.orderIndex - b.orderIndex;
 }
 
+const COMPARE: Record<SortMode, (a: Task, b: Task) => number> = {
+    smart: smartSort,
+    priority: prioritySort,
+    manual: manualSort,
+};
+
 export function sortTasks(tasks: Task[], mode: SortMode): Task[] {
-    const sorted = [...tasks];
-    switch (mode) {
-        case "smart":
-            sorted.sort(smartSort);
-            break;
-        case "priority":
-            sorted.sort(prioritySort);
-            break;
-        case "manual":
-            sorted.sort(manualSort);
-            break;
-    }
-    return sorted;
+    return [...tasks].sort(COMPARE[mode]);
 }

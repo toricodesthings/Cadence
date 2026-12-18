@@ -259,11 +259,12 @@ export async function replayWal(queryClient: QueryClient): Promise<ReplayOutcome
                 await updateWalEntry(entry.id, {
                     status: "failed",
                     error: "It depends on an earlier change that didn't sync.",
+                    conflict: false,
                 });
                 continue;
             }
 
-            await updateWalEntry(entry.id, { status: "replaying", attempted: true });
+            await updateWalEntry(entry.id, { status: "replaying" }, true);
             const result = await replayOne(entry);
             if (result === "offline") {
                 await updateWalEntry(entry.id, { status: "pending" });
@@ -277,7 +278,7 @@ export async function replayWal(queryClient: QueryClient): Promise<ReplayOutcome
                 await updateWalEntry(entry.id, {
                     status: "failed",
                     error: result.error,
-                    ...(result.conflict && { conflict: true }),
+                    conflict: result.conflict === true,
                 });
             }
         }

@@ -1,4 +1,4 @@
-import type { ParsedEntity, DateValue } from "@cadence/nlp/core";
+import type { DateValue, EntityOf, ParsedEntity, RelativeReminderValue } from "@cadence/nlp/core";
 import { cleanTitle } from "@cadence/nlp/title";
 import { addDays, atLocal, type Instant, type WallTime, type Zone } from "./time";
 
@@ -88,8 +88,8 @@ const FIELD_OF: Record<Exclude<ParsedEntity["type"], "scheduled_start">, DraftFi
     reminder: "reminderAt",
 };
 
-function startFieldOf(e: ParsedEntity, ctx: DraftContext): DraftField | null {
-    const v = e.normalizedValue as DateValue;
+function startFieldOf(e: EntityOf<"scheduled_start">, ctx: DraftContext): DraftField | null {
+    const v = e.normalizedValue;
     if (!v.hasTime || !v.time) return "dueDate";
     if (!ctx.capabilities.has("timeOfDay") || ctx.capabilities.has("scheduledStart")) return "scheduledStart";
     return TIME_ONLY.test(e.sourceText) ? "timeOfDay" : null;
@@ -119,7 +119,7 @@ export function resolveDraft(
     const filled = new Set<DraftField>();
     const removed: Array<{ start: number; end: number }> = [];
     const take = (e: ParsedEntity) => removed.push(e.consumed ?? e);
-    const relative: ParsedEntity[] = [];
+    const relative: RelativeReminder[] = [];
 
     for (const e of entities) {
         if (
@@ -128,7 +128,7 @@ export function resolveDraft(
             !dismissed.has(e.id) &&
             !("dueDate" in manual)
         ) {
-            const v = e.normalizedValue as DateValue;
+            const v = e.normalizedValue;
             if (v.hasTime || /\b(?:19|20)\d{2}\b/.test(e.sourceText)) {
                 if (!out.unfit.some((u) => u.start === e.start)) out.unfit.push(e);
                 continue;
@@ -154,8 +154,8 @@ export function resolveDraft(
             continue;
         }
 
-        if (field === "tagIds") {
-            const id = (e.normalizedValue as { id: string }).id;
+        if (e.type === "tag") {
+            const id = e.normalizedValue.id;
             if (!fields.tagIds.includes(id)) fields.tagIds.push(id);
         } else {
             filled.add(field);
@@ -169,7 +169,7 @@ export function resolveDraft(
         if (!fields.scheduledStart || filled.has("reminderAt")) continue;
         filled.add("reminderAt");
         fields.reminderAt = new Date(
-            Date.parse(fields.scheduledStart) - (e.normalizedValue as { beforeMinutes: number }).beforeMinutes * 60_000,
+            Date.parse(fields.scheduledStart) - e.normalizedValue.beforeMinutes * 60_000,
         ).toISOString();
         out.applied.push(e.id);
         take(e);
@@ -179,8 +179,10 @@ export function resolveDraft(
     return out;
 }
 
-const isRelativeReminder = (e: ParsedEntity) =>
-    e.type === "reminder" && typeof (e.normalizedValue as { beforeMinutes?: unknown }).beforeMinutes === "number";
+type RelativeReminder = EntityOf<"reminder"> & { normalizedValue: RelativeReminderValue };
+
+const isRelativeReminder = (e: ParsedEntity): e is RelativeReminder =>
+    e.type === "reminder" && "beforeMinutes" in e.normalizedValue;
 
 function applyDate(
     fields: DraftFields,
@@ -208,36 +210,36 @@ function applyEntity(fields: DraftFields, e: ParsedEntity, ctx: DraftContext, ma
     switch (e.type) {
         case "due_date":
         case "scheduled_start":
-            applyDate(fields, e.type, e.normalizedValue as DateValue, ctx, manual);
+            applyDate(fields, e.type, e.normalizedValue, ctx, manual);
             break;
         case "not_before":
-            fields.notBefore = (e.normalizedValue as DateValue).date;
+            fields.notBefore = e.normalizedValue.date;
             break;
         case "reminder": {
-            const v = e.normalizedValue as DateValue;
-            if (v.time) fields.reminderAt = atLocal(v.date, v.time, ctx.zone);
+            const v = e.normalizedValue;
+            if (!("beforeMinutes" in v) && v.time) fields.reminderAt = atLocal(v.date, v.time, ctx.zone);
             break;
         }
         case "recurrence":
-            fields.recurrenceRule = (e.normalizedValue as { rrule: string }).rrule;
+            fields.recurrenceRule = e.normalizedValue.rrule;
             break;
         case "priority":
-            fields.priority = e.normalizedValue as number;
+            fields.priority = e.normalizedValue;
             break;
         case "project":
-            fields.projectId = (e.normalizedValue as { id: string }).id;
+            fields.projectId = e.normalizedValue.id;
             break;
         case "waiting_on":
-            fields.waitingOn = (e.normalizedValue as { person: string }).person;
+            fields.waitingOn = e.normalizedValue.person;
             break;
         case "duration":
-            fields.durationMinutes = (e.normalizedValue as { minutes: number }).minutes;
+            fields.durationMinutes = e.normalizedValue.minutes;
             break;
         case "tag":
             break;
         default: {
-            const unhandled: never = e.type;
-            throw new Error(`Unhandled entity type: ${String(unhandled)}`);
+            const unhandled: never = e;
+            throw new Error(`Unhandled entity type: ${(unhandled as ParsedEntity).type}`);
         }
     }
 }

@@ -29,7 +29,7 @@ export function useMutationOutbox() {
             void retryAndReplay(queryClient);
         },
         retry: async (entry: WalEntry) => {
-            await updateWalEntry(entry.id, { status: "pending", error: undefined, conflict: false });
+            await updateWalEntry(entry.id, { status: "pending" });
             await replayWal(queryClient);
         },
         discard: async (entry: WalEntry) => {

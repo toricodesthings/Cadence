@@ -47,7 +47,8 @@ function parseOne(text: string): number | null {
 
 function parsedWhole(input: string): number | null {
     const { entities, consumedRanges } = parseDuration(input, { maxMinutes: MAX_MINUTES });
-    const minutes = (entities[0]?.normalizedValue as { minutes?: number } | undefined)?.minutes;
+    const found = entities[0];
+    const minutes = found?.type === "duration" ? found.normalizedValue.minutes : undefined;
     const range = consumedRanges[0];
     return minutes && range && range.start === 0 && range.end === input.length ? clamp(minutes) : null;
 }

@@ -2,6 +2,7 @@ import type {
     ParseResult,
     ParseOptions,
     ParsedEntity,
+    EntityOf,
     CanonicalNlpEnvelope,
     CanonicalNlpSnapshot,
     ConfidenceTier,
@@ -64,11 +65,11 @@ export function parse(options: ParseOptions): ParseResult {
     const dateText = blanked(text, [...consumedRanges, ...recurrenceResult.protectedRanges]);
     const dateResult = parseDates(dateText, { clock, dateStyle });
 
-    const recurrenceEntity = allEntities.find((e) => e.type === "recurrence");
+    const recurrenceEntity = allEntities.find((e): e is EntityOf<"recurrence"> => e.type === "recurrence");
     if (recurrenceEntity) endSeriesAtUntil(recurrenceEntity, text, dateResult, consumedRanges);
 
     take(dateResult, true, (entity) => {
-        if (entity.type === "due_date" && (entity.normalizedValue as { hasTime?: boolean })?.hasTime) {
+        if (entity.type === "due_date" && entity.normalizedValue.hasTime) {
             warnings.push("timed_deadline_needs_review");
         }
         if (entity.confidence === "low") {
@@ -131,7 +132,7 @@ function blanked(text: string, ranges: Range[]): string {
 }
 
 function endSeriesAtUntil(
-    recurrenceEntity: ParsedEntity,
+    recurrenceEntity: EntityOf<"recurrence">,
     text: string,
     dateResult: ReturnType<typeof parseDates>,
     consumedRanges: Range[],
@@ -145,11 +146,11 @@ function endSeriesAtUntil(
     if (at < 0) return;
     const [until] = dateResult.entities.splice(at, 1);
     dateResult.consumedRanges.splice(at, 1);
-    const value = recurrenceEntity.normalizedValue as { rrule: string; humanLabel: string };
-    const day = (until.normalizedValue as { date: string }).date;
+    const value = recurrenceEntity.normalizedValue;
+    const day = until.normalizedValue.date;
     recurrenceEntity.normalizedValue = {
         rrule: `${value.rrule};UNTIL=${day.replaceAll("-", "")}`,
-        humanLabel: `${value.humanLabel} until ${(until.normalizedValue as { humanLabel: string }).humanLabel}`,
+        humanLabel: `${value.humanLabel} until ${until.normalizedValue.humanLabel}`,
     };
     recurrenceEntity.consumed = { start: recurrenceEntity.consumed?.start ?? recurrenceEntity.start, end: until.end };
     consumedRanges.push({ start: recurrenceEntity.end, end: until.end });
@@ -253,23 +254,23 @@ function buildSummary(entities: ParsedEntity[]): string | null {
             case "reminder":
             case "recurrence":
             case "duration":
-                parts.push((entity.normalizedValue as { humanLabel: string }).humanLabel);
+                parts.push(entity.normalizedValue.humanLabel);
                 break;
             case "priority":
-                parts.push(`P${5 - (entity.normalizedValue as number)}`);
+                parts.push(`P${5 - entity.normalizedValue}`);
                 break;
             case "project":
-                parts.push((entity.normalizedValue as { name: string }).name);
+                parts.push(entity.normalizedValue.name);
                 break;
             case "tag":
-                parts.push(`#${(entity.normalizedValue as { name: string }).name}`);
+                parts.push(`#${entity.normalizedValue.name}`);
                 break;
             case "waiting_on":
-                parts.push(`Waiting on ${(entity.normalizedValue as { person: string }).person}`);
+                parts.push(`Waiting on ${entity.normalizedValue.person}`);
                 break;
             default: {
-                const unhandled: never = entity.type;
-                throw new Error(`Unhandled entity type: ${String(unhandled)}`);
+                const unhandled: never = entity;
+                throw new Error(`Unhandled entity type: ${(unhandled as ParsedEntity).type}`);
             }
         }
     }

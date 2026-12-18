@@ -77,56 +77,73 @@ export interface WalRequest {
     key?: string;
 }
 
-export type WalEntryStatus = "pending" | "replaying" | "failed";
+export type WalState = { status: "pending" | "replaying" } | { status: "failed"; error: string; conflict: boolean };
 
-export interface WalEntry {
+export type WalEntryStatus = WalState["status"];
+
+export type WalEntry = WalState & {
     id: string;
     attempted?: boolean;
-    conflict?: boolean;
     op: MutationOp;
     requests?: WalRequest[];
-    status: WalEntryStatus;
-    error?: string;
     createdAt: number;
-}
+};
 
-function createdIds(op: MutationOp): string[] | null {
-    switch (op.type) {
-        case "create_task":
-        case "create_inbox":
-        case "create_habit":
-        case "create_project":
-        case "create_tag":
-            return [op.payload.id];
-        case "create_subtask":
-            return [op.payload.id, op.taskId];
-        case "create_section":
-            return op.payload.projectId ? [op.payload.id, op.payload.projectId] : [op.payload.id];
-        case "create_inbox_section":
-            return [];
-        default:
-            return null;
-    }
-}
+const withState = (e: WalEntry, state: WalState, attempted = e.attempted): WalEntry => ({
+    id: e.id,
+    op: e.op,
+    requests: e.requests,
+    createdAt: e.createdAt,
+    attempted,
+    ...state,
+});
+
+type OpOf<T extends MutationOp["type"]> = Extract<MutationOp, { type: T }>;
+
+const ownId = ({ id }: { id: string }) => [id];
+const createdId = ({ payload }: { payload: { id: string } }) => [payload.id];
+const batchIds = ({ payload }: { payload: { taskIds: string[] } }) => payload.taskIds;
+const taskAndTag = ({ id, tagId }: { id: string; tagId: string }) => [id, tagId];
+
+const TARGET_IDS: { [T in MutationOp["type"]]: (op: OpOf<T>) => string[] } = {
+    create_task: createdId,
+    create_inbox: createdId,
+    create_habit: createdId,
+    create_project: createdId,
+    create_tag: createdId,
+    create_subtask: (op) => [op.payload.id, op.taskId],
+    create_section: (op) => (op.payload.projectId ? [op.payload.id, op.payload.projectId] : [op.payload.id]),
+    create_inbox_section: () => [],
+    upsert_note: (op) => [op.taskId],
+    add_task_tag: taskAndTag,
+    remove_task_tag: taskAndTag,
+    batch_state: batchIds,
+    batch_reschedule: batchIds,
+    batch_delete: batchIds,
+    process_inbox_to_task: (op) => [op.payload.inboxItemId],
+    update_task: ownId,
+    delete_task: ownId,
+    reorder_task: ownId,
+    duplicate_task: ownId,
+    update_inbox: ownId,
+    delete_inbox: ownId,
+    unprocess_inbox: ownId,
+    update_inbox_section: ownId,
+    delete_inbox_section: ownId,
+    update_habit: ownId,
+    delete_habit: ownId,
+    resolve_habit: ownId,
+    update_subtask: ownId,
+    delete_subtask: ownId,
+    reorder_subtask: ownId,
+    update_project: ownId,
+    update_tag: ownId,
+    update_section: ownId,
+};
 
 export function walTargetIds(op: MutationOp): string[] {
-    const created = createdIds(op);
-    if (created) return created;
-    switch (op.type) {
-        case "upsert_note":
-            return [op.taskId];
-        case "add_task_tag":
-        case "remove_task_tag":
-            return [op.id, op.tagId];
-        case "batch_state":
-        case "batch_reschedule":
-        case "batch_delete":
-            return op.payload.taskIds;
-        case "process_inbox_to_task":
-            return [op.payload.inboxItemId];
-        default:
-            return [(op as Extract<MutationOp, { id: string }>).id];
-    }
+    // TS can't correlate TARGET_IDS[op.type] with op's own member; the mapped type above keeps each entry exact.
+    return (TARGET_IDS[op.type] as (op: MutationOp) => string[])(op);
 }
 
 const WAL_PREFIX = "cadence-mutation-wal";
@@ -209,9 +226,7 @@ export async function initWal(nextUserId: string | null): Promise<void> {
         };
     }
 
-    await mutate((entries) =>
-        entries.map((e) => (e.status === "replaying" ? { ...e, status: "pending" as const } : e)),
-    );
+    await mutate((entries) => entries.map((e) => (e.status === "replaying" ? withState(e, { status: "pending" }) : e)));
     const legacy = await readKey(LEGACY_KEY);
     if (legacy.length) {
         await mutate((entries) => [...legacy, ...entries]);
@@ -233,7 +248,6 @@ export async function enqueueWalEntry(op: MutationOp, requests?: WalRequest[]): 
             (e) =>
                 e.status === "pending" &&
                 !e.attempted &&
-                !e.conflict &&
                 e.op.type === "upsert_note" &&
                 e.op.taskId === op.taskId &&
                 e.op.payload.branch === op.payload.branch &&
@@ -245,28 +259,13 @@ export async function enqueueWalEntry(op: MutationOp, requests?: WalRequest[]): 
     return entry;
 }
 
-export async function updateWalEntry(
-    id: string,
-    patch: Partial<Pick<WalEntry, "status" | "error" | "attempted" | "conflict">>,
-): Promise<void> {
-    await mutate((entries) => entries.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+export async function updateWalEntry(id: string, state: WalState, attempted?: boolean): Promise<void> {
+    await mutate((entries) => entries.map((e) => (e.id === id ? withState(e, state, attempted ?? e.attempted) : e)));
 }
 
 export async function replaceWalEntryOp(id: string, op: MutationOp, requests: WalRequest[]): Promise<void> {
     await mutate((entries) =>
-        entries.map((e) =>
-            e.id === id
-                ? {
-                      ...e,
-                      op,
-                      requests,
-                      status: "pending" as const,
-                      error: undefined,
-                      attempted: false,
-                      conflict: false,
-                  }
-                : e,
-        ),
+        entries.map((e) => (e.id === id ? withState({ ...e, op, requests }, { status: "pending" }, false) : e)),
     );
 }
 
@@ -279,11 +278,7 @@ export async function clearWal(): Promise<void> {
 }
 
 export async function retryFailedEntries(): Promise<void> {
-    await mutate((entries) =>
-        entries.map((e) =>
-            e.status === "failed" ? { ...e, status: "pending" as const, error: undefined, conflict: false } : e,
-        ),
-    );
+    await mutate((entries) => entries.map((e) => (e.status === "failed" ? withState(e, { status: "pending" }) : e)));
 }
 
 export function withReplayLock(fn: () => Promise<void>): Promise<void> {

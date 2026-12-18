@@ -8,7 +8,7 @@ import {
     type WallTime,
     type NlpClock,
 } from "../core/index.js";
-import type { ParsedEntity, DateValue, ConfidenceTier, DateStyle } from "../core/index.js";
+import type { DateEntity, DateValue, ConfidenceTier, DateStyle } from "../core/index.js";
 import { expandShortcuts } from "./shortcuts.js";
 
 const HIGH_CONFIDENCE_PATTERNS = [
@@ -99,7 +99,7 @@ export interface DateParseOptions {
 }
 
 export interface DateParseResult {
-    entities: ParsedEntity[];
+    entities: DateEntity[];
     consumedRanges: Array<{ start: number; end: number }>;
 }
 
@@ -143,7 +143,7 @@ function readDates(input: string, options: DateParseOptions): DateParseResult {
         forwardDate: true,
     });
 
-    const entities: ParsedEntity[] = [];
+    const entities: DateEntity[] = [];
     const consumedRanges: Array<{ start: number; end: number }> = [];
     const guards = guardRanges(input);
 

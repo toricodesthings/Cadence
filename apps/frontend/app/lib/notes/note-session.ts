@@ -462,7 +462,7 @@ export class NoteSession {
                     e.op.type === "upsert_note" &&
                     e.op.taskId === this.deps.ownerId &&
                     e.op.payload.branch === this.branch &&
-                    (e.attempted || e.status === "replaying" || e.conflict),
+                    (e.attempted || e.status === "replaying" || (e.status === "failed" && e.conflict)),
             );
     }
 
@@ -472,7 +472,7 @@ export class NoteSession {
             .filter((e) => e.op.type === "upsert_note" && e.op.taskId === this.deps.ownerId);
         const ours = mine.find((e) => e.op.type === "upsert_note" && e.op.payload.branch === this.branch);
         const s = this.state;
-        if (ours?.conflict && !s.conflict) {
+        if (ours?.status === "failed" && ours.conflict && !s.conflict) {
             let remote: TaskNote | null = null;
             try {
                 remote = await this.deps.fetchNote();

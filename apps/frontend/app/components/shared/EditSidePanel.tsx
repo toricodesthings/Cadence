@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, type ReactElement } from "react";
 import type { InboxItem } from "@cadence/contracts/inbox";
 import type { Habit } from "@cadence/contracts/habit";
 import type { LocalDate } from "@cadence/domain/time";
@@ -45,7 +45,7 @@ export function EditSidePanel(props: EditorProps) {
     );
 }
 
-function Editor(props: EditorProps) {
+function Editor(props: EditorProps): ReactElement {
     switch (props.kind) {
         case "capture":
             return <ClarifySheet key={props.item.id} {...props} />;

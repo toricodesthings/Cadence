@@ -108,7 +108,7 @@ describe("offline notes", () => {
         await wal.enqueueWalEntry(note("B", { branch: "tab-b" }));
         await wal.enqueueWalEntry(note("C", { expectedVersion: 2 }));
         const [first] = wal.getWalSnapshot();
-        await wal.updateWalEntry(first.id, { attempted: true });
+        await wal.updateWalEntry(first.id, { status: "pending" }, true);
         await wal.enqueueWalEntry(note("A, more"));
         expect(wal.getWalSnapshot().map((e) => (e.op as { payload: { body: string } }).payload.body)).toEqual([
             "A",

@@ -586,7 +586,7 @@ describe("date entity shape (zone-free)", () => {
         )!;
 
     it("returns { date, time } and no datetime", () => {
-        const v = entity("Call mom tomorrow at 3:30pm").normalizedValue as Record<string, unknown>;
+        const v = entity("Call mom tomorrow at 3:30pm").normalizedValue;
         expect(v).toMatchObject({
             date: "2026-03-21",
             time: "15:30",

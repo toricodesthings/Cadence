@@ -1,5 +1,5 @@
 import { eq, and } from "drizzle-orm";
-import { type CanonicalNlpSnapshot } from "@cadence/nlp";
+import { type CanonicalNlpSnapshot, type DateValue, type ParsedEntity, type ResolvedRefValue } from "@cadence/nlp";
 import { atLocal, isZone, todayIn, wallTimeOf, type Zone } from "@cadence/domain/time";
 import { users, projects, tags, taskNlpMetadata } from "../../db/schema";
 import { appliesWithoutChoice } from "@cadence/domain/nlp-draft";
@@ -82,48 +82,46 @@ function readEntities(parsed: CanonicalNlpSnapshot, zone: Zone) {
     } = { tagIds: new Set<string>() };
     for (const entity of parsed.entities) {
         if (!appliesWithoutChoice(entity)) continue;
-        const value = entity.normalizedValue as Record<string, unknown>;
         switch (entity.type) {
             case "project":
-                found.projectId = idOf(value) ?? found.projectId;
+                found.projectId = idOf(entity.normalizedValue) ?? found.projectId;
                 break;
             case "tag": {
-                const tagId = idOf(value);
+                const tagId = idOf(entity.normalizedValue);
                 if (tagId) found.tagIds.add(tagId);
                 break;
             }
             case "priority":
-                found.priority = entity.normalizedValue as number;
+                found.priority = entity.normalizedValue;
                 break;
             case "duration":
-                found.duration = value.minutes as number;
+                found.duration = entity.normalizedValue.minutes;
                 break;
             case "waiting_on":
-                found.waitingOn = value.person as string;
+                found.waitingOn = entity.normalizedValue.person;
                 break;
             case "recurrence":
-                found.recurrence = value.rrule as string;
+                found.recurrence = entity.normalizedValue.rrule;
                 break;
             case "due_date":
             case "scheduled_start":
-                found.temporal = temporalOf(entity.type, value, zone);
+                found.temporal = temporalOf(entity.type, entity.normalizedValue, zone);
                 break;
             case "not_before":
             case "reminder":
                 break;
             default: {
-                const unhandled: never = entity.type;
-                throw new Error(`Unhandled entity type: ${String(unhandled)}`);
+                const unhandled: never = entity;
+                throw new Error(`Unhandled entity type: ${(unhandled as ParsedEntity).type}`);
             }
         }
     }
     return found;
 }
 
-const idOf = (value: Record<string, unknown>) => (value.resolvedId ?? value.id) as string | undefined;
+const idOf = (value: ResolvedRefValue): string | undefined => value.resolvedId ?? value.id;
 
-function temporalOf(type: "due_date" | "scheduled_start", value: Record<string, unknown>, zone: Zone) {
-    const { date, time, hasTime } = value as { date: string; time: string | null; hasTime: boolean };
+function temporalOf(type: "due_date" | "scheduled_start", { date, time, hasTime }: DateValue, zone: Zone) {
     return type === "scheduled_start" && hasTime && time
         ? { scheduledStart: atLocal(date, time, zone) }
         : { dueDate: date };
