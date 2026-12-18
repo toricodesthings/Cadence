@@ -37,10 +37,10 @@
         "@release-it/keep-a-changelog": "^8.0.1",
         "jscpd": "^4.3.0",
         "oxfmt": "0.79.0",
-        "oxlint": "^1.94.0",
-        "playwright": "^1.65.1",
-        "release-it": "^21.1.0",
-        "turbo": "^2.11.11"
+        "oxlint": "^1.98.0",
+        "playwright": "^1.66.0",
+        "release-it": "^21.3.0",
+        "turbo": "^2.11.17"
     },
     "engines": {
         "node": ">=26.13.1"
