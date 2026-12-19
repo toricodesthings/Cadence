@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- Routine streaks now calculate live from your check-ins, so un-checking a past day updates your longest streak.
+
+### Fixed
+
+- Creating a task with a note now saves both together, so the note cannot be lost if saving is interrupted.
+- Deleting a task, routine, or event now cleans up its saved alerts, and deleted chats or notes clear memory links.
+- Shared list transfers, routine reminders, and assistant duration estimates are sturdier and stay in sync.
+
 ## [2.9.5] - 2026-12-18
 
 ### Fixed
