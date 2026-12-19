@@ -1,7 +1,6 @@
-import { Hono, type Context } from "hono";
-import type { AppEnv } from "../../platform/types";
-import { getDbClient, type DbClient } from "../../platform/db";
-import { withRls } from "../../platform/rls";
+import { Hono } from "hono";
+import type { AppContext, AppEnv } from "../../platform/types";
+import { withCallerRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
 import { isAdminUser } from "../../platform/auth";
 import { seed } from "./scenarios";
@@ -29,69 +28,52 @@ import {
     userMetrics,
 } from "../../db/schema";
 import { eq } from "drizzle-orm";
-import type { Env } from "../../types/env";
 import type { Tx } from "../../types/db";
-import type { AuthVariables } from "../../platform/auth";
 
-type RlsClient = DbClient | Tx;
+const USER_TABLES = [
+    savedFocusViews,
+    usageEvents,
+    mutationDedup,
+    aiMessages,
+    aiMemories,
+    aiMemorySignals,
+    aiConversations,
+    userMetrics,
+    taskNlpMetadata,
+    taskNotes,
+    taskMetrics,
+    subtasks,
+    tasks,
+    taskSections,
+    habitTags,
+    habitLogs,
+    habits,
+    inboxItems,
+    inboxSections,
+    tags,
+    projects,
+] as const;
 
-function requireAdmin(c: Context<{ Bindings: Env; Variables: AuthVariables }>) {
+function requireAdmin(c: AppContext) {
     const userId = c.get("userId");
-
-    if (!isAdminUser(c.env, { userId })) {
-        throw new AppError(403, "FORBIDDEN", "Admin access required");
-    }
-
+    if (!isAdminUser(c.env, { userId })) throw new AppError(403, "FORBIDDEN", "Admin access required");
     return { userId };
 }
 
-async function clearUserData(db: RlsClient, userId: string) {
-    await db.delete(savedFocusViews).where(eq(savedFocusViews.userId, userId));
-    await db.delete(usageEvents).where(eq(usageEvents.userId, userId));
-    await db.delete(mutationDedup).where(eq(mutationDedup.userId, userId));
-    await db.delete(aiMessages).where(eq(aiMessages.userId, userId));
-    await db.delete(aiMemories).where(eq(aiMemories.userId, userId));
-    await db.delete(aiMemorySignals).where(eq(aiMemorySignals.userId, userId));
-    await db.delete(aiConversations).where(eq(aiConversations.userId, userId));
-    await db.delete(userMetrics).where(eq(userMetrics.userId, userId));
-
-    await db.delete(taskNlpMetadata).where(eq(taskNlpMetadata.userId, userId));
-    await db.delete(taskNotes).where(eq(taskNotes.userId, userId));
-    await db.delete(taskMetrics).where(eq(taskMetrics.userId, userId));
-    await db.delete(subtasks).where(eq(subtasks.userId, userId));
-
-    await db.delete(tasks).where(eq(tasks.userId, userId));
-    await db.delete(taskSections).where(eq(taskSections.userId, userId));
-
-    await db.delete(habitTags).where(eq(habitTags.userId, userId));
-    await db.delete(habitLogs).where(eq(habitLogs.userId, userId));
-
-    await db.delete(habits).where(eq(habits.userId, userId));
-
-    await db.delete(inboxItems).where(eq(inboxItems.userId, userId));
-    await db.delete(inboxSections).where(eq(inboxSections.userId, userId));
-
-    await db.delete(tags).where(eq(tags.userId, userId));
-    await db.delete(projects).where(eq(projects.userId, userId));
+async function clearUserData(tx: Tx, userId: string) {
+    for (const table of USER_TABLES) await tx.delete(table).where(eq(table.userId, userId));
 }
 
 export const debugRoutes = new Hono<AppEnv>()
     .post("/clear", async (c) => {
-        const { userId } = requireAdmin(c);
-        const db = getDbClient(c.env);
-
-        await withRls(db, userId, async (tx) => {
-            await clearUserData(tx, userId);
-        });
-
+        requireAdmin(c);
+        await withCallerRls(c, (tx, userId) => clearUserData(tx, userId));
         return c.json({ data: { message: "Cleared all user data except the user profile." } });
     })
     .post("/seed", async (c) => {
-        const { userId } = requireAdmin(c);
-        const db = getDbClient(c.env);
-
+        requireAdmin(c);
         try {
-            await withRls(db, userId, async (tx) => {
+            await withCallerRls(c, async (tx, userId) => {
                 await clearUserData(tx, userId);
                 await seed(tx, userId);
             });
@@ -104,12 +86,7 @@ export const debugRoutes = new Hono<AppEnv>()
                 `Seed failed: ${err instanceof Error ? err.message : String(err)}${detail ? ` — cause: ${detail}` : ""}`,
             );
         }
-
-        return c.json({
-            data: {
-                message: "Seeded workspace with the Active Power User scenario.",
-            },
-        });
+        return c.json({ data: { message: "Seeded workspace with the Active Power User scenario." } });
     })
     .get("/capabilities", async (c) => {
         const { userId } = requireAdmin(c);

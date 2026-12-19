@@ -1,17 +1,17 @@
-import { asc, eq } from "drizzle-orm";
 import type { Tx } from "../../../types/db";
 import {
-    aiMemories,
     aiConversations,
+    aiMemories,
     aiMessages,
-    type habits,
     inboxItems,
+    type habits,
+    type personalEvents,
     type projects,
-    savedFocusViews,
+    type savedFocusViews,
     type subtasks,
     type tags,
-    tasks,
-    userMetrics,
+    type tasks,
+    type userMetrics,
 } from "../../../db/schema";
 import { seedDate, seedDateTime, type SeedClock } from "../debug-seed";
 import { createTasks, setTaskState } from "../../tasks/tasks.service";
@@ -31,6 +31,7 @@ import {
 } from "../../ai/tools/projections";
 
 type TaskRow = typeof tasks.$inferSelect;
+type MetricsRow = typeof userMetrics.$inferSelect;
 
 interface ShowcaseRefs {
     clock: SeedClock;
@@ -41,10 +42,14 @@ interface ShowcaseRefs {
     sections: { id: string; name: string; projectId: string | null }[];
     tags: (typeof tags.$inferSelect)[];
     subtasks: (typeof subtasks.$inferSelect)[];
-    personalEvents: { id: string; label: string }[];
+    personalEvents: (typeof personalEvents.$inferSelect)[];
+    focusViews: (typeof savedFocusViews.$inferSelect)[];
+    metrics: MetricsRow;
 }
 
 const TZ = "UTC";
+const step = { type: "step-start" };
+const text = (value: string) => ({ type: "text", text: value, state: "done" });
 
 function find<T>(rows: T[], match: (row: T) => boolean, label: string): T {
     const row = rows.find(match);
@@ -52,88 +57,80 @@ function find<T>(rows: T[], match: (row: T) => boolean, label: string): T {
     return row;
 }
 
-let callSeq = 0;
-const read = (name: string, input: unknown, output: unknown) => ({
-    type: `tool-${name}`,
-    toolCallId: `call_seed_${++callSeq}`,
-    state: "output-available",
-    input,
-    output,
-});
-const waiting = (name: string, input: unknown) => ({
-    type: `tool-${name}`,
-    toolCallId: `call_seed_${++callSeq}`,
-    state: "approval-requested",
-    input,
-    approval: { id: `approval_seed_${callSeq}` },
-});
-const approved = (name: string, input: unknown, output: unknown, isAutomatic = false) => ({
-    ...read(name, input, output),
-    approval: { id: `approval_seed_${callSeq}`, approved: true, ...(isAutomatic && { isAutomatic }) },
-});
-const declined = (name: string, input: unknown, reason: string) => ({
-    type: `tool-${name}`,
-    toolCallId: `call_seed_${++callSeq}`,
-    state: "output-denied",
-    input,
-    approval: { id: `approval_seed_${callSeq}`, approved: false, reason },
-});
-const text = (value: string) => ({ type: "text", text: value, state: "done" });
-const step = { type: "step-start" };
-
 export async function seedAiShowcaseConversation(db: Tx, userId: string, refs: ShowcaseRefs) {
-    callSeq = 0;
+    let callSeq = 0;
+    const read = (name: string, input: unknown, output: unknown) => ({
+        type: `tool-${name}`,
+        toolCallId: `call_seed_${++callSeq}`,
+        state: "output-available",
+        input,
+        output,
+    });
+    const wait = (name: string, input: unknown) => ({
+        type: `tool-${name}`,
+        toolCallId: `call_seed_${++callSeq}`,
+        state: "approval-requested",
+        input,
+        approval: { id: `approval_seed_${callSeq}` },
+    });
+    const waitList = (calls: [string, unknown][]) => calls.map(([name, input]) => wait(name, input));
+    const approved = (name: string, input: unknown, output: unknown, isAutomatic = false) => ({
+        ...read(name, input, output),
+        approval: { id: `approval_seed_${callSeq}`, approved: true, ...(isAutomatic && { isAutomatic }) },
+    });
+    const declined = (name: string, input: unknown, reason: string) => ({
+        type: `tool-${name}`,
+        toolCallId: `call_seed_${++callSeq}`,
+        state: "output-denied",
+        input,
+        approval: { id: `approval_seed_${callSeq}`, approved: false, reason },
+    });
+    const user = (minute: number, msg: string) => ({ role: "user" as const, minute, parts: [text(msg)] });
+    const assistant = (minute: number, ...parts: unknown[]) => ({ role: "assistant" as const, minute, parts });
+
     const { clock } = refs;
-    const today = seedDate(clock, 0);
-    const task = (title: string) => find(refs.tasks, (t) => t.title === title, `task "${title}"`);
-    const habit = (title: string) => find(refs.habits, (h) => h.title === title, `habit "${title}"`);
-    const inbox = (prefix: string) => find(refs.inboxItems, (i) => i.rawText.startsWith(prefix), `inbox "${prefix}"`);
-    const project = (name: string) => find(refs.projects, (p) => p.name === name, `project "${name}"`);
-    const event = (label: string) => find(refs.personalEvents, (e) => e.label === label, `event "${label}"`).id;
+    const d = (offset: number) => seedDate(clock, offset);
+    const dt = (offset: number, h: number, m = 0) => seedDateTime(clock, offset, h, m);
+    const today = d(0);
+    const weekEnd = d(6);
+    const task = (t: string) => find(refs.tasks, (r) => r.title === t, `task "${t}"`);
+    const habit = (t: string) => find(refs.habits, (r) => r.title === t, `habit "${t}"`);
+    const inbox = (p: string) => find(refs.inboxItems, (r) => r.rawText.startsWith(p), `inbox "${p}"`);
+    const project = (n: string) => find(refs.projects, (r) => r.name === n, `project "${n}"`);
+    const section = (pId: string, n: string) =>
+        find(refs.sections, (r) => r.projectId === pId && r.name === n, `section "${n}"`);
+    const tag = (n: string) => find(refs.tags, (r) => r.name === n, `tag "${n}"`);
+    const subtask = (t: string) => find(refs.subtasks, (r) => r.title === t, `subtask "${t}"`);
+    const event = (l: string) => find(refs.personalEvents, (r) => r.label === l, `event "${l}"`);
+    const view = (n: string) => find(refs.focusViews, (r) => r.name === n, `focus view "${n}"`);
     const mini = (row: TaskRow) => toMinimalTask(row, TZ);
 
-    const invoices = task("Reconcile subscription invoices");
-    const venue = task("Follow up on venue booking");
-    const acme = task("Send revised proposal to Acme Corp");
-    const receipts = task("Archive 2025 receipts");
-    const launch = task("Draft launch announcement");
-    const q2 = task("Outline Q2 research themes");
-    const subtask = (title: string) => find(refs.subtasks, (s) => s.title === title, `subtask "${title}"`);
-    const clusterThemes = subtask("Cluster themes");
-    const hypotheses = subtask("Write three hypotheses");
-    const clientOps = project("Client Ops");
-    const section = (projectId: string, name: string) =>
-        find(refs.sections, (s) => s.projectId === projectId && s.name === name, `section "${name}"`);
-    const opsToday = section(clientOps.id, "Today");
-    const opsLater = section(clientOps.id, "Later This Week");
-    const featureLaunch = project("Feature Launch");
-    const hydrate = habit("Hydrate before coffee");
-    const strength = habit("Strength session");
-    const transcript = inbox("Review customer interview");
-    const prescription = inbox("Pick up prescription");
-    const teardown = inbox("Save the campaign teardown");
-    const askMaya = inbox("Ask Maya");
-    const homeReset = project("Home Reset");
-    const tag = (name: string) => find(refs.tags, (t) => t.name === name, `tag "${name}"`);
-    const followUp = tag("Follow-up");
-    const admin = tag("Admin");
-    const views = await db
-        .select()
-        .from(savedFocusViews)
-        .where(eq(savedFocusViews.userId, userId))
-        .orderBy(asc(savedFocusViews.orderIndex));
-    const overdueView = find(views, (v) => v.name === "Overdue Review", "focus view");
+    const [invoices, venue, acme, receipts, launch, q2] = [
+        task("Reconcile subscription invoices"),
+        task("Follow up on venue booking"),
+        task("Send revised proposal to Acme Corp"),
+        task("Archive 2025 receipts"),
+        task("Draft launch announcement"),
+        task("Outline Q2 research themes"),
+    ];
+    const [clientOps, featureLaunch, homeReset] = [
+        project("Client Ops"),
+        project("Feature Launch"),
+        project("Home Reset"),
+    ];
+    const [hydrate, strength] = [habit("Hydrate before coffee"), habit("Strength session")];
+    const [transcript, prescription, teardown, askMaya] = [
+        inbox("Review customer interview"),
+        inbox("Pick up prescription"),
+        inbox("Save the campaign teardown"),
+        inbox("Ask Maya"),
+    ];
+    const [followUp, admin] = [tag("Follow-up"), tag("Admin")];
 
     const [passport] = await db
         .insert(inboxItems)
-        .values({
-            userId,
-            rawText: "Renew passport before March",
-            captureKind: "task",
-            orderIndex: 10,
-        })
+        .values({ userId, rawText: "Renew passport before March", captureKind: "task", orderIndex: 10 })
         .returning();
-
     const [remembered] = await db
         .insert(aiMemories)
         .values({
@@ -149,25 +146,22 @@ export async function seedAiShowcaseConversation(db: Tx, userId: string, refs: S
         .returning();
 
     await setTaskState(db, userId, [invoices.id], "COMPLETE");
-
     const slidesDraft = {
         title: "Prep slides for client review",
         note: "Pull Q3 numbers and the revised timeline.",
         subtasks: ["Pull Q3 numbers", "Update the timeline slide"],
-        scheduledStart: seedDateTime(clock, 2, 13, 0),
-        scheduledEnd: seedDateTime(clock, 2, 14, 0),
+        scheduledStart: dt(2, 13),
+        scheduledEnd: dt(2, 14),
         durationEstimate: 60,
         projectId: clientOps.id,
         priority: 2 as const,
     };
     const slidesCreated = await createTasks(db, userId, [slidesDraft]);
-
     const hydrateLog = await resolveHabit(db, userId, hydrate.id, { targetDate: today, status: "COMPLETED" });
     const strengthLog = await resolveHabit(db, userId, strength.id, { targetDate: today, status: "SKIPPED" });
-
     const transcriptDraft = {
         title: "Pull quotable lines from customer interview",
-        dueDate: seedDate(clock, 3),
+        dueDate: d(3),
         durationEstimate: 45,
         projectId: featureLaunch.id,
     };
@@ -179,21 +173,24 @@ export async function seedAiShowcaseConversation(db: Tx, userId: string, refs: S
     const planningDraft = { name: "Q3 Planning", emoji: "🧭", colorAccent: "luminous-amber" };
     const planning = await createProject(db, userId, planningDraft);
 
-    const [metrics] = await db
-        .select({
-            rescheduleVelocity: userMetrics.rescheduleVelocity,
-            currentBurnoutIndex: userMetrics.currentBurnoutIndex,
-            completionRatio: userMetrics.completionRatio,
-            overdueCarryLoad: userMetrics.overdueCarryLoad,
-            habitAdherenceRate: userMetrics.habitAdherenceRate,
-            scheduleDensity: userMetrics.scheduleDensity,
-        })
-        .from(userMetrics)
-        .where(eq(userMetrics.userId, userId));
-
-    const isToday = (t: TaskRow) => (t.scheduledStart ?? t.dueDate)?.slice(0, 10) === today;
+    const {
+        rescheduleVelocity,
+        currentBurnoutIndex,
+        completionRatio,
+        overdueCarryLoad,
+        habitAdherenceRate,
+        scheduleDensity,
+    } = refs.metrics;
+    const metrics = {
+        rescheduleVelocity,
+        currentBurnoutIndex,
+        completionRatio,
+        overdueCarryLoad,
+        habitAdherenceRate,
+        scheduleDensity,
+    };
     const activeTasks = refs.tasks.filter((t) => t.state === "ACTIVE" || t.state === "WAITING");
-    const weekEnd = seedDate(clock, 6);
+    const todayTasks = activeTasks.filter((t) => (t.scheduledStart ?? t.dueDate)?.slice(0, 10) === today).map(mini);
     const inWeek = activeTasks.filter((t) => {
         const day = (t.scheduledStart ?? t.dueDate)?.slice(0, 10);
         return !!day && day >= today && day <= weekEnd;
@@ -202,429 +199,317 @@ export async function seedAiShowcaseConversation(db: Tx, userId: string, refs: S
 
     const [conversation] = await db
         .insert(aiConversations)
-        .values({
-            userId,
-            title: "Planning a heavy day",
-            lastMessageAt: seedDateTime(clock, 0, 9, 18),
-        })
+        .values({ userId, title: "Planning a heavy day", lastMessageAt: dt(0, 9, 18) })
         .returning();
 
-    const turns: { role: "user" | "assistant"; minute: number; parts: unknown[] }[] = [
-        {
-            role: "user",
-            minute: 0,
-            parts: [text("Morning! What's on my plate today? I feel a bit behind.")],
-        },
-        {
-            role: "assistant",
-            minute: 1,
-            parts: [
-                step,
-                read("get_user_metrics", {}, { metrics: metrics ?? null }),
-                read(
-                    "get_tasks",
-                    { dueWindow: "today", limit: 20 },
-                    {
-                        tasks: activeTasks.filter(isToday).map(mini),
-                        count: activeTasks.filter(isToday).length,
-                    },
-                ),
-                read("get_tasks", { dueWindow: "overdue", limit: 20 }, { tasks: [mini(venue)], count: 1 }),
-                read(
-                    "get_schedule_window",
-                    { start: today, end: weekEnd, limit: 50 },
-                    {
-                        range: { start: today, end: weekEnd, timezone: TZ },
-                        tasks: inWeek.map(mini),
-                        routines: routinesDue(activeHabits, today, weekEnd, today),
-                    },
-                ),
-                read(
-                    "find_time",
-                    { taskId: venue.id, day: seedDate(clock, 1) },
-                    {
-                        ok: true,
-                        task: { id: venue.id, title: venue.title, minutes: 30 },
-                        day: seedDate(clock, 1),
-                        proposals: [
-                            {
-                                start: `${seedDate(clock, 1)}T09:00:00-04:00`,
-                                end: `${seedDate(clock, 1)}T09:30:00-04:00`,
-                                label: "Tomorrow 9:00–9:30 AM",
-                                gap: true,
-                            },
-                        ],
-                    },
-                ),
-                read(
-                    "fit_day",
-                    { day: today },
-                    {
-                        ok: true,
-                        day: today,
-                        placed: [
-                            {
-                                id: venue.id,
-                                title: venue.title,
-                                start: `${today}T16:00:00-04:00`,
-                                end: `${today}T16:30:00-04:00`,
-                                label: "4:00–4:30 PM",
-                            },
-                        ],
-                        didntFit: [],
-                        notSized: [],
-                        gaps: true,
-                    },
-                ),
-                read(
-                    "get_habit_status_today",
-                    {},
-                    {
-                        date: today,
-                        statuses: routinesDue(activeHabits, today, today, today).map((h) => ({
-                            habitId: h.id,
-                            title: h.title,
-                            status: "PENDING",
-                        })),
-                    },
-                ),
-                step,
-                text(
-                    "Today is full but doable. You have **the launch announcement block at 2 PM**, the " +
-                        "invoice reconcile, the Acme proposal, and a call to your landlord.\n\n" +
-                        "One thing slipped: **Follow up on venue booking** was due yesterday. " +
-                        "Want me to move it to tomorrow so it stops nagging you?",
-                ),
-                declined("reschedule_tasks", { taskIds: [venue.id], targetDate: seedDate(clock, 1) }, "Not answered"),
-            ],
-        },
-        {
-            role: "user",
-            minute: 4,
-            parts: [
-                text(
-                    "Invoices are already done, mark them off. And add a task to prep slides for the client review in two days.",
-                ),
-            ],
-        },
-        {
-            role: "assistant",
-            minute: 5,
-            parts: [
-                step,
-                read("get_tasks", { query: "invoice", limit: 20 }, { tasks: [mini(invoices)], count: 1 }),
-                read("get_projects", {}, { projects: refs.projects.map((p) => toMinimalProject(p, refs.sections)) }),
-                step,
-                text("Nice, that's one off the list. I put the slides in **Client Ops** as a one-hour block."),
-                approved("set_task_state", { taskIds: [invoices.id], state: "COMPLETE" }, { updated: 1 }),
-                approved("create_tasks", { tasks: [slidesDraft] }, { created: slidesCreated }),
-            ],
-        },
-        {
-            role: "user",
-            minute: 5,
-            parts: [text("Actually, when's the review again?")],
-        },
-        {
-            role: "assistant",
-            minute: 5,
-            parts: [
-                step,
-                read(
-                    "ask_user",
-                    {
-                        question: "Which review do you mean?",
-                        options: [
-                            { label: "The client review", description: "In two days, with the slides" },
-                            { label: "Something else" },
-                        ],
-                    },
-                    { asked: true },
-                ),
-            ],
-        },
-        {
-            role: "user",
-            minute: 8,
-            parts: [text("I drank water before coffee today! Log that. Skip strength though, my back is sore.")],
-        },
-        {
-            role: "assistant",
-            minute: 9,
-            parts: [
-                step,
-                read(
-                    "get_habits",
-                    { includeArchived: false, limit: 20 },
-                    {
-                        habits: activeHabits.map((h) => toMinimalHabit(h, today)),
-                    },
-                ),
-                read(
-                    "get_habit_history",
-                    { start: seedDate(clock, -2), end: seedDate(clock, -1) },
-                    {
-                        range: { start: seedDate(clock, -2), end: seedDate(clock, -1) },
-                        routines: routinesDue(
-                            activeHabits,
-                            seedDate(clock, -2),
-                            seedDate(clock, -1),
-                            today,
-                            clock.zone,
-                        ).map((h) => ({ habitId: h.id, title: h.title, due: h.days.length, missed: h.days })),
-                    },
-                ),
-                step,
-                text("Good call resting your back. Here are both check-ins:"),
-                approved(
-                    "log_habit",
-                    { habitId: hydrate.id, status: "COMPLETED", targetDate: today },
-                    {
-                        status: "COMPLETED",
-                        currentStreak: hydrateLog.habit.currentStreak,
-                    },
-                    true,
-                ),
-                approved(
-                    "log_habit",
-                    { habitId: strength.id, status: "SKIPPED", targetDate: today },
-                    {
-                        status: "SKIPPED",
-                        currentStreak: strengthLog.habit.currentStreak,
-                    },
-                    true,
-                ),
-            ],
-        },
-        {
-            role: "user",
-            minute: 12,
-            parts: [text("Can you tidy up my inbox?")],
-        },
-        {
-            role: "assistant",
-            minute: 13,
-            parts: [
-                step,
-                read(
-                    "get_inbox_items",
-                    { includeProcessed: false, limit: 20 },
-                    {
-                        items: refs.inboxItems.map(toMinimalInboxItem),
-                    },
-                ),
-                read("get_tags", {}, { tags: refs.tags.map(toMinimalTag) }),
-                step,
-                text(
-                    "Four captures in there. The interview transcript is real work for the launch, so I drafted it as a task. " +
-                        "The teardown deck feeds next quarter, so it could live in a new list once you say yes to it. " +
-                        "I also suggested an **Errands** tag for things like the prescription.",
-                ),
-                approved(
-                    "create_tasks",
-                    { tasks: [{ inboxItemId: transcript.id, ...transcriptDraft }] },
-                    {
-                        created: [
-                            { inboxItemId: transcript.id, taskId: transcriptTask.id, title: transcriptTask.title },
-                        ],
-                    },
-                ),
-                approved("create_project", planningDraft, { projectId: planning.id, name: planning.name }),
-                declined("create_tag", { name: "Errands", color: "default" }, "Declined"),
-            ],
-        },
-        {
-            role: "user",
-            minute: 15,
-            parts: [
-                text(
-                    "Skip the tag. Random thought: renew my passport before March. Also the 2025 receipts task can go, " +
-                        `and put the Acme proposal on hold until Maya signs off. Oh, and I still need to ${prescription.rawText.toLowerCase()}, ` +
-                        "plus the essay on the handout I photographed. Give Strength an emoji, set up a nightly 9:30 stretch routine, add Sam's birthday on Nov 3, " +
-                        "make Mom's cake emoji a flower, drop the launch-day event, and in Client Ops add a Waiting section, " +
-                        "rename Today to Now and drop Later This Week.",
-                ),
-            ],
-        },
-        {
-            role: "assistant",
-            minute: 16,
-            parts: [
-                step,
-                read(
-                    "capture_to_inbox",
-                    {
-                        rawText: passport.rawText,
-                        captureKind: "task",
-                    },
-                    { item: { id: passport.id, rawText: passport.rawText }, deduped: false },
-                ),
-                read(
-                    "recall",
-                    { query: "one question at a time" },
-                    {
-                        ok: true,
-                        facts: [{ id: remembered.id, text: remembered.content, saidOn: today }],
-                    },
-                ),
-                read(
-                    "search_past_chats",
-                    { query: "passport", after: seedDate(clock, -30) },
-                    {
-                        ok: true,
-                        chats: [],
-                    },
-                ),
-                read(
-                    "remember",
-                    { action: "save", kind: "preference", text: remembered.content },
-                    {
-                        ok: true,
-                        action: "saved",
-                        id: remembered.id,
-                        text: remembered.content,
-                    },
-                ),
-                read(
-                    "get_events",
-                    {},
-                    {
-                        today,
-                        events: [
-                            toMinimalEvent(
-                                {
-                                    id: event("Mom's Birthday"),
-                                    label: "Mom's Birthday",
-                                    monthDay: seedDate(clock, 4).slice(5),
-                                    emoji: "🎂",
-                                    notify: true,
-                                    startedOn: null,
-                                },
-                                today,
-                            ),
-                        ],
-                    },
-                ),
-                read(
-                    "get_task_detail",
-                    { taskId: acme.id },
-                    {
-                        task: mini(acme),
-                        subtasks: [],
-                        tags: [],
-                        note: { text: "", truncated: false, version: 0 },
-                    },
-                ),
-                step,
-                text(
-                    "Passport is saved to Capture. Below: Acme on hold for Maya, the checklist changes, " +
-                        "deleting the receipts task for good, and the two new tasks.",
-                ),
-                waiting("set_task_state", { taskIds: [acme.id], state: "WAITING", waitingOn: "Maya: legal review" }),
-                waiting("update_tasks", {
-                    taskIds: [acme.id],
-                    patch: { appendNote: "Waiting on Maya's legal review before sending.", noteVersion: 0 },
-                }),
-                waiting("edit_subtasks", { taskId: acme.id, add: ["Send redlines to Maya"] }),
-                waiting("edit_subtasks", {
-                    taskId: q2.id,
-                    update: [{ subtaskId: clusterThemes.id, isComplete: true }],
-                    remove: [{ subtaskId: hypotheses.id, title: hypotheses.title }],
-                }),
-                waiting("delete_tasks", { tasks: [{ taskId: receipts.id, title: receipts.title }] }),
-                waiting("create_tasks", {
-                    tasks: [
+    const momBirthday = event("Mom's Birthday");
+    const turns = [
+        user(0, "Morning! What's on my plate today? I feel a bit behind."),
+        assistant(
+            1,
+            step,
+            read("get_user_metrics", {}, { metrics }),
+            read("get_tasks", { dueWindow: "today", limit: 20 }, { tasks: todayTasks, count: todayTasks.length }),
+            read("get_tasks", { dueWindow: "overdue", limit: 20 }, { tasks: [mini(venue)], count: 1 }),
+            read(
+                "get_schedule_window",
+                { start: today, end: weekEnd, limit: 50 },
+                {
+                    range: { start: today, end: weekEnd, timezone: TZ },
+                    tasks: inWeek.map(mini),
+                    routines: routinesDue(activeHabits, today, weekEnd, today),
+                },
+            ),
+            read(
+                "find_time",
+                { taskId: venue.id, day: d(1) },
+                {
+                    ok: true,
+                    task: { id: venue.id, title: venue.title, minutes: 30 },
+                    day: d(1),
+                    proposals: [
                         {
-                            title: prescription.rawText,
-                            scheduledStart: seedDateTime(clock, 0, 17, 15),
-                            scheduledEnd: seedDateTime(clock, 0, 17, 45),
-                            durationEstimate: 30,
-                            priority: 3,
-                            effort: 1,
-                        },
-                        {
-                            title: "History essay: causes of the 1929 crash",
-                            dueDate: seedDate(clock, 4),
-                            priority: 4,
-                            subtasks: ["Pick three primary sources", "Outline the argument"],
-                            fromImage: { dueDate: "due Friday", priority: "URGENT", subtasks: "1. sources 2. outline" },
+                            start: `${d(1)}T09:00:00-04:00`,
+                            end: `${d(1)}T09:30:00-04:00`,
+                            label: "Tomorrow 9:00–9:30 AM",
+                            gap: true,
                         },
                     ],
-                }),
-                waiting("update_habit", { habitId: strength.id, patch: { emoji: "🏋️" } }),
-                waiting("create_habit", {
-                    title: "Evening stretch",
-                    recurrenceRule: "FREQ=DAILY",
-                    targetTime: "21:30",
-                    emoji: "🧘",
-                    steps: ["Neck rolls", "Hamstrings", "Child's pose"],
-                }),
-                waiting("save_event", { patch: { label: "Sam's birthday", monthDay: "11-03", emoji: "🎂" } }),
-                waiting("save_event", { eventId: event("Mom's Birthday"), patch: { emoji: "🌷" } }),
-                waiting("delete_event", { eventId: event("Cadence launch day") }),
-                waiting("create_sections", { projectId: clientOps.id, names: ["Waiting"] }),
-                waiting("update_section", { sectionId: opsToday.id, name: "Now" }),
-                waiting("delete_section", { sectionId: opsLater.id }),
-                text(`I left **${launch.title}** alone. That 2 PM block is still your best focus time today.`),
-            ],
-        },
-        {
-            role: "user",
-            minute: 20,
-            parts: [
-                text(
-                    "Housekeeping: copy the slides task for next week, put the launch announcement at the top, remind me about Acme at 4, " +
-                        "rename Home Reset to Home, drop Spring Semester but keep its tasks, rename Follow-up to Chase, turn off routine streaks, delete the Admin tag, " +
-                        "keep the teardown deck as a note, bin the Maya capture for good, delete Hydrate for good, " +
-                        "save a view of my urgent work, pin Overdue Review and drop the This Week view.",
-                ),
-            ],
-        },
-        {
-            role: "assistant",
-            minute: 21,
-            parts: [
-                step,
-                read("get_focus_views", {}, { views: views.map(toMinimalFocusView) }),
-                read("get_tags", { query: "follow" }, { tags: [toMinimalTag(followUp)] }),
-                read("get_settings", {}, { settings: { tasks: { showStreaks: true } } }),
-                read(
-                    "get_cadence_help",
-                    { topic: "organizing" },
-                    { topic: "organizing", text: HELP_TOPICS.organizing },
-                ),
-                step,
-                text(
-                    "Here's the whole tidy-up. Deleting Hydrate and the Maya capture is for good, so those wait for you either way.",
-                ),
-                waiting("duplicate_tasks", {
-                    tasks: [{ taskId: slidesCreated[0].taskId, targetDate: seedDate(clock, 9) }],
-                }),
-                waiting("reorder_tasks", { taskIds: [launch.id], to: "top" }),
-                waiting("update_tasks", {
-                    taskIds: [acme.id],
-                    patch: { reminderAt: seedDateTime(clock, 0, 16, 0), addTagNames: ["Legal"] },
-                }),
-                waiting("update_project", { projectId: homeReset.id, patch: { name: "Home" } }),
-                waiting("delete_project", {
-                    projectId: project("Spring Semester").id,
-                    name: "Spring Semester",
-                    tasks: "keep",
-                }),
-                waiting("update_tag", { tagId: followUp.id, patch: { name: "Chase" } }),
-                waiting("update_settings", { patch: { tasks: { showStreaks: false } } }),
-                waiting("delete_tag", { tagId: admin.id, name: admin.name }),
-                waiting("update_captures", { items: [{ inboxItemId: teardown.id, action: "note" }] }),
-                waiting("delete_captures", { items: [{ inboxItemId: askMaya.id, text: askMaya.rawText }] }),
-                waiting("delete_habit", { habitId: hydrate.id, title: hydrate.title }),
-                waiting("save_focus_view", { name: "Urgent work", filters: { priorityMin: 4 }, pinned: true }),
-                waiting("save_focus_view", { focusViewId: overdueView.id, pinned: true }),
-                waiting("delete_focus_view", {
-                    focusViewId: find(views, (v) => v.name === "This Week", "focus view").id,
-                    name: "This Week",
-                }),
-            ],
-        },
+                },
+            ),
+            read(
+                "fit_day",
+                { day: today },
+                {
+                    ok: true,
+                    day: today,
+                    placed: [
+                        {
+                            id: venue.id,
+                            title: venue.title,
+                            start: `${today}T16:00:00-04:00`,
+                            end: `${today}T16:30:00-04:00`,
+                            label: "4:00–4:30 PM",
+                        },
+                    ],
+                    didntFit: [],
+                    notSized: [],
+                    gaps: true,
+                },
+            ),
+            read(
+                "get_habit_status_today",
+                {},
+                {
+                    date: today,
+                    statuses: routinesDue(activeHabits, today, today, today).map((h) => ({
+                        habitId: h.id,
+                        title: h.title,
+                        status: "PENDING",
+                    })),
+                },
+            ),
+            step,
+            text(
+                "Today is full but doable. You have **the launch announcement block at 2 PM**, the " +
+                    "invoice reconcile, the Acme proposal, and a call to your landlord.\n\n" +
+                    "One thing slipped: **Follow up on venue booking** was due yesterday. " +
+                    "Want me to move it to tomorrow so it stops nagging you?",
+            ),
+            declined("reschedule_tasks", { taskIds: [venue.id], targetDate: d(1) }, "Not answered"),
+        ),
+        user(
+            4,
+            "Invoices are already done, mark them off. And add a task to prep slides for the client review in two days.",
+        ),
+        assistant(
+            5,
+            step,
+            read("get_tasks", { query: "invoice", limit: 20 }, { tasks: [mini(invoices)], count: 1 }),
+            read("get_projects", {}, { projects: refs.projects.map((p) => toMinimalProject(p, refs.sections)) }),
+            step,
+            text("Nice, that's one off the list. I put the slides in **Client Ops** as a one-hour block."),
+            approved("set_task_state", { taskIds: [invoices.id], state: "COMPLETE" }, { updated: 1 }),
+            approved("create_tasks", { tasks: [slidesDraft] }, { created: slidesCreated }),
+        ),
+        user(5, "Actually, when's the review again?"),
+        assistant(
+            5,
+            step,
+            read(
+                "ask_user",
+                {
+                    question: "Which review do you mean?",
+                    options: [
+                        { label: "The client review", description: "In two days, with the slides" },
+                        { label: "Something else" },
+                    ],
+                },
+                { asked: true },
+            ),
+        ),
+        user(8, "I drank water before coffee today! Log that. Skip strength though, my back is sore."),
+        assistant(
+            9,
+            step,
+            read(
+                "get_habits",
+                { includeArchived: false, limit: 20 },
+                { habits: activeHabits.map((h) => toMinimalHabit(h, today)) },
+            ),
+            read(
+                "get_habit_history",
+                { start: d(-2), end: d(-1) },
+                {
+                    range: { start: d(-2), end: d(-1) },
+                    routines: routinesDue(activeHabits, d(-2), d(-1), today, clock.zone).map((h) => ({
+                        habitId: h.id,
+                        title: h.title,
+                        due: h.days.length,
+                        missed: h.days,
+                    })),
+                },
+            ),
+            step,
+            text("Good call resting your back. Here are both check-ins:"),
+            approved(
+                "log_habit",
+                { habitId: hydrate.id, status: "COMPLETED", targetDate: today },
+                { status: "COMPLETED", currentStreak: hydrateLog.habit.currentStreak },
+                true,
+            ),
+            approved(
+                "log_habit",
+                { habitId: strength.id, status: "SKIPPED", targetDate: today },
+                { status: "SKIPPED", currentStreak: strengthLog.habit.currentStreak },
+                true,
+            ),
+        ),
+        user(12, "Can you tidy up my inbox?"),
+        assistant(
+            13,
+            step,
+            read(
+                "get_inbox_items",
+                { includeProcessed: false, limit: 20 },
+                { items: refs.inboxItems.map(toMinimalInboxItem) },
+            ),
+            read("get_tags", {}, { tags: refs.tags.map(toMinimalTag) }),
+            step,
+            text(
+                "Four captures in there. The interview transcript is real work for the launch, so I drafted it as a task. " +
+                    "The teardown deck feeds next quarter, so it could live in a new list once you say yes to it. " +
+                    "I also suggested an **Errands** tag for things like the prescription.",
+            ),
+            approved(
+                "create_tasks",
+                { tasks: [{ inboxItemId: transcript.id, ...transcriptDraft }] },
+                { created: [{ inboxItemId: transcript.id, taskId: transcriptTask.id, title: transcriptTask.title }] },
+            ),
+            approved("create_project", planningDraft, { projectId: planning.id, name: planning.name }),
+            declined("create_tag", { name: "Errands", color: "default" }, "Declined"),
+        ),
+        user(
+            15,
+            "Skip the tag. Random thought: renew my passport before March. Also the 2025 receipts task can go, " +
+                `and put the Acme proposal on hold until Maya signs off. Oh, and I still need to ${prescription.rawText.toLowerCase()}, ` +
+                "plus the essay on the handout I photographed. Give Strength an emoji, set up a nightly 9:30 stretch routine, add Sam's birthday on Nov 3, " +
+                "make Mom's cake emoji a flower, drop the launch-day event, and in Client Ops add a Waiting section, " +
+                "rename Today to Now and drop Later This Week.",
+        ),
+        assistant(
+            16,
+            step,
+            read(
+                "capture_to_inbox",
+                { rawText: passport.rawText, captureKind: "task" },
+                { item: { id: passport.id, rawText: passport.rawText }, deduped: false },
+            ),
+            read(
+                "recall",
+                { query: "one question at a time" },
+                { ok: true, facts: [{ id: remembered.id, text: remembered.content, saidOn: today }] },
+            ),
+            read("search_past_chats", { query: "passport", after: d(-30) }, { ok: true, chats: [] }),
+            read(
+                "remember",
+                { action: "save", kind: "preference", text: remembered.content },
+                { ok: true, action: "saved", id: remembered.id, text: remembered.content },
+            ),
+            read("get_events", {}, { today, events: [toMinimalEvent(momBirthday, today)] }),
+            read(
+                "get_task_detail",
+                { taskId: acme.id },
+                { task: mini(acme), subtasks: [], tags: [], note: { text: "", truncated: false, version: 0 } },
+            ),
+            step,
+            text(
+                "Passport is saved to Capture. Below: Acme on hold for Maya, the checklist changes, " +
+                    "deleting the receipts task for good, and the two new tasks.",
+            ),
+            ...waitList([
+                ["set_task_state", { taskIds: [acme.id], state: "WAITING", waitingOn: "Maya: legal review" }],
+                [
+                    "update_tasks",
+                    {
+                        taskIds: [acme.id],
+                        patch: { appendNote: "Waiting on Maya's legal review before sending.", noteVersion: 0 },
+                    },
+                ],
+                ["edit_subtasks", { taskId: acme.id, add: ["Send redlines to Maya"] }],
+                [
+                    "edit_subtasks",
+                    {
+                        taskId: q2.id,
+                        update: [{ subtaskId: subtask("Cluster themes").id, isComplete: true }],
+                        remove: [{ subtaskId: subtask("Write three hypotheses").id, title: "Write three hypotheses" }],
+                    },
+                ],
+                ["delete_tasks", { tasks: [{ taskId: receipts.id, title: receipts.title }] }],
+                [
+                    "create_tasks",
+                    {
+                        tasks: [
+                            {
+                                title: prescription.rawText,
+                                scheduledStart: dt(0, 17, 15),
+                                scheduledEnd: dt(0, 17, 45),
+                                durationEstimate: 30,
+                                priority: 3,
+                                effort: 1,
+                            },
+                            {
+                                title: "History essay: causes of the 1929 crash",
+                                dueDate: d(4),
+                                priority: 4,
+                                subtasks: ["Pick three primary sources", "Outline the argument"],
+                                fromImage: {
+                                    dueDate: "due Friday",
+                                    priority: "URGENT",
+                                    subtasks: "1. sources 2. outline",
+                                },
+                            },
+                        ],
+                    },
+                ],
+                ["update_habit", { habitId: strength.id, patch: { emoji: "🏋️" } }],
+                [
+                    "create_habit",
+                    {
+                        title: "Evening stretch",
+                        recurrenceRule: "FREQ=DAILY",
+                        targetTime: "21:30",
+                        emoji: "🧘",
+                        steps: ["Neck rolls", "Hamstrings", "Child's pose"],
+                    },
+                ],
+                ["save_event", { patch: { label: "Sam's birthday", monthDay: "11-03", emoji: "🎂" } }],
+                ["save_event", { eventId: momBirthday.id, patch: { emoji: "🌷" } }],
+                ["delete_event", { eventId: event("Cadence launch day").id }],
+                ["create_sections", { projectId: clientOps.id, names: ["Waiting"] }],
+                ["update_section", { sectionId: section(clientOps.id, "Today").id, name: "Now" }],
+                ["delete_section", { sectionId: section(clientOps.id, "Later This Week").id }],
+            ]),
+            text(`I left **${launch.title}** alone. That 2 PM block is still your best focus time today.`),
+        ),
+        user(
+            20,
+            "Housekeeping: copy the slides task for next week, put the launch announcement at the top, remind me about Acme at 4, " +
+                "rename Home Reset to Home, drop Spring Semester but keep its tasks, rename Follow-up to Chase, turn off routine streaks, delete the Admin tag, " +
+                "keep the teardown deck as a note, bin the Maya capture for good, delete Hydrate for good, " +
+                "save a view of my urgent work, pin Overdue Review and drop the This Week view.",
+        ),
+        assistant(
+            21,
+            step,
+            read("get_focus_views", {}, { views: refs.focusViews.map(toMinimalFocusView) }),
+            read("get_tags", { query: "follow" }, { tags: [toMinimalTag(followUp)] }),
+            read("get_settings", {}, { settings: { tasks: { showStreaks: true } } }),
+            read("get_cadence_help", { topic: "organizing" }, { topic: "organizing", text: HELP_TOPICS.organizing }),
+            step,
+            text(
+                "Here's the whole tidy-up. Deleting Hydrate and the Maya capture is for good, so those wait for you either way.",
+            ),
+            ...waitList([
+                ["duplicate_tasks", { tasks: [{ taskId: slidesCreated[0].taskId, targetDate: d(9) }] }],
+                ["reorder_tasks", { taskIds: [launch.id], to: "top" }],
+                ["update_tasks", { taskIds: [acme.id], patch: { reminderAt: dt(0, 16), addTagNames: ["Legal"] } }],
+                ["update_project", { projectId: homeReset.id, patch: { name: "Home" } }],
+                [
+                    "delete_project",
+                    { projectId: project("Spring Semester").id, name: "Spring Semester", tasks: "keep" },
+                ],
+                ["update_tag", { tagId: followUp.id, patch: { name: "Chase" } }],
+                ["update_settings", { patch: { tasks: { showStreaks: false } } }],
+                ["delete_tag", { tagId: admin.id, name: admin.name }],
+                ["update_captures", { items: [{ inboxItemId: teardown.id, action: "note" }] }],
+                ["delete_captures", { items: [{ inboxItemId: askMaya.id, text: askMaya.rawText }] }],
+                ["delete_habit", { habitId: hydrate.id, title: hydrate.title }],
+                ["save_focus_view", { name: "Urgent work", filters: { priorityMin: 4 }, pinned: true }],
+                ["save_focus_view", { focusViewId: view("Overdue Review").id, pinned: true }],
+                ["delete_focus_view", { focusViewId: view("This Week").id, name: "This Week" }],
+            ]),
+        ),
     ];
 
     await db.insert(aiMessages).values(
@@ -635,7 +520,7 @@ export async function seedAiShowcaseConversation(db: Tx, userId: string, refs: S
             role: turn.role,
             parts: turn.parts,
             orderIndex: index + 1,
-            createdAt: seedDateTime(clock, 0, 9, turn.minute),
+            createdAt: dt(0, 9, turn.minute),
         })),
     );
 }

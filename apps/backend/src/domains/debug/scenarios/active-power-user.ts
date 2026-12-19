@@ -1,22 +1,12 @@
-import type { Tx } from "../../../types/db";
-import {
-    createSeedProject,
-    createSeedSection,
-    createSeedInboxSection,
-    createSeedTag,
-    createSeedTask,
-    createSeedSubtask,
-    createSeedHabit,
-    createSeedInboxItem,
-    createSeedTaskNote,
-    createSeedNlpMetadata,
-    createSeedSavedFocusView,
-    seedClock,
-    seedDate,
-    seedDateTime,
-    type SeedClock,
-    type SeedTaskInput,
-} from "../debug-seed";
+import { eq } from "drizzle-orm";
+import { insertHabitSchema } from "@cadence/contracts/habit";
+import { insertInboxItemSchema, insertInboxSectionSchema } from "@cadence/contracts/inbox";
+import { insertProjectSchema } from "@cadence/contracts/project";
+import { insertSubtaskSchema } from "@cadence/contracts/subtask";
+import { insertTagSchema } from "@cadence/contracts/tag";
+import type { insertTaskSchema } from "@cadence/contracts/task";
+import { wallTimeOf } from "@cadence/domain/time";
+import type { z } from "zod";
 import {
     aiMemories,
     habitLogs,
@@ -39,230 +29,228 @@ import {
     userMetrics,
     users,
 } from "../../../db/schema";
-import { eq } from "drizzle-orm";
-import { wallTimeOf } from "@cadence/domain/time";
 import { userZone } from "../../../platform/user-zone";
+import type { Tx } from "../../../types/db";
+import {
+    createSeedTask,
+    createSeedTaskNote,
+    parseSeed,
+    seedClock,
+    seedDate,
+    seedDateTime,
+    seedSectionSchema,
+} from "../debug-seed";
 import { seedAiShowcaseConversation } from "./ai-showcase-conversation";
 
-function getRequiredRow<T>(map: Map<string, T>, key: string, label: string): T {
-    const row = map.get(key);
-    if (!row) throw new Error(`Seed error: ${label} "${key}" not found`);
+function req<T>(row: T | undefined, label: string): T {
+    if (!row) throw new Error(`Seed error: ${label} not found`);
     return row;
 }
 
-function seedMonthDay(clock: SeedClock, dayOffset: number): string {
-    return seedDate(clock, dayOffset).slice(5);
-}
-
-function seedStartedOn(clock: SeedClock, dayOffset: number, yearsAgo: number): string {
-    const [year, monthDay] = [seedDate(clock, dayOffset).slice(0, 4), seedDate(clock, dayOffset).slice(5)];
-    const leap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-    const target = Number(year) - yearsAgo;
-    return `${target}-${monthDay === "02-29" && !leap(target) ? "02-28" : monthDay}`;
+function startedOn(today: string, yearsAgo: number): string {
+    const [y, md] = [Number(today.slice(0, 4)) - yearsAgo, today.slice(5)];
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    return `${y}-${md === "02-29" && !leap ? "02-28" : md}`;
 }
 
 export async function seed(db: Tx, userId: string) {
     const zone = await userZone(db, userId);
     const clock = seedClock(zone);
-    const seedTask = (input: SeedTaskInput) => createSeedTask(userId, input, zone);
+    const d = (offset: number) => seedDate(clock, offset);
+    const dt = (offset: number, h = 12, m = 0) => seedDateTime(clock, offset, h, m);
+    const task = (orderIndex: number, input: Omit<z.input<typeof insertTaskSchema>, "orderIndex">) =>
+        createSeedTask(userId, { state: "ACTIVE", ...input, orderIndex }, zone);
 
     const seededProjects = await db
         .insert(projects)
-        .values([
-            createSeedProject(userId, { name: "Feature Launch" }),
-            createSeedProject(userId, { name: "Client Ops", colorAccent: "glacier" }),
-            createSeedProject(userId, { name: "Home Reset", colorAccent: "emerald" }),
-            createSeedProject(userId, { name: "Spring Semester", colorAccent: "rose" }),
-        ])
+        .values(
+            (
+                [
+                    ["Feature Launch", undefined],
+                    ["Client Ops", "glacier"],
+                    ["Home Reset", "emerald"],
+                    ["Spring Semester", "rose"],
+                ] as const
+            ).map(([name, colorAccent]) =>
+                parseSeed(insertProjectSchema, userId, { name, ...(colorAccent && { colorAccent }) }),
+            ),
+        )
         .returning();
-
-    const projectByName = new Map(seededProjects.map((p) => [p.name, p] as const));
-    const featureLaunchId = getRequiredRow(projectByName, "Feature Launch", "project").id;
-    const clientOpsId = getRequiredRow(projectByName, "Client Ops", "project").id;
-    const homeResetId = getRequiredRow(projectByName, "Home Reset", "project").id;
-    const springSemesterId = getRequiredRow(projectByName, "Spring Semester", "project").id;
+    const projectId = (name: string) =>
+        req(
+            seededProjects.find((p) => p.name === name),
+            `project "${name}"`,
+        ).id;
+    const [launchId, opsId, homeId, springId] = [
+        projectId("Feature Launch"),
+        projectId("Client Ops"),
+        projectId("Home Reset"),
+        projectId("Spring Semester"),
+    ];
 
     const seededSections = await db
         .insert(taskSections)
-        .values([
-            createSeedSection(userId, { name: "Today", orderIndex: 0, projectId: null }),
-            createSeedSection(userId, { name: "Later This Week", orderIndex: 1, projectId: null }),
-            createSeedSection(userId, { name: "Today", orderIndex: 0, projectId: featureLaunchId }),
-            createSeedSection(userId, { name: "Later This Week", orderIndex: 1, projectId: featureLaunchId }),
-            createSeedSection(userId, { name: "Today", orderIndex: 0, projectId: clientOpsId }),
-            createSeedSection(userId, { name: "Later This Week", orderIndex: 1, projectId: clientOpsId }),
-            createSeedSection(userId, { name: "Later This Week", orderIndex: 0, projectId: homeResetId }),
-            createSeedSection(userId, { name: "Weekly Anchors", orderIndex: 0, projectId: springSemesterId }),
-        ])
+        .values(
+            (
+                [
+                    [null, "Today", 0],
+                    [null, "Later This Week", 1],
+                    [launchId, "Today", 0],
+                    [launchId, "Later This Week", 1],
+                    [opsId, "Today", 0],
+                    [opsId, "Later This Week", 1],
+                    [homeId, "Later This Week", 0],
+                    [springId, "Weekly Anchors", 0],
+                ] as const
+            ).map(([pId, name, orderIndex]) =>
+                parseSeed(seedSectionSchema, userId, { name, orderIndex, projectId: pId }),
+            ),
+        )
         .returning();
-
-    const sectionByProjectAndName = (projectId: string | null, name: string) => {
-        const match = seededSections.find((s) => s.projectId === projectId && s.name === name);
-        if (!match) throw new Error(`Seed error: section "${name}" for project ${projectId} not found`);
-        return match;
-    };
+    const secId = (pId: string | null, name: string) =>
+        req(
+            seededSections.find((s) => s.projectId === pId && s.name === name),
+            `section "${name}"`,
+        ).id;
 
     const seededInboxSections = await db
         .insert(inboxSections)
-        .values([
-            createSeedInboxSection(userId, { name: "Capture", orderIndex: 0 }),
-            createSeedInboxSection(userId, { name: "Errands", orderIndex: 1 }),
-            createSeedInboxSection(userId, { name: "Reference", orderIndex: 2 }),
-        ])
+        .values(
+            ["Capture", "Errands", "Reference"].map((name, orderIndex) =>
+                parseSeed(insertInboxSectionSchema, userId, { name, orderIndex }),
+            ),
+        )
         .returning();
-
-    const inboxSectionByName = new Map(seededInboxSections.map((s) => [s.name, s] as const));
+    const inboxSecId = (name: string) =>
+        req(
+            seededInboxSections.find((s) => s.name === name),
+            `inbox section "${name}"`,
+        ).id;
 
     const seededTags = await db
         .insert(tags)
-        .values([
-            createSeedTag(userId, { name: "Deep Work", color: "#f2cc60" }),
-            createSeedTag(userId, { name: "Admin", color: "#79c0ff" }),
-            createSeedTag(userId, { name: "Home", color: "#7ee787" }),
-            createSeedTag(userId, { name: "Follow-up", color: "#f472b6" }),
-        ])
+        .values(
+            (
+                [
+                    ["Deep Work", "#f2cc60"],
+                    ["Admin", "#79c0ff"],
+                    ["Home", "#7ee787"],
+                    ["Follow-up", "#f472b6"],
+                ] as const
+            ).map(([name, color]) => parseSeed(insertTagSchema, userId, { name, color })),
+        )
         .returning();
-
-    const tagByName = new Map(seededTags.map((t) => [t.name, t] as const));
+    const tagId = (name: string) =>
+        req(
+            seededTags.find((t) => t.name === name),
+            `tag "${name}"`,
+        ).id;
 
     const seededTasks = await db
         .insert(tasks)
         .values([
-            seedTask({
-                projectId: featureLaunchId,
-                sectionId: sectionByProjectAndName(featureLaunchId, "Today").id,
+            task(1, {
+                projectId: launchId,
+                sectionId: secId(launchId, "Today"),
                 title: "Draft launch announcement",
                 content: "Include retention numbers and revised CTA.",
-                state: "ACTIVE",
-                orderIndex: 1,
-                scheduledStart: seedDateTime(clock, 0, 14, 0),
-                scheduledEnd: seedDateTime(clock, 0, 15, 30),
+                scheduledStart: dt(0, 14),
+                scheduledEnd: dt(0, 15, 30),
                 durationEstimate: 90,
                 priority: 3,
                 isPinned: true,
-                reminderAt: seedDateTime(clock, 0, 13, 30),
+                reminderAt: dt(0, 13, 30),
                 effort: 2,
             }),
-            seedTask({
-                sectionId: sectionByProjectAndName(null, "Today").id,
+            task(2, {
+                sectionId: secId(null, "Today"),
                 title: "Call landlord about hallway leak",
-                state: "ACTIVE",
-                orderIndex: 2,
-                dueDate: seedDate(clock, 0),
+                dueDate: d(0),
                 priority: 4,
                 isPinned: true,
-                reminderAt: seedDateTime(clock, 0, 16, 0),
+                reminderAt: dt(0, 16),
                 effort: 1,
             }),
-            seedTask({
-                projectId: clientOpsId,
-                sectionId: sectionByProjectAndName(clientOpsId, "Today").id,
+            task(3, {
+                projectId: opsId,
+                sectionId: secId(opsId, "Today"),
                 title: "Reconcile subscription invoices",
-                state: "ACTIVE",
-                orderIndex: 3,
-                scheduledStart: seedDateTime(clock, 0, 10, 0),
-                scheduledEnd: seedDateTime(clock, 0, 10, 30),
+                scheduledStart: dt(0, 10),
+                scheduledEnd: dt(0, 10, 30),
                 durationEstimate: 30,
                 priority: 2,
                 effort: 1,
             }),
-            seedTask({
-                projectId: clientOpsId,
-                sectionId: sectionByProjectAndName(clientOpsId, "Today").id,
+            task(4, {
+                projectId: opsId,
+                sectionId: secId(opsId, "Today"),
                 title: "Wait for legal sign-off",
                 state: "WAITING",
-                orderIndex: 4,
                 waitingOn: "external counsel",
-                waitingReminder: seedDateTime(clock, 1, 15, 0),
+                waitingReminder: dt(1, 15),
                 effort: 1,
             }),
-            seedTask({
-                projectId: clientOpsId,
-                sectionId: sectionByProjectAndName(clientOpsId, "Later This Week").id,
+            task(5, {
+                projectId: opsId,
+                sectionId: secId(opsId, "Later This Week"),
                 title: "Prepare weekly reset notes",
-                state: "ACTIVE",
-                orderIndex: 5,
-                dueDate: seedDate(clock, 1),
+                dueDate: d(1),
                 recurrenceRule: "FREQ=WEEKLY;BYDAY=MO",
                 priority: 1,
             }),
-            seedTask({
-                sectionId: sectionByProjectAndName(null, "Later This Week").id,
+            task(6, {
+                sectionId: secId(null, "Later This Week"),
                 title: "Outline Q2 research themes",
                 content: "Collect wins, friction points, and three testable hypotheses for the next cycle.",
-                state: "ACTIVE",
-                orderIndex: 6,
                 durationEstimate: 120,
                 effort: 3,
             }),
-            seedTask({
-                projectId: homeResetId,
-                sectionId: sectionByProjectAndName(homeResetId, "Later This Week").id,
+            task(7, {
+                projectId: homeId,
+                sectionId: secId(homeId, "Later This Week"),
                 title: "Stage weekend reset window",
-                state: "ACTIVE",
-                orderIndex: 7,
-                dueDate: seedDate(clock, 2),
-                endDate: seedDate(clock, 3),
+                dueDate: d(2),
+                endDate: d(3),
                 priority: 1,
                 effort: 2,
             }),
-            seedTask({
-                projectId: featureLaunchId,
-                sectionId: sectionByProjectAndName(featureLaunchId, "Later This Week").id,
+            task(8, {
+                projectId: launchId,
+                sectionId: secId(launchId, "Later This Week"),
                 title: "Pack samples for studio shoot",
-                state: "ACTIVE",
-                orderIndex: 8,
-                scheduledStart: seedDateTime(clock, 1, 16, 0),
-                scheduledEnd: seedDateTime(clock, 1, 17, 0),
+                scheduledStart: dt(1, 16),
+                scheduledEnd: dt(1, 17),
                 durationEstimate: 60,
                 timezoneLocked: true,
                 priority: 1,
-                notBefore: seedDate(clock, 1),
+                notBefore: d(1),
                 effort: 2,
             }),
-            seedTask({
-                projectId: featureLaunchId,
+            task(9, {
+                projectId: launchId,
                 title: "Ship retrospective notes",
                 content: "Published after the team recap.",
                 state: "COMPLETE",
-                orderIndex: 9,
-                dueDate: seedDate(clock, -1),
+                dueDate: d(-1),
                 priority: 1,
             }),
-            seedTask({
-                projectId: homeResetId,
-                title: "Archive 2025 receipts",
-                state: "ARCHIVED",
-                orderIndex: 10,
-                dueDate: seedDate(clock, -3),
-            }),
-            seedTask({
-                projectId: clientOpsId,
-                sectionId: sectionByProjectAndName(clientOpsId, "Later This Week").id,
+            task(10, { projectId: homeId, title: "Archive 2025 receipts", state: "ARCHIVED", dueDate: d(-3) }),
+            task(11, {
+                projectId: opsId,
+                sectionId: secId(opsId, "Later This Week"),
                 title: "Clear inbox to zero",
-                state: "ACTIVE",
-                orderIndex: 11,
-                scheduledStart: seedDateTime(clock, 3, 13, 0),
-                scheduledEnd: seedDateTime(clock, 3, 13, 45),
+                scheduledStart: dt(3, 13),
+                scheduledEnd: dt(3, 13, 45),
                 durationEstimate: 45,
                 recurrenceRule: "FREQ=WEEKLY;BYDAY=TH",
                 effort: 2,
             }),
-            seedTask({
-                title: "Book dentist follow-up",
-                state: "ACTIVE",
-                orderIndex: 12,
-                dueDate: seedDate(clock, 5),
-                reminderAt: seedDateTime(clock, 4, 18, 0),
-                effort: 1,
-            }),
-            seedTask({
-                projectId: springSemesterId,
-                sectionId: sectionByProjectAndName(springSemesterId, "Weekly Anchors").id,
+            task(12, { title: "Book dentist follow-up", dueDate: d(5), reminderAt: dt(4, 18), effort: 1 }),
+            task(13, {
+                projectId: springId,
+                sectionId: secId(springId, "Weekly Anchors"),
                 title: "Calculus II lecture",
                 content: "Recurring timetable clock for Tuesday and Thursday mornings during the spring term.",
-                state: "ACTIVE",
-                orderIndex: 13,
                 interactionMode: "timetable",
                 scheduledStart: "2026-03-10T09:30:00.000Z",
                 scheduledEnd: "2026-03-10T10:45:00.000Z",
@@ -274,471 +262,335 @@ export async function seed(db: Tx, userId: string) {
             }),
         ])
         .returning();
-    const taskByTitle = new Map(seededTasks.map((task) => [task.title, task] as const));
+
+    const notifTasks = await db
+        .insert(tasks)
+        .values([
+            task(20, {
+                projectId: launchId,
+                title: "Review analytics dashboard mockups",
+                content: "Check the latest Figma frames from design.",
+                reminderAt: dt(0, Math.max(Number(wallTimeOf(new Date(), zone).slice(0, 2)) - 1, 0)),
+                reminderSilenced: false,
+                priority: 3,
+                effort: 2,
+            }),
+            task(21, {
+                projectId: opsId,
+                title: "Send revised proposal to Acme Corp",
+                dueDate: d(0),
+                priority: 4,
+                effort: 1,
+            }),
+            task(22, { title: "Follow up on venue booking", dueDate: d(-1), priority: 2, effort: 1 }),
+        ])
+        .returning();
+
+    await db
+        .insert(tasks)
+        .values([
+            task(30, { title: "Brainstorm podcast episode topics", effort: 2 }),
+            task(31, { title: "Research ergonomic keyboard options", effort: 1 }),
+        ]);
+
+    const allTasks = [...seededTasks, ...notifTasks];
+    const taskId = (title: string) =>
+        req(
+            allTasks.find((t) => t.title === title),
+            `task "${title}"`,
+        ).id;
 
     const seededSubtasks = await db
         .insert(subtasks)
-        .values([
-            createSeedSubtask(userId, getRequiredRow(taskByTitle, "Draft launch announcement", "task").id, {
-                title: "Pull retention numbers",
-                isComplete: true,
-                orderIndex: 1,
-            }),
-            createSeedSubtask(userId, getRequiredRow(taskByTitle, "Draft launch announcement", "task").id, {
-                title: "Trim CTA copy",
-                isComplete: false,
-                orderIndex: 2,
-            }),
-            createSeedSubtask(userId, getRequiredRow(taskByTitle, "Draft launch announcement", "task").id, {
-                title: "Send to brand review",
-                isComplete: false,
-                orderIndex: 3,
-            }),
-            createSeedSubtask(userId, getRequiredRow(taskByTitle, "Outline Q2 research themes", "task").id, {
-                title: "Review interview notes",
-                isComplete: true,
-                orderIndex: 1,
-            }),
-            createSeedSubtask(userId, getRequiredRow(taskByTitle, "Outline Q2 research themes", "task").id, {
-                title: "Cluster themes",
-                isComplete: false,
-                orderIndex: 2,
-            }),
-            createSeedSubtask(userId, getRequiredRow(taskByTitle, "Outline Q2 research themes", "task").id, {
-                title: "Write three hypotheses",
-                isComplete: false,
-                orderIndex: 3,
-            }),
-        ])
+        .values(
+            (
+                [
+                    ["Draft launch announcement", "Pull retention numbers", true, 1],
+                    ["Draft launch announcement", "Trim CTA copy", false, 2],
+                    ["Draft launch announcement", "Send to brand review", false, 3],
+                    ["Outline Q2 research themes", "Review interview notes", true, 1],
+                    ["Outline Q2 research themes", "Cluster themes", false, 2],
+                    ["Outline Q2 research themes", "Write three hypotheses", false, 3],
+                ] as const
+            ).map(([t, title, isComplete, orderIndex]) =>
+                parseSeed(insertSubtaskSchema, userId, { title, orderIndex }, { taskId: taskId(t), isComplete }),
+            ),
+        )
         .returning();
 
     await db.insert(taskMetrics).values([
         {
             userId,
-            taskId: getRequiredRow(taskByTitle, "Draft launch announcement", "task").id,
+            taskId: taskId("Draft launch announcement"),
             rescheduleCount: 2,
             delayCount: 1,
-            firstScheduled: seedDate(clock, -2),
+            firstScheduled: d(-2),
         },
         {
             userId,
-            taskId: getRequiredRow(taskByTitle, "Ship retrospective notes", "task").id,
+            taskId: taskId("Ship retrospective notes"),
             rescheduleCount: 1,
             delayCount: 0,
             createdToDone: 2880,
-            firstScheduled: seedDate(clock, -3),
-            completedAt: seedDateTime(clock, -1, 17, 0),
+            firstScheduled: d(-3),
+            completedAt: dt(-1, 17),
         },
     ]);
 
-    await db.insert(taskTags).values([
-        {
-            taskId: getRequiredRow(taskByTitle, "Draft launch announcement", "task").id,
-            tagId: getRequiredRow(tagByName, "Deep Work", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Draft launch announcement", "task").id,
-            tagId: getRequiredRow(tagByName, "Admin", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Call landlord about hallway leak", "task").id,
-            tagId: getRequiredRow(tagByName, "Home", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Reconcile subscription invoices", "task").id,
-            tagId: getRequiredRow(tagByName, "Admin", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Wait for legal sign-off", "task").id,
-            tagId: getRequiredRow(tagByName, "Follow-up", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Prepare weekly reset notes", "task").id,
-            tagId: getRequiredRow(tagByName, "Admin", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Outline Q2 research themes", "task").id,
-            tagId: getRequiredRow(tagByName, "Deep Work", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Stage weekend reset window", "task").id,
-            tagId: getRequiredRow(tagByName, "Home", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Pack samples for studio shoot", "task").id,
-            tagId: getRequiredRow(tagByName, "Follow-up", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Book dentist follow-up", "task").id,
-            tagId: getRequiredRow(tagByName, "Home", "tag").id,
-        },
-        {
-            taskId: getRequiredRow(taskByTitle, "Calculus II lecture", "task").id,
-            tagId: getRequiredRow(tagByName, "Deep Work", "tag").id,
-        },
-    ]);
+    await db.insert(taskTags).values(
+        (
+            [
+                ["Draft launch announcement", "Deep Work"],
+                ["Draft launch announcement", "Admin"],
+                ["Call landlord about hallway leak", "Home"],
+                ["Reconcile subscription invoices", "Admin"],
+                ["Wait for legal sign-off", "Follow-up"],
+                ["Prepare weekly reset notes", "Admin"],
+                ["Outline Q2 research themes", "Deep Work"],
+                ["Stage weekend reset window", "Home"],
+                ["Pack samples for studio shoot", "Follow-up"],
+                ["Book dentist follow-up", "Home"],
+                ["Calculus II lecture", "Deep Work"],
+                ["Review analytics dashboard mockups", "Deep Work"],
+                ["Send revised proposal to Acme Corp", "Follow-up"],
+            ] as const
+        ).map(([t, tag]) => ({ taskId: taskId(t), tagId: tagId(tag) })),
+    );
 
     const seededHabits = await db
         .insert(habits)
         .values([
-            createSeedHabit(userId, {
-                title: "Morning review",
-                description: "Open Cadence before messages.",
-                recurrenceRule: "FREQ=DAILY",
-                targetTime: "07:30",
-                reminderEnabled: true,
-                totalCompletions: 24,
-                totalSkips: 3,
-                currentStreak: 4,
-                longestStreak: 11,
-                colorAccent: "lantern",
-                notes: "Best paired with tea and a five-minute calendar sweep.",
-            }),
-            createSeedHabit(userId, {
-                title: "Hydrate before coffee",
-                description: "One full glass of water before caffeine.",
-                recurrenceRule: "FREQ=DAILY",
-                reminderEnabled: false,
-                totalCompletions: 17,
-                totalSkips: 2,
-                currentStreak: 2,
-                longestStreak: 6,
-                colorAccent: "glacier",
-            }),
-            createSeedHabit(userId, {
-                title: "Strength session",
-                description: "A short lift or resistance circuit.",
-                recurrenceRule: "FREQ=DAILY",
-                targetTime: "18:00",
-                reminderEnabled: true,
-                totalCompletions: 12,
-                totalSkips: 1,
-                currentStreak: 1,
-                longestStreak: 4,
-                colorAccent: "emerald",
-            }),
-            createSeedHabit(userId, {
-                title: "Archive bedside reading",
-                description: "Legacy habit kept for archive view testing.",
-                recurrenceRule: "FREQ=DAILY",
-                targetTime: "21:30",
-                reminderEnabled: false,
-                totalCompletions: 8,
-                totalSkips: 5,
-                currentStreak: 0,
-                longestStreak: 3,
-                colorAccent: "rose",
-                archived: true,
-                notes: "No longer active, but useful for archived-state QA.",
-            }),
+            parseSeed(
+                insertHabitSchema,
+                userId,
+                {
+                    title: "Morning review",
+                    description: "Open Cadence before messages.",
+                    recurrenceRule: "FREQ=DAILY",
+                    targetTime: "07:30",
+                    reminderEnabled: true,
+                    colorAccent: "lantern",
+                    notes: "Best paired with tea and a five-minute calendar sweep.",
+                },
+                { totalCompletions: 24, totalSkips: 3, currentStreak: 4, longestStreak: 11 },
+            ),
+            parseSeed(
+                insertHabitSchema,
+                userId,
+                {
+                    title: "Hydrate before coffee",
+                    description: "One full glass of water before caffeine.",
+                    recurrenceRule: "FREQ=DAILY",
+                    reminderEnabled: false,
+                    colorAccent: "glacier",
+                },
+                { totalCompletions: 17, totalSkips: 2, currentStreak: 2, longestStreak: 6 },
+            ),
+            parseSeed(
+                insertHabitSchema,
+                userId,
+                {
+                    title: "Strength session",
+                    description: "A short lift or resistance circuit.",
+                    recurrenceRule: "FREQ=DAILY",
+                    targetTime: "18:00",
+                    reminderEnabled: true,
+                    colorAccent: "emerald",
+                },
+                { totalCompletions: 12, totalSkips: 1, currentStreak: 1, longestStreak: 4 },
+            ),
+            parseSeed(
+                insertHabitSchema,
+                userId,
+                {
+                    title: "Archive bedside reading",
+                    description: "Legacy habit kept for archive view testing.",
+                    recurrenceRule: "FREQ=DAILY",
+                    targetTime: "21:30",
+                    reminderEnabled: false,
+                    colorAccent: "rose",
+                    archived: true,
+                    notes: "No longer active, but useful for archived-state QA.",
+                },
+                { totalCompletions: 8, totalSkips: 5, currentStreak: 0, longestStreak: 3 },
+            ),
         ])
         .returning();
-    const habitByTitle = new Map(seededHabits.map((habit) => [habit.title, habit] as const));
+    const habitId = (title: string) =>
+        req(
+            seededHabits.find((h) => h.title === title),
+            `habit "${title}"`,
+        ).id;
 
-    await db.insert(habitLogs).values([
-        {
+    await db.insert(habitLogs).values(
+        (
+            [
+                ["Morning review", "COMPLETED", -3, 7, 42],
+                ["Morning review", "COMPLETED", -2, 7, 40],
+                ["Morning review", "COMPLETED", -1, 7, 38],
+                ["Hydrate before coffee", "SKIPPED", -2],
+                ["Hydrate before coffee", "COMPLETED", -1, 9, 5],
+                ["Strength session", "COMPLETED", -2, 18, 50],
+                ["Strength session", "PENDING", 0],
+                ["Archive bedside reading", "COMPLETED", -4, 21, 55],
+            ] as const
+        ).map(([h, status, off, hr, min]) => ({
             userId,
-            habitId: getRequiredRow(habitByTitle, "Morning review", "habit").id,
-            status: "COMPLETED",
-            targetDate: seedDate(clock, -3),
-            completedAt: seedDateTime(clock, -3, 7, 42),
-        },
-        {
-            userId,
-            habitId: getRequiredRow(habitByTitle, "Morning review", "habit").id,
-            status: "COMPLETED",
-            targetDate: seedDate(clock, -2),
-            completedAt: seedDateTime(clock, -2, 7, 40),
-        },
-        {
-            userId,
-            habitId: getRequiredRow(habitByTitle, "Morning review", "habit").id,
-            status: "COMPLETED",
-            targetDate: seedDate(clock, -1),
-            completedAt: seedDateTime(clock, -1, 7, 38),
-        },
-        {
-            userId,
-            habitId: getRequiredRow(habitByTitle, "Hydrate before coffee", "habit").id,
-            status: "SKIPPED",
-            targetDate: seedDate(clock, -2),
-        },
-        {
-            userId,
-            habitId: getRequiredRow(habitByTitle, "Hydrate before coffee", "habit").id,
-            status: "COMPLETED",
-            targetDate: seedDate(clock, -1),
-            completedAt: seedDateTime(clock, -1, 9, 5),
-        },
-        {
-            userId,
-            habitId: getRequiredRow(habitByTitle, "Strength session", "habit").id,
-            status: "COMPLETED",
-            targetDate: seedDate(clock, -2),
-            completedAt: seedDateTime(clock, -2, 18, 50),
-        },
-        {
-            userId,
-            habitId: getRequiredRow(habitByTitle, "Strength session", "habit").id,
-            status: "PENDING",
-            targetDate: seedDate(clock, 0),
-        },
-        {
-            userId,
-            habitId: getRequiredRow(habitByTitle, "Archive bedside reading", "habit").id,
-            status: "COMPLETED",
-            targetDate: seedDate(clock, -4),
-            completedAt: seedDateTime(clock, -4, 21, 55),
-        },
-    ]);
+            habitId: habitId(h),
+            status,
+            targetDate: d(off),
+            ...(hr !== undefined && { completedAt: dt(off, hr, min ?? 0) }),
+        })),
+    );
 
     await db.insert(habitTags).values([
-        {
-            userId,
-            habitId: getRequiredRow(habitByTitle, "Morning review", "habit").id,
-            tagId: getRequiredRow(tagByName, "Admin", "tag").id,
-        },
-        {
-            userId,
-            habitId: getRequiredRow(habitByTitle, "Strength session", "habit").id,
-            tagId: getRequiredRow(tagByName, "Home", "tag").id,
-        },
+        { userId, habitId: habitId("Morning review"), tagId: tagId("Admin") },
+        { userId, habitId: habitId("Strength session"), tagId: tagId("Home") },
     ]);
 
     const seededInboxItems = await db
         .insert(inboxItems)
-        .values([
-            createSeedInboxItem(userId, {
-                sectionId: getRequiredRow(inboxSectionByName, "Capture", "inbox section").id,
-                orderIndex: 0,
-                rawText: "Review customer interview transcript and pull quotable lines",
-            }),
-            createSeedInboxItem(userId, {
-                sectionId: getRequiredRow(inboxSectionByName, "Errands", "inbox section").id,
-                orderIndex: 1,
-                rawText: "Pick up prescription before 6 PM",
-            }),
-            createSeedInboxItem(userId, {
-                sectionId: getRequiredRow(inboxSectionByName, "Reference", "inbox section").id,
-                orderIndex: 2,
-                rawText: "Save the campaign teardown deck for next quarter planning",
-            }),
-            createSeedInboxItem(userId, {
-                orderIndex: 3,
-                rawText: "Ask Maya whether the onboarding checklist needs legal review",
-            }),
-        ])
+        .values(
+            (
+                [
+                    ["Capture", 0, "Review customer interview transcript and pull quotable lines"],
+                    ["Errands", 1, "Pick up prescription before 6 PM"],
+                    ["Reference", 2, "Save the campaign teardown deck for next quarter planning"],
+                    [null, 3, "Ask Maya whether the onboarding checklist needs legal review"],
+                ] as const
+            ).map(([sec, orderIndex, rawText]) =>
+                parseSeed(
+                    insertInboxItemSchema,
+                    userId,
+                    { orderIndex, rawText, ...(sec && { sectionId: inboxSecId(sec) }) },
+                    { processed: false },
+                ),
+            ),
+        )
         .returning();
 
-    const today = seedDate(clock, 0);
-    await db.insert(aiMemories).values([
-        {
+    const today = d(0);
+    await db.insert(aiMemories).values(
+        (
+            [
+                ["preference", "stated", "Prefers deep work between 9 AM and noon when the inbox is empty."],
+                ["life", "observed", "Weekly reset usually happens on Monday afternoon after the inbox is processed."],
+                ["quirk", "stated", "Groups home errands into a single evening block."],
+            ] as const
+        ).map(([kind, confidence, content]) => ({
             userId,
-            kind: "preference",
-            content: "Prefers deep work between 9 AM and noon when the inbox is empty.",
+            kind,
+            content,
             saidOn: today,
             lastSeenOn: today,
-            source: "chat",
-            confidence: "stated",
-        },
-        {
-            userId,
-            kind: "life",
-            content: "Weekly reset usually happens on Monday afternoon after the inbox is processed.",
-            saidOn: today,
-            lastSeenOn: today,
-            source: "chat",
-            confidence: "observed",
-        },
-        {
-            userId,
-            kind: "quirk",
-            content: "Groups home errands into a single evening block.",
-            saidOn: today,
-            lastSeenOn: today,
-            source: "chat",
-            confidence: "stated",
-        },
-    ]);
+            source: "chat" as const,
+            confidence,
+        })),
+    );
 
-    await db.insert(userMetrics).values({
-        userId,
-        rescheduleVelocity: 1.6,
-        currentBurnoutIndex: 34,
-        lastCalculatedAt: seedDateTime(clock, 0, 6, 0),
-    });
+    const [metrics] = await db
+        .insert(userMetrics)
+        .values({ userId, rescheduleVelocity: 1.6, currentBurnoutIndex: 34, lastCalculatedAt: dt(0, 6) })
+        .returning();
 
-    await db.insert(taskNotes).values([
-        createSeedTaskNote(userId, getRequiredRow(taskByTitle, "Draft launch announcement", "task").id, {
-            body: "## Key Points\n\n- Retention up 14% QoQ\n- New onboarding funnel live\n- CTA needs A/B variant copy\n\nCheck with design before finalising the hero.",
-        }),
-        createSeedTaskNote(userId, getRequiredRow(taskByTitle, "Outline Q2 research themes", "task").id, {
-            body: "# Research Themes\n\n## Wins\n- Reduced churn by 8%\n- NPS score improved\n\n## Friction\n- Onboarding drop-off at step 3\n- Mobile sessions shorter than expected\n\n## Hypotheses\n1. Guided tour reduces drop-off\n2. Push notifications improve retention\n3. Simplified dashboard increases engagement",
-        }),
-    ]);
+    await db
+        .insert(taskNotes)
+        .values([
+            createSeedTaskNote(
+                userId,
+                taskId("Draft launch announcement"),
+                "## Key Points\n\n- Retention up 14% QoQ\n- New onboarding funnel live\n- CTA needs A/B variant copy\n\nCheck with design before finalising the hero.",
+            ),
+            createSeedTaskNote(
+                userId,
+                taskId("Outline Q2 research themes"),
+                "# Research Themes\n\n## Wins\n- Reduced churn by 8%\n- NPS score improved\n\n## Friction\n- Onboarding drop-off at step 3\n- Mobile sessions shorter than expected\n\n## Hypotheses\n1. Guided tour reduces drop-off\n2. Push notifications improve retention\n3. Simplified dashboard increases engagement",
+            ),
+        ]);
 
     await db.insert(taskNlpMetadata).values([
-        createSeedNlpMetadata(userId, getRequiredRow(taskByTitle, "Call landlord about hallway leak", "task").id, {
+        {
+            userId,
+            taskId: taskId("Call landlord about hallway leak"),
+            parserVersion: "2.0.0",
             sourceSurface: "quick_add",
             rawInput: "call landlord about hallway leak today p4",
             cleanedTitle: "Call landlord about hallway leak",
             confidenceTier: "high",
-            parseResult: {
-                dueDate: "today",
-                priority: 4,
-                tokens: ["call", "landlord", "about", "hallway", "leak"],
-            },
-        }),
-        createSeedNlpMetadata(userId, getRequiredRow(taskByTitle, "Book dentist follow-up", "task").id, {
+            parseResult: { dueDate: "today", priority: 4, tokens: ["call", "landlord", "about", "hallway", "leak"] },
+            isCurrent: true,
+        },
+        {
+            userId,
+            taskId: taskId("Book dentist follow-up"),
+            parserVersion: "2.0.0",
             sourceSurface: "inline_add",
             rawInput: "book dentist follow-up next friday",
             cleanedTitle: "Book dentist follow-up",
             confidenceTier: "medium",
-            parseResult: {
-                dueDate: "next friday",
-                tokens: ["book", "dentist", "follow-up"],
-            },
-        }),
+            parseResult: { dueDate: "next friday", tokens: ["book", "dentist", "follow-up"] },
+            isCurrent: true,
+        },
     ]);
 
-    await db.insert(savedFocusViews).values([
-        createSeedSavedFocusView(userId, {
-            name: "Deep Work Only",
-            definition: { tagIds: [getRequiredRow(tagByName, "Deep Work", "tag").id], states: ["ACTIVE"] },
-            isPinned: true,
-            source: "composed",
-            orderIndex: 0,
-        }),
-        createSeedSavedFocusView(userId, {
-            name: "This Week",
-            definition: { dateRange: "this_week", states: ["ACTIVE"] },
-            isPinned: true,
-            source: "preset",
-            orderIndex: 1,
-        }),
-        createSeedSavedFocusView(userId, {
-            name: "Overdue Review",
-            definition: { overdue: true, states: ["ACTIVE"] },
-            isPinned: false,
-            source: "composed",
-            orderIndex: 2,
-        }),
-    ]);
-
-    const notifTasks = await db
-        .insert(tasks)
+    const seededViews = await db
+        .insert(savedFocusViews)
         .values([
-            seedTask({
-                projectId: featureLaunchId,
-                title: "Review analytics dashboard mockups",
-                content: "Check the latest Figma frames from design.",
-                state: "ACTIVE",
-                orderIndex: 20,
-                reminderAt: seedDateTime(
-                    clock,
-                    0,
-                    Math.max(Number(wallTimeOf(new Date(), zone).slice(0, 2)) - 1, 0),
-                    0,
-                ),
-                reminderSilenced: false,
-                priority: 3,
-                effort: 2,
-            }),
-            seedTask({
-                projectId: clientOpsId,
-                title: "Send revised proposal to Acme Corp",
-                state: "ACTIVE",
-                orderIndex: 21,
-                dueDate: seedDate(clock, 0),
-                priority: 4,
-                effort: 1,
-            }),
-            seedTask({
-                title: "Follow up on venue booking",
-                state: "ACTIVE",
-                orderIndex: 22,
-                dueDate: seedDate(clock, -1),
-                priority: 2,
-                effort: 1,
-            }),
+            {
+                userId,
+                name: "Deep Work Only",
+                definition: { tagIds: [tagId("Deep Work")], states: ["ACTIVE"] },
+                isPinned: true,
+                source: "composed",
+                orderIndex: 0,
+            },
+            {
+                userId,
+                name: "This Week",
+                definition: { dateRange: "this_week", states: ["ACTIVE"] },
+                isPinned: true,
+                source: "preset",
+                orderIndex: 1,
+            },
+            {
+                userId,
+                name: "Overdue Review",
+                definition: { overdue: true, states: ["ACTIVE"] },
+                isPinned: false,
+                source: "composed",
+                orderIndex: 2,
+            },
         ])
         .returning();
 
-    await db.insert(tasks).values([
-        seedTask({
-            title: "Brainstorm podcast episode topics",
-            state: "ACTIVE",
-            orderIndex: 30,
-            effort: 2,
-        }),
-        seedTask({
-            title: "Research ergonomic keyboard options",
-            state: "ACTIVE",
-            orderIndex: 31,
-            effort: 1,
-        }),
-    ]);
-
-    await db.insert(taskTags).values([
-        {
-            taskId: notifTasks[0].id,
-            tagId: getRequiredRow(tagByName, "Deep Work", "tag").id,
-        },
-        {
-            taskId: notifTasks[1].id,
-            tagId: getRequiredRow(tagByName, "Follow-up", "tag").id,
-        },
-    ]);
-
     const seededEvents = await db
         .insert(personalEvents)
-        .values([
-            {
-                userId,
-                label: "First coffee date",
-                monthDay: seedMonthDay(clock, 0),
-                emoji: "☕",
-                notify: true,
-                startedOn: seedStartedOn(clock, 0, 2),
-            },
-            {
-                userId,
-                label: "Mom's Birthday",
-                monthDay: seedMonthDay(clock, 4),
-                emoji: "🎂",
-                notify: true,
-                startedOn: null,
-            },
-            {
-                userId,
-                label: "Cadence launch day",
-                monthDay: seedMonthDay(clock, 11),
-                emoji: "🚀",
-                notify: false,
-                startedOn: seedStartedOn(clock, 11, 1),
-            },
-            {
-                userId,
-                label: "Move-in anniversary",
-                monthDay: seedMonthDay(clock, 26),
-                emoji: "🏡",
-                notify: true,
-                startedOn: seedStartedOn(clock, 26, 4),
-            },
-            {
-                userId,
-                label: "Wedding anniversary",
-                monthDay: seedMonthDay(clock, 63),
-                emoji: "💍",
-                notify: true,
-                startedOn: seedStartedOn(clock, 63, 7),
-            },
-        ])
+        .values(
+            (
+                [
+                    ["First coffee date", 0, "☕", true, 2],
+                    ["Mom's Birthday", 4, "🎂", true, null],
+                    ["Cadence launch day", 11, "🚀", false, 1],
+                    ["Move-in anniversary", 26, "🏡", true, 4],
+                    ["Wedding anniversary", 63, "💍", true, 7],
+                ] as const
+            ).map(([label, off, emoji, notify, yrs]) => {
+                const date = d(off);
+                return {
+                    userId,
+                    label,
+                    monthDay: date.slice(5),
+                    emoji,
+                    notify,
+                    startedOn: yrs === null ? null : startedOn(date, yrs),
+                };
+            }),
+        )
         .returning();
 
     await seedAiShowcaseConversation(db, userId, {
         clock,
-        tasks: [...seededTasks, ...notifTasks],
+        tasks: allTasks,
         habits: seededHabits,
         inboxItems: seededInboxItems,
         projects: seededProjects,
@@ -746,83 +598,27 @@ export async function seed(db: Tx, userId: string) {
         tags: seededTags,
         subtasks: seededSubtasks,
         personalEvents: seededEvents,
+        focusViews: seededViews,
+        metrics,
     });
 
-    await db.insert(usageEvents).values([
-        {
-            userId,
-            event: "schedule.open",
-            metadata: {
-                route: "/schedule",
-                surface: "schedule",
-                input_method: "click",
-            },
-        },
-        {
-            userId,
-            event: "capture.submitted",
-            metadata: {
-                route: "/tasks",
-                surface: "quick_add",
-                object_type: "capture",
-            },
-        },
-        {
-            userId,
-            event: "nlp.parse_completed",
-            metadata: {
-                surface: "quick_add",
-                confidence_tier: "high",
-                latency_ms: 148,
-            },
-        },
-        {
-            userId,
-            event: "task.create",
-            metadata: {
-                route: "/tasks",
-                surface: "inline_add",
-                object_type: "task",
-            },
-        },
-        {
-            userId,
-            event: "task.quick_action_used",
-            metadata: {
-                route: "/tasks",
-                object_type: "task",
-                outcome: "complete",
-            },
-        },
-        {
-            userId,
-            event: "schedule.drop_completed",
-            metadata: {
-                route: "/schedule",
-                input_method: "dnd",
-                object_type: "task",
-                outcome: "timed",
-            },
-        },
-        {
-            userId,
-            event: "event.context_menu_opened",
-            metadata: {
-                route: "/events",
-                input_method: "context_menu",
-                object_type: "event",
-            },
-        },
-        {
-            userId,
-            event: "reminder.presented",
-            metadata: {
-                route: "/tasks",
-                object_type: "task",
-                outcome: "due_today",
-            },
-        },
-    ]);
+    await db.insert(usageEvents).values(
+        (
+            [
+                ["schedule.open", { route: "/schedule", surface: "schedule", input_method: "click" }],
+                ["capture.submitted", { route: "/tasks", surface: "quick_add", object_type: "capture" }],
+                ["nlp.parse_completed", { surface: "quick_add", confidence_tier: "high", latency_ms: 148 }],
+                ["task.create", { route: "/tasks", surface: "inline_add", object_type: "task" }],
+                ["task.quick_action_used", { route: "/tasks", object_type: "task", outcome: "complete" }],
+                [
+                    "schedule.drop_completed",
+                    { route: "/schedule", input_method: "dnd", object_type: "task", outcome: "timed" },
+                ],
+                ["event.context_menu_opened", { route: "/events", input_method: "context_menu", object_type: "event" }],
+                ["reminder.presented", { route: "/tasks", object_type: "task", outcome: "due_today" }],
+            ] as const
+        ).map(([event, metadata]) => ({ userId, event, metadata })),
+    );
 
     await db
         .update(users)
@@ -838,14 +634,7 @@ export async function seed(db: Tx, userId: string) {
                     city: null,
                     promptDismissedAt: null,
                 },
-                calendar: {
-                    holidays: {
-                        enabled: true,
-                    },
-                    personalEvents: {
-                        enabled: true,
-                    },
-                },
+                calendar: { holidays: { enabled: true }, personalEvents: { enabled: true } },
                 notifications: {
                     email: true,
                     browser: false,

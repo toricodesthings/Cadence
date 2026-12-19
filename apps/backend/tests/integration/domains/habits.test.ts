@@ -6,7 +6,6 @@ vi.mock("../../../src/platform/db", async () => ({ getDbClient: (await import(".
 
 import * as rls from "../../../src/platform/rls";
 import * as service from "../../../src/domains/habits/habits.service";
-import type { DbClient, Tx } from "../../../src/types/db";
 import { habitRoutes } from "../../../src/domains/habits/habits.route";
 import { tagRoutes } from "../../../src/domains/tags/tags.route";
 

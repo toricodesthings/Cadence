@@ -1,56 +1,14 @@
 import { z } from "zod";
 import { normalizeTaskTemporalFields } from "@cadence/domain/task-temporal";
 import { addDays, atLocal, todayIn, type Instant, type LocalDate, type Zone } from "@cadence/domain/time";
-import { insertHabitSchema } from "@cadence/contracts/habit";
-import { insertInboxItemSchema, insertInboxSectionSchema } from "@cadence/contracts/inbox";
-import { insertProjectSchema } from "@cadence/contracts/project";
-import { insertSubtaskSchema } from "@cadence/contracts/subtask";
-import { insertTagSchema } from "@cadence/contracts/tag";
 import { insertTaskSchema } from "@cadence/contracts/task";
 import { upsertNoteSchema } from "@cadence/contracts/note";
-import type { sourceSurfaceEnum, confidenceTierEnum, focusViewSourceEnum } from "../../db/schema";
 
-const seedSectionSchema = z.object({
+export const seedSectionSchema = z.object({
     name: z.string().min(1).max(200),
     orderIndex: z.number(),
     projectId: z.uuid().nullable().optional(),
 });
-
-type SourceSurface = (typeof sourceSurfaceEnum.enumValues)[number];
-type ConfidenceTier = (typeof confidenceTierEnum.enumValues)[number];
-type FocusViewSource = (typeof focusViewSourceEnum.enumValues)[number];
-
-export type SeedTaskInput = z.input<typeof insertTaskSchema>;
-export type SeedHabitInput = z.input<typeof insertHabitSchema> & {
-    totalCompletions?: number;
-    totalSkips?: number;
-    currentStreak?: number;
-    longestStreak?: number;
-};
-export type SeedInboxItemInput = z.input<typeof insertInboxItemSchema> & {
-    processed?: boolean;
-};
-export type SeedSubtaskInput = z.input<typeof insertSubtaskSchema> & {
-    isComplete?: boolean;
-};
-export type SeedTaskNoteInput = {
-    body: string;
-};
-export type SeedNlpMetadataInput = {
-    parserVersion?: string;
-    sourceSurface?: SourceSurface;
-    rawInput: string;
-    cleanedTitle: string;
-    parseResult?: Record<string, unknown>;
-    confidenceTier?: ConfidenceTier;
-};
-export type SeedSavedFocusViewInput = {
-    name: string;
-    definition?: Record<string, unknown>;
-    isPinned?: boolean;
-    source?: FocusViewSource;
-    orderIndex?: number;
-};
 
 export type SeedClock = { zone: Zone; today: LocalDate };
 
@@ -70,37 +28,17 @@ export function seedDateTime(clock: SeedClock, dayOffset: number, hours = 12, mi
     );
 }
 
-export function createSeedSection(userId: string, input: z.input<typeof seedSectionSchema>) {
-    return {
-        userId,
-        ...seedSectionSchema.parse(input),
-    };
+export function parseSeed<S extends z.ZodType<Record<string, unknown>>, E extends object = object>(
+    schema: S,
+    userId: string,
+    input: z.input<S>,
+    extra?: E,
+): { userId: string } & E & z.output<S> {
+    return { userId, ...extra, ...schema.parse(input) } as { userId: string } & E & z.output<S>;
 }
 
-export function createSeedProject(userId: string, input: z.input<typeof insertProjectSchema>) {
-    return {
-        userId,
-        ...insertProjectSchema.parse(input),
-    };
-}
-
-export function createSeedInboxSection(userId: string, input: z.input<typeof insertInboxSectionSchema>) {
-    return {
-        userId,
-        ...insertInboxSectionSchema.parse(input),
-    };
-}
-
-export function createSeedTag(userId: string, input: z.input<typeof insertTagSchema>) {
-    return {
-        userId,
-        ...insertTagSchema.parse(input),
-    };
-}
-
-export function createSeedTask(userId: string, input: SeedTaskInput, zone: Zone) {
+export function createSeedTask(userId: string, input: z.input<typeof insertTaskSchema>, zone: Zone) {
     const parsed = insertTaskSchema.parse(input);
-
     return {
         userId,
         ...parsed,
@@ -109,79 +47,15 @@ export function createSeedTask(userId: string, input: SeedTaskInput, zone: Zone)
     };
 }
 
-export function createSeedSubtask(userId: string, taskId: string, input: SeedSubtaskInput) {
-    const { isComplete = false, ...contractInput } = input;
-
+export function createSeedTaskNote(userId: string, taskId: string, body: string) {
+    const parsed = upsertNoteSchema.parse({ body });
     return {
         userId,
         taskId,
-        isComplete,
-        ...insertSubtaskSchema.parse(contractInput),
-    };
-}
-
-export function createSeedHabit(userId: string, input: SeedHabitInput) {
-    const { totalCompletions = 0, totalSkips = 0, currentStreak = 0, longestStreak = 0, ...contractInput } = input;
-
-    return {
-        userId,
-        totalCompletions,
-        totalSkips,
-        currentStreak,
-        longestStreak,
-        ...insertHabitSchema.parse(contractInput),
-    };
-}
-
-export function createSeedInboxItem(userId: string, input: SeedInboxItemInput) {
-    const { processed = false, ...contractInput } = input;
-
-    return {
-        userId,
-        processed,
-        ...insertInboxItemSchema.parse(contractInput),
-    };
-}
-
-export function createSeedTaskNote(userId: string, taskId: string, input: SeedTaskNoteInput) {
-    const parsed = upsertNoteSchema.parse(input);
-    const body = parsed.body;
-    const excerpt = body.slice(0, 120);
-    const wordCount = body.split(/\s+/).filter(Boolean).length;
-    const headingCount = (body.match(/^#{1,6}\s/gm) ?? []).length;
-
-    return {
-        userId,
-        taskId,
-        body,
-        excerpt,
-        wordCount,
-        headingCount,
+        body: parsed.body,
+        excerpt: parsed.body.slice(0, 120),
+        wordCount: parsed.body.split(/\s+/).filter(Boolean).length,
+        headingCount: (parsed.body.match(/^#{1,6}\s/gm) ?? []).length,
         version: 1,
-    };
-}
-
-export function createSeedNlpMetadata(userId: string, taskId: string, input: SeedNlpMetadataInput) {
-    return {
-        userId,
-        taskId,
-        parserVersion: input.parserVersion ?? "2.0.0",
-        sourceSurface: input.sourceSurface ?? "quick_add",
-        rawInput: input.rawInput,
-        cleanedTitle: input.cleanedTitle,
-        parseResult: input.parseResult ?? {},
-        confidenceTier: input.confidenceTier ?? "medium",
-        isCurrent: true,
-    };
-}
-
-export function createSeedSavedFocusView(userId: string, input: SeedSavedFocusViewInput) {
-    return {
-        userId,
-        name: input.name,
-        definition: input.definition ?? {},
-        isPinned: input.isPinned ?? false,
-        source: input.source ?? "preset",
-        orderIndex: input.orderIndex ?? 0,
     };
 }
