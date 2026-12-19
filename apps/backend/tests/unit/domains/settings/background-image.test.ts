@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sanitizeBackgroundPatch } from "../../../../src/domains/settings/background-image";
+import { sanitizeBackgroundPatch } from "../../../../src/domains/settings/settings.service";
 
 describe("sanitizeBackgroundPatch", () => {
     const image = {

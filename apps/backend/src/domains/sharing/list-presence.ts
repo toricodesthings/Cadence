@@ -5,7 +5,7 @@ import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
 import { listAccess } from "../../platform/list-access";
-import { logger, issuesFromError } from "../../platform/log";
+import { callDo } from "../../platform/log";
 import { authenticateWsRequest, refuseWs } from "../../platform/ws-auth";
 
 export const PRESENCE_PATH_RE = /^\/api\/v1\/lists\/([0-9a-f-]{36})\/presence$/i;
@@ -108,13 +108,8 @@ export async function connectPresence(request: Request, env: Env, listId: string
     return env.LIST_PRESENCE.get(env.LIST_PRESENCE.idFromName(listId)).fetch(new Request(request, { headers }));
 }
 
-export async function evictFromPresence(env: Env, listId: string, userId?: string): Promise<void> {
-    if (!env.LIST_PRESENCE) return;
-    try {
-        const stub = env.LIST_PRESENCE.get(env.LIST_PRESENCE.idFromName(listId));
-        if (userId) await stub.evict(userId);
-        else await stub.closeAll();
-    } catch (err) {
-        logger.warn("http", "presence_evict_failed", { issues: issuesFromError(err) });
-    }
+export function evictFromPresence(env: Env, listId: string, userId?: string): Promise<void> {
+    return callDo(env.LIST_PRESENCE, listId, "http", "presence_evict_failed", (stub) =>
+        userId ? stub.evict(userId) : stub.closeAll(),
+    );
 }

@@ -290,24 +290,7 @@ export async function loadReminderPlan(db: DbClient, userId: string, now: Date):
         const { rows: allActiveHabits } = await loadHabitsForCaller(tx, userId, { archived: false, zone });
         const habitRows: HabitRow[] = allActiveHabits
             .filter((h) => h.access !== "view" && h.reminderEnabled)
-            .map((h) => ({
-                id: h.id,
-                title: h.title,
-                archived: h.archived,
-                reminderEnabled: h.reminderEnabled,
-                targetTime: h.targetTime,
-                targetTimes: h.targetTimes,
-                times: h.times,
-                recurrenceRule: h.recurrenceRule,
-                createdAt: h.createdAt,
-                pausedUntil: h.pausedUntil,
-                shareMode: h.shareMode,
-                turnOrder: h.turnOrder,
-                turnsFrom: h.turnsFrom,
-                participants: h.participants,
-                callerId: userId,
-                ownerId: h.userId,
-            }));
+            .map((h) => ({ ...h, callerId: userId, ownerId: h.userId }));
         const logs = new Map<string, Map<string, Log>>();
         if (habitRows.length > 0) {
             const turnsIds = habitRows.filter((h) => h.shareMode === "turns").map((h) => h.id);

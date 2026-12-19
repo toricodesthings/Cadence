@@ -4,13 +4,22 @@ import { z } from "zod";
 import { AVATAR_LIMITS, type SettingsView } from "@cadence/contracts/settings";
 import { fetchMistwoodUserinfo } from "../../platform/auth";
 import { withCallerRls } from "../../platform/rls";
-import { AppError, throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
-import { requireBucket, sanitizeStillWebp, webpResponse } from "../../platform/webp";
 import type { Tx } from "../../types/db";
 import type { Env } from "../../types/env";
-import { AVATAR_CACHE_CONTROL, avatarObjectKey, avatarPrefix, avatarUrl } from "./avatar-image";
-import { deletePhotos, readSettings, warnCleanupFailed, writeSettings } from "./user-photos";
+import {
+    AVATAR_CACHE_CONTROL,
+    avatarObjectKey,
+    avatarPrefix,
+    avatarUrl,
+    deletePhotos,
+    prepareWebpPhoto,
+    putAndPersistPhoto,
+    readSettings,
+    requireBucket,
+    serveWebpPhoto,
+    writeSettings,
+} from "./user-photos";
 
 async function setPicture(
     tx: Tx,
@@ -30,26 +39,26 @@ async function setPicture(
 export const avatarRoutes = new Hono<AppEnv>()
     .put("/", apiValidator("form", z.object({ file: z.instanceof(File) })), async (c) => {
         const userId = c.get("userId");
-        const { file } = c.req.valid("form");
-        if (file.size > AVATAR_LIMITS.maxBytes) throw new AppError(413, "IMAGE_TOO_LARGE", "Picture is too large");
-        const { bytes } = sanitizeStillWebp(new Uint8Array(await file.arrayBuffer()), {
+        const bytes = await prepareWebpPhoto(c.req.valid("form").file, {
+            maxBytes: AVATAR_LIMITS.maxBytes,
             maxDimension: AVATAR_LIMITS.maxDimension,
             label: "Picture",
         });
         const bucket = requireBucket(c.env, "Picture");
         const id = crypto.randomUUID();
-        const key = avatarObjectKey(userId, id);
-        await bucket.put(key, bytes, {
-            httpMetadata: { contentType: "image/webp", cacheControl: AVATAR_CACHE_CONTROL },
-        });
-
         const url = avatarUrl(userId, id);
-        const settings = await withCallerRls(c, (tx) => setPicture(tx, userId, url, url)).catch(async (error) => {
-            await bucket.delete(key).catch(() => undefined);
-            throw error;
-        });
-        await deletePhotos(bucket, avatarPrefix(userId), key).catch((error) =>
-            warnCleanupFailed(c, "avatar_cleanup_failed", userId, error),
+        const settings = await putAndPersistPhoto(
+            c,
+            {
+                bucket,
+                key: avatarObjectKey(userId, id),
+                bytes,
+                cacheControl: AVATAR_CACHE_CONTROL,
+                prefix: avatarPrefix(userId),
+                cleanupEvent: "avatar_cleanup_failed",
+                userId,
+            },
+            () => withCallerRls(c, (tx) => setPicture(tx, userId, url, url)),
         );
         return c.json({ data: settings });
     })
@@ -68,11 +77,14 @@ export const avatarRoutes = new Hono<AppEnv>()
 export const avatarFileRoutes = new Hono<{ Bindings: Env }>().get(
     "/:userId/:id",
     apiValidator("param", z.object({ userId: z.uuid(), id: z.uuid() })),
-    async (c) => {
+    (c) => {
         const { userId, id } = c.req.valid("param");
-        const bucket = requireBucket(c.env, "Picture");
-        const object = await bucket.get(avatarObjectKey(userId, id), { onlyIf: c.req.raw.headers });
-        throwIfNotFound(object, "Picture");
-        return webpResponse(object, AVATAR_CACHE_CONTROL);
+        return serveWebpPhoto(
+            c,
+            requireBucket(c.env, "Picture"),
+            avatarObjectKey(userId, id),
+            AVATAR_CACHE_CONTROL,
+            "Picture",
+        );
     },
 );

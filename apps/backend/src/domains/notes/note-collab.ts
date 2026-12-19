@@ -9,7 +9,7 @@ import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
 import { taskAccess } from "../../platform/list-access";
-import { logger, issuesFromError } from "../../platform/log";
+import { callDo, issuesFromError, logger } from "../../platform/log";
 import { authenticateWsRequest, refuseWs } from "../../platform/ws-auth";
 import { writeNote } from "./notes.service";
 
@@ -217,26 +217,16 @@ export async function connectNoteCollab(request: Request, env: Env, taskId: stri
     return res;
 }
 
-export async function resetNoteCollab(env: Env, taskId: string): Promise<void> {
-    if (!env.NOTE_COLLAB) return;
-    try {
-        await env.NOTE_COLLAB.get(env.NOTE_COLLAB.idFromName(taskId)).resetFromExternal();
-    } catch (err) {
-        logger.warn("http", "note_collab_reset_failed", { issues: issuesFromError(err) });
-    }
+export function resetNoteCollab(env: Env, taskId: string): Promise<void> {
+    return callDo(env.NOTE_COLLAB, taskId, "http", "note_collab_reset_failed", (stub) => stub.resetFromExternal());
 }
 
 export async function evictFromNoteCollab(env: Env, taskIds: string[], userId?: string): Promise<void> {
-    if (!env.NOTE_COLLAB || taskIds.length === 0) return;
     await Promise.all(
-        taskIds.map(async (taskId) => {
-            try {
-                const stub = env.NOTE_COLLAB!.get(env.NOTE_COLLAB!.idFromName(taskId));
-                if (userId) await stub.evict(userId);
-                else await stub.closeAll();
-            } catch (err) {
-                logger.warn("http", "note_collab_evict_failed", { issues: issuesFromError(err) });
-            }
-        }),
+        taskIds.map((taskId) =>
+            callDo(env.NOTE_COLLAB, taskId, "http", "note_collab_evict_failed", (stub) =>
+                userId ? stub.evict(userId) : stub.closeAll(),
+            ),
+        ),
     );
 }

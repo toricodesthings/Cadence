@@ -7,7 +7,7 @@ import {
     type ConnectorTools,
 } from "@cloudflare/codemode";
 import { appOrigin, type Env } from "../../types/env";
-import { logger, issuesFromError } from "../../platform/log";
+import { callDo } from "../../platform/log";
 import type { AgentContext } from "../ai/tools/index";
 import { codeTools, publicOutcome } from "./code-tools";
 import { installCadenceSearch } from "./method-search";
@@ -141,12 +141,8 @@ export class CodeModeHost extends DurableObject<Env> {
 export const codeHost = (env: Env, userId: string) =>
     env.CODE_MODE!.get(env.CODE_MODE!.idFromName(userId), { locationHint: "enam" });
 
-export async function forgetCodeMode(env: Env, userId: string, connectionId?: string): Promise<void> {
-    if (!env.CODE_MODE) return;
-    try {
-        const host = codeHost(env, userId);
-        await (connectionId ? host.forgetConnection(connectionId) : host.forget());
-    } catch (err) {
-        logger.warn("mcp", "code_mode_forget_failed", { issues: issuesFromError(err) });
-    }
+export function forgetCodeMode(env: Env, userId: string, connectionId?: string): Promise<void> {
+    return callDo(env.CODE_MODE, userId, "mcp", "code_mode_forget_failed", (host) =>
+        connectionId ? host.forgetConnection(connectionId) : host.forget(),
+    );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateExcerpt } from "../../../../src/domains/notes/note-analysis";
+import { generateExcerpt } from "../../../../src/domains/notes/notes.service";
 
 describe("generateExcerpt", () => {
     it("strips markdown to a plain one-line preview", () => {

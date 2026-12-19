@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { assertTaskOwnership } from "../../platform/ownership";
 import { noteAudience, requireEdit, taskAccess, type ListAccess } from "../../platform/list-access";
 import type { Tx } from "../../types/db";
 import { eq, and, asc, inArray } from "drizzle-orm";
@@ -88,7 +87,6 @@ export const subtaskRoutes = new Hono<AppEnv>()
                 const access = await taskAccess(tx, callerId, taskId);
                 requireEdit(access);
                 const userId = access?.ownerId ?? callerId;
-                await assertTaskOwnership(tx, userId, taskId);
                 noteAudience(c, access);
 
                 return createOnceIn(
@@ -135,7 +133,6 @@ export const subtaskRoutes = new Hono<AppEnv>()
 
         const items = await withCallerRls(c, async (tx, callerId) => {
             const userId = (await taskAccess(tx, callerId, taskId))?.ownerId ?? callerId;
-            await assertTaskOwnership(tx, userId, taskId);
 
             return tx
                 .select()

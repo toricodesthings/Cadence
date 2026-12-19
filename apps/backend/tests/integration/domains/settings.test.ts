@@ -8,7 +8,7 @@ vi.mock("../../../src/platform/db", async (orig) => ({
     getDbClient: (await import("../../support/db")).getTestDb,
 }));
 
-import { meRoutes } from "../../../src/domains/account/me.route";
+import { meRoutes } from "../../../src/domains/account/account.route";
 import { inboxRoutes } from "../../../src/domains/inbox/inbox.route";
 import { settingsRoutes } from "../../../src/domains/settings/settings.route";
 import { taskRoutes } from "../../../src/domains/tasks/tasks.route";

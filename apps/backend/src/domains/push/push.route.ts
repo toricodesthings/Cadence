@@ -1,8 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
-import { getDbClient } from "../../platform/db";
-import { withRls, withCallerRls } from "../../platform/rls";
+import { withCallerRls, withRls } from "../../platform/rls";
 import { devices } from "../../db/schema";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
@@ -39,14 +38,19 @@ const listDevices = (tx: Parameters<Parameters<typeof withRls>[2]>[0], userId: s
         .where(eq(devices.userId, userId))
         .orderBy(desc(devices.lastSeenAt), desc(devices.createdAt));
 
+const requireVapid = (env: { VAPID_PUBLIC_KEY?: string; VAPID_PRIVATE_KEY?: string }) => {
+    if (!vapidConfigured(env as Parameters<typeof vapidConfigured>[0])) {
+        throw new AppError(503, "PUSH_UNAVAILABLE", "Device notifications aren't available right now.", true);
+    }
+};
+
 export const pushRoutes = new Hono<AppEnv>()
     .get("/config", (c) => {
         const config: PushConfig = { publicKey: vapidConfigured(c.env) ? c.env.VAPID_PUBLIC_KEY! : null };
         return c.json({ data: config }, 200);
     })
     .get("/devices", async (c) => {
-        const userId = c.get("userId");
-        const rows = await withRls(getDbClient(c.env), userId, (tx) => listDevices(tx, userId));
+        const rows = await withCallerRls(c, (tx, userId) => listDevices(tx, userId));
         return c.json({ data: rows.map(toDevice) }, 200);
     })
     .put("/devices", apiValidator("json", deviceRegistrationSchema), async (c) => {
@@ -54,9 +58,7 @@ export const pushRoutes = new Hono<AppEnv>()
         if (subscription && (!isAllowedPushEndpoint(subscription.endpoint) || !hasValidPushKeys(subscription.keys))) {
             throw new AppError(422, "VALIDATION_ERROR", "That notification registration isn't valid.");
         }
-        if (subscription && !vapidConfigured(c.env)) {
-            throw new AppError(503, "PUSH_UNAVAILABLE", "Device notifications aren't available right now.", true);
-        }
+        if (subscription) requireVapid(c.env);
         const userId = c.get("userId");
         const seenAt = new Date().toISOString();
         const push = subscription
@@ -64,7 +66,7 @@ export const pushRoutes = new Hono<AppEnv>()
             : { endpoint: null, p256dh: null, auth: null };
 
         let released: string[] = [];
-        const rows = await withRls(getDbClient(c.env), userId, async (tx) => {
+        const rows = await withCallerRls(c, async (tx) => {
             if (subscription) {
                 const owners = await tx
                     .select({ id: sql<string | null>`r.id` })
@@ -102,8 +104,7 @@ export const pushRoutes = new Hono<AppEnv>()
         apiValidator("param", uuidParamSchema),
         apiValidator("json", devicePatchSchema),
         async (c) => {
-            const userId = c.get("userId");
-            const [row] = await withRls(getDbClient(c.env), userId, (tx) =>
+            const [row] = await withCallerRls(c, (tx, userId) =>
                 tx
                     .update(devices)
                     .set({ enabled: c.req.valid("json").enabled })
@@ -115,8 +116,7 @@ export const pushRoutes = new Hono<AppEnv>()
         },
     )
     .delete("/devices/:id", apiValidator("param", uuidParamSchema), async (c) => {
-        const userId = c.get("userId");
-        await withRls(getDbClient(c.env), userId, (tx) =>
+        await withCallerRls(c, (tx, userId) =>
             tx.delete(devices).where(and(eq(devices.userId, userId), eq(devices.installId, c.req.valid("param").id))),
         );
         return c.json({ data: { removed: true } }, 200);
@@ -136,8 +136,7 @@ export const pushRoutes = new Hono<AppEnv>()
                 "This device shows reminders itself; there is nothing for the server to send.",
             );
         }
-        if (!vapidConfigured(c.env))
-            throw new AppError(503, "PUSH_UNAVAILABLE", "Device notifications aren't available right now.", true);
+        requireVapid(c.env);
 
         const outcome = await sendWebPush(
             c.env,

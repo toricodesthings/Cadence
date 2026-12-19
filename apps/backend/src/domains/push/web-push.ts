@@ -1,15 +1,8 @@
 import { encryptNotification, vapidHeaders } from "@block65/webcrypto-web-push";
+import { fromBase64Url, toBase64Url } from "../../platform/auth";
 import { appOrigin, type Env } from "../../types/env";
 
-type Bytes = Uint8Array<ArrayBuffer>;
-
-export const toBase64Url = (bytes: Uint8Array): string =>
-    btoa(String.fromCharCode(...bytes))
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
-export const fromBase64Url = (text: string): Bytes =>
-    Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (ch) => ch.charCodeAt(0));
+export { fromBase64Url, toBase64Url };
 
 const PUSH_HOSTS = [
     /^fcm\.googleapis\.com$/,

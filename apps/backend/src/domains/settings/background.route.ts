@@ -8,22 +8,25 @@ import {
     BACKGROUND_IMAGE_LIMITS,
     backgroundUploadMetaSchema,
 } from "@cadence/contracts/settings";
-import { AppError, throwIfNotFound } from "../../platform/errors";
+import { AppError } from "../../platform/errors";
 import { checkIdempotency, getIdempotencyKey, recordMutation } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
 import { apiValidator } from "../../platform/validation";
-import { requireBucket, sanitizeStillWebp, webpResponse } from "../../platform/webp";
 import {
     BACKGROUND_CACHE_CONTROL,
     BACKGROUND_MAX_DIMENSION,
     backgroundObjectKey,
     backgroundPrefix,
-} from "./background-image";
-import type { SettingsView } from "@cadence/contracts/settings";
-import { deletePhotos, readSettings, warnCleanupFailed, writeSettings } from "./user-photos";
+    deletePhotos,
+    prepareWebpPhoto,
+    putAndPersistPhoto,
+    readSettings,
+    requireBucket,
+    serveWebpPhoto,
+    writeSettings,
+} from "./user-photos";
 
 const UPLOAD_BODY_SLACK = 64 * 1024;
-
 const uploadFormSchema = backgroundUploadMetaSchema.extend({ file: z.instanceof(File) });
 
 export const backgroundRoutes = new Hono<AppEnv>()
@@ -39,10 +42,8 @@ export const backgroundRoutes = new Hono<AppEnv>()
         async (c) => {
             const userId = c.get("userId");
             const { file, dominant, swatches } = c.req.valid("form");
-            if (file.size > BACKGROUND_IMAGE_LIMITS.maxBytes) {
-                throw new AppError(413, "IMAGE_TOO_LARGE", "Background image is too large");
-            }
-            const { bytes } = sanitizeStillWebp(new Uint8Array(await file.arrayBuffer()), {
+            const bytes = await prepareWebpPhoto(file, {
+                maxBytes: BACKGROUND_IMAGE_LIMITS.maxBytes,
                 maxDimension: BACKGROUND_MAX_DIMENSION,
                 label: "Background image",
             });
@@ -55,62 +56,55 @@ export const backgroundRoutes = new Hono<AppEnv>()
             if (replayed) return c.json({ data: replayed }, 201);
 
             const id = crypto.randomUUID();
-            const key = backgroundObjectKey(userId, id);
-            await bucket.put(key, bytes, {
-                httpMetadata: { contentType: "image/webp", cacheControl: BACKGROUND_CACHE_CONTROL },
-            });
-
-            let settings: SettingsView;
-            try {
-                settings = await withCallerRls(c, async (tx) => {
-                    const current = await readSettings(tx, userId);
-                    const previous = current.appearance?.backgroundImage ?? null;
-                    const saved = await writeSettings(tx, userId, {
-                        ...current,
-                        appearance: {
-                            ...current.appearance,
-                            backgroundMode: "image",
-                            backgroundImage: {
-                                id,
-                                dominant,
-                                swatches,
-                                accent: null,
-                                blur: previous?.blur ?? BACKGROUND_IMAGE_DEFAULTS.blur,
-                                brightness: previous?.brightness ?? BACKGROUND_IMAGE_DEFAULTS.brightness,
+            const settings = await putAndPersistPhoto(
+                c,
+                {
+                    bucket,
+                    key: backgroundObjectKey(userId, id),
+                    bytes,
+                    cacheControl: BACKGROUND_CACHE_CONTROL,
+                    prefix: backgroundPrefix(userId),
+                    cleanupEvent: "background_cleanup_failed",
+                    userId,
+                },
+                () =>
+                    withCallerRls(c, async (tx) => {
+                        const current = await readSettings(tx, userId);
+                        const previous = current.appearance?.backgroundImage ?? null;
+                        const saved = await writeSettings(tx, userId, {
+                            ...current,
+                            appearance: {
+                                ...current.appearance,
+                                backgroundMode: "image",
+                                backgroundImage: {
+                                    id,
+                                    dominant,
+                                    swatches,
+                                    accent: null,
+                                    blur: previous?.blur ?? BACKGROUND_IMAGE_DEFAULTS.blur,
+                                    brightness: previous?.brightness ?? BACKGROUND_IMAGE_DEFAULTS.brightness,
+                                },
                             },
-                        },
-                    });
-                    await recordMutation(tx, userId, idempotencyKey, id);
-                    return saved;
-                });
-            } catch (error) {
-                await bucket.delete(key).catch(() => undefined);
-                throw error;
-            }
-
-            await deletePhotos(bucket, backgroundPrefix(userId), key).catch((error) =>
-                warnCleanupFailed(c, "background_cleanup_failed", userId, error),
+                        });
+                        await recordMutation(tx, userId, idempotencyKey, id);
+                        return saved;
+                    }),
             );
-
             return c.json({ data: settings }, 201);
         },
     )
-    .get("/:id", apiValidator("param", uuidParamSchema), async (c) => {
-        const userId = c.get("userId");
-        const { id } = c.req.valid("param");
-        const bucket = requireBucket(c.env, "Background");
-
-        const object = await bucket.get(backgroundObjectKey(userId, id), { onlyIf: c.req.raw.headers });
-        throwIfNotFound(object, "Background");
-
-        return webpResponse(object, BACKGROUND_CACHE_CONTROL);
-    })
+    .get("/:id", apiValidator("param", uuidParamSchema), (c) =>
+        serveWebpPhoto(
+            c,
+            requireBucket(c.env, "Background"),
+            backgroundObjectKey(c.get("userId"), c.req.valid("param").id),
+            BACKGROUND_CACHE_CONTROL,
+            "Background",
+        ),
+    )
     .delete("/", async (c) => {
         const userId = c.get("userId");
-        const bucket = requireBucket(c.env, "Background");
-
-        await deletePhotos(bucket, backgroundPrefix(userId));
-
+        await deletePhotos(requireBucket(c.env, "Background"), backgroundPrefix(userId));
         const settings = await withCallerRls(c, async (tx) => {
             const current = await readSettings(tx, userId);
             const appearance = current.appearance ?? {};
@@ -123,6 +117,5 @@ export const backgroundRoutes = new Hono<AppEnv>()
                 },
             });
         });
-
         return c.json({ data: settings });
     });

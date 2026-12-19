@@ -53,27 +53,21 @@ async function assertMistwoodSecret(c: Context<{ Bindings: Env; Variables: AuthV
     }
 }
 
-export const eraseRoutes = new Hono<AppEnv>().post("/", async (c) => {
+async function parseMistwoodPost<T extends z.ZodType>(c: Context<AppEnv>, schema: T): Promise<z.output<T>> {
     await assertMistwoodSecret(c);
-    const raw = await c.req.json().catch(() => null);
-    const parsed = eraseBodySchema.safeParse(raw);
-    if (!parsed.success) {
-        throw new AppError(400, "VALIDATION_ERROR", "Invalid sub");
-    }
+    const parsed = schema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) throw new AppError(400, "VALIDATION_ERROR", "Invalid sub");
+    return parsed.data;
+}
 
-    await eraseUser(c.env, parsed.data.sub);
+export const eraseRoutes = new Hono<AppEnv>().post("/", async (c) => {
+    const { sub } = await parseMistwoodPost(c, eraseBodySchema);
+    await eraseUser(c.env, sub);
     return c.body(null, 204);
 });
 
 export const revokeRoutes = new Hono<AppEnv>().post("/", async (c) => {
-    await assertMistwoodSecret(c);
-    const raw = await c.req.json().catch(() => null);
-    const parsed = revokeBodySchema.safeParse(raw);
-    if (!parsed.success) {
-        throw new AppError(400, "VALIDATION_ERROR", "Invalid sub");
-    }
-
-    const { sub, reason } = parsed.data;
+    const { sub, reason } = await parseMistwoodPost(c, revokeBodySchema);
     await markSessionRevoked(c.env, sub);
     await Promise.all([
         revokeLiveSessions(c.env, sub, reason),

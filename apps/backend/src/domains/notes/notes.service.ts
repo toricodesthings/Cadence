@@ -1,11 +1,18 @@
+import removeMarkdown from "remove-markdown";
 import { and, eq, sql } from "drizzle-orm";
 import { assertTaskOwnership } from "../../platform/ownership";
 import { taskNotes } from "../../db/schema";
 import { AppError, assertNoConflict } from "../../platform/errors";
 import type { Tx } from "../../types/db";
 import { countHeadings, countWords } from "@cadence/domain/notes";
-import { generateExcerpt } from "./note-analysis";
 import { assertStorageRoom } from "../../platform/storage-ceiling";
+
+export function generateExcerpt(body: string, maxLength = 120): string {
+    const plain = removeMarkdown(body).replace(/\s+/g, " ").trim();
+    if (plain.length <= maxLength) return plain;
+    const cut = plain.lastIndexOf(" ", maxLength);
+    return plain.slice(0, cut > 0 ? cut : maxLength) + "…";
+}
 
 const conflict = () => new AppError(409, "CONFLICT", "Note was modified by another client");
 

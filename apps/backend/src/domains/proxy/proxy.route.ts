@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../../platform/types";
+import type { AppContext, AppEnv } from "../../platform/types";
 import { apiValidator } from "../../platform/validation";
 import { AppError, createErrorBody } from "../../platform/errors";
 import { logger, shorten, issuesFromError } from "../../platform/log";
@@ -167,32 +167,27 @@ function fromNagerHoliday(h: NagerHoliday, subCode: string | null): HolidayRecor
     };
 }
 
+const upstreamError = (c: AppContext, message: string, retryable = false) =>
+    c.json(
+        createErrorBody({ code: "UPSTREAM_ERROR", message, status: 502, ...(retryable && { isRetryable: true }) }),
+        502,
+        PRIVATE_NO_STORE,
+    );
+
 export const proxyRoutes = new Hono<AppEnv>()
     .get("/weather", apiValidator("query", coordsQuerySchema), async (c) => {
         const { latitude, longitude } = c.req.valid("query");
         const url = `${OPEN_METEO_BASE}/v1/forecast?latitude=${roundCoordinate(latitude)}&longitude=${roundCoordinate(longitude)}&current_weather=true&temperature_unit=celsius`;
 
         const res = await upstreamFetch("open-meteo", url, 900);
-        if (!res.ok) {
-            return c.json(
-                createErrorBody({ code: "UPSTREAM_ERROR", message: "Weather service unavailable", status: 502 }),
-                502,
-            );
-        }
+        if (!res.ok) return upstreamError(c, "Weather service unavailable");
 
         const payload = (await res.json()) as {
             current_weather?: { temperature?: unknown; weathercode?: unknown; is_day?: unknown };
         };
         const current = payload.current_weather;
         if (typeof current?.temperature !== "number" || typeof current.weathercode !== "number") {
-            return c.json(
-                createErrorBody({
-                    code: "UPSTREAM_ERROR",
-                    message: "Weather service returned no current conditions",
-                    status: 502,
-                }),
-                502,
-            );
+            return upstreamError(c, "Weather service returned no current conditions");
         }
 
         return c.json(
@@ -213,12 +208,7 @@ export const proxyRoutes = new Hono<AppEnv>()
         const url = `${NOMINATIM_BASE}/reverse?format=jsonv2&lat=${roundCoordinate(latitude)}&lon=${roundCoordinate(longitude)}&zoom=5&addressdetails=1`;
 
         const res = await upstreamFetch("nominatim", url, 86400);
-        if (!res.ok) {
-            return c.json(
-                createErrorBody({ code: "UPSTREAM_ERROR", message: "Geocoding service unavailable", status: 502 }),
-                502,
-            );
-        }
+        if (!res.ok) return upstreamError(c, "Geocoding service unavailable");
 
         const payload = (await res.json()) as { address?: Record<string, string> };
         const address = payload.address;
@@ -242,12 +232,7 @@ export const proxyRoutes = new Hono<AppEnv>()
         const url = `${OPEN_METEO_GEOCODING_BASE}/v1/search?name=${encodeURIComponent(name)}&count=6&language=${encodeURIComponent(language)}&format=json`;
 
         const res = await upstreamFetch("open-meteo-geocoding", url, 86400);
-        if (!res.ok) {
-            return c.json(
-                createErrorBody({ code: "UPSTREAM_ERROR", message: "Geocoding service unavailable", status: 502 }),
-                502,
-            );
-        }
+        if (!res.ok) return upstreamError(c, "Geocoding service unavailable");
 
         const payload = (await res.json()) as {
             results?: Array<{
@@ -311,27 +296,16 @@ export const proxyRoutes = new Hono<AppEnv>()
         const merged = new Map<string, HolidayCountryOption>();
         const openOk = openRes.status === "fulfilled" && openRes.value.ok;
         const nagerOk = nagerRes.status === "fulfilled" && nagerRes.value.ok;
-        if (!openOk && !nagerOk) {
-            return c.json(
-                createErrorBody({
-                    code: "UPSTREAM_ERROR",
-                    message: "Holiday service unavailable",
-                    status: 502,
-                    isRetryable: true,
-                }),
-                502,
-                PRIVATE_NO_STORE,
-            );
-        }
+        if (!openOk && !nagerOk) return upstreamError(c, "Holiday service unavailable", true);
 
-        if (nagerRes.status === "fulfilled" && nagerRes.value.ok) {
+        if (nagerOk) {
             const countries = (await nagerRes.value.json()) as Array<{ countryCode: string; name: string }>;
             for (const c of countries) {
                 merged.set(c.countryCode, { code: c.countryCode, label: c.name });
             }
         }
 
-        if (openRes.status === "fulfilled" && openRes.value.ok) {
+        if (openOk) {
             const countries = (await openRes.value.json()) as Array<{
                 isoCode: string;
                 name: Array<{ language: string; text: string }>;
@@ -398,18 +372,7 @@ export const proxyRoutes = new Hono<AppEnv>()
             } catch {}
         }
 
-        if (!upstreamOk) {
-            return c.json(
-                createErrorBody({
-                    code: "UPSTREAM_ERROR",
-                    message: "Holiday service unavailable",
-                    status: 502,
-                    isRetryable: true,
-                }),
-                502,
-                PRIVATE_NO_STORE,
-            );
-        }
+        if (!upstreamOk) return upstreamError(c, "Holiday service unavailable", true);
         const sorted = subdivisions.sort((a, b) => a.label.localeCompare(b.label));
         return c.json({ data: sorted }, 200, cacheHeaders(86400));
     })
@@ -441,18 +404,7 @@ export const proxyRoutes = new Hono<AppEnv>()
             `${NAGER_BASE}/PublicHolidays/${year}/${encodeURIComponent(cc)}`,
             HOLIDAY_CACHE_SECONDS,
         );
-        if (!nagerRes.ok) {
-            return c.json(
-                createErrorBody({
-                    code: "UPSTREAM_ERROR",
-                    message: "Holiday service unavailable",
-                    status: 502,
-                    isRetryable: true,
-                }),
-                502,
-                PRIVATE_NO_STORE,
-            );
-        }
+        if (!nagerRes.ok) return upstreamError(c, "Holiday service unavailable", true);
 
         const nagerRaw = (await nagerRes.json()) as NagerHoliday[];
         const holidays = nagerRaw

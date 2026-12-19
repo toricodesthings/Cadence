@@ -4,6 +4,10 @@ import { and, desc, eq, gt, inArray, or } from "drizzle-orm";
 import type { DataExport } from "@cadence/contracts/account";
 import { dataExports, listMembers, projects, tasks, users } from "../../db/schema";
 import { fetchMistwoodUserinfo, markAccountDeleted, markSessionRevoked } from "../../platform/auth";
+import { setTimeZoneSchema } from "@cadence/contracts/account";
+import { syncUserZone } from "../../platform/user-zone";
+import { apiValidator } from "../../platform/validation";
+import { withCallerRls } from "../../platform/rls";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
@@ -13,9 +17,7 @@ import { forgetReminders } from "../push/reminder-clock";
 import { evictFromPresence } from "../sharing/list-presence";
 import { forgetCodeMode } from "../mcp/code-mode";
 import type { Env } from "../../types/env";
-import { backgroundPrefix } from "../settings/background-image";
-import { avatarPrefix } from "../settings/avatar-image";
-import { deletePhotos } from "../settings/user-photos";
+import { avatarPrefix, backgroundPrefix, deletePhotos } from "../settings/user-photos";
 import { revokeAllGrants } from "../mcp/oauth";
 import { deliverExport } from "./data-export.service";
 
@@ -113,7 +115,7 @@ export const accountRoutes = new Hono<AppEnv>()
         }
 
         const since = new Date(Date.now() - EXPORT_COOLDOWN_MS).toISOString();
-        const request = await withRls(getDbClient(c.env), userId, async (tx) => {
+        const request = await withCallerRls(c, async (tx) => {
             const [recent] = await tx
                 .select({ id: dataExports.id })
                 .from(dataExports)
@@ -140,7 +142,7 @@ export const accountRoutes = new Hono<AppEnv>()
     })
     .get("/export", async (c) => {
         const userId = c.get("userId");
-        const [latest] = await withRls(getDbClient(c.env), userId, (tx) =>
+        const [latest] = await withCallerRls(c, (tx) =>
             tx
                 .select(exportColumns)
                 .from(dataExports)
@@ -159,3 +161,9 @@ export const accountRoutes = new Hono<AppEnv>()
             200,
         );
     });
+
+export const meRoutes = new Hono<AppEnv>().put("/time-zone", apiValidator("json", setTimeZoneSchema), async (c) => {
+    const { timeZone } = c.req.valid("json");
+    const stored = await withCallerRls(c, (tx, userId) => syncUserZone(tx, userId, timeZone));
+    return c.json({ data: { timeZone: stored } });
+});

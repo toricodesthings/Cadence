@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
-import { assertTaskOwnership } from "../../platform/ownership";
 import { noteAudience, requireEdit, taskAccess } from "../../platform/list-access";
 import { eq, and } from "drizzle-orm";
 import { withCallerRls } from "../../platform/rls";
@@ -64,7 +63,6 @@ export const noteRoutes = new Hono<AppEnv>()
 
         const note = await withCallerRls(c, async (tx, callerId) => {
             const userId = (await taskAccess(tx, callerId, taskId))?.ownerId ?? callerId;
-            await assertTaskOwnership(tx, userId, taskId);
 
             const [row] = await tx
                 .select()

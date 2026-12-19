@@ -50,37 +50,30 @@ async function recordUsage<P extends string, I extends Input>(
     return c.json({ data: { tracked: true } }, 201);
 }
 
+async function logBatch<T extends Record<string, unknown>>(
+    c: AppContext,
+    setting: "usageDiagnostics" | "crashReports",
+    items: T[],
+    level: "error" | "info",
+    event: string,
+    extra: Record<string, unknown> = {},
+) {
+    if (!(await isTrackingAllowed(getDbClient(c.env), c.get("userId"), setting))) {
+        return c.json({ data: { tracked: false } }, 200);
+    }
+    const requestId = getRequestId(c);
+    for (const item of items)
+        logger[level]("frontend", event, { ...item, origin: "frontend", schema: 1, ...extra, requestId });
+    return c.json({ data: { tracked: true } }, 201);
+}
+
 export const eventRoutes = new Hono<AppEnv>()
-    .post("/errors", apiValidator("json", clientErrorBatchSchema), async (c) => {
-        if (!(await isTrackingAllowed(getDbClient(c.env), c.get("userId"), "crashReports"))) {
-            return c.json({ data: { tracked: false } }, 200);
-        }
-        for (const error of c.req.valid("json").errors) {
-            logger.error("frontend", "frontend_error", {
-                ...error,
-                origin: "frontend",
-                schema: 1,
-                requestId: getRequestId(c),
-            });
-        }
-        return c.json({ data: { tracked: true } }, 201);
-    })
-    .post("/performance", apiValidator("json", performanceBatchSchema), async (c) => {
-        const db = getDbClient(c.env);
-        if (!(await isTrackingAllowed(db, c.get("userId")))) {
-            return c.json({ data: { tracked: false } }, 200);
-        }
-        for (const sample of c.req.valid("json").samples) {
-            logger.info("frontend", "frontend_startup", {
-                ...sample,
-                origin: "frontend",
-                metric: "startup",
-                schema: 1,
-                requestId: getRequestId(c),
-            });
-        }
-        return c.json({ data: { tracked: true } }, 201);
-    })
+    .post("/errors", apiValidator("json", clientErrorBatchSchema), (c) =>
+        logBatch(c, "crashReports", c.req.valid("json").errors, "error", "frontend_error"),
+    )
+    .post("/performance", apiValidator("json", performanceBatchSchema), (c) =>
+        logBatch(c, "usageDiagnostics", c.req.valid("json").samples, "info", "frontend_startup", { metric: "startup" }),
+    )
     .post("/", apiValidator("json", trackEventSchema), async (c) => {
         const { event, metadata } = c.req.valid("json");
         return recordUsage(c, [{ event, metadata }]);

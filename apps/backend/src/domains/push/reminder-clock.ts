@@ -136,27 +136,25 @@ export class ReminderClock extends DurableObject<Env> {
         return this.building;
     }
 
-    async forget(): Promise<void> {
-        const payload = JSON.stringify({ type: "session_revoked", reason: "deleted" });
+    private closeAllSockets(reason: "deleted" | "disconnected" | "signed_out", code: number, label: string) {
+        const payload = JSON.stringify({ type: "session_revoked", reason });
         for (const ws of this.ctx.getWebSockets()) {
             try {
                 ws.send(payload);
-                ws.close(WS_CLOSE.accountGone, "account deleted");
+                ws.close(code, label);
             } catch {}
         }
+    }
+
+    async forget(): Promise<void> {
+        this.closeAllSockets("deleted", WS_CLOSE.accountGone, "account deleted");
         await this.ctx.storage.deleteAlarm();
         await this.ctx.storage.deleteAll();
     }
 
     async revokeSession(reason: "disconnected" | "signed_out"): Promise<void> {
         await this.ctx.storage.delete("tickets");
-        const payload = JSON.stringify({ type: "session_revoked", reason });
-        for (const ws of this.ctx.getWebSockets()) {
-            try {
-                ws.send(payload);
-                ws.close(WS_CLOSE.sessionRevoked, reason);
-            } catch {}
-        }
+        this.closeAllSockets(reason, WS_CLOSE.sessionRevoked, reason);
     }
 
     async alarm(): Promise<void> {
@@ -321,27 +319,21 @@ export const replanAfterWrites: MiddlewareHandler<{ Bindings: Env; Variables: Au
     if (path.startsWith("/api/v1/ai/") && !path.startsWith("/api/v1/ai/memory/")) return;
     if (["/api/v1/events", "/api/v1/search"].some((prefix) => path.startsWith(prefix))) return;
     const quiet = c.req.method === "PUT" && path === "/api/v1/push/devices";
-    const callerId = c.get("userId");
-    const origin = originOf(c.req.header(ORIGIN_HEADER));
-    const changes = c.get("liveChanges") ?? [];
     c.executionCtx.waitUntil(
-        replanReminders(c.env, callerId, {
-            origin,
+        broadcastLive(
+            c.env,
+            c.get("userId"),
+            c.get("liveAudience") ?? [],
+            c.get("liveChanges") ?? [],
+            originOf(c.req.header(ORIGIN_HEADER)),
             quiet,
-            ...(changes.length > 0 && { changes: changes.map((change) => shapeFor(change, callerId)) }),
-        }),
+        ),
     );
-    const others = (c.get("liveAudience") ?? []).filter((id) => id !== callerId);
-    if (others.length) {
-        const db = getDbClient(c.env);
-        c.executionCtx.waitUntil(Promise.all(others.map((id) => tellPerson(c.env, id, callerId, origin, changes, db))));
-    }
 };
 
 async function tellPerson(
     env: Env,
     id: string,
-    _writerId: string,
     origin: string | undefined,
     changes: LiveChange[],
     db?: ReturnType<typeof getDbClient>,
@@ -353,8 +345,9 @@ async function tellPerson(
             change.type === "routine",
     );
     const shaped = await withRecipientTags(env, id, changes, db);
-    if (replan) return replanReminders(env, id, { origin, changes: shaped });
-    return pingLive(env, id, { origin, changes: shaped });
+    return replan
+        ? replanReminders(env, id, { origin, changes: shaped })
+        : pingLive(env, id, { origin, changes: shaped });
 }
 
 export async function broadcastLive(
@@ -363,13 +356,14 @@ export async function broadcastLive(
     audience: string[],
     changes: LiveChange[],
     origin?: string,
+    quiet?: boolean,
 ): Promise<void> {
     const callerChanges = changes.length > 0 ? changes.map((change) => shapeFor(change, callerId)) : undefined;
     const others = [...new Set(audience)].filter((id) => id !== callerId);
     const db = others.length > 0 ? getDbClient(env) : undefined;
     await Promise.all([
-        replanReminders(env, callerId, { origin, ...(callerChanges && { changes: callerChanges }) }),
-        ...others.map((id) => tellPerson(env, id, callerId, origin, changes, db)),
+        replanReminders(env, callerId, { origin, quiet, ...(callerChanges && { changes: callerChanges }) }),
+        ...others.map((id) => tellPerson(env, id, origin, changes, db)),
     ]);
 }
 

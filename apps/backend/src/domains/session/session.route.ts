@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import type { AppEnv } from "../../platform/types";
+import type { AppContext, AppEnv } from "../../platform/types";
 import { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
@@ -7,10 +7,11 @@ import type { Env } from "../../types/env";
 import { appOrigin, getDeploymentStage, isAllowedOrigin } from "../../types/env";
 import {
     fetchMistwoodUserinfo,
+    fromBase64Url,
     isSessionRevoked,
     MISTWOOD_RESOURCE,
+    toBase64Url,
     verifyAppToken,
-    type AuthVariables,
 } from "../../platform/auth";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
@@ -47,17 +48,6 @@ interface FlowState {
     returnTo: string;
 }
 
-function toBase64Url(bytes: Uint8Array): string {
-    let bin = "";
-    for (const b of bytes) bin += String.fromCharCode(b);
-    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function fromBase64Url(input: string): string {
-    const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (input.length % 4)) % 4);
-    return atob(padded);
-}
-
 function randomBase64Url(byteLength: number): string {
     const bytes = new Uint8Array(byteLength);
     crypto.getRandomValues(bytes);
@@ -76,8 +66,7 @@ function encodeJsonCookie(value: unknown): string {
 function decodeJsonCookie<T>(raw?: string): T | null {
     if (!raw) return null;
     try {
-        const bytes = Uint8Array.from(fromBase64Url(raw), (c) => c.charCodeAt(0));
-        return JSON.parse(new TextDecoder().decode(bytes)) as T;
+        return JSON.parse(new TextDecoder().decode(fromBase64Url(raw))) as T;
     } catch {
         return null;
     }
@@ -105,7 +94,7 @@ async function verifyUserCookie(raw: string | undefined, secret: string): Promis
     if (dot <= 0 || dot === raw.length - 1 || raw.indexOf(".", dot + 1) !== -1) return null;
     try {
         const payload = raw.slice(0, dot);
-        const sigBytes = Uint8Array.from(fromBase64Url(raw.slice(dot + 1)), (c) => c.charCodeAt(0));
+        const sigBytes = fromBase64Url(raw.slice(dot + 1));
         const valid = await crypto.subtle.verify(
             "HMAC",
             await sessionCookieKey(secret),
@@ -138,7 +127,11 @@ function decodeJwtPayload(token: string): { sub?: string; exp?: number; iat?: nu
     const parts = token.split(".");
     if (parts.length !== 3 || !parts[1]) return null;
     try {
-        return JSON.parse(fromBase64Url(parts[1])) as { sub?: string; exp?: number; iat?: number };
+        return JSON.parse(new TextDecoder().decode(fromBase64Url(parts[1]))) as {
+            sub?: string;
+            exp?: number;
+            iat?: number;
+        };
     } catch {
         return null;
     }
@@ -284,7 +277,7 @@ async function revokeRefreshToken(env: Env, refreshToken: string | undefined): P
 }
 
 async function persistMistwoodSession(
-    c: Context<{ Bindings: Env; Variables: AuthVariables }>,
+    c: AppContext,
     issuer: string,
     clientSecret: string,
     body: { access_token: string; refresh_token?: string; expires_in?: number },
@@ -318,10 +311,7 @@ async function persistMistwoodSession(
 
 const COOKIE_POSTS = new Set([`${SESSION_PATH}/token`, `${SESSION_PATH}/sign-out`]);
 
-async function rejectCrossOriginCookiePost(
-    c: Context<{ Bindings: Env; Variables: AuthVariables }>,
-    next: () => Promise<void>,
-) {
+async function rejectCrossOriginCookiePost(c: AppContext, next: () => Promise<void>) {
     const origin = c.req.header("Origin");
     if (c.req.method === "POST" && COOKIE_POSTS.has(c.req.path) && origin && !isAllowedOrigin(origin, c.env)) {
         throw new AppError(403, "FORBIDDEN", "Request origin not allowed");

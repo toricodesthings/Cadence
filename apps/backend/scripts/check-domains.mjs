@@ -12,8 +12,6 @@ const PUBLIC = [
     "mcp/code-mode",
     "notes/note-collab",
     "push/reminder-clock",
-    "settings/avatar-image",
-    "settings/background-image",
     "settings/focus-presets",
     "settings/user-photos",
     "sharing/list-presence",

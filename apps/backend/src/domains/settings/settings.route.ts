@@ -1,13 +1,14 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { checkIdempotency, getIdempotencyKey, recordMutation } from "../../platform/idempotency";
+import { readSettings, writeSettings } from "./user-photos";
+import { createOnceIn, getIdempotencyKey } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
-import { inboxItems, notificationState, savedFocusViews, taskNlpMetadata, users } from "../../db/schema";
+import { inboxItems, notificationState, savedFocusViews, taskNlpMetadata } from "../../db/schema";
 import { apiValidator } from "../../platform/validation";
 import { throwIfNotFound } from "../../platform/errors";
 import { ensureFocusPresets, hideOrDeleteFocusView } from "./focus-presets";
-import { normalizeSettings, patchSettings } from "./settings.service";
+import { patchSettings } from "./settings.service";
 import {
     deepMerge,
     savedFocusViewInputSchema,
@@ -55,23 +56,14 @@ export const settingsRoutes = new Hono<AppEnv>()
                 })
                 .where(eq(inboxItems.userId, userId));
 
-            const [user] = await tx
-                .select({ settings: users.settings })
-                .from(users)
-                .where(eq(users.id, userId))
-                .limit(1);
-
-            const normalized = normalizeSettings(user?.settings ?? {});
-            const merged = deepMerge<SettingsView>(normalized, {
-                tasks: {
-                    intelligence: {
-                        dismissedEntityIds: [],
-                        dismissedEntities: [],
-                    },
-                },
-            });
-
-            await tx.update(users).set({ settings: merged }).where(eq(users.id, userId));
+            const normalized = await readSettings(tx, userId);
+            await writeSettings(
+                tx,
+                userId,
+                deepMerge<SettingsView>(normalized, {
+                    tasks: { intelligence: { dismissedEntityIds: [], dismissedEntities: [] } },
+                }),
+            );
         });
 
         return c.json({ data: { cleared: true } });
@@ -80,28 +72,14 @@ export const settingsRoutes = new Hono<AppEnv>()
         const body = c.req.valid("json");
         const idempotencyKey = getIdempotencyKey(c);
 
-        const view = await withCallerRls(c, async (tx, userId) => {
-            const existingId = await checkIdempotency(tx, userId, idempotencyKey);
-            if (existingId) {
-                const [existing] = await tx
-                    .select()
-                    .from(savedFocusViews)
-                    .where(and(eq(savedFocusViews.id, existingId), eq(savedFocusViews.userId, userId)));
-                if (existing) return existing;
-            }
-
-            const [row] = await tx
-                .insert(savedFocusViews)
-                .values({
-                    ...body,
-                    source: body.source ?? "manual",
-                    userId,
-                })
-                .returning();
-
-            await recordMutation(tx, userId, idempotencyKey, row.id);
-            return row;
-        });
+        const view = await withCallerRls(c, (tx, userId) =>
+            createOnceIn(tx, savedFocusViews, userId, idempotencyKey, () =>
+                tx
+                    .insert(savedFocusViews)
+                    .values({ ...body, source: body.source ?? "manual", userId })
+                    .returning(),
+            ),
+        );
 
         return c.json({ data: toSavedFocusView(view) }, 201);
     })
@@ -167,35 +145,20 @@ export const settingsRoutes = new Hono<AppEnv>()
             const { id } = c.req.valid("param");
             const body = c.req.valid("json");
 
-            const view = await withCallerRls(c, async (tx, userId) => {
-                const [existing] = await tx
-                    .select({ id: savedFocusViews.id })
-                    .from(savedFocusViews)
-                    .where(and(eq(savedFocusViews.id, id), eq(savedFocusViews.userId, userId)));
-                if (!existing) return existing;
-
-                const [row] = await tx
+            const [view] = await withCallerRls(c, (tx, userId) =>
+                tx
                     .update(savedFocusViews)
                     .set({ ...body, updatedAt: sql`NOW()` })
                     .where(and(eq(savedFocusViews.id, id), eq(savedFocusViews.userId, userId)))
-                    .returning();
-
-                return row;
-            });
+                    .returning(),
+            );
 
             throwIfNotFound(view, "Focus view");
 
             return c.json({ data: toSavedFocusView(view) });
         },
     )
-    .get("/", async (c) => {
-        const [user] = await withCallerRls(c, async (tx, userId) =>
-            tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1),
-        );
-
-        const normalized = normalizeSettings(user?.settings ?? {});
-        return c.json({ data: normalized });
-    })
+    .get("/", async (c) => c.json({ data: await withCallerRls(c, (tx, userId) => readSettings(tx, userId)) }))
     .get("/notification-state", async (c) => {
         const items = await withCallerRls(c, (tx, userId) =>
             tx

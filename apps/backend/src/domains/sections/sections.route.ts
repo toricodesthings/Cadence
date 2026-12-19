@@ -4,8 +4,7 @@ import { eq, and, asc, sql } from "drizzle-orm";
 import { getIdempotencyKey, createOnceIn } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
 import { projects, taskSections } from "../../db/schema";
-import { AppError, throwIfNotFound } from "../../platform/errors";
-import { assertProjectOwnership } from "../../platform/ownership";
+import { throwIfNotFound } from "../../platform/errors";
 import { listAccess, noteAudience, noteChange, requireEdit, requireOwner } from "../../platform/list-access";
 import { apiValidator } from "../../platform/validation";
 import { uuidParamSchema } from "@cadence/contracts/common";
@@ -20,9 +19,6 @@ export const sectionRoutes = new Hono<AppEnv>()
             const access = body.projectId ? await listAccess(tx, callerId, body.projectId) : null;
             requireEdit(access);
             const userId = access?.ownerId ?? callerId;
-            if (body.projectId) {
-                await assertProjectOwnership(tx, userId, body.projectId);
-            }
 
             const section = await createOnceIn(
                 tx,
@@ -107,7 +103,7 @@ export const sectionRoutes = new Hono<AppEnv>()
                 .delete(taskSections)
                 .where(and(eq(taskSections.id, id), eq(taskSections.userId, userId)))
                 .returning();
-            if (result.length === 0) throw new AppError(404, "NOT_FOUND", "Section not found");
+            throwIfNotFound(result[0], "Section");
             return access;
         });
 
