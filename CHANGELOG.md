@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [2.9.5] - 2026-12-18
+
 ### Fixed
 
 - Retrying a note that had a conflict no longer reopens the conflict review.
