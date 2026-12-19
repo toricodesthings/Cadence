@@ -1,14 +1,11 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { getDbClient } from "../../../platform/db";
-import { withRls } from "../../../platform/rls";
 import { savedFocusViews } from "../../../db/schema";
 import { throwIfNotFound } from "../../../platform/errors";
 import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
-import type { AgentContext } from "./index";
-import { safeExecute, once } from "./index";
+import { toolRunner, type AgentContext } from "./index";
 import { DEFAULT_DEFINITION } from "@cadence/nlp/focus-views";
 import { ensureFocusPresets, hideOrDeleteFocusView } from "../../settings/focus-presets";
 import {
@@ -58,6 +55,7 @@ export function toMinimalFocusView(row: { id: string; name: string; isPinned: bo
 }
 
 export const focusViewTools = (env: Env, userId: string, _ctx: AgentContext) => {
+    const run = toolRunner(env, userId);
     const find = async (tx: Tx, id: string) => {
         const [row] = await tx
             .select()
@@ -75,25 +73,23 @@ export const focusViewTools = (env: Env, userId: string, _ctx: AgentContext) => 
                 "each with the filters it sets. get_tasks focusViewId shows a view's tasks.",
             inputSchema: z.object({}),
             execute: async () =>
-                safeExecute("get_focus_views", userId, async () => {
-                    const rows = await withRls(getDbClient(env), userId, async (tx) => {
-                        await ensureFocusPresets(tx, userId);
-                        return tx
-                            .select({
-                                id: savedFocusViews.id,
-                                name: savedFocusViews.name,
-                                isPinned: savedFocusViews.isPinned,
-                                definition: savedFocusViews.definition,
-                            })
-                            .from(savedFocusViews)
-                            .where(and(eq(savedFocusViews.userId, userId), eq(savedFocusViews.isHidden, false)))
-                            .orderBy(
-                                desc(savedFocusViews.isPinned),
-                                asc(savedFocusViews.orderIndex),
-                                asc(savedFocusViews.createdAt),
-                            )
-                            .limit(50);
-                    });
+                run.read("get_focus_views", async (tx) => {
+                    await ensureFocusPresets(tx, userId);
+                    const rows = await tx
+                        .select({
+                            id: savedFocusViews.id,
+                            name: savedFocusViews.name,
+                            isPinned: savedFocusViews.isPinned,
+                            definition: savedFocusViews.definition,
+                        })
+                        .from(savedFocusViews)
+                        .where(and(eq(savedFocusViews.userId, userId), eq(savedFocusViews.isHidden, false)))
+                        .orderBy(
+                            desc(savedFocusViews.isPinned),
+                            asc(savedFocusViews.orderIndex),
+                            asc(savedFocusViews.createdAt),
+                        )
+                        .limit(50);
                     return { views: rows.map(toMinimalFocusView) };
                 }),
         }),
@@ -118,57 +114,49 @@ export const focusViewTools = (env: Env, userId: string, _ctx: AgentContext) => 
                     "Nothing to change",
                 ),
             execute: async ({ focusViewId, name, filters, pinned }, { toolCallId }) =>
-                safeExecute("save_focus_view", userId, async () =>
-                    withRls(getDbClient(env), userId, (tx) =>
-                        once(tx, userId, toolCallId, async () => {
-                            if (focusViewId === undefined) {
-                                const [row] = await tx
-                                    .insert(savedFocusViews)
-                                    .values({
-                                        userId,
-                                        name: name!,
-                                        definition: { ...DEFAULT_DEFINITION, ...filters },
-                                        isPinned: pinned ?? false,
-                                        source: "composed",
-                                    })
-                                    .returning();
-                                return { result: toMinimalFocusView(row), id: row.id };
-                            }
-                            const current = await find(tx, focusViewId);
-                            const [row] = await tx
-                                .update(savedFocusViews)
-                                .set({
-                                    ...(name !== undefined && { name }),
-                                    ...(pinned !== undefined && { isPinned: pinned }),
-                                    ...(filters && {
-                                        definition: {
-                                            ...(readFocusView(current.definition) ?? DEFAULT_DEFINITION),
-                                            ...filters,
-                                        },
-                                    }),
-                                    updatedAt: sql`NOW()`,
-                                })
-                                .where(and(eq(savedFocusViews.id, focusViewId), eq(savedFocusViews.userId, userId)))
-                                .returning();
-                            return { result: toMinimalFocusView(row), id: row.id };
-                        }),
-                    ),
-                ),
+                run.write("save_focus_view", toolCallId, async (tx) => {
+                    if (focusViewId === undefined) {
+                        const [row] = await tx
+                            .insert(savedFocusViews)
+                            .values({
+                                userId,
+                                name: name!,
+                                definition: { ...DEFAULT_DEFINITION, ...filters },
+                                isPinned: pinned ?? false,
+                                source: "composed",
+                            })
+                            .returning();
+                        return { result: toMinimalFocusView(row), id: row.id };
+                    }
+                    const current = await find(tx, focusViewId);
+                    const [row] = await tx
+                        .update(savedFocusViews)
+                        .set({
+                            ...(name !== undefined && { name }),
+                            ...(pinned !== undefined && { isPinned: pinned }),
+                            ...(filters && {
+                                definition: {
+                                    ...(readFocusView(current.definition) ?? DEFAULT_DEFINITION),
+                                    ...filters,
+                                },
+                            }),
+                            updatedAt: sql`NOW()`,
+                        })
+                        .where(and(eq(savedFocusViews.id, focusViewId), eq(savedFocusViews.userId, userId)))
+                        .returning();
+                    return { result: toMinimalFocusView(row), id: row.id };
+                }),
         }),
 
         delete_focus_view: tool({
             description: "Deletes a focus view (a built-in preset is hidden instead); no task changes. Echo the name.",
             inputSchema: z.object({ focusViewId: z.uuid(), name: z.string().max(120) }),
             execute: async ({ focusViewId }, { toolCallId }) =>
-                safeExecute("delete_focus_view", userId, async () =>
-                    withRls(getDbClient(env), userId, (tx) =>
-                        once(tx, userId, toolCallId, async () => {
-                            const row = await find(tx, focusViewId);
-                            await hideOrDeleteFocusView(tx, userId, focusViewId);
-                            return { result: { deleted: row.name }, id: userId };
-                        }),
-                    ),
-                ),
+                run.write("delete_focus_view", toolCallId, async (tx) => {
+                    const row = await find(tx, focusViewId);
+                    await hideOrDeleteFocusView(tx, userId, focusViewId);
+                    return { result: { deleted: row.name }, id: userId };
+                }),
         }),
     };
 };

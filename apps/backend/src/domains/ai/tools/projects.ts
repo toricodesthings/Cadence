@@ -3,28 +3,23 @@ import { tool } from "ai";
 import { ACCENT_COLORS } from "@cadence/contracts/constants";
 import { z } from "zod";
 import { and, asc, count, eq, desc, exists, ilike, inArray, isNull, max, ne, or, sql } from "drizzle-orm";
-import { getDbClient } from "../../../platform/db";
-import { withRls } from "../../../platform/rls";
 import { projects, taskSections, tasks } from "../../../db/schema";
 import { memberView } from "../../../db/schema/columns";
 import { throwIfNotFound } from "../../../platform/errors";
 import { assertProjectOwnership } from "../../../platform/ownership";
 import { listAccess, requireEdit, requireOwner, type ListAccess } from "../../../platform/list-access";
-import type { LiveChange } from "@cadence/contracts/live";
-import { broadcastLive } from "../../push/reminder-clock";
 import type { Tx } from "../../../types/db";
 import type { Env } from "../../../types/env";
-import type { AgentContext } from "./index";
-import { safeExecute, once, MAX_LIST_LIMIT } from "./index";
+import { escapeLike, MAX_LIST_LIMIT, sharedLive, toolRunner, type AgentContext } from "./index";
 import { toMinimalProject } from "./projections";
-import { audienceOfAccesses, sharedListPeople, sharedProjectMeta } from "./shared-guard";
+import { sharedListPeople, sharedProjectMeta } from "./shared-guard";
 import { createProject, deleteProject, updateProject } from "../../projects/projects.service";
 import { checkIdempotency } from "../../../platform/idempotency";
 import { createSectionSchema } from "@cadence/contracts/section";
 import { insertProjectSchema } from "@cadence/contracts/project";
 
 const SECTION_LIMIT = 200;
-const namePattern = (query: string) => `%${query.replace(/[\\%_]/g, "\\$&")}%`;
+const namePattern = (query: string) => `%${escapeLike(query)}%`;
 const offsetSchema = z.number().int().min(0).max(2_147_483_647).optional();
 const sectionName = createSectionSchema.shape.name;
 const colorAccent = z.enum(ACCENT_COLORS);
@@ -44,36 +39,11 @@ async function findSection(tx: Tx, sectionId: string) {
 }
 
 const listLive = (access: ListAccess | null) =>
-    access
-        ? {
-              live: {
-                  audience: audienceOfAccesses([access]),
-                  changes: [{ type: "list" as const, listId: access.listId }],
-              },
-          }
-        : {};
+    access ? { live: sharedLive(access.audience, [{ type: "list", listId: access.listId }]) } : {};
 
 export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
-    const track = ctx?.waitUntil ?? (() => {});
-    const runWrite = <T>(
-        name: string,
-        toolCallId: string,
-        fn: (tx: Tx) => Promise<{ result: T; id: string; live?: { audience: string[]; changes: LiveChange[] } }>,
-    ) =>
-        safeExecute(name, userId, async () => {
-            let live: { audience: string[]; changes: LiveChange[] } | undefined;
-            const result = await withRls(getDbClient(env), userId, (tx) =>
-                once(tx, userId, toolCallId, async () => {
-                    const done = await fn(tx);
-                    live = done.live;
-                    return done;
-                }),
-            );
-            if (live && live.audience.length > 0 && !(result as { deduped?: boolean }).deduped) {
-                track(broadcastLive(env, userId, live.audience, live.changes));
-            }
-            return result;
-        });
+    const run = toolRunner(env, userId, ctx);
+    const runWrite = run.write;
 
     return {
         get_projects: tool({
@@ -103,107 +73,99 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                 })
                 .refine((v) => v.projectId || v.sectionQuery === undefined, "sectionQuery requires projectId"),
             execute: async ({ query, projectId, offset = 0, sectionQuery }) =>
-                safeExecute("get_projects", userId, async () => {
-                    const db = getDbClient(env);
+                run.read("get_projects", async (tx) => {
                     const listOffset = projectId ? 0 : offset;
                     const sectionOffset = projectId ? offset : 0;
-                    const { rows, sections, counts, sectionTotals, peopleMap } = await withRls(
-                        db,
-                        userId,
-                        async (tx) => {
-                            const rows = await tx
-                                .select({
-                                    id: projects.id,
-                                    name: projects.name,
-                                    emoji: projects.emoji,
-                                    colorAccent: projects.colorAccent,
-                                })
-                                .from(projects)
-                                .where(
-                                    and(
-                                        or(eq(projects.userId, userId), inArray(projects.id, memberView)),
-                                        projectId ? eq(projects.id, projectId) : undefined,
-                                        ...(query?.split(/\s+/).slice(0, 8) ?? []).map((word) =>
-                                            or(
-                                                ilike(projects.name, namePattern(word)),
-                                                exists(
-                                                    tx
-                                                        .select({ id: taskSections.id })
-                                                        .from(taskSections)
-                                                        .where(
-                                                            and(
-                                                                eq(taskSections.projectId, projects.id),
-                                                                ilike(taskSections.name, namePattern(word)),
-                                                            ),
-                                                        ),
+                    const rows = await tx
+                        .select({
+                            id: projects.id,
+                            name: projects.name,
+                            emoji: projects.emoji,
+                            colorAccent: projects.colorAccent,
+                        })
+                        .from(projects)
+                        .where(
+                            and(
+                                or(eq(projects.userId, userId), inArray(projects.id, memberView)),
+                                projectId ? eq(projects.id, projectId) : undefined,
+                                ...(query?.split(/\s+/).slice(0, 8) ?? []).map((word) =>
+                                    or(
+                                        ilike(projects.name, namePattern(word)),
+                                        exists(
+                                            tx
+                                                .select({ id: taskSections.id })
+                                                .from(taskSections)
+                                                .where(
+                                                    and(
+                                                        eq(taskSections.projectId, projects.id),
+                                                        ilike(taskSections.name, namePattern(word)),
+                                                    ),
                                                 ),
-                                            ),
                                         ),
                                     ),
-                                )
-                                .orderBy(
-                                    ...(query ? [desc(sql`lower(${projects.name}) = lower(${query})`)] : []),
-                                    desc(projects.createdAt),
-                                    projects.id,
-                                )
-                                .limit(MAX_LIST_LIMIT + 1)
-                                .offset(listOffset);
-                            const ids = rows.slice(0, MAX_LIST_LIMIT).map((row) => row.id);
-                            const sectionWhere = ids.length
-                                ? and(
-                                      or(eq(taskSections.userId, userId), inArray(taskSections.projectId, memberView)),
-                                      inArray(taskSections.projectId, ids),
-                                      sectionQuery ? ilike(taskSections.name, namePattern(sectionQuery)) : undefined,
-                                  )
-                                : undefined;
-                            const sections = sectionWhere
-                                ? await tx
-                                      .select({
-                                          id: taskSections.id,
-                                          name: taskSections.name,
-                                          projectId: taskSections.projectId,
-                                      })
-                                      .from(taskSections)
-                                      .where(sectionWhere)
-                                      .orderBy(taskSections.orderIndex, taskSections.id)
-                                      .limit(SECTION_LIMIT + 1)
-                                      .offset(sectionOffset)
-                                : [];
-                            const counted = ids.length
-                                ? await tx
-                                      .select({ projectId: tasks.projectId, sectionId: tasks.sectionId, n: count() })
-                                      .from(tasks)
-                                      .where(
-                                          and(
-                                              or(eq(tasks.userId, userId), inArray(tasks.projectId, memberView)),
-                                              inArray(tasks.projectId, ids),
-                                              inArray(tasks.state, OPEN_TASK_STATES),
-                                              ne(tasks.interactionMode, "timetable"),
-                                          ),
-                                      )
-                                      .groupBy(tasks.projectId, tasks.sectionId)
-                                : [];
-                            const counts = new Map<string, number>();
-                            for (const { projectId: list, sectionId, n } of counted) {
-                                counts.set(list!, (counts.get(list!) ?? 0) + n);
-                                if (sectionId) counts.set(`${list}|${sectionId}`, n);
-                            }
-                            const sectionTotals =
-                                !projectId && sectionWhere && sections.length > SECTION_LIMIT
-                                    ? new Map(
-                                          (
-                                              await tx
-                                                  .select({ projectId: taskSections.projectId, n: count() })
-                                                  .from(taskSections)
-                                                  .where(sectionWhere)
-                                                  .groupBy(taskSections.projectId)
-                                          ).map((row) => [row.projectId, row.n]),
-                                      )
-                                    : undefined;
-                            const peopleMap = await sharedListPeople(tx, ids);
-                            return { rows, sections, counts, sectionTotals, peopleMap };
-                        },
-                    );
+                                ),
+                            ),
+                        )
+                        .orderBy(
+                            ...(query ? [desc(sql`lower(${projects.name}) = lower(${query})`)] : []),
+                            desc(projects.createdAt),
+                            projects.id,
+                        )
+                        .limit(MAX_LIST_LIMIT + 1)
+                        .offset(listOffset);
+                    const ids = rows.slice(0, MAX_LIST_LIMIT).map((row) => row.id);
+                    const sectionWhere = ids.length
+                        ? and(
+                              or(eq(taskSections.userId, userId), inArray(taskSections.projectId, memberView)),
+                              inArray(taskSections.projectId, ids),
+                              sectionQuery ? ilike(taskSections.name, namePattern(sectionQuery)) : undefined,
+                          )
+                        : undefined;
+                    const sections = sectionWhere
+                        ? await tx
+                              .select({
+                                  id: taskSections.id,
+                                  name: taskSections.name,
+                                  projectId: taskSections.projectId,
+                              })
+                              .from(taskSections)
+                              .where(sectionWhere)
+                              .orderBy(taskSections.orderIndex, taskSections.id)
+                              .limit(SECTION_LIMIT + 1)
+                              .offset(sectionOffset)
+                        : [];
+                    const counted = ids.length
+                        ? await tx
+                              .select({ projectId: tasks.projectId, sectionId: tasks.sectionId, n: count() })
+                              .from(tasks)
+                              .where(
+                                  and(
+                                      or(eq(tasks.userId, userId), inArray(tasks.projectId, memberView)),
+                                      inArray(tasks.projectId, ids),
+                                      inArray(tasks.state, OPEN_TASK_STATES),
+                                      ne(tasks.interactionMode, "timetable"),
+                                  ),
+                              )
+                              .groupBy(tasks.projectId, tasks.sectionId)
+                        : [];
+                    const counts = new Map<string, number>();
+                    for (const { projectId: list, sectionId, n } of counted) {
+                        counts.set(list!, (counts.get(list!) ?? 0) + n);
+                        if (sectionId) counts.set(`${list}|${sectionId}`, n);
+                    }
+                    const sectionTotals =
+                        !projectId && sectionWhere && sections.length > SECTION_LIMIT
+                            ? new Map(
+                                  (
+                                      await tx
+                                          .select({ projectId: taskSections.projectId, n: count() })
+                                          .from(taskSections)
+                                          .where(sectionWhere)
+                                          .groupBy(taskSections.projectId)
+                                  ).map((row) => [row.projectId, row.n]),
+                              )
+                            : undefined;
+                    const peopleMap = await sharedListPeople(tx, ids);
                     const cut = sections.length > SECTION_LIMIT;
                     return {
                         projects: rows.slice(0, MAX_LIST_LIMIT).map((row) => {
@@ -234,32 +196,30 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                 sections: z.array(sectionName).max(20).optional().describe("Section names, in order."),
             }),
             execute: async ({ sections: names = [], ...input }, { toolCallId }) =>
-                safeExecute("create_project", userId, async () =>
-                    withRls(getDbClient(env), userId, async (tx) => {
-                        const replayed = await checkIdempotency(tx, userId, toolCallId);
-                        const row = await createProject(tx, userId, input, toolCallId);
-                        const sections =
-                            replayed || !names.length
-                                ? []
-                                : await tx
-                                      .insert(taskSections)
-                                      .values(
-                                          names.map((name, orderIndex) => ({
-                                              userId,
-                                              projectId: row.id,
-                                              name,
-                                              orderIndex,
-                                          })),
-                                      )
-                                      .returning({ sectionId: taskSections.id, name: taskSections.name });
-                        return {
-                            projectId: row.id,
-                            name: row.name,
-                            ...(sections.length && { sections }),
-                            ...(replayed && { deduped: true }),
-                        };
-                    }),
-                ),
+                run.read("create_project", async (tx) => {
+                    const replayed = await checkIdempotency(tx, userId, toolCallId);
+                    const row = await createProject(tx, userId, input, toolCallId);
+                    const sections =
+                        replayed || !names.length
+                            ? []
+                            : await tx
+                                  .insert(taskSections)
+                                  .values(
+                                      names.map((name, orderIndex) => ({
+                                          userId,
+                                          projectId: row.id,
+                                          name,
+                                          orderIndex,
+                                      })),
+                                  )
+                                  .returning({ sectionId: taskSections.id, name: taskSections.name });
+                    return {
+                        projectId: row.id,
+                        name: row.name,
+                        ...(sections.length && { sections }),
+                        ...(replayed && { deduped: true }),
+                    };
+                }),
         }),
 
         create_sections: tool({

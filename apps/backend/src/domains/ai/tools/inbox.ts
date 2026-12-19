@@ -1,15 +1,12 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { and, eq, desc, inArray, sql } from "drizzle-orm";
-import { getDbClient } from "../../../platform/db";
-import { withRls } from "../../../platform/rls";
 import { inboxItems } from "../../../db/schema";
 import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { checkIdempotency, recordMutation } from "../../../platform/idempotency";
 import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
-import type { AgentContext } from "./index";
-import { safeExecute, clampLimit, once } from "./index";
+import { clampLimit, pageOf, toolRunner, type AgentContext } from "./index";
 import { toMinimalInboxItem } from "./projections";
 import { NOTE_READ_LIMIT, offsetSchema } from "./drafts";
 import { deleteCaptures, processCapture, unprocessCapture, updateCapture } from "../../inbox/inbox.service";
@@ -17,13 +14,7 @@ import { insertInboxItemSchema } from "@cadence/contracts/inbox";
 import { suggestPlacement } from "../../decisions/placement";
 import { assertRowRoom, assertStorageRoom } from "../../../platform/storage-ceiling";
 
-const selectInboxPage = (
-    tx: Parameters<Parameters<typeof withRls>[2]>[0],
-    userId: string,
-    includeProcessed: boolean,
-    limit: number,
-    offset: number,
-) =>
+const selectInboxPage = (tx: Tx, userId: string, includeProcessed: boolean, limit: number, offset: number) =>
     tx
         .select({
             id: inboxItems.id,
@@ -79,128 +70,110 @@ async function updateOneCapture(
     return { inboxItemId, status: row?.captureStatus ?? "clarifying" };
 }
 
-export const inboxTools = (env: Env, userId: string, ctx: AgentContext) => ({
-    get_inbox_items: tool({
-        description:
-            "Captures in Capture, newest first: thoughts to sort and kept notes (isNote). A placed one carries the taskId it became. " +
-            "more:true and nextOffset when there's more.",
-        inputSchema: z.object({
-            includeProcessed: z
-                .boolean()
-                .default(false)
-                .describe("Also captures already placed, ticked off or discarded."),
-            offset: offsetSchema,
-            limit: z.number().int().min(1).max(50).default(20),
-        }),
-        execute: async ({ includeProcessed, offset = 0, limit }) =>
-            safeExecute("get_inbox_items", userId, async () => {
-                const cap = clampLimit(limit);
-                const db = getDbClient(env);
-                const rows = await withRls(db, userId, (tx) =>
-                    selectInboxPage(tx, userId, includeProcessed, cap + 1, offset),
-                );
-                const more = rows.length > cap;
-                return {
-                    items: rows.slice(0, cap).map(toMinimalInboxItem),
-                    ...(more && { more, nextOffset: offset + cap }),
-                };
+export const inboxTools = (env: Env, userId: string, ctx: AgentContext) => {
+    const run = toolRunner(env, userId, ctx);
+    return {
+        get_inbox_items: tool({
+            description:
+                "Captures in Capture, newest first: thoughts to sort and kept notes (isNote). A placed one carries the taskId it became. " +
+                "more:true and nextOffset when there's more.",
+            inputSchema: z.object({
+                includeProcessed: z
+                    .boolean()
+                    .default(false)
+                    .describe("Also captures already placed, ticked off or discarded."),
+                offset: offsetSchema,
+                limit: z.number().int().min(1).max(50).default(20),
             }),
-    }),
-
-    capture_to_inbox: tool({
-        description:
-            "Saves a thought to Capture right away (no approval: it's additive and can be discarded). Returns its id.",
-        inputSchema: z.object({
-            rawText: z.string().min(1).max(5000).describe("The thought, verbatim."),
-            captureKind: z.enum(["task", "thought", "reference", "unknown"]).default("unknown"),
+            execute: async ({ includeProcessed, offset = 0, limit }) =>
+                run.read("get_inbox_items", async (tx) => {
+                    const cap = clampLimit(limit);
+                    const rows = await selectInboxPage(tx, userId, includeProcessed, cap + 1, offset);
+                    const { items, ...page } = pageOf(rows, cap, offset);
+                    return { items: items.map(toMinimalInboxItem), ...page };
+                }),
         }),
-        execute: async ({ rawText, captureKind }, { toolCallId }) =>
-            safeExecute("capture_to_inbox", userId, async () => {
-                const db = getDbClient(env);
-                return withRls(db, userId, async (tx) => {
+
+        capture_to_inbox: tool({
+            description:
+                "Saves a thought to Capture right away (no approval: it's additive and can be discarded). Returns its id.",
+            inputSchema: z.object({
+                rawText: z.string().min(1).max(5000).describe("The thought, verbatim."),
+                captureKind: z.enum(["task", "thought", "reference", "unknown"]).default("unknown"),
+            }),
+            execute: async ({ rawText, captureKind }, { toolCallId }) => {
+                const result = await run.read("capture_to_inbox", async (tx) => {
                     const existingId = await checkIdempotency(tx, userId, toolCallId);
                     if (existingId) {
                         const [existing] = await tx
                             .select({ id: inboxItems.id, rawText: inboxItems.rawText })
                             .from(inboxItems)
                             .where(and(eq(inboxItems.id, existingId), eq(inboxItems.userId, userId)));
-                        if (existing) {
-                            return { item: existing, deduped: true as const };
-                        }
+                        if (existing) return { item: existing, deduped: true as const };
                     }
-
                     await assertRowRoom(tx, userId, "captures");
                     await assertStorageRoom(tx, userId, [rawText]);
                     const [row] = await tx
                         .insert(inboxItems)
                         .values({ userId, rawText, captureKind })
                         .returning({ id: inboxItems.id, rawText: inboxItems.rawText });
-
                     await recordMutation(tx, userId, toolCallId, row.id);
                     return { item: row, deduped: false as const };
-                }).then((result) => {
-                    if (!result.deduped && ctx.waitUntil) ctx.waitUntil(suggestPlacement(env, userId, result.item.id));
-                    return result;
                 });
+                if ("item" in result && !result.deduped) ctx.waitUntil?.(suggestPlacement(env, userId, result.item.id));
+                return result;
+            },
+        }),
+
+        update_captures: tool({
+            description:
+                "Changes 1–50 captures: new words, and/or an action: note (keep as a note), discard, done (tick off: " +
+                "it goes to Completed), or new (back to New, the Undo for any of these; a task it became goes to Trash). Returns each result.",
+            inputSchema: z.object({
+                items: z
+                    .array(
+                        z
+                            .object({
+                                inboxItemId: z.uuid(),
+                                text: insertInboxItemSchema.shape.rawText
+                                    .optional()
+                                    .describe(
+                                        `The capture's new words (only for one read whole: ≤${NOTE_READ_LIMIT} characters).`,
+                                    ),
+                                action: z.enum(["note", "discard", "done", "new"]).optional(),
+                            })
+                            .refine((v) => v.text !== undefined || v.action !== undefined, "Send text or an action"),
+                    )
+                    .min(1)
+                    .max(50),
             }),
-    }),
-
-    update_captures: tool({
-        description:
-            "Changes 1–50 captures: new words, and/or an action: note (keep as a note), discard, done (tick off: " +
-            "it goes to Completed), or new (back to New, the Undo for any of these; a task it became goes to Trash). Returns each result.",
-        inputSchema: z.object({
-            items: z
-                .array(
-                    z
-                        .object({
-                            inboxItemId: z.uuid(),
-                            text: insertInboxItemSchema.shape.rawText
-                                .optional()
-                                .describe(
-                                    `The capture's new words (only for one read whole: ≤${NOTE_READ_LIMIT} characters).`,
-                                ),
-                            action: z.enum(["note", "discard", "done", "new"]).optional(),
-                        })
-                        .refine((v) => v.text !== undefined || v.action !== undefined, "Send text or an action"),
-                )
-                .min(1)
-                .max(50),
+            execute: async ({ items }, { toolCallId }) =>
+                run.write("update_captures", toolCallId, async (tx) => {
+                    const results: CaptureResult[] = [];
+                    for (const item of items) results.push(await updateOneCapture(tx, userId, item));
+                    return { result: { results }, id: items[0].inboxItemId };
+                }),
         }),
-        execute: async ({ items }, { toolCallId }) =>
-            safeExecute("update_captures", userId, async () =>
-                withRls(getDbClient(env), userId, (tx) =>
-                    once(tx, userId, toolCallId, async () => {
-                        const results: CaptureResult[] = [];
-                        for (const item of items) results.push(await updateOneCapture(tx, userId, item));
-                        return { result: { results }, id: items[0].inboxItemId };
-                    }),
-                ),
-            ),
-    }),
 
-    delete_captures: tool({
-        description:
-            "Deletes 1–50 captures for good (can't be undone; discard is the restorable way). Tasks made from them stay. " +
-            "Echo each text. Returns how many were deleted.",
-        inputSchema: z.object({
-            items: z
-                .array(z.object({ inboxItemId: z.uuid(), text: z.string().max(5000) }))
-                .min(1)
-                .max(50),
+        delete_captures: tool({
+            description:
+                "Deletes 1–50 captures for good (can't be undone; discard is the restorable way). Tasks made from them stay. " +
+                "Echo each text. Returns how many were deleted.",
+            inputSchema: z.object({
+                items: z
+                    .array(z.object({ inboxItemId: z.uuid(), text: z.string().max(5000) }))
+                    .min(1)
+                    .max(50),
+            }),
+            execute: async ({ items }, { toolCallId }) =>
+                run.write("delete_captures", toolCallId, async (tx) => {
+                    const rows = await deleteCaptures(
+                        tx,
+                        userId,
+                        items.map((item) => item.inboxItemId),
+                    );
+                    return { result: { deleted: rows.length }, id: userId };
+                }),
         }),
-        execute: async ({ items }, { toolCallId }) =>
-            safeExecute("delete_captures", userId, async () =>
-                withRls(getDbClient(env), userId, (tx) =>
-                    once(tx, userId, toolCallId, async () => {
-                        const rows = await deleteCaptures(
-                            tx,
-                            userId,
-                            items.map((item) => item.inboxItemId),
-                        );
-                        return { result: { deleted: rows.length }, id: userId };
-                    }),
-                ),
-            ),
-    }),
-});
+    };
+};

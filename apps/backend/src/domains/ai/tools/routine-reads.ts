@@ -8,22 +8,7 @@ export async function readSnapshotRoutines(tx: Tx, userId: string, zone?: Zone) 
     return rows
         .filter((row) => row.access !== "view")
         .slice(0, 50)
-        .map((row) => ({
-            id: row.id,
-            userId: row.userId,
-            callerId: userId,
-            title: row.title,
-            recurrenceRule: row.recurrenceRule,
-            targetTime: row.targetTime,
-            times: row.times,
-            steps: row.steps,
-            createdAt: row.createdAt,
-            pausedUntil: row.pausedUntil,
-            shareMode: row.shareMode,
-            turnOrder: row.turnOrder,
-            turnsFrom: row.turnsFrom,
-            participants: row.participants,
-        }));
+        .map((row) => ({ ...row, callerId: userId }));
 }
 
 export type SnapshotRoutineReader = (tx: Tx) => Promise<Awaited<ReturnType<typeof readSnapshotRoutines>>>;

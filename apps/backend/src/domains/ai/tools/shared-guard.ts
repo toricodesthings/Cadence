@@ -171,15 +171,6 @@ export async function sharedCreateDuplicates(
         });
 }
 
-export function audienceOfAccesses(accesses: (ListAccess | null | undefined)[]): string[] {
-    const out = new Set<string>();
-    for (const access of accesses) {
-        if (!access) continue;
-        for (const id of access.audience) out.add(id);
-    }
-    return [...out];
-}
-
 export type ScopedBroadcast = { audience: string[]; changes: import("@cadence/contracts/live").LiveChange[] };
 
 export function scopeLiveBroadcasts(

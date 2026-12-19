@@ -17,10 +17,8 @@ import { withinDailyBudget } from "../../../platform/daily-budget";
 import { logger, hashIdentifier, issuesFromError } from "../../../platform/log";
 import { aiMemories } from "../../../db/schema";
 import type { Env } from "../../../types/env";
-import type { AgentContext } from "./index";
-import { safeExecute, once, refuse } from "./index";
+import { escapeLike, fenceUntrusted, once, refuse, safeExecute, type AgentContext } from "./index";
 import { cleanText, isInstructionShaped } from "../memory/candidates";
-import { fenceData, makeFenceNonce, sanitizeUntrusted } from "../safety/injection-policy";
 import { embedTexts, getEmbeddingModelId } from "../memory/embedding";
 import { consolidate } from "../memory/consolidate";
 import { SAME_FACT_DISTANCE } from "../memory/learn";
@@ -127,7 +125,7 @@ type Written = { result: Outcome; id: string };
 async function forgetOne(tx: Tx, userId: string, input: RememberInput): Promise<Written> {
     let id = input.id;
     if (!id) {
-        const words = (input.topic ?? "").replace(/[\\%_]/g, (ch) => `\\${ch}`);
+        const words = escapeLike(input.topic ?? "");
         if (!words) return { result: nothingChanged("Say which one to forget (id or topic)."), id: userId };
         const found = await tx
             .select({ id: aiMemories.id, content: aiMemories.content })
@@ -228,9 +226,7 @@ async function writeFact(tx: Tx, userId: string, input: RememberInput, today: st
 }
 
 export const memoryTools = (env: Env, userId: string, ctx: AgentContext) => {
-    const nonce = ctx.nonce ?? makeFenceNonce();
-    const asData = (kind: string, text: string) =>
-        ctx.rawNotes ? text : fenceData({ nonce, kind, trust: "untrusted", content: sanitizeUntrusted(text, nonce) });
+    const asData = (kind: string, text: string) => fenceUntrusted(ctx, kind, text);
     return {
         recall: tool({
             description:

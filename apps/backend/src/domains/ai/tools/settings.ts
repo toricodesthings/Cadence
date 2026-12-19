@@ -1,13 +1,9 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { ASSISTANT_SETTING_PATHS, assistantSettingsPatchSchema } from "@cadence/contracts/settings";
-import { getDbClient } from "../../../platform/db";
-import { withRls } from "../../../platform/rls";
 import type { Env } from "../../../types/env";
 import { normalizeSettings, patchSettings } from "../../settings/settings.service";
-import { users } from "../../../db/schema";
-import { eq } from "drizzle-orm";
-import { safeExecute, once } from "./index";
+import { readUserSettings, toolRunner } from "./index";
 
 type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -43,33 +39,29 @@ export function diffSettings(before: unknown, after: unknown, patch: unknown) {
 const CHANGEABLE =
     "Task defaults and smart features (tasks.*), every reminder setting (notifications.*, but not email or browser), and the assistant's own name, voice, emoji and suggestions (assistant.*). Everything else (privacy, sign-in, memory, custom instructions, appearance, time zone, location, connected assistants) lives in Settings.";
 
-export const settingsTools = (env: Env, userId: string) => ({
-    get_settings: tool({
-        description: `The settings the assistant can change, with their current values: ${CHANGEABLE}`,
-        inputSchema: z.object({}),
-        execute: async () =>
-            safeExecute("get_settings", userId, async () => {
-                const [row] = await withRls(getDbClient(env), userId, (tx) =>
-                    tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1),
-                );
-                const settings = normalizeSettings((row?.settings ?? {}) as Json);
-                const out: Json = {};
-                for (const path of ASSISTANT_SETTING_PATHS) setPath(out, path, getPath(settings, path) ?? null);
-                return { settings: out };
-            }),
-    }),
+export const settingsTools = (env: Env, userId: string) => {
+    const run = toolRunner(env, userId);
+    return {
+        get_settings: tool({
+            description: `The settings the assistant can change, with their current values: ${CHANGEABLE}`,
+            inputSchema: z.object({}),
+            execute: async () =>
+                run.read("get_settings", async (tx) => {
+                    const settings = normalizeSettings(((await readUserSettings(tx, userId)) ?? {}) as Json);
+                    const out: Json = {};
+                    for (const path of ASSISTANT_SETTING_PATHS) setPath(out, path, getPath(settings, path) ?? null);
+                    return { settings: out };
+                }),
+        }),
 
-    update_settings: tool({
-        description: `Changes settings the user asked for. Send only what changes. ${CHANGEABLE} Returns changed (key, from, to) and undo, the patch that restores the old values; changed is empty when nothing differed.`,
-        inputSchema: z.object({ patch: assistantSettingsPatchSchema }),
-        execute: async ({ patch }, { toolCallId }) =>
-            safeExecute("update_settings", userId, async () =>
-                withRls(getDbClient(env), userId, (tx) =>
-                    once(tx, userId, toolCallId, async () => {
-                        const { before, after } = await patchSettings(tx, userId, patch);
-                        return { result: diffSettings(before, after, patch), id: userId };
-                    }),
-                ),
-            ),
-    }),
-});
+        update_settings: tool({
+            description: `Changes settings the user asked for. Send only what changes. ${CHANGEABLE} Returns changed (key, from, to) and undo, the patch that restores the old values; changed is empty when nothing differed.`,
+            inputSchema: z.object({ patch: assistantSettingsPatchSchema }),
+            execute: async ({ patch }, { toolCallId }) =>
+                run.write("update_settings", toolCallId, async (tx) => {
+                    const { before, after } = await patchSettings(tx, userId, patch);
+                    return { result: diffSettings(before, after, patch), id: userId };
+                }),
+        }),
+    };
+};

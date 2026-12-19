@@ -3,15 +3,11 @@ import { didYouMean } from "../../decisions/did-you-mean";
 import { tool } from "ai";
 import { z } from "zod";
 import { and, asc, desc, eq, exists, gte, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
-import { getDbClient } from "../../../platform/db";
-import { withRls } from "../../../platform/rls";
-import { savedFocusViews, tasks, subtasks, taskNotes, taskTags, tags, users } from "../../../db/schema";
+import { savedFocusViews, tasks, subtasks, taskNotes, taskTags, tags } from "../../../db/schema";
 import { memberView } from "../../../db/schema/columns";
 import type { Env } from "../../../types/env";
-import type { AgentContext } from "./index";
-import { safeExecute, clampLimit, once } from "./index";
+import { clampLimit, fenceUntrusted, readUserSettings, toolRunner, type AgentContext } from "./index";
 import { toMinimalTask, toMinimalSubtask, toMinimalTag, resolveDueWindow } from "./projections";
-import { fenceData, makeFenceNonce, sanitizeUntrusted } from "../safety/injection-policy";
 import { NOTE_READ_LIMIT, offsetSchema, subtaskEditSchema, taskDraftSchema, taskPatchSchema } from "./drafts";
 import { taskDay } from "@cadence/domain/task-recurrence";
 import { hasTaskTemporalMutation } from "@cadence/domain/task-temporal";
@@ -29,7 +25,6 @@ import {
     rescheduleTasks,
     setTaskState,
     toTask,
-    trackTaskChanges,
     updateTasks,
     upsertPersonalReminder,
     withTagIds,
@@ -43,8 +38,6 @@ import { findOrCreateTags } from "../../tags/tags.service";
 import { processCapture } from "../../inbox/inbox.service";
 import { editSubtasks } from "../../subtasks/subtasks.service";
 import { writeNote } from "../../notes/notes.service";
-import { resetNoteCollab } from "../../notes/note-collab";
-import { broadcastLive } from "../../push/reminder-clock";
 import {
     assertListRoom,
     listAccess,
@@ -67,7 +60,6 @@ import {
     sharedCreateDuplicates,
     sharedListPeople,
     sharedTaskMeta,
-    type ScopedBroadcast,
 } from "./shared-guard";
 
 function rankBySearch<
@@ -98,10 +90,8 @@ function rankBySearch<
     return rows;
 }
 
-export const placeNameColumns = taskPlaceColumns;
-
 export const taskCoreColumns = {
-    ...placeNameColumns,
+    ...taskPlaceColumns,
     id: tasks.id,
     userId: tasks.userId,
     title: tasks.title,
@@ -137,53 +127,44 @@ const minimalTaskColumns = {
 const daySql = (zone: string) =>
     sql`(CASE WHEN ${tasks.scheduledStart} IS NOT NULL THEN (${tasks.scheduledStart} AT TIME ZONE ${zone})::date ELSE ${tasks.dueDate} END)`;
 
+const applyPersonalReminders = async (tx: Tx, userId: string, ids: string[], reminderAt: string | null) => {
+    for (const id of ids) await upsertPersonalReminder(tx, userId, id, { reminderAt });
+};
+
+const buildTaskPatch = (
+    fields: Record<string, unknown>,
+    extra: { checkInAt?: string | null; hideUntil?: string | null; fixed?: boolean },
+) => ({
+    ...fields,
+    ...(extra.checkInAt !== undefined && { waitingReminder: extra.checkInAt }),
+    ...(extra.hideUntil !== undefined && { notBefore: extra.hideUntil }),
+    ...(extra.fixed !== undefined && {
+        interactionMode: extra.fixed ? ("timetable" as const) : ("task" as const),
+    }),
+});
+
+async function taskLive(tx: Tx, accesses: (ListAccess | null)[], rows: Awaited<ReturnType<typeof updateTasks>>) {
+    const sharedAccesses = accesses.filter((a) => a && a.audience.length > 1);
+    if (!sharedAccesses.length) return [];
+    const changes: LiveChange[] = (await withTagIds(tx, rows)).map((task) => ({ type: "task" as const, task }));
+    return scopeLiveBroadcasts(sharedAccesses, changes);
+}
+
+async function editableGroups(tx: Tx, userId: string, taskIds: string[]) {
+    const groups = await tasksByOwner(tx, userId, taskIds);
+    for (const group of groups) requireEdit(group.access);
+    return groups;
+}
+
 export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
     const track = ctx.waitUntil ?? (() => {});
-    const write = <T>(
-        name: string,
-        toolCallId: string,
-        fn: (tx: Tx) => Promise<{
-            result: T;
-            id: string;
-            changes?: Parameters<typeof trackTaskChanges>[3];
-            live?: ScopedBroadcast[];
-            resetNoteTaskId?: string;
-        }>,
-    ) =>
-        safeExecute(name, userId, async () => {
-            const db = getDbClient(env);
-            let changes: Parameters<typeof trackTaskChanges>[3] | undefined;
-            let live: ScopedBroadcast[] | undefined;
-            let resetNoteTaskId: string | undefined;
-            const result = await withRls(db, userId, (tx) =>
-                once(tx, userId, toolCallId, async () => {
-                    const done = await fn(tx);
-                    changes = done.changes;
-                    live = done.live;
-                    resetNoteTaskId = done.resetNoteTaskId;
-                    return done;
-                }),
-            );
-            const isReplay = (result as { deduped?: boolean }).deduped;
-            if (!isReplay) {
-                if (changes) trackTaskChanges(track, db, userId, changes);
-                if (live && live.length > 0) {
-                    track(Promise.all(live.map((entry) => broadcastLive(env, userId, entry.audience, entry.changes))));
-                }
-                if (resetNoteTaskId) track(resetNoteCollab(env, resetNoteTaskId));
-            }
-            return result;
-        });
+    const run = toolRunner(env, userId, ctx);
+    const write = run.write;
     const noteLimit = ctx.rawNotes ? Infinity : NOTE_READ_LIMIT;
     const noteView = (noteText: string, version: number) => {
         const shown = noteText.slice(0, noteLimit);
-        const nonce = ctx.nonce ?? makeFenceNonce();
         return {
-            text:
-                shown &&
-                (ctx.rawNotes
-                    ? shown
-                    : fenceData({ nonce, kind: "note", trust: "untrusted", content: sanitizeUntrusted(shown, nonce) })),
+            text: shown && fenceUntrusted(ctx, "note", shown),
             ...(ctx.rawNotes && { source: "user-content" as const }),
             truncated: noteText.length > noteLimit,
             version,
@@ -269,98 +250,95 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                         .describe("Also each task's note and subtasks (at most 10 tasks a page)."),
                 })
                 .refine((v) => !v.noSection || v.projectId, "noSection needs projectId"),
-            execute: async (args) =>
-                safeExecute("get_tasks", userId, async () => {
-                    const limit = args.details ? Math.min(clampLimit(args.limit), 10) : clampLimit(args.limit);
-                    const offset = args.offset ?? 0;
-                    const db = getDbClient(env);
-                    let suggestionScope: SQL | undefined;
-                    const result = await withRls(db, userId, async (tx) => {
-                        const conditions: (SQL | undefined)[] = [
-                            ...buildTaskWhereClause(
-                                userId,
-                                {
-                                    state: args.state,
-                                    projectId: args.projectId,
-                                    isPinned: args.pinned || undefined,
-                                    hasNoDate: args.missingStructure || args.noDate || undefined,
-                                    hasNoProject: args.missingStructure || undefined,
-                                },
-                                zone,
-                                { shared: true },
-                            ),
-                            ne(tasks.interactionMode, "timetable"),
-                        ];
-                        let sort = args.sort;
-                        let view: { name: string } | undefined;
-                        if (args.focusViewId) {
-                            const applied = await focusViewConditions(tx, args.focusViewId);
-                            conditions.push(...applied.conditions);
-                            view = { name: applied.name };
-                            sort ??= applied.sort;
-                            if (!args.state && !applied.hasStates)
-                                conditions.push(inArray(tasks.state, OPEN_TASK_STATES));
-                        } else if (!args.state) {
-                            conditions.push(inArray(tasks.state, OPEN_TASK_STATES));
-                        }
-                        conditions.push(...narrowingFilters(args));
-                        if (args.query) {
-                            const search = taskSearch(args.query, Object.values(placeNameColumns));
-                            suggestionScope = and(...conditions, search.identifiers);
-                            conditions.push(search.condition);
-                        }
-
-                        const order = {
-                            priority: [desc(tasks.priority), desc(tasks.createdAt)],
-                            list: [desc(tasks.isPinned), asc(tasks.orderIndex)],
-                            date: [sql`${day} asc nulls last`, sql`${tasks.scheduledStart} asc nulls first`],
-                        }[sort ?? "priority"];
-                        const selection = tx
-                            .select({ ...minimalTaskColumns, ...(args.query ? taskSearchColumns : {}) })
-                            .from(tasks)
-                            .where(and(...conditions))
-                            .orderBy(...order, asc(tasks.id));
-                        const rows = args.query
-                            ? rankBySearch(await selection, args.query, !!sort).slice(offset, offset + limit + 1)
-                            : await selection.limit(limit + 1).offset(offset);
-                        const shown = await overlayPersonalReminders(tx, userId, rows.slice(0, limit));
-                        const peopleMap = await sharedListPeople(
-                            tx,
-                            shown.map((row) => row.projectId),
-                        );
-                        recordSeenSharedTasks(ctx, shown, peopleMap);
-                        const tagNames = await tagNamesFor(
-                            tx,
-                            shown.map((row) => row.id),
-                        );
-                        const hints = await taskHints(tx, userId, shown, ctx.today);
-                        const details = args.details
-                            ? await detailsFor(
-                                  tx,
-                                  shown.map((row) => row.id),
-                              )
-                            : undefined;
-                        const more = rows.length > limit;
-                        return {
-                            ...(view && { view }),
-                            tasks: shown.map((row) => ({
-                                ...toMinimalTask(
-                                    { ...row, tagNames: tagNames.get(row.id), ...sharedTaskMeta(peopleMap, row) },
-                                    ctx.timezone,
-                                    hints.get(row.id),
-                                ),
-                                ...details?.get(row.id),
-                            })),
-                            count: shown.length,
-                            ...(more && { more, nextOffset: offset + limit }),
-                        };
-                    });
-                    if (args.query && offset === 0 && result.count === 0) {
-                        const match = await didYouMean(env, userId, args.query, "assistant_search", suggestionScope);
-                        if (match) return { ...result, possibleMatch: { id: match.id, title: match.title } };
+            execute: async (args) => {
+                const limit = args.details ? Math.min(clampLimit(args.limit), 10) : clampLimit(args.limit);
+                const offset = args.offset ?? 0;
+                let suggestionScope: SQL | undefined;
+                const result = await run.read("get_tasks", async (tx) => {
+                    const conditions: (SQL | undefined)[] = [
+                        ...buildTaskWhereClause(
+                            userId,
+                            {
+                                state: args.state,
+                                projectId: args.projectId,
+                                isPinned: args.pinned || undefined,
+                                hasNoDate: args.missingStructure || args.noDate || undefined,
+                                hasNoProject: args.missingStructure || undefined,
+                            },
+                            zone,
+                            { shared: true },
+                        ),
+                        ne(tasks.interactionMode, "timetable"),
+                    ];
+                    let sort = args.sort;
+                    let view: { name: string } | undefined;
+                    if (args.focusViewId) {
+                        const applied = await focusViewConditions(tx, args.focusViewId);
+                        conditions.push(...applied.conditions);
+                        view = { name: applied.name };
+                        sort ??= applied.sort;
+                        if (!args.state && !applied.hasStates) conditions.push(inArray(tasks.state, OPEN_TASK_STATES));
+                    } else if (!args.state) {
+                        conditions.push(inArray(tasks.state, OPEN_TASK_STATES));
                     }
-                    return result;
-                }),
+                    conditions.push(...narrowingFilters(args));
+                    if (args.query) {
+                        const search = taskSearch(args.query, Object.values(taskPlaceColumns));
+                        suggestionScope = and(...conditions, search.identifiers);
+                        conditions.push(search.condition);
+                    }
+
+                    const order = {
+                        priority: [desc(tasks.priority), desc(tasks.createdAt)],
+                        list: [desc(tasks.isPinned), asc(tasks.orderIndex)],
+                        date: [sql`${day} asc nulls last`, sql`${tasks.scheduledStart} asc nulls first`],
+                    }[sort ?? "priority"];
+                    const selection = tx
+                        .select({ ...minimalTaskColumns, ...(args.query ? taskSearchColumns : {}) })
+                        .from(tasks)
+                        .where(and(...conditions))
+                        .orderBy(...order, asc(tasks.id));
+                    const rows = args.query
+                        ? rankBySearch(await selection, args.query, !!sort).slice(offset, offset + limit + 1)
+                        : await selection.limit(limit + 1).offset(offset);
+                    const shown = await overlayPersonalReminders(tx, userId, rows.slice(0, limit));
+                    const peopleMap = await sharedListPeople(
+                        tx,
+                        shown.map((row) => row.projectId),
+                    );
+                    recordSeenSharedTasks(ctx, shown, peopleMap);
+                    const tagNames = await tagNamesFor(
+                        tx,
+                        shown.map((row) => row.id),
+                    );
+                    const hints = await taskHints(tx, userId, shown, ctx.today);
+                    const details = args.details
+                        ? await detailsFor(
+                              tx,
+                              shown.map((row) => row.id),
+                          )
+                        : undefined;
+                    const more = rows.length > limit;
+                    return {
+                        ...(view && { view }),
+                        tasks: shown.map((row) => ({
+                            ...toMinimalTask(
+                                { ...row, tagNames: tagNames.get(row.id), ...sharedTaskMeta(peopleMap, row) },
+                                ctx.timezone,
+                                hints.get(row.id),
+                            ),
+                            ...details?.get(row.id),
+                        })),
+                        count: shown.length,
+                        ...(more && { more, nextOffset: offset + limit }),
+                    };
+                });
+                if (args.query && offset === 0 && "count" in result && result.count === 0) {
+                    const match = await didYouMean(env, userId, args.query, "assistant_search", suggestionScope);
+                    if (match) return { ...result, possibleMatch: { id: match.id, title: match.title } };
+                }
+                return result;
+            },
         }),
 
         get_task_detail: tool({
@@ -371,59 +349,56 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                 taskId: z.uuid(),
             }),
             execute: async ({ taskId }) =>
-                safeExecute("get_task_detail", userId, async () => {
-                    const db = getDbClient(env);
-                    return withRls(db, userId, async (tx) => {
-                        const [raw] = await tx
-                            .select({ ...minimalTaskColumns, content: tasks.content })
-                            .from(tasks)
-                            .where(
-                                and(
-                                    eq(tasks.id, taskId),
-                                    or(eq(tasks.userId, userId), inArray(tasks.projectId, memberView)),
-                                ),
-                            )
-                            .limit(1);
-                        throwIfNotFound(raw, "Task");
-                        const [row] = await overlayPersonalReminders(tx, userId, [raw]);
-                        const peopleMap = await sharedListPeople(tx, [row.projectId]);
-                        recordSeenSharedTasks(ctx, [row], peopleMap);
-
-                        const subs = await tx
-                            .select({
-                                id: subtasks.id,
-                                title: subtasks.title,
-                                isComplete: subtasks.isComplete,
-                            })
-                            .from(subtasks)
-                            .where(eq(subtasks.taskId, taskId))
-                            .orderBy(subtasks.orderIndex)
-                            .limit(50);
-
-                        const tagRows = await tx
-                            .select({ id: tags.id, name: tags.name, color: tags.color })
-                            .from(taskTags)
-                            .innerJoin(tags, eq(taskTags.tagId, tags.id))
-                            .where(eq(taskTags.taskId, taskId))
-                            .limit(50);
-
-                        const [noteRow] = await tx
-                            .select({ body: taskNotes.body, version: taskNotes.version })
-                            .from(taskNotes)
-                            .where(eq(taskNotes.taskId, taskId))
-                            .limit(1);
-
-                        return {
-                            task: toMinimalTask(
-                                { ...row, ...sharedTaskMeta(peopleMap, row) },
-                                ctx.timezone,
-                                (await taskHints(tx, userId, [row], ctx.today)).get(row.id),
+                run.read("get_task_detail", async (tx) => {
+                    const [raw] = await tx
+                        .select({ ...minimalTaskColumns, content: tasks.content })
+                        .from(tasks)
+                        .where(
+                            and(
+                                eq(tasks.id, taskId),
+                                or(eq(tasks.userId, userId), inArray(tasks.projectId, memberView)),
                             ),
-                            subtasks: subs.map(toMinimalSubtask),
-                            tags: tagRows.map(toMinimalTag),
-                            note: noteView(noteRow?.body ?? row.content ?? "", noteRow?.version ?? 0),
-                        };
-                    });
+                        )
+                        .limit(1);
+                    throwIfNotFound(raw, "Task");
+                    const [row] = await overlayPersonalReminders(tx, userId, [raw]);
+                    const peopleMap = await sharedListPeople(tx, [row.projectId]);
+                    recordSeenSharedTasks(ctx, [row], peopleMap);
+
+                    const subs = await tx
+                        .select({
+                            id: subtasks.id,
+                            title: subtasks.title,
+                            isComplete: subtasks.isComplete,
+                        })
+                        .from(subtasks)
+                        .where(eq(subtasks.taskId, taskId))
+                        .orderBy(subtasks.orderIndex)
+                        .limit(50);
+
+                    const tagRows = await tx
+                        .select({ id: tags.id, name: tags.name, color: tags.color })
+                        .from(taskTags)
+                        .innerJoin(tags, eq(taskTags.tagId, tags.id))
+                        .where(eq(taskTags.taskId, taskId))
+                        .limit(50);
+
+                    const [noteRow] = await tx
+                        .select({ body: taskNotes.body, version: taskNotes.version })
+                        .from(taskNotes)
+                        .where(eq(taskNotes.taskId, taskId))
+                        .limit(1);
+
+                    return {
+                        task: toMinimalTask(
+                            { ...row, ...sharedTaskMeta(peopleMap, row) },
+                            ctx.timezone,
+                            (await taskHints(tx, userId, [row], ctx.today)).get(row.id),
+                        ),
+                        subtasks: subs.map(toMinimalSubtask),
+                        tags: tagRows.map(toMinimalTag),
+                        note: noteView(noteRow?.body ?? row.content ?? "", noteRow?.version ?? 0),
+                    };
                 }),
         }),
 
@@ -809,9 +784,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                             note !== undefined ||
                             Boolean(appendNote);
                         if (guest && !hasSharedChanges && reminderAt !== undefined) {
-                            for (const id of group.ids) {
-                                await upsertPersonalReminder(tx, userId, id, { reminderAt });
-                            }
+                            await applyPersonalReminders(tx, userId, group.ids, reminderAt);
                             if (resolvedAddTags.length || resolvedRemoveTags.length) {
                                 await updateTasks(tx, ownerId, {
                                     taskIds: group.ids,
@@ -847,22 +820,13 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                             const { projectId: _p, sectionId: _s, ...remaining } = nonReminderFields;
                             const rows = await updateTasks(tx, destAccess.ownerId, {
                                 taskIds: group.ids,
-                                patch: {
-                                    ...remaining,
-                                    ...(checkInAt !== undefined && { waitingReminder: checkInAt }),
-                                    ...(hideUntil !== undefined && { notBefore: hideUntil }),
-                                    ...(fixed !== undefined && {
-                                        interactionMode: fixed ? ("timetable" as const) : ("task" as const),
-                                    }),
-                                },
+                                patch: buildTaskPatch(remaining, { checkInAt, hideUntil, fixed }),
                                 addTagIds: resolvedAddTags,
                                 removeTagIds: resolvedRemoveTags,
                                 tagOwnerId: userId,
                             });
                             if (reminderAt !== undefined) {
-                                for (const id of group.ids) {
-                                    await upsertPersonalReminder(tx, userId, id, { reminderAt });
-                                }
+                                await applyPersonalReminders(tx, userId, group.ids, reminderAt);
                             }
                             allRows.push(...rows);
                             continue;
@@ -873,22 +837,13 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                         }
                         const rows = await updateTasks(tx, ownerId, {
                             taskIds: group.ids,
-                            patch: {
-                                ...(guest ? nonReminderFields : fields),
-                                ...(checkInAt !== undefined && { waitingReminder: checkInAt }),
-                                ...(hideUntil !== undefined && { notBefore: hideUntil }),
-                                ...(fixed !== undefined && {
-                                    interactionMode: fixed ? ("timetable" as const) : ("task" as const),
-                                }),
-                            },
+                            patch: buildTaskPatch(guest ? nonReminderFields : fields, { checkInAt, hideUntil, fixed }),
                             addTagIds: resolvedAddTags,
                             removeTagIds: resolvedRemoveTags,
                             tagOwnerId: userId,
                         });
                         if (guest && reminderAt !== undefined) {
-                            for (const id of group.ids) {
-                                await upsertPersonalReminder(tx, userId, id, { reminderAt });
-                            }
+                            await applyPersonalReminders(tx, userId, group.ids, reminderAt);
                         }
                         allRows.push(...rows);
                     }
@@ -899,11 +854,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                         if (isSharedNote) resetNoteTaskId = taskIds[0];
                     }
                     const changes = hasTaskTemporalMutation(fields) ? { rescheduled: allRows } : undefined;
-                    const sharedAccesses = touchedAccesses.filter((a) => a && a.audience.length > 1);
-                    const liveChanges: LiveChange[] = sharedAccesses.length
-                        ? (await withTagIds(tx, allRows)).map((task) => ({ type: "task" as const, task }))
-                        : [];
-                    const live = scopeLiveBroadcasts(sharedAccesses, liveChanges);
+                    const live = await taskLive(tx, touchedAccesses, allRows);
                     return {
                         result: { updated: allRows.length, ...(checked.ignored && { ignored: checked.ignored }) },
                         id: taskIds[0],
@@ -938,8 +889,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                 ),
             execute: async ({ taskIds, to, beforeTaskId, afterTaskId }, { toolCallId }) =>
                 write("reorder_tasks", toolCallId, async (tx) => {
-                    const groups = await tasksByOwner(tx, userId, taskIds);
-                    for (const group of groups) requireEdit(group.access);
+                    const groups = await editableGroups(tx, userId, taskIds);
                     const ownerId = groups[0]?.access?.ownerId ?? userId;
                     const placed = await reorderTasks(
                         tx,
@@ -1044,11 +994,11 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                             );
                         }
                         const changes = state === "COMPLETE" ? { completed: allRows.map((row) => row.id) } : undefined;
-                        const sharedAccesses = groups.map((g) => g.access).filter((a) => a && a.audience.length > 1);
-                        const liveChanges: LiveChange[] = sharedAccesses.length
-                            ? (await withTagIds(tx, allRows)).map((task) => ({ type: "task" as const, task }))
-                            : [];
-                        const live = scopeLiveBroadcasts(sharedAccesses, liveChanges);
+                        const live = await taskLive(
+                            tx,
+                            groups.map((g) => g.access),
+                            allRows,
+                        );
                         return {
                             result: {
                                 updated: allRows.length,
@@ -1081,8 +1031,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                     const taskIds = targets.map((target) => target.taskId);
                     await assertTasksNotStale(tx, taskIds, ctx, expectedUpdatedAt);
                     await tasksBefore(tx, taskIds);
-                    const groups = await tasksByOwner(tx, userId, taskIds);
-                    for (const group of groups) requireEdit(group.access);
+                    const groups = await editableGroups(tx, userId, taskIds);
                     let deleted = 0;
                     const gone: LiveChange[] = [];
                     const goneListById = new Map<string, string>();
@@ -1125,8 +1074,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                 write("reschedule_tasks", toolCallId, async (tx) => {
                     await assertTasksNotStale(tx, taskIds, ctx, expectedUpdatedAt);
                     const before = await tasksBefore(tx, taskIds);
-                    const groups = await tasksByOwner(tx, userId, taskIds);
-                    for (const group of groups) requireEdit(group.access);
+                    const groups = await editableGroups(tx, userId, taskIds);
                     const allRows = [];
                     for (const group of groups) {
                         allRows.push(
@@ -1140,11 +1088,11 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                     const left = before
                         .filter((row) => moved.has(row.id))
                         .map(({ id, title, day }) => ({ id, title, from: day }));
-                    const sharedAccesses = groups.map((g) => g.access).filter((a) => a && a.audience.length > 1);
-                    const liveChanges: LiveChange[] = sharedAccesses.length
-                        ? (await withTagIds(tx, allRows)).map((task) => ({ type: "task" as const, task }))
-                        : [];
-                    const live = scopeLiveBroadcasts(sharedAccesses, liveChanges);
+                    const live = await taskLive(
+                        tx,
+                        groups.map((g) => g.access),
+                        allRows,
+                    );
                     return {
                         result: { moved: allRows.length, tasks: left },
                         id: taskIds[0],
@@ -1185,7 +1133,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
             .select({
                 id: tasks.id,
                 title: tasks.title,
-                ...placeNameColumns,
+                ...taskPlaceColumns,
                 dueDate: tasks.dueDate,
                 scheduledStart: tasks.scheduledStart,
             })
@@ -1249,8 +1197,8 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
     }
 
     async function newTaskPlacement(tx: Tx) {
-        const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
-        return (row?.settings as { tasks?: { newTaskPlacement?: "top" | "bottom" } } | null)?.tasks?.newTaskPlacement;
+        return ((await readUserSettings(tx, userId)) as { tasks?: { newTaskPlacement?: "top" | "bottom" } } | null)
+            ?.tasks?.newTaskPlacement;
     }
 
     async function tagIdsByName(tx: Tx, names: string[]) {

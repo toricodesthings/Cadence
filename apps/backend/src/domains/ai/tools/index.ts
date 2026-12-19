@@ -1,12 +1,22 @@
+import type { LiveChange } from "@cadence/contracts/live";
 import { asSchema, jsonSchema, type InferUITools } from "ai";
+import { eq } from "drizzle-orm";
 import type { Env } from "../../../types/env";
 import type { ApprovalMode } from "@cadence/contracts/ai";
+import { users } from "../../../db/schema";
+import { getDbClient } from "../../../platform/db";
+import { withRls } from "../../../platform/rls";
 import { logger, hashIdentifier } from "../../../platform/log";
 import { AppError } from "../../../platform/errors";
 import { checkIdempotency, recordMutation, storedResult } from "../../../platform/idempotency";
 import { DomainError } from "@cadence/domain/errors";
 import type { ApiIssue, ErrorCode } from "@cadence/contracts/common";
 import type { Tx } from "../../../types/db";
+import { broadcastLive } from "../../push/reminder-clock";
+import { resetNoteCollab } from "../../notes/note-collab";
+import { trackTaskChanges } from "../../tasks/tasks.service";
+import { fenceData, makeFenceNonce, sanitizeUntrusted } from "../safety/injection-policy";
+import type { ScopedBroadcast } from "./shared-guard";
 import { taskTools } from "./tasks";
 import { projectTools } from "./projects";
 import { tagTools } from "./tags";
@@ -124,6 +134,67 @@ export async function once<T>(
     await recordMutation(tx, userId, toolCallId, id, result);
     return result;
 }
+
+export type WriteOutcome<T> = {
+    result: T;
+    id: string;
+    changes?: Parameters<typeof trackTaskChanges>[3];
+    live?: ScopedBroadcast[];
+    resetNoteTaskId?: string;
+};
+
+export function toolRunner(env: Env, userId: string, ctx?: Pick<AgentContext, "waitUntil">) {
+    const track = ctx?.waitUntil ?? (() => {});
+    return {
+        read: <T>(name: string, fn: (tx: Tx) => Promise<T>) =>
+            safeExecute(name, userId, () => withRls(getDbClient(env), userId, fn)),
+        write: <T>(name: string, toolCallId: string, fn: (tx: Tx) => Promise<WriteOutcome<T>>) =>
+            safeExecute(name, userId, async () => {
+                const db = getDbClient(env);
+                let changes: WriteOutcome<T>["changes"];
+                let live: ScopedBroadcast[] | undefined;
+                let resetNoteTaskId: string | undefined;
+                const result = await withRls(db, userId, (tx) =>
+                    once(tx, userId, toolCallId, async () => {
+                        const done = await fn(tx);
+                        changes = done.changes;
+                        live = done.live;
+                        resetNoteTaskId = done.resetNoteTaskId;
+                        return done;
+                    }),
+                );
+                if (!(result as { deduped?: boolean }).deduped) {
+                    if (changes) trackTaskChanges(track, db, userId, changes);
+                    if (live?.length) {
+                        track(Promise.all(live.map((e) => broadcastLive(env, userId, e.audience, e.changes))));
+                    }
+                    if (resetNoteTaskId) track(resetNoteCollab(env, resetNoteTaskId));
+                }
+                return result;
+            }),
+    };
+}
+
+export const sharedLive = (audience: string[], changes: LiveChange[]): ScopedBroadcast[] =>
+    audience.length > 1 ? [{ audience, changes }] : [];
+
+export const pageOf = <T>(rows: T[], limit: number, offset: number) => ({
+    items: rows.slice(0, limit),
+    ...(rows.length > limit && { more: true, nextOffset: offset + limit }),
+});
+
+export async function readUserSettings(tx: Tx, userId: string) {
+    const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
+    return row?.settings;
+}
+
+export const escapeLike = (query: string) => query.replace(/[\\%_]/g, "\\$&");
+
+export const fenceUntrusted = (ctx: Pick<AgentContext, "nonce" | "rawNotes">, kind: string, content: string) => {
+    if (ctx.rawNotes) return content;
+    const nonce = ctx.nonce ?? makeFenceNonce();
+    return fenceData({ nonce, kind, trust: "untrusted", content: sanitizeUntrusted(content, nonce) });
+};
 
 export const MAX_LIST_LIMIT = 50;
 

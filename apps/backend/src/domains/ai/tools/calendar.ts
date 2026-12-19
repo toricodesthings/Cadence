@@ -2,15 +2,12 @@ import { localDateSchema } from "@cadence/contracts/common";
 import { tool } from "ai";
 import { z } from "zod";
 import { and, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
-import { getDbClient } from "../../../platform/db";
-import { withRls } from "../../../platform/rls";
-import { projects, tasks, users } from "../../../db/schema";
+import { projects, tasks } from "../../../db/schema";
 import { memberView } from "../../../db/schema/columns";
 import { withLoadShares } from "../../../platform/load-share";
 import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
-import type { AgentContext } from "./index";
-import { safeExecute, clampLimit, refuse } from "./index";
+import { clampLimit, readUserSettings, refuse, toolRunner, type AgentContext } from "./index";
 import { taskCoreColumns } from "./tasks";
 import { inDayWindow, overlayPersonalReminders, readTasks } from "../../tasks/tasks.service";
 import { recordSeenSharedTasks, sharedListPeople, sharedTaskMeta } from "./shared-guard";
@@ -43,34 +40,30 @@ const WINDOW_ROW_GUARD = 500;
 
 const FIND_TIME_PROPOSALS = 3;
 
-export async function dayHours(tx: Tx, userId: string) {
-    const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId));
-    return dayHoursOf(row?.settings);
-}
+export const dayHours = async (tx: Tx, userId: string) => dayHoursOf(await readUserSettings(tx, userId));
 
-export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readRoutines?: SnapshotRoutineReader) => ({
-    get_schedule_window: tool({
-        description:
-            "Open tasks and the routines due on each day of a local day range (inclusive, up to ~2 months), " +
-            "for planning, sorted by day and time. Repeating tasks appear once per occurrence. fixedBlock:true = a class or shift: it " +
-            "takes that time, can't be checked off and is never overdue. Tasks page with offset: more:true and nextOffset when there's more.",
-        inputSchema: z.object({
-            start: localDateSchema.describe("First local day, YYYY-MM-DD."),
-            end: localDateSchema.describe("Last local day."),
-            includeDone: z.boolean().default(false).describe("Also tasks already done."),
-            offset: offsetSchema,
-            limit: z.number().int().min(1).max(50).default(50),
-        }),
-        execute: async ({ start, end, includeDone, offset = 0, limit }) =>
-            safeExecute("get_schedule_window", userId, async () => {
-                const from = start;
-                let to = end;
-                const maxTo = addDays(from, MAX_RANGE_DAYS);
-                if (to > maxTo) to = maxTo;
-                const cap = clampLimit(limit, 50);
-
-                const db = getDbClient(env);
-                return withRls(db, userId, async (tx) => {
+export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readRoutines?: SnapshotRoutineReader) => {
+    const run = toolRunner(env, userId, ctx);
+    return {
+        get_schedule_window: tool({
+            description:
+                "Open tasks and the routines due on each day of a local day range (inclusive, up to ~2 months), " +
+                "for planning, sorted by day and time. Repeating tasks appear once per occurrence. fixedBlock:true = a class or shift: it " +
+                "takes that time, can't be checked off and is never overdue. Tasks page with offset: more:true and nextOffset when there's more.",
+            inputSchema: z.object({
+                start: localDateSchema.describe("First local day, YYYY-MM-DD."),
+                end: localDateSchema.describe("Last local day."),
+                includeDone: z.boolean().default(false).describe("Also tasks already done."),
+                offset: offsetSchema,
+                limit: z.number().int().min(1).max(50).default(50),
+            }),
+            execute: async ({ start, end, includeDone, offset = 0, limit }) =>
+                run.read("get_schedule_window", async (tx) => {
+                    const from = start;
+                    let to = end;
+                    const maxTo = addDays(from, MAX_RANGE_DAYS);
+                    if (to > maxTo) to = maxTo;
+                    const cap = clampLimit(limit, 50);
                     const open = and(
                         or(eq(tasks.userId, userId), inArray(tasks.projectId, memberView)),
                         ne(tasks.state, "ARCHIVED"),
@@ -123,33 +116,31 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                         ...(more && { more, nextOffset: offset + cap }),
                         routines: routinesDue(habitRows, from, to, ctx.today, ctx.timezone),
                     };
-                });
-            }),
-    }),
-
-    find_time: tool({
-        description:
-            "Gaps in the calendar on one local day where the task fits, best first (at most 3, spaced apart; empty when none fits). " +
-            "Its length is the task's own, else a sure guess, else the minutes you pass. With none, it comes back notSized:true with no proposals: ask how long it takes, then call again with minutes. " +
-            "They are open space in what Cadence can see, with a buffer around other blocks. Read-only: nothing is placed.",
-        inputSchema: z.object({
-            taskId: z.uuid(),
-            day: localDateSchema.describe("The local day to look at, YYYY-MM-DD."),
-            minutes: z
-                .number()
-                .int()
-                .min(5)
-                .max(720)
-                .optional()
-                .describe(
-                    "How long it takes, when the task has no length of its own and the person said. Sizes this search only; the task isn't changed.",
-                ),
+                }),
         }),
-        execute: async ({ taskId, day, minutes: said }) =>
-            safeExecute("find_time", userId, async () => {
+
+        find_time: tool({
+            description:
+                "Gaps in the calendar on one local day where the task fits, best first (at most 3, spaced apart; empty when none fits). " +
+                "Its length is the task's own, else a sure guess, else the minutes you pass. With none, it comes back notSized:true with no proposals: ask how long it takes, then call again with minutes. " +
+                "They are open space in what Cadence can see, with a buffer around other blocks. Read-only: nothing is placed.",
+            inputSchema: z.object({
+                taskId: z.uuid(),
+                day: localDateSchema.describe("The local day to look at, YYYY-MM-DD."),
+                minutes: z
+                    .number()
+                    .int()
+                    .min(5)
+                    .max(720)
+                    .optional()
+                    .describe(
+                        "How long it takes, when the task has no length of its own and the person said. Sizes this search only; the task isn't changed.",
+                    ),
+            }),
+            execute: async ({ taskId, day, minutes: said }) => {
                 const zone = ctx.timezone as Zone;
                 if (day < ctx.today) return refuse("INVALID_REQUEST", "That day has passed; look at today or later.");
-                return withRls(getDbClient(env), userId, async (tx) => {
+                return run.read("find_time", async (tx) => {
                     const [task] = await tx
                         .select({
                             id: tasks.id,
@@ -220,37 +211,36 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                             })),
                     };
                 });
-            }),
-    }),
-    fit_day: tool({
-        description:
-            "Lays one local day's untimed open tasks into its calendar gaps, in the person's own order, the way Fit today does: " +
-            "placed (each with a gap that fits its known length, a buffer around other blocks), didntFit (a known length, no gap left) " +
-            "and notSized (no known length). Never touches timed tasks, Fixed blocks or repeating tasks. Read-only: nothing is placed. " +
-            "With `through` it spreads several days (≤ 6 after `day`) in one call: what didn't fit carries to the next day (never past " +
-            "its own deadline), and the result is `days`, one entry per day.",
-        inputSchema: z.object({
-            day: localDateSchema.describe("The local day, YYYY-MM-DD; today unless they named another."),
-            through: z.iso
-                .date()
-                .optional()
-                .describe(
-                    "Spread over several days: the last local day, at most 6 days after `day`. Omit for one day.",
-                ),
-            includeUnscheduled: z
-                .boolean()
-                .default(false)
-                .describe(
-                    "With through: also offer open tasks that have no day or time yet, from the first day with room.",
-                ),
+            },
         }),
-        execute: async ({ day, through, includeUnscheduled }) =>
-            safeExecute("fit_day", userId, async () => {
+        fit_day: tool({
+            description:
+                "Lays one local day's untimed open tasks into its calendar gaps, in the person's own order, the way Fit today does: " +
+                "placed (each with a gap that fits its known length, a buffer around other blocks), didntFit (a known length, no gap left) " +
+                "and notSized (no known length). Never touches timed tasks, Fixed blocks or repeating tasks. Read-only: nothing is placed. " +
+                "With `through` it spreads several days (≤ 6 after `day`) in one call: what didn't fit carries to the next day (never past " +
+                "its own deadline), and the result is `days`, one entry per day.",
+            inputSchema: z.object({
+                day: localDateSchema.describe("The local day, YYYY-MM-DD; today unless they named another."),
+                through: z.iso
+                    .date()
+                    .optional()
+                    .describe(
+                        "Spread over several days: the last local day, at most 6 days after `day`. Omit for one day.",
+                    ),
+                includeUnscheduled: z
+                    .boolean()
+                    .default(false)
+                    .describe(
+                        "With through: also offer open tasks that have no day or time yet, from the first day with room.",
+                    ),
+            }),
+            execute: async ({ day, through, includeUnscheduled }) => {
                 const zone = ctx.timezone as Zone;
                 if (day < ctx.today) return refuse("INVALID_REQUEST", "That day has passed; look at today or later.");
                 const max = addDays(day, MAX_FIT_DAYS - 1);
                 const last = !through || through <= day ? day : through > max ? max : through;
-                return withRls(getDbClient(env), userId, async (tx) => {
+                return run.read("fit_day", async (tx) => {
                     const read = async (filters: Parameters<typeof readTasks>[2]) =>
                         withLoadShares(tx, userId, await readTasks(tx, userId, filters, { shared: true }));
                     const mine = <T extends { share: number }>(list: T[]) => list.filter((t) => t.share === 1);
@@ -359,6 +349,7 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                     if (last === day) return { ok: true as const, ...days[0]!, gaps: true as const };
                     return { ok: true as const, day, through: last, days, gaps: true as const };
                 });
-            }),
-    }),
-});
+            },
+        }),
+    };
+};
