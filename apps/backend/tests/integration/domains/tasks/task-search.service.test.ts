@@ -139,7 +139,7 @@ describe("assistant task search", () => {
     it("ranks a title match before a higher-priority note reference, then honors explicit sorting", async () => {
         await tasks("POST", "", {
             title: "Release retrospective",
-            content: "Discuss 0.31.0",
+            note: "Discuss 0.31.0",
             priority: 4,
             orderIndex: 0,
         });

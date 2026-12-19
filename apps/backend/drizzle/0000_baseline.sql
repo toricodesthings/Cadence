@@ -1,7 +1,6 @@
--- The whole schema, squashed from migrations 0000-0038. Existing databases skip it:
--- its journal time equals 0038's, and the migrator only applies entries newer than the last one recorded.
+-- The whole schema, squashed through 0001_profile_in_cadence. Existing databases skip it:
+-- its journal time equals 0001_profile_in_cadence's, and the migrator only applies entries newer than the last one recorded.
 -- The Worker connects as api_worker (Hyperdrive), which RLS applies to. Create that role before migrating.
--- neon_auth."user" (Neon Auth) must exist: the sharing functions read name and image from it.
 CREATE EXTENSION IF NOT EXISTS vector;--> statement-breakpoint
 CREATE EXTENSION IF NOT EXISTS pg_trgm;--> statement-breakpoint
 CREATE TYPE "public"."ai_message_role" AS ENUM('user', 'assistant', 'system');--> statement-breakpoint
@@ -352,6 +351,7 @@ CREATE TABLE "users" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"settings" jsonb DEFAULT '{"tasks":{"defaultDueDate":null,"hideTrash":false,"hideCompleted":false,"quickAdd":{"preset":"planner","style":"label","actions":["date","priority","project"]}},"dateTime":{"weekStart":"Sunday","timezone":"device","timeDisplay":"12h"},"calendar":{"clutter":{"showAllDay":true,"showTimedTasks":true,"showHabitAnchors":true},"holidays":{"enabled":true}},"notifications":{"email":true,"browser":false,"taskReminders":true,"habitReminders":true,"dueDateAlerts":true},"shortcuts":{}}'::jsonb NOT NULL,
 	"time_zone" text DEFAULT 'UTC' NOT NULL,
+	"image" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -790,10 +790,10 @@ CREATE FUNCTION cadence_event_invite_preview(p_token_hash text)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-    SELECT e.id, e.label, e.emoji, e.month_day, e.started_on, e.color, e.user_id, u.name, u.image
+    SELECT e.id, e.label, e.emoji, e.month_day, e.started_on, e.color, e.user_id, cu.settings -> 'profile' ->> 'name', cu.image
     FROM share_invites i
     JOIN personal_events e ON e.id = i.event_id
-    LEFT JOIN neon_auth."user" u ON u.id = e.user_id
+    LEFT JOIN users cu ON cu.id = e.user_id
     WHERE i.token_hash = p_token_hash AND i.expires_at > now()
 $function$;
 --> statement-breakpoint
@@ -813,10 +813,10 @@ CREATE FUNCTION cadence_event_owner_names(p_events uuid[])
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-    SELECT e.id, u.name
+    SELECT e.id, cu.settings -> 'profile' ->> 'name'
     FROM personal_events e
     JOIN event_members m ON m.event_id = e.id
-    LEFT JOIN neon_auth."user" u ON u.id = e.user_id
+    LEFT JOIN users cu ON cu.id = e.user_id
     WHERE e.id = ANY(p_events)
       AND m.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid
 $function$;
@@ -827,17 +827,15 @@ CREATE FUNCTION cadence_event_people(p_event uuid)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-    SELECT e.user_id, u.name, u.image, cu.settings -> 'profile' ->> 'pronouns', 'owner'
+    SELECT e.user_id, cu.settings -> 'profile' ->> 'name', cu.image, cu.settings -> 'profile' ->> 'pronouns', 'owner'
     FROM personal_events e
-    LEFT JOIN neon_auth."user" u ON u.id = e.user_id
     LEFT JOIN users cu ON cu.id = e.user_id
     WHERE e.id = p_event
       AND (e.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid OR EXISTS (SELECT 1 FROM event_members g WHERE g.event_id = e.id AND g.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid))
     UNION ALL
-    SELECT m.user_id, u.name, u.image, cu.settings -> 'profile' ->> 'pronouns', m.role::text
+    SELECT m.user_id, cu.settings -> 'profile' ->> 'name', cu.image, cu.settings -> 'profile' ->> 'pronouns', m.role::text
     FROM event_members m
     JOIN personal_events e ON e.id = m.event_id
-    LEFT JOIN neon_auth."user" u ON u.id = m.user_id
     LEFT JOIN users cu ON cu.id = m.user_id
     WHERE m.event_id = p_event
       AND (e.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid OR EXISTS (SELECT 1 FROM event_members g WHERE g.event_id = e.id AND g.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid))
@@ -849,10 +847,10 @@ CREATE FUNCTION cadence_invite_preview(p_token_hash text)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-    SELECT p.id, p.name, p.emoji, p.color_accent, p.user_id, u.name, u.image
+    SELECT p.id, p.name, p.emoji, p.color_accent, p.user_id, cu.settings -> 'profile' ->> 'name', cu.image
     FROM share_invites i
     JOIN projects p ON p.id = i.list_id
-    LEFT JOIN neon_auth."user" u ON u.id = p.user_id
+    LEFT JOIN users cu ON cu.id = p.user_id
     WHERE i.token_hash = p_token_hash AND i.expires_at > now()
 $function$;
 --> statement-breakpoint
@@ -939,17 +937,15 @@ CREATE FUNCTION cadence_list_people(p_list uuid)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-    SELECT p.user_id, u.name, u.image, cu.settings -> 'profile' ->> 'pronouns', 'owner'
+    SELECT p.user_id, cu.settings -> 'profile' ->> 'name', cu.image, cu.settings -> 'profile' ->> 'pronouns', 'owner'
     FROM projects p
-    LEFT JOIN neon_auth."user" u ON u.id = p.user_id
     LEFT JOIN users cu ON cu.id = p.user_id
     WHERE p.id = p_list
       AND (p.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid OR EXISTS (SELECT 1 FROM list_members g WHERE g.list_id = p.id AND g.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid))
     UNION ALL
-    SELECT m.user_id, u.name, u.image, cu.settings -> 'profile' ->> 'pronouns', m.role::text
+    SELECT m.user_id, cu.settings -> 'profile' ->> 'name', cu.image, cu.settings -> 'profile' ->> 'pronouns', m.role::text
     FROM list_members m
     JOIN projects p ON p.id = m.list_id
-    LEFT JOIN neon_auth."user" u ON u.id = m.user_id
     LEFT JOIN users cu ON cu.id = m.user_id
     WHERE m.list_id = p_list
       AND (p.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid OR EXISTS (SELECT 1 FROM list_members g WHERE g.list_id = p.id AND g.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid))
@@ -1092,17 +1088,17 @@ CREATE FUNCTION cadence_routine_invite_preview(p_token_hash text)
  SET search_path TO 'public'
 AS $function$
     SELECT h.id, h.title, h.emoji, h.color_accent, h.recurrence_rule, h.target_time, h.times,
-           i.role::text, h.share_mode::text, h.user_id, u.name, u.image,
+           i.role::text, h.share_mode::text, h.user_id, cu.settings -> 'profile' ->> 'name', cu.image,
            coalesce(
-               (SELECT jsonb_agg(jsonb_build_object('name', u2.name, 'image', u2.image) ORDER BY m.joined_at)
+               (SELECT jsonb_agg(jsonb_build_object('name', cu2.settings -> 'profile' ->> 'name', 'image', cu2.image) ORDER BY m.joined_at)
                 FROM routine_members m
-                LEFT JOIN neon_auth."user" u2 ON u2.id = m.user_id
+                LEFT JOIN users cu2 ON cu2.id = m.user_id
                 WHERE m.habit_id = h.id AND m.role = 'edit'),
                '[]'::jsonb
            )
     FROM share_invites i
     JOIN habits h ON h.id = i.routine_id
-    LEFT JOIN neon_auth."user" u ON u.id = h.user_id
+    LEFT JOIN users cu ON cu.id = h.user_id
     WHERE i.token_hash = p_token_hash AND i.expires_at > now()
 $function$;
 --> statement-breakpoint
@@ -1122,19 +1118,17 @@ CREATE FUNCTION cadence_routine_people(p_habit uuid)
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-    SELECT h.user_id, u.name, u.image, cu.settings -> 'profile' ->> 'pronouns', 'owner'
+    SELECT h.user_id, cu.settings -> 'profile' ->> 'name', cu.image, cu.settings -> 'profile' ->> 'pronouns', 'owner'
     FROM habits h
-    LEFT JOIN neon_auth."user" u ON u.id = h.user_id
     LEFT JOIN users cu ON cu.id = h.user_id
     WHERE h.id = p_habit
       AND (h.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid OR EXISTS (SELECT 1 FROM routine_members g WHERE g.habit_id = h.id AND g.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid))
     UNION ALL
-    SELECT m.user_id, u.name, u.image, cu.settings -> 'profile' ->> 'pronouns', m.role::text
+    SELECT m.user_id, cu.settings -> 'profile' ->> 'name', cu.image, cu.settings -> 'profile' ->> 'pronouns', m.role::text
     FROM (
         SELECT * FROM routine_members WHERE habit_id = p_habit ORDER BY joined_at ASC
     ) m
     JOIN habits h ON h.id = m.habit_id
-    LEFT JOIN neon_auth."user" u ON u.id = m.user_id
     LEFT JOIN users cu ON cu.id = m.user_id
     WHERE (h.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid OR EXISTS (SELECT 1 FROM routine_members g WHERE g.habit_id = h.id AND g.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid))
 $function$;
@@ -1145,21 +1139,21 @@ CREATE FUNCTION cadence_routine_person_names(p_users uuid[])
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-    SELECT u.id, u.name
-    FROM neon_auth."user" u
-    WHERE u.id = ANY(p_users)
+    SELECT cu.id, cu.settings -> 'profile' ->> 'name'
+    FROM users cu
+    WHERE cu.id = ANY(p_users)
       AND (
           EXISTS (
               SELECT 1 FROM habits h
               JOIN routine_members rm ON rm.habit_id = h.id
-              WHERE (h.user_id = u.id AND rm.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid)
-                 OR (h.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid AND rm.user_id = u.id)
+              WHERE (h.user_id = cu.id AND rm.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid)
+                 OR (h.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid AND rm.user_id = cu.id)
           )
           OR EXISTS (
               SELECT 1 FROM routine_members m1
               JOIN routine_members m2 ON m1.habit_id = m2.habit_id
               WHERE m1.user_id = (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid
-                AND m2.user_id = u.id
+                AND m2.user_id = cu.id
           )
       )
 $function$;

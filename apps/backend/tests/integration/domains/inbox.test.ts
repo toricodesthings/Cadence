@@ -42,7 +42,7 @@ describe("capturing", () => {
 
         const { body } = await inbox("GET", "");
 
-        expect(first).toMatchObject({ rawText: "Buy groceries", processed: false });
+        expect(first).toMatchObject({ rawText: "Buy groceries", captureStatus: "clarifying" });
         expect(body.data.map((i: any) => i.rawText)).toEqual(["Call the dentist", "Buy groceries"]);
     });
 
@@ -75,18 +75,12 @@ describe("processing an item into a task", () => {
         expect((await tasks("GET", `/${body.data.id}/tags`)).body.data.map((t: any) => t.id)).toEqual([tag.data.id]);
         const [placed] = await asOwner(
             async (pg) =>
-                (
-                    await pg.query(
-                        "SELECT capture_status, placed_task_id, processed, analysis_status FROM inbox_items WHERE id = $1",
-                        [item.id],
-                    )
-                ).rows,
+                (await pg.query("SELECT capture_status, placed_task_id FROM inbox_items WHERE id = $1", [item.id]))
+                    .rows,
         );
         expect(placed).toEqual({
             capture_status: "placed",
             placed_task_id: body.data.id,
-            processed: true,
-            analysis_status: "applied",
         });
         expect((await inbox("GET", "")).body.data).toEqual([]);
     });
@@ -278,7 +272,7 @@ describe("Capture exits", () => {
         expect(result.body.data).toMatchObject({ state: "COMPLETE", origin: "thought", dueDate: null });
         expect((await otherInbox("POST", `/${item.id}/unprocess`)).status).toBe(404);
         const restored = await inbox("POST", `/${item.id}/unprocess`);
-        expect(restored.body.data).toMatchObject({ captureStatus: "clarifying", processed: false, placedTaskId: null });
+        expect(restored.body.data).toMatchObject({ captureStatus: "clarifying", placedTaskId: null });
         expect((await tasks("GET", `/${result.body.data.id}`)).body.data.state).toBe("ARCHIVED");
         expect((await inbox("GET", "")).body.data.map((row: any) => row.id)).toContain(item.id);
         expect((await inbox("POST", `/${item.id}/unprocess`)).status).toBe(200);

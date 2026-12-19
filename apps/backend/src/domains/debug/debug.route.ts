@@ -6,6 +6,7 @@ import { isAdminUser } from "../../platform/auth";
 import { seed } from "./scenarios";
 import {
     aiConversations,
+    aiImages,
     aiMemories,
     aiMemorySignals,
     aiMessages,
@@ -34,6 +35,7 @@ const USER_TABLES = [
     savedFocusViews,
     usageEvents,
     mutationDedup,
+    aiImages,
     aiMessages,
     aiMemories,
     aiMemorySignals,

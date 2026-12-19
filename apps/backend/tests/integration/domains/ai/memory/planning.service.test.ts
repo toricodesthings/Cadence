@@ -59,7 +59,10 @@ const drop = (id: string, time: string, minutes = 45, extra: object = {}, header
     );
 const slots = () =>
     sql(
-        "SELECT chosen, feasible, suggested, project_id, task_id, said_on::text AS said_on, forgotten_at FROM planning_records WHERE user_id = $1 AND kind = 'slot' ORDER BY created_at",
+        `SELECT r.suggested, r.project_id, r.task_id, r.said_on::text AS said_on, r.forgotten_at,
+                (SELECT b.bucket::text FROM planning_record_feasible_buckets b WHERE b.planning_record_id = r.id AND b.is_chosen) AS chosen,
+                coalesce((SELECT array_agg(b.bucket::text ORDER BY b.bucket) FROM planning_record_feasible_buckets b WHERE b.planning_record_id = r.id), '{}'::text[]) AS feasible
+         FROM planning_records r WHERE r.user_id = $1 AND r.kind = 'slot' ORDER BY r.created_at`,
         [userId],
     );
 
@@ -159,10 +162,11 @@ describe("what Find a time orders by", () => {
     it("returns the person's records in Full and their stated preferences whenever memory is on", async () => {
         await setMode("full");
         await drop(await newTask(), "19:00");
-        await sql(
-            `INSERT INTO ai_memories (user_id, kind, content, value, said_on, last_seen_on, source, confidence) VALUES ($1, 'preference', 'Studies after dinner', '{"when":{"buckets":["evening"],"about":"study"}}', '2026-10-01', '2026-10-01', 'chat', 'stated')`,
+        const [{ id: prefId }] = await sql(
+            `INSERT INTO ai_memories (user_id, kind, content, when_about, said_on, last_seen_on, source, confidence) VALUES ($1, 'preference', 'Studies after dinner', 'study', '2026-10-01', '2026-10-01', 'chat', 'stated') RETURNING id`,
             [userId],
         );
+        await sql(`INSERT INTO ai_memory_when_buckets (memory_id, bucket) VALUES ($1, 'evening')`, [prefId]);
         const full = (await memory("GET", "/planning-evidence")).body.data;
         expect(full.records).toHaveLength(1);
         expect(full.stated).toEqual([{ buckets: ["evening"], about: "study" }]);
@@ -182,17 +186,26 @@ describe("the pattern and Forget", () => {
         await setMode("full");
         const today = todayIn(ZONE);
         for (let i = 0; i < 9; i++) {
+            const [{ id: tid }] = await sql(
+                `INSERT INTO tasks (user_id, title, order_index) VALUES ($1, 'Slot task', 0) RETURNING id`,
+                [userId],
+            );
+            const [{ id: rid }] = await sql(
+                `INSERT INTO planning_records (user_id, task_id, kind, suggested, outcome, said_on) VALUES ($1, $2, 'slot', false, 'chosen', $3) RETURNING id`,
+                [userId, tid, addDays(today, -(i % 5) - 1)],
+            );
             await sql(
-                `INSERT INTO planning_records (user_id, kind, chosen, feasible, suggested, outcome, said_on) VALUES ($1, 'slot', 'evening', '{morning,afternoon,evening}', false, 'chosen', $2)`,
-                [userId, addDays(today, -(i % 5) - 1)],
+                `INSERT INTO planning_record_feasible_buckets (planning_record_id, bucket, is_chosen) VALUES ($1, 'morning', false), ($1, 'afternoon', false), ($1, 'evening', true)`,
+                [rid],
             );
         }
     };
     const patternFact = async () =>
         (
-            await sql(`SELECT id, content, value, status FROM ai_memories WHERE user_id = $1 AND kind = 'pattern'`, [
-                userId,
-            ])
+            await sql(
+                `SELECT id, content, derived_group_key, status FROM ai_memories WHERE user_id = $1 AND kind = 'pattern'`,
+                [userId],
+            )
         )[0];
 
     it("shows 'Often plans things in the evening', and Forget hides the records, Undo restores them, the scrub deletes them, and new choices can teach it again", async () => {
@@ -232,9 +245,17 @@ describe("the pattern and Forget", () => {
 
     it("drops records older than 90 days at night", async () => {
         await setMode("full");
+        const [{ id: oldTid }] = await sql(
+            `INSERT INTO tasks (user_id, title, order_index) VALUES ($1, 'Old slot', 0) RETURNING id`,
+            [userId],
+        );
+        const [{ id: oldRid }] = await sql(
+            `INSERT INTO planning_records (user_id, task_id, kind, suggested, outcome, said_on) VALUES ($1, $2, 'slot', false, 'chosen', $3) RETURNING id`,
+            [userId, oldTid, addDays(todayIn(ZONE), -100)],
+        );
         await sql(
-            `INSERT INTO planning_records (user_id, kind, chosen, feasible, suggested, outcome, said_on) VALUES ($1, 'slot', 'evening', '{morning,evening}', false, 'chosen', $2)`,
-            [userId, addDays(todayIn(ZONE), -100)],
+            `INSERT INTO planning_record_feasible_buckets (planning_record_id, bucket, is_chosen) VALUES ($1, 'morning', false), ($1, 'evening', true)`,
+            [oldRid],
         );
         await nightlyForUser(env, userId);
         expect(await slots()).toEqual([]);
@@ -301,7 +322,7 @@ describe("planning offers", () => {
         const a = await newTask("Alpha");
         await slip(a, [1, 1, 3]);
         await sql(
-            `INSERT INTO ai_memories (user_id, kind, content, value, said_on, last_seen_on, source, confidence) VALUES ($1, 'assist', 'Step lists stress them out', '{"avoid":"steps"}', '2026-10-01', '2026-10-01', 'chat', 'stated')`,
+            `INSERT INTO ai_memories (user_id, kind, content, avoid_offer, said_on, last_seen_on, source, confidence) VALUES ($1, 'assist', 'Step lists stress them out', 'steps', '2026-10-01', '2026-10-01', 'chat', 'stated')`,
             [userId],
         );
         expect((await offers()).steps).toEqual([]);

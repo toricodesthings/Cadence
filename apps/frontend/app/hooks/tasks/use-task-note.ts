@@ -53,7 +53,6 @@ export function useTaskNote(taskId: string | null) {
     const { session: auth } = useAuthState();
     const userId = auth?.user.id ?? null;
     const legacy = useRef("");
-    legacy.current = noteOwnerTask?.content ?? "";
 
     const session = useNoteSession(!!task && !!ownerId && !!userId, userId, ownerId, legacy);
 

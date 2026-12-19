@@ -108,6 +108,109 @@ export const extractText = (parts: unknown[] | undefined, sep = "\n"): string =>
         .join(sep)
         .trim();
 
+const asStr = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : null);
+const asInt = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : null);
+const asCost = (v: unknown) => {
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) return v.toFixed(8);
+    if (typeof v === "string" && /^\d+(\.\d+)?$/.test(v)) return v;
+    return null;
+};
+
+function setIfPresent(target: Record<string, unknown>, key: string, value: unknown) {
+    if (value !== null) target[key] = value;
+}
+
+function usageFromRow(row: {
+    inputTokens: number | null;
+    outputTokens: number | null;
+    totalTokens: number | null;
+    reasoningTokens: number | null;
+    cachedInputTokens: number | null;
+}) {
+    const usage: Record<string, unknown> = {};
+    setIfPresent(usage, "inputTokens", row.inputTokens);
+    setIfPresent(usage, "outputTokens", row.outputTokens);
+    setIfPresent(usage, "totalTokens", row.totalTokens);
+    setIfPresent(usage, "reasoningTokens", row.reasoningTokens);
+    setIfPresent(usage, "cachedInputTokens", row.cachedInputTokens);
+    return Object.keys(usage).length > 0 ? usage : null;
+}
+
+function titleFromRow(row: {
+    titleModel: string | null;
+    titleServedModel: string | null;
+    titleInputTokens: number | null;
+    titleOutputTokens: number | null;
+    titleCostUsd: string | null;
+}) {
+    const title: Record<string, unknown> = {};
+    setIfPresent(title, "model", row.titleModel);
+    setIfPresent(title, "servedModel", row.titleServedModel);
+    setIfPresent(title, "inputTokens", row.titleInputTokens);
+    setIfPresent(title, "outputTokens", row.titleOutputTokens);
+    setIfPresent(title, "costUsd", row.titleCostUsd !== null ? Number(row.titleCostUsd) : null);
+    return Object.keys(title).length > 0 ? title : null;
+}
+
+export function metadataFromMessageRow(row: {
+    clientMessageId: string | null;
+    turnContext: string | null;
+    model: string | null;
+    servedModel: string | null;
+    promptHash: string | null;
+    inputTokens: number | null;
+    outputTokens: number | null;
+    totalTokens: number | null;
+    reasoningTokens: number | null;
+    cachedInputTokens: number | null;
+    costUsd: string | null;
+    titleModel: string | null;
+    titleServedModel: string | null;
+    titleInputTokens: number | null;
+    titleOutputTokens: number | null;
+    titleCostUsd: string | null;
+}): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    setIfPresent(out, "clientMessageId", row.clientMessageId);
+    setIfPresent(out, "turnContext", row.turnContext);
+    setIfPresent(out, "model", row.model);
+    setIfPresent(out, "servedModel", row.servedModel);
+    setIfPresent(out, "promptHash", row.promptHash);
+    setIfPresent(out, "usage", usageFromRow(row));
+    setIfPresent(out, "costUsd", row.costUsd !== null ? Number(row.costUsd) : null);
+    setIfPresent(out, "title", titleFromRow(row));
+    return out;
+}
+
+const asObj = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+
+function pickField(src: Record<string, unknown>, meta: Record<string, unknown>, key: string, fallbackKey: string) {
+    return src[key] !== undefined ? src[key] : meta[fallbackKey];
+}
+
+function metadataToColumns(meta: Record<string, unknown>) {
+    const usage = asObj(meta.usage);
+    const title = asObj(meta.title);
+    return {
+        clientMessageId: asStr(meta.clientMessageId),
+        turnContext: asStr(meta.turnContext),
+        model: asStr(meta.model),
+        servedModel: asStr(meta.servedModel),
+        promptHash: asStr(meta.promptHash),
+        inputTokens: asInt(pickField(usage, meta, "inputTokens", "inputTokens")),
+        outputTokens: asInt(pickField(usage, meta, "outputTokens", "outputTokens")),
+        totalTokens: asInt(pickField(usage, meta, "totalTokens", "totalTokens")),
+        reasoningTokens: asInt(pickField(usage, meta, "reasoningTokens", "reasoningTokens")),
+        cachedInputTokens: asInt(pickField(usage, meta, "cachedInputTokens", "cachedInputTokens")),
+        costUsd: asCost(meta.costUsd),
+        titleModel: asStr(pickField(title, meta, "model", "titleModel")),
+        titleServedModel: asStr(pickField(title, meta, "servedModel", "titleServedModel")),
+        titleInputTokens: asInt(pickField(title, meta, "inputTokens", "titleInputTokens")),
+        titleOutputTokens: asInt(pickField(title, meta, "outputTokens", "titleOutputTokens")),
+        titleCostUsd: asCost(pickField(title, meta, "costUsd", "titleCostUsd")),
+    };
+}
+
 export function uiMessageToRow(
     msg: { id: string; role: string; parts?: unknown[]; metadata?: Record<string, unknown> },
     ctx: {
@@ -125,7 +228,7 @@ export function uiMessageToRow(
         role,
         parts: msg.parts ?? [],
         searchText: role === "user" ? extractText(msg.parts, " ") || null : null,
-        metadata: msg.metadata ?? {},
+        ...metadataToColumns(msg.metadata ?? {}),
         status: ctx.status,
         orderIndex: ctx.orderIndex,
     };

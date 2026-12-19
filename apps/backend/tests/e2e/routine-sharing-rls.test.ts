@@ -33,7 +33,7 @@ async function seedSharedRoutine() {
             supporter,
         ]);
         await pg.query(
-            "INSERT INTO habit_logs (habit_id, user_id, status, target_date) VALUES ($1, $2, 'COMPLETED', '2026-11-24')",
+            "INSERT INTO habit_logs (habit_id, user_id, status, target_date, completed_at) VALUES ($1, $2, 'COMPLETED', '2026-11-24', NOW())",
             [habitId, owner],
         );
     });
@@ -56,23 +56,39 @@ describe("a shared routine under row-level security", () => {
 
         await expect(
             as(participant, (tx) =>
-                tx.insert(habitLogs).values({ habitId, userId: owner, status: "COMPLETED", targetDate: "2026-11-25" }),
+                tx.insert(habitLogs).values({
+                    habitId,
+                    userId: owner,
+                    status: "COMPLETED",
+                    targetDate: "2026-11-25",
+                    completedAt: new Date().toISOString(),
+                }),
             ),
         ).rejects.toThrow();
 
         const [ownLog] = await as(participant, (tx) =>
             tx
                 .insert(habitLogs)
-                .values({ habitId, userId: participant, status: "COMPLETED", targetDate: "2026-11-24" })
+                .values({
+                    habitId,
+                    userId: participant,
+                    status: "COMPLETED",
+                    targetDate: "2026-11-24",
+                    completedAt: new Date().toISOString(),
+                })
                 .returning(),
         );
         expect(ownLog.userId).toBe(participant);
 
         await expect(
             as(participant, (tx) =>
-                tx
-                    .insert(habitLogs)
-                    .values({ habitId, userId: participant, status: "COMPLETED", targetDate: "2026-11-24" }),
+                tx.insert(habitLogs).values({
+                    habitId,
+                    userId: participant,
+                    status: "COMPLETED",
+                    targetDate: "2026-11-24",
+                    completedAt: new Date().toISOString(),
+                }),
             ),
         ).rejects.toThrow();
     });
@@ -81,9 +97,13 @@ describe("a shared routine under row-level security", () => {
         const { supporter, habitId } = await seedSharedRoutine();
         await expect(
             as(supporter, (tx) =>
-                tx
-                    .insert(habitLogs)
-                    .values({ habitId, userId: supporter, status: "COMPLETED", targetDate: "2026-11-24" }),
+                tx.insert(habitLogs).values({
+                    habitId,
+                    userId: supporter,
+                    status: "COMPLETED",
+                    targetDate: "2026-11-24",
+                    completedAt: new Date().toISOString(),
+                }),
             ),
         ).rejects.toThrow();
     });

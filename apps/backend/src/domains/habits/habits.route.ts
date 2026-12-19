@@ -21,6 +21,7 @@ import { recordPersonActivity } from "../ai/memory/memory.service";
 import {
     createHabit,
     deleteHabit,
+    hydrateHabitLogs,
     loadHabitsForCaller,
     projectHabitRange,
     resolveHabit,
@@ -132,7 +133,7 @@ export const habitRoutes = new Hono<AppEnv>()
             if (userHabits.length === 0) return { userHabits, logs: [], allTags: [], zone, callerId };
 
             const habitIds = userHabits.map((h) => h.id);
-            const [logs, allTags] = await Promise.all([
+            const [rawLogs, allTags] = await Promise.all([
                 tx
                     .select()
                     .from(habitLogs)
@@ -148,6 +149,7 @@ export const habitRoutes = new Hono<AppEnv>()
                     .from(habitTags)
                     .where(and(eq(habitTags.userId, userId), inArray(habitTags.habitId, habitIds))),
             ]);
+            const logs = await hydrateHabitLogs(tx, rawLogs);
 
             return { userHabits, logs, allTags, zone, callerId };
         });

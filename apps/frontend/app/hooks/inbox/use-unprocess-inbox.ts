@@ -27,7 +27,7 @@ export function useUnprocessInbox() {
             removeTaskFromCaches(cache, taskId);
             if (item)
                 cache.setQueryData<InboxItem[]>(queryKeys.inbox.all, (old) => [
-                    { ...item, processed: false, captureStatus: "clarifying", placedTaskId: null },
+                    { ...item, captureStatus: "clarifying", placedTaskId: null },
                     ...(old ?? []).filter((i) => i.id !== item.id),
                 ]);
             return { tasks, inbox };

@@ -13,7 +13,7 @@ import { shouldAsk, referenceMinutes, type DurationAskState, type GroupHistory }
 import { toDurationEvidence } from "@cadence/domain/duration-evidence";
 import { addDays, daysBetween, todayIn, type LocalDate } from "@cadence/domain/time";
 import { estimateDuration } from "@cadence/nlp/duration";
-import { durationReports, habitLogs, habits, tasks, users } from "../../../db/schema";
+import { durationReports, habitLogTimeMarks, habitLogs, habits, tasks, users } from "../../../db/schema";
 import { AppError } from "../../../platform/errors";
 import { userZone } from "../../../platform/user-zone";
 import type { Tx } from "../../../types/db";
@@ -228,9 +228,11 @@ export async function durationEvidence(
     userId: string,
     now = new Date(),
     skipModeCheck = false,
+    today?: LocalDate,
 ): Promise<DurationEvidenceRow[]> {
     if (!skipModeCheck && (await readMemoryState(tx, userId)).mode !== "full") return [];
-    const since = addDays(todayIn(await userZone(tx, userId), now), -365);
+    const resolvedToday = today ?? todayIn(await userZone(tx, userId), now);
+    const since = addDays(resolvedToday, -365);
     return tx
         .select({
             taskId: sql<string>`coalesce(${durationReports.taskId}, ${durationReports.habitId})`,
@@ -275,13 +277,18 @@ const routineKey = (userId: string, key: RoutineDurationKey) =>
 
 async function routineDone(tx: Tx, userId: string, key: RoutineDurationKey): Promise<boolean> {
     const [log] = await tx
-        .select({ status: habitLogs.status, timeMarks: habitLogs.timeMarks })
+        .select({ id: habitLogs.id, status: habitLogs.status })
         .from(habitLogs)
         .where(
             and(eq(habitLogs.userId, userId), eq(habitLogs.habitId, key.habitId), eq(habitLogs.targetDate, key.day)),
         );
     if (!log) return false;
-    return key.time ? log.timeMarks?.[key.time]?.status === "COMPLETED" : log.status === "COMPLETED";
+    if (!key.time) return log.status === "COMPLETED";
+    const [mark] = await tx
+        .select({ status: habitLogTimeMarks.status })
+        .from(habitLogTimeMarks)
+        .where(and(eq(habitLogTimeMarks.habitLogId, log.id), eq(habitLogTimeMarks.wallTime, key.time)));
+    return mark?.status === "COMPLETED";
 }
 
 export async function reportRoutine(
@@ -423,6 +430,7 @@ export async function durationHints(
         interactionMode: string;
     }[],
     now = new Date(),
+    today?: LocalDate,
 ): Promise<Map<string, DurationHint>> {
     const hints = new Map<string, DurationHint>();
     if (!rows.length || (await readMemoryState(tx, userId)).mode !== "full") return hints;
@@ -460,13 +468,13 @@ export async function durationHints(
             r.interactionMode !== "timetable",
     );
     if (open.length) {
-        const today = todayIn(await userZone(tx, userId), now);
-        const evidence = toDurationEvidence(await durationEvidence(tx, userId, now, true));
+        const resolvedToday = today ?? todayIn(await userZone(tx, userId), now);
+        const evidence = toDurationEvidence(await durationEvidence(tx, userId, now, true, resolvedToday));
         for (const r of open) {
             const guess = estimateDuration(
                 { taskId: r.recurrenceRule ? r.id : null, title: r.title, projectId: r.projectId },
                 evidence,
-                today,
+                resolvedToday,
             );
             if (guess?.state === "supported") hints.set(r.id, { ...hints.get(r.id), takesAbout: guess.minutes });
         }

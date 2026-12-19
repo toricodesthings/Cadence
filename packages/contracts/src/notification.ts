@@ -6,6 +6,9 @@ export const notificationObjectTypeSchema = z.enum(["task", "habit", "event"]);
 export const notificationStateRowSchema = z.object({
     id: z.uuid(),
     userId: z.uuid(),
+    taskId: z.uuid().nullable(),
+    habitId: z.uuid().nullable(),
+    eventId: z.uuid().nullable(),
     objectType: z.string(),
     objectId: z.uuid(),
     triggerId: z.string(),

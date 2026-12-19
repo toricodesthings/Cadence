@@ -1,18 +1,9 @@
-import removeMarkdown from "remove-markdown";
 import { and, eq, sql } from "drizzle-orm";
 import { assertTaskOwnership } from "../../platform/ownership";
 import { taskNotes } from "../../db/schema";
 import { AppError, assertNoConflict } from "../../platform/errors";
 import type { Tx } from "../../types/db";
-import { countHeadings, countWords } from "@cadence/domain/notes";
 import { assertStorageRoom } from "../../platform/storage-ceiling";
-
-export function generateExcerpt(body: string, maxLength = 120): string {
-    const plain = removeMarkdown(body).replace(/\s+/g, " ").trim();
-    if (plain.length <= maxLength) return plain;
-    const cut = plain.lastIndexOf(" ", maxLength);
-    return plain.slice(0, cut > 0 ? cut : maxLength) + "…";
-}
 
 const conflict = () => new AppError(409, "CONFLICT", "Note was modified by another client");
 
@@ -41,12 +32,11 @@ export async function writeNote(
     if (existing?.body === body) return existing;
 
     await assertStorageRoom(tx, userId, [body]);
-    const analysis = { excerpt: generateExcerpt(body), wordCount: countWords(body), headingCount: countHeadings(body) };
 
     if (existing) {
         const [row] = await tx
             .update(taskNotes)
-            .set({ body, ...analysis, version: existing.version + 1, updatedAt: sql`NOW()` })
+            .set({ body, version: existing.version + 1, updatedAt: sql`NOW()` })
             .where(
                 and(
                     eq(taskNotes.id, existing.id),
@@ -59,11 +49,7 @@ export async function writeNote(
         return row;
     }
 
-    const [row] = await tx
-        .insert(taskNotes)
-        .values({ taskId, userId, body, ...analysis })
-        .onConflictDoNothing()
-        .returning();
+    const [row] = await tx.insert(taskNotes).values({ taskId, userId, body }).onConflictDoNothing().returning();
     if (!row) throw conflict();
     return row;
 }

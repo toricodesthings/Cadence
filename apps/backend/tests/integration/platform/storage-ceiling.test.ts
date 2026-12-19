@@ -35,9 +35,15 @@ describe("storage ceilings", () => {
     it("checks the text ceiling only for a large write, then sums descriptions and notes", async () => {
         const userId = await createUser();
         const big = "x".repeat(LARGE_TEXT_CHARS + 1);
-        await asOwner((pg) =>
-            pg.query("INSERT INTO tasks (user_id, title, content, order_index) VALUES ($1, 'a', $2, 0)", [userId, big]),
-        );
+        await asOwner(async (pg) => {
+            const {
+                rows: [t],
+            } = await pg.query<{ id: string }>(
+                "INSERT INTO tasks (user_id, title, order_index) VALUES ($1, 'a', 0) RETURNING id",
+                [userId],
+            );
+            await pg.query("INSERT INTO task_notes (user_id, task_id, body) VALUES ($1, $2, $3)", [userId, t.id, big]);
+        });
 
         await expect(asUser(userId, (tx) => assertStorageRoom(tx, userId, ["small"], 10))).resolves.toBeUndefined();
         await expect(asUser(userId, (tx) => assertStorageRoom(tx, userId, [big], 10))).rejects.toMatchObject({

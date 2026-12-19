@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { parseCanonicalNlpEnvelope } from "@cadence/nlp";
-import { suggestedEffortSchema, type ProcessInboxItem } from "@cadence/contracts/inbox";
+import type { ProcessInboxItem } from "@cadence/contracts/inbox";
 import { validateTaskRecurrenceRule } from "@cadence/domain/task-recurrence";
-import { inboxItems, subtasks, tasks, taskTags } from "../../db/schema";
+import { inboxItems, inboxItemSuggestions, subtasks, tasks, taskTags } from "../../db/schema";
 import { checkIdempotency, insertWithClientId, recordMutation } from "../../platform/idempotency";
 import { assertOwnership } from "../../platform/ownership";
 import { assertListRoom, listAccess, requireEdit, taskAccess, type ListAccess } from "../../platform/list-access";
@@ -24,6 +24,9 @@ import { loadNlpRuntime, persistNlpSnapshot } from "../tasks/task-nlp";
 import { writeNote } from "../notes/notes.service";
 import { placeTagIds } from "../tags/tags.service";
 import { assertRowRoom } from "../../platform/storage-ceiling";
+import { hydrateInboxItem, hydrateInboxItems, patchInboxAnalysis } from "./inbox-children";
+
+export { hydrateInboxItem, hydrateInboxItems, patchInboxAnalysis };
 
 export async function processCapture(
     tx: Tx,
@@ -43,8 +46,16 @@ export async function processCapture(
         .where(and(eq(inboxItems.id, id), eq(inboxItems.userId, userId)))
         .for("update");
     throwIfNotFound(item, "Inbox item");
-    const placed = item.processed && item.placedTaskId ? await findTask(tx, userId, item.placedTaskId) : undefined;
+    const placed =
+        item.captureStatus === "placed" && item.placedTaskId
+            ? await findTask(tx, userId, item.placedTaskId)
+            : undefined;
     if (placed) return { task: placed, broadcast: undefined, access: null, alreadyProcessed: true };
+
+    const [sug] = await tx
+        .select({ effort: inboxItemSuggestions.effort })
+        .from(inboxItemSuggestions)
+        .where(and(eq(inboxItemSuggestions.inboxItemId, id), eq(inboxItemSuggestions.userId, userId)));
 
     const zone = await userZone(tx, userId);
     const { parsed, inferred } = await inferPlacement(tx, userId, item, body, zone);
@@ -52,7 +63,7 @@ export async function processCapture(
     const values = captureTaskValues(userId, body, inferred, zone);
     const taskValues = {
         ...values,
-        ...(values.effort == null && !values.recurrenceRule && effortGuessFromCapture(item.analysis)),
+        ...(values.effort == null && !values.recurrenceRule && effortGuessFromCapture(sug?.effort)),
     };
     const taskTagIds = Array.from(new Set([...inferred.tagIds, ...(await placeTagIds(tx, userId, taskValues))]));
 
@@ -117,16 +128,6 @@ export async function processCapture(
         .set({
             captureStatus: "placed",
             placedTaskId: task.id,
-            processed: true,
-            analysisStatus: "applied",
-            analysisVersion: parsed.parserVersion,
-            analysisSummary: parsed.summary,
-            analysis: {
-                ...(parsed as unknown as Record<string, unknown>),
-                ...(item.analysis?.suggestedPlacement ? { suggestedPlacement: item.analysis.suggestedPlacement } : {}),
-                ...(item.analysis?.suggestedPriority ? { suggestedPriority: item.analysis.suggestedPriority } : {}),
-                ...(item.analysis?.suggestedEffort ? { suggestedEffort: item.analysis.suggestedEffort } : {}),
-            },
             sourceSurface: parsed.sourceSurface,
         })
         .where(eq(inboxItems.id, id));
@@ -139,13 +140,11 @@ export async function processCapture(
     return { task: callerTask, broadcast, access: destAccess, alreadyProcessed: false };
 }
 
-function effortGuessFromCapture(analysis: unknown) {
-    const parsed = suggestedEffortSchema.safeParse((analysis as { suggestedEffort?: unknown } | null)?.suggestedEffort);
-    return parsed.success
+function effortGuessFromCapture(effort: number | null | undefined) {
+    return effort === 1 || effort === 2 || effort === 3
         ? {
-              effortGuess: parsed.data.effort,
+              effortGuess: effort,
               effortGuessSource: "model" as const,
-              effortGuessAt: new Date().toISOString(),
           }
         : {};
 }
@@ -274,38 +273,47 @@ export async function unprocessCapture(tx: Tx, userId: string, id: string) {
     }
     const [restored] = await tx
         .update(inboxItems)
-        .set({ processed: false, captureStatus: "clarifying", placedTaskId: null })
+        .set({ captureStatus: "clarifying", placedTaskId: null })
         .where(and(eq(inboxItems.id, id), eq(inboxItems.userId, userId)))
         .returning();
-    return restored;
+    return hydrateInboxItem(tx, restored);
 }
 
 export async function updateCapture(
     tx: Tx,
     userId: string,
     id: string,
-    change: Partial<typeof inboxItems.$inferInsert>,
+    { analysis, ...change }: Partial<typeof inboxItems.$inferInsert> & { analysis?: Record<string, unknown> },
 ) {
-    const [row] = await tx
-        .update(inboxItems)
-        .set(change)
-        .where(
-            and(
-                eq(inboxItems.id, id),
-                eq(inboxItems.userId, userId),
-                change.captureStatus ? isNull(inboxItems.placedTaskId) : undefined,
-            ),
-        )
-        .returning();
-    if (!row && change.captureStatus) {
-        const [exists] = await tx
-            .select({ id: inboxItems.id })
+    let row: typeof inboxItems.$inferSelect | undefined;
+    if (Object.keys(change).length > 0) {
+        [row] = await tx
+            .update(inboxItems)
+            .set(change)
+            .where(
+                and(
+                    eq(inboxItems.id, id),
+                    eq(inboxItems.userId, userId),
+                    change.captureStatus ? isNull(inboxItems.placedTaskId) : undefined,
+                ),
+            )
+            .returning();
+        if (!row && change.captureStatus) {
+            const [exists] = await tx
+                .select({ id: inboxItems.id })
+                .from(inboxItems)
+                .where(and(eq(inboxItems.id, id), eq(inboxItems.userId, userId)));
+            if (exists) throw new AppError(409, "CONFLICT", "This capture was already placed");
+        }
+    } else {
+        [row] = await tx
+            .select()
             .from(inboxItems)
             .where(and(eq(inboxItems.id, id), eq(inboxItems.userId, userId)));
-        if (exists) throw new AppError(409, "CONFLICT", "This capture was already placed");
     }
     throwIfNotFound(row, "Inbox item");
-    return row;
+    if (analysis) await patchInboxAnalysis(tx, userId, id, analysis);
+    return hydrateInboxItem(tx, row);
 }
 
 export async function deleteCaptures(tx: Tx, userId: string, ids: string[]) {

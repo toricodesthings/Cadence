@@ -175,16 +175,16 @@ describe("assistant reads leave out what isn't on the user's plate", () => {
     });
 
     it("get_task_detail reads the note the panel shows, fenced, with its version and a truncation flag", async () => {
-        const task = (await tasks("POST", "", { title: "Essay", orderIndex: 9, content: "old content" })).body.data;
+        const task = (await tasks("POST", "", { title: "Essay", orderIndex: 9, note: "old content" })).body.data;
         expect((await run("get_task_detail", { taskId: task.id })).note).toMatchObject({
             truncated: false,
-            version: 0,
+            version: 1,
         });
 
         await notes("PATCH", `/tasks/${task.id}/note`, { body: "x".repeat(1_200) });
         const { note } = await run("get_task_detail", { taskId: task.id });
 
-        expect(note).toMatchObject({ truncated: true, version: 1 });
+        expect(note).toMatchObject({ truncated: true, version: 2 });
         expect(note.text).toMatch(
             /^<<<CADENCE_DATA_\w+ kind="note" trust="untrusted">>>\nx{1000}\n<<<END_CADENCE_DATA_\w+>>>$/,
         );
@@ -266,12 +266,15 @@ describe("the same fixtures land on the same day on every surface", () => {
     it("MCP get_today agrees at 11:30 PM and 12:30 AM local", async () => {
         await mondayFixtures();
         const connectionId = crypto.randomUUID();
-        await asOwner((pg) =>
-            pg.query(
-                "INSERT INTO mcp_connections (id, user_id, client_id, client_name, redirect_uri, scopes) VALUES ($1, $2, 'c', 'Claude', 'https://claude.ai/cb', $3)",
-                [connectionId, userId, ["cadence:read"]],
-            ),
-        );
+        await asOwner(async (pg) => {
+            await pg.query(
+                "INSERT INTO mcp_connections (id, user_id, client_id, client_name, redirect_uri) VALUES ($1, $2, 'c', 'Claude', 'https://claude.ai/cb')",
+                [connectionId, userId],
+            );
+            await pg.query("INSERT INTO mcp_connection_scopes (connection_id, scope) VALUES ($1, 'cadence:read')", [
+                connectionId,
+            ]);
+        });
         const today = async (nowIso: string) => {
             vi.useFakeTimers({ toFake: ["Date"] });
             vi.setSystemTime(new Date(nowIso));

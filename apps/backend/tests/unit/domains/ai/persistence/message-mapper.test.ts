@@ -43,18 +43,19 @@ describe("uiMessageToRow", () => {
                 id: "msg_2",
                 role: "user",
                 parts: [{ type: "text", text: "hi" }],
-                metadata: { ts: 1 },
+                metadata: { clientMessageId: "c-1", model: "m-1" },
             },
             { conversationId: "conv_1", userId: "user_1", orderIndex: 5, status: "complete" },
         );
 
-        expect(row).toEqual({
+        expect(row).toMatchObject({
             id: "msg_2",
             conversationId: "conv_1",
             userId: "user_1",
             role: "user",
             parts: [{ type: "text", text: "hi" }],
-            metadata: { ts: 1 },
+            clientMessageId: "c-1",
+            model: "m-1",
             status: "complete",
             orderIndex: 5,
             searchText: "hi",

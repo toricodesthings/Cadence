@@ -16,6 +16,8 @@ import {
     inboxSections,
     personalEvents,
     projects,
+    savedFocusViewStates,
+    savedFocusViewTags,
     savedFocusViews,
     subtasks,
     tags,
@@ -153,7 +155,6 @@ export async function seed(db: Tx, userId: string) {
                 projectId: launchId,
                 sectionId: secId(launchId, "Today"),
                 title: "Draft launch announcement",
-                content: "Include retention numbers and revised CTA.",
                 scheduledStart: dt(0, 14),
                 scheduledEnd: dt(0, 15, 30),
                 durationEstimate: 90,
@@ -201,7 +202,6 @@ export async function seed(db: Tx, userId: string) {
             task(6, {
                 sectionId: secId(null, "Later This Week"),
                 title: "Outline Q2 research themes",
-                content: "Collect wins, friction points, and three testable hypotheses for the next cycle.",
                 durationEstimate: 120,
                 effort: 3,
             }),
@@ -221,7 +221,6 @@ export async function seed(db: Tx, userId: string) {
                 scheduledStart: dt(1, 16),
                 scheduledEnd: dt(1, 17),
                 durationEstimate: 60,
-                timezoneLocked: true,
                 priority: 1,
                 notBefore: d(1),
                 effort: 2,
@@ -229,7 +228,6 @@ export async function seed(db: Tx, userId: string) {
             task(9, {
                 projectId: launchId,
                 title: "Ship retrospective notes",
-                content: "Published after the team recap.",
                 state: "COMPLETE",
                 dueDate: d(-1),
                 priority: 1,
@@ -250,12 +248,10 @@ export async function seed(db: Tx, userId: string) {
                 projectId: springId,
                 sectionId: secId(springId, "Weekly Anchors"),
                 title: "Calculus II lecture",
-                content: "Recurring timetable clock for Tuesday and Thursday mornings during the spring term.",
                 interactionMode: "timetable",
                 scheduledStart: "2026-03-10T09:30:00.000Z",
                 scheduledEnd: "2026-03-10T10:45:00.000Z",
                 durationEstimate: 75,
-                timezoneLocked: true,
                 recurrenceRule: "FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20260502T235959Z",
                 priority: 2,
                 effort: 2,
@@ -269,7 +265,6 @@ export async function seed(db: Tx, userId: string) {
             task(20, {
                 projectId: launchId,
                 title: "Review analytics dashboard mockups",
-                content: "Check the latest Figma frames from design.",
                 reminderAt: dt(0, Math.max(Number(wallTimeOf(new Date(), zone).slice(0, 2)) - 1, 0)),
                 reminderSilenced: false,
                 priority: 3,
@@ -323,16 +318,11 @@ export async function seed(db: Tx, userId: string) {
             userId,
             taskId: taskId("Draft launch announcement"),
             rescheduleCount: 2,
-            delayCount: 1,
-            firstScheduled: d(-2),
         },
         {
             userId,
             taskId: taskId("Ship retrospective notes"),
             rescheduleCount: 1,
-            delayCount: 0,
-            createdToDone: 2880,
-            firstScheduled: d(-3),
             completedAt: dt(-1, 17),
         },
     ]);
@@ -459,12 +449,11 @@ export async function seed(db: Tx, userId: string) {
                     [null, 3, "Ask Maya whether the onboarding checklist needs legal review"],
                 ] as const
             ).map(([sec, orderIndex, rawText]) =>
-                parseSeed(
-                    insertInboxItemSchema,
-                    userId,
-                    { orderIndex, rawText, ...(sec && { sectionId: inboxSecId(sec) }) },
-                    { processed: false },
-                ),
+                parseSeed(insertInboxItemSchema, userId, {
+                    orderIndex,
+                    rawText,
+                    ...(sec && { sectionId: inboxSecId(sec) }),
+                }),
             ),
         )
         .returning();
@@ -518,7 +507,6 @@ export async function seed(db: Tx, userId: string) {
             cleanedTitle: "Call landlord about hallway leak",
             confidenceTier: "high",
             parseResult: { dueDate: "today", priority: 4, tokens: ["call", "landlord", "about", "hallway", "leak"] },
-            isCurrent: true,
         },
         {
             userId,
@@ -529,7 +517,6 @@ export async function seed(db: Tx, userId: string) {
             cleanedTitle: "Book dentist follow-up",
             confidenceTier: "medium",
             parseResult: { dueDate: "next friday", tokens: ["book", "dentist", "follow-up"] },
-            isCurrent: true,
         },
     ]);
 
@@ -539,7 +526,6 @@ export async function seed(db: Tx, userId: string) {
             {
                 userId,
                 name: "Deep Work Only",
-                definition: { tagIds: [tagId("Deep Work")], states: ["ACTIVE"] },
                 isPinned: true,
                 source: "composed",
                 orderIndex: 0,
@@ -547,21 +533,30 @@ export async function seed(db: Tx, userId: string) {
             {
                 userId,
                 name: "This Week",
-                definition: { dateRange: "this_week", states: ["ACTIVE"] },
+                dueWindow: "this_week",
                 isPinned: true,
                 source: "preset",
+                presetKey: "this-week",
                 orderIndex: 1,
             },
             {
                 userId,
                 name: "Overdue Review",
-                definition: { overdue: true, states: ["ACTIVE"] },
+                dueWindow: "overdue",
                 isPinned: false,
                 source: "composed",
                 orderIndex: 2,
             },
         ])
         .returning();
+    await db
+        .insert(savedFocusViewStates)
+        .values(seededViews.map((v) => ({ focusViewId: v.id, state: "ACTIVE" as const })));
+    await db.insert(savedFocusViewTags).values({
+        focusViewId: seededViews[0].id,
+        userId,
+        tagId: tagId("Deep Work"),
+    });
 
     const seededEvents = await db
         .insert(personalEvents)
@@ -617,7 +612,18 @@ export async function seed(db: Tx, userId: string) {
                 ["event.context_menu_opened", { route: "/events", input_method: "context_menu", object_type: "event" }],
                 ["reminder.presented", { route: "/tasks", object_type: "task", outcome: "due_today" }],
             ] as const
-        ).map(([event, metadata]) => ({ userId, event, metadata })),
+        ).map(([event, meta]) => {
+            const m = meta as Record<string, string>;
+            return {
+                userId,
+                event,
+                surface: m.surface ?? null,
+                objectType: m.object_type ?? null,
+                inputMethod: m.input_method ?? null,
+                outcome: m.outcome ?? null,
+                route: m.route ?? null,
+            };
+        }),
     );
 
     await db

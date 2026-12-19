@@ -12,7 +12,7 @@ import {
     chatImageReportSchema,
     type ChatImageUpload,
 } from "@cadence/contracts/ai";
-import { aiImages } from "../../../db/schema";
+import { aiConversations, aiImages } from "../../../db/schema";
 import { withCallerRls } from "../../../platform/rls";
 import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { hashIdentifier, logger } from "../../../platform/log";
@@ -113,6 +113,27 @@ export const aiImageRoutes = new Hono<AppEnv>()
                         "AI_IMAGE_PENDING_LIMIT",
                         "Send or remove the files you've attached before adding more",
                     );
+                }
+
+                const [convo] = await tx
+                    .select({ userId: aiConversations.userId })
+                    .from(aiConversations)
+                    .where(eq(aiConversations.id, conversationId))
+                    .limit(1);
+                if (convo && convo.userId !== userId) {
+                    throw new AppError(404, "NOT_FOUND", "Conversation not found");
+                }
+                if (!convo) {
+                    await tx
+                        .insert(aiConversations)
+                        .values({ id: conversationId, userId, isDraft: true })
+                        .onConflictDoNothing();
+                    const [created] = await tx
+                        .select({ userId: aiConversations.userId })
+                        .from(aiConversations)
+                        .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)))
+                        .limit(1);
+                    if (!created) throw new AppError(404, "NOT_FOUND", "Conversation not found");
                 }
 
                 const id = crypto.randomUUID();

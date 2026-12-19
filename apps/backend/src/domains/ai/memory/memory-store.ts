@@ -6,7 +6,6 @@ import {
     gt,
     gte,
     inArray,
-    isNotNull,
     isNull,
     lt,
     ne,
@@ -27,11 +26,12 @@ import {
 import {
     aiConversations,
     aiMemories,
+    aiMemoryWhenBuckets,
     aiMessages,
     durationReports,
     planningRecords,
-    taskNotes,
 } from "../../../db/schema";
+import type { TimeOfDay } from "@cadence/domain/find-time";
 import type { Tx } from "../../../types/db";
 import { setGroupReportsHidden } from "./duration";
 
@@ -115,34 +115,101 @@ export interface NewFact {
     key?: string;
 }
 
-function newFactRow(userId: string, fact: NewFact, hash: string) {
-    const {
-        value = null,
-        embedding = null,
-        embeddingModel = null,
-        validThrough = null,
-        sensitive = false,
-        pinned = false,
-        conversationId = null,
-        messageId = null,
-    } = fact;
+type AvoidOffer = (typeof aiMemories.$inferInsert)["avoidOffer"];
+type DerivedSignalKind = (typeof aiMemories.$inferInsert)["derivedSignalKind"];
+
+const VALID_TIME_OF_DAY = new Set<string>(["early", "morning", "afternoon", "evening", "late"]);
+const asStrVal = (v: unknown) => (typeof v === "string" ? v : undefined);
+const asIntVal = (v: unknown) => (typeof v === "number" ? Math.trunc(v) : undefined);
+
+function unpackWhenField(raw: unknown): { about?: string | null; buckets?: TimeOfDay[] } {
+    if (!raw || typeof raw !== "object") return {};
+    const w = raw as { buckets?: unknown; about?: unknown };
+    const buckets = Array.isArray(w.buckets)
+        ? w.buckets.filter((b): b is TimeOfDay => VALID_TIME_OF_DAY.has(String(b)))
+        : undefined;
+    return { about: typeof w.about === "string" ? w.about : null, buckets };
+}
+
+function setTyped<K extends keyof typeof aiMemories.$inferInsert>(
+    target: Partial<typeof aiMemories.$inferInsert>,
+    key: K,
+    value: (typeof aiMemories.$inferInsert)[K] | undefined,
+) {
+    if (value !== undefined) target[key] = value;
+}
+
+function unpackMemoryValue(value: Record<string, unknown> | null | undefined): {
+    cols: Partial<typeof aiMemories.$inferInsert>;
+    whenBuckets: TimeOfDay[] | undefined;
+} {
+    if (!value) return { cols: {}, whenBuckets: undefined };
+    const when = unpackWhenField(value.when);
+    const cols: Partial<typeof aiMemories.$inferInsert> = {};
+    setTyped(cols, "forgetLabel", asStrVal(value.label));
+    setTyped(cols, "derivedGroupKey", asStrVal(value.group));
+    setTyped(
+        cols,
+        "avoidOffer",
+        value.avoid === "steps" || value.avoid === "later" ? (value.avoid as AvoidOffer) : undefined,
+    );
+    setTyped(cols, "derivedSignalKind", asStrVal(value.signal) as DerivedSignalKind | undefined);
+    setTyped(cols, "derivedBucket", asStrVal(value.bucket));
+    setTyped(cols, "derivedNumerator", asIntVal(value.numerator));
+    setTyped(cols, "derivedDenominator", asIntVal(value.denominator));
+    setTyped(cols, "derivedSampleCount", asIntVal(value.n));
+    setTyped(cols, "derivedMedianMinutes", asIntVal(value.medianMinutes));
+    setTyped(cols, "derivedWindowFrom", asStrVal(value.from));
+    setTyped(cols, "derivedWindowTo", asStrVal(value.to));
+    setTyped(cols, "whenAbout", when.about);
+    return { cols, whenBuckets: when.buckets };
+}
+
+async function syncWhenBuckets(tx: Tx, memoryId: string, buckets: TimeOfDay[] | undefined): Promise<void> {
+    if (buckets === undefined) return;
+    await tx.delete(aiMemoryWhenBuckets).where(eq(aiMemoryWhenBuckets.memoryId, memoryId));
+    const unique = [...new Set(buckets)];
+    if (unique.length > 0) {
+        await tx
+            .insert(aiMemoryWhenBuckets)
+            .values(unique.map((bucket) => ({ memoryId, bucket })))
+            .onConflictDoNothing();
+    }
+}
+
+function provenanceOf(source: FactRow["source"], conversationId: string | null, messageId: string | null) {
+    if (source === "note") {
+        return { sourceConversationId: null, sourceMessageId: null, sourceNoteTaskId: messageId };
+    }
     return {
-        userId,
-        kind: fact.kind,
-        content: fact.content,
-        value,
-        embedding,
-        embeddingModel: embedding ? embeddingModel : null,
-        contentHash: hash,
-        saidOn: fact.saidOn,
-        lastSeenOn: fact.saidOn,
-        validThrough,
-        source: fact.source,
-        confidence: fact.confidence,
-        sensitive,
-        pinned,
         sourceConversationId: conversationId,
-        sourceMessageId: messageId,
+        sourceMessageId: conversationId ? messageId : null,
+        sourceNoteTaskId: null,
+    };
+}
+
+function newFactRow(userId: string, fact: NewFact, hash: string) {
+    const embedding = fact.embedding ?? null;
+    const { cols, whenBuckets } = unpackMemoryValue(fact.value ?? null);
+    return {
+        row: {
+            userId,
+            kind: fact.kind,
+            content: fact.content,
+            ...cols,
+            embedding,
+            embeddingModel: embedding ? (fact.embeddingModel ?? null) : null,
+            contentHash: hash,
+            saidOn: fact.saidOn,
+            lastSeenOn: fact.saidOn,
+            validThrough: fact.validThrough ?? null,
+            source: fact.source,
+            confidence: fact.confidence,
+            sensitive: fact.sensitive ?? false,
+            pinned: fact.pinned ?? false,
+            ...provenanceOf(fact.source, fact.conversationId ?? null, fact.messageId ?? null),
+        },
+        whenBuckets,
     };
 }
 
@@ -174,15 +241,19 @@ export async function insertFact(
         await reinforceFact(tx, userId, same.id, fact.saidOn);
         return { id: same.id, created: false };
     }
+    const { row: values, whenBuckets } = newFactRow(userId, fact, hash);
     const [row] = await tx
         .insert(aiMemories)
-        .values(newFactRow(userId, fact, hash))
+        .values(values)
         .onConflictDoNothing({
             target: [aiMemories.userId, aiMemories.contentHash],
             where: sql`${aiMemories.status} = 'active'`,
         })
         .returning({ id: aiMemories.id });
-    if (row) return { id: row.id, created: true };
+    if (row) {
+        await syncWhenBuckets(tx, row.id, whenBuckets);
+        return { id: row.id, created: true };
+    }
     const [winner] = await tx
         .select({ id: aiMemories.id })
         .from(aiMemories)
@@ -197,6 +268,31 @@ export async function reinforceFact(tx: Tx, userId: string, id: string, today: s
         .update(aiMemories)
         .set({ seenCount: sql`${aiMemories.seenCount} + 1`, lastSeenOn: today, updatedAt: sql`now()` })
         .where(and(eq(aiMemories.userId, userId), eq(aiMemories.id, id), eq(aiMemories.status, "active")));
+}
+
+function factUpdateSet(
+    patch: {
+        content: string;
+        embedding?: number[] | null;
+        embeddingModel?: string | null;
+        today: string;
+        validThrough?: string | null;
+    },
+    hash: string,
+    cols: Partial<typeof aiMemories.$inferInsert>,
+) {
+    const embedding = patch.embedding ?? null;
+    return {
+        content: patch.content,
+        contentHash: hash,
+        ...cols,
+        ...(patch.validThrough !== undefined && { validThrough: patch.validThrough }),
+        embedding,
+        embeddingModel: embedding ? (patch.embeddingModel ?? null) : null,
+        lastSeenOn: patch.today,
+        seenCount: sql`${aiMemories.seenCount} + 1`,
+        updatedAt: sql`now()`,
+    };
 }
 
 export async function updateFact(
@@ -223,21 +319,13 @@ export async function updateFact(
         if (gone.length > 0) await reinforceFact(tx, userId, same.id, patch.today);
         return gone.length > 0;
     }
+    const unpacked = patch.value !== undefined ? unpackMemoryValue(patch.value) : null;
     const rows = await tx
         .update(aiMemories)
-        .set({
-            content: patch.content,
-            contentHash: hash,
-            ...(patch.value !== undefined && { value: patch.value }),
-            ...(patch.validThrough !== undefined && { validThrough: patch.validThrough }),
-            embedding: patch.embedding ?? null,
-            embeddingModel: patch.embedding ? (patch.embeddingModel ?? null) : null,
-            lastSeenOn: patch.today,
-            seenCount: sql`${aiMemories.seenCount} + 1`,
-            updatedAt: sql`now()`,
-        })
+        .set(factUpdateSet(patch, hash, unpacked?.cols ?? {}))
         .where(and(eq(aiMemories.userId, userId), eq(aiMemories.id, id), eq(aiMemories.status, "active")))
         .returning({ id: aiMemories.id });
+    if (rows.length > 0) await syncWhenBuckets(tx, id, unpacked?.whenBuckets);
     return rows.length > 0;
 }
 
@@ -327,15 +415,15 @@ export async function forgetFact(
         .set({
             status: "forgotten",
             forgottenAt: sql`now()`,
+            forgetLabel: label ?? null,
             updatedAt: sql`now()`,
-            value: sql`NULLIF(CASE WHEN ${label ?? null}::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('label', ${label ?? null}::text) END || CASE WHEN ${aiMemories.value} ? 'group' THEN jsonb_build_object('group', ${aiMemories.value} -> 'group') ELSE '{}'::jsonb END, '{}'::jsonb)`,
         })
         .where(and(active(userId), eq(aiMemories.id, id)))
         .returning({
             id: aiMemories.id,
             content: aiMemories.content,
             kind: aiMemories.kind,
-            group: sql<string | null>`${aiMemories.value} ->> 'group'`,
+            group: aiMemories.derivedGroupKey,
         });
     if (!row) return null;
     await toggleDerivedGroup(tx, userId, row.kind, row.group, true);
@@ -348,7 +436,7 @@ export async function restoreFact(tx: Tx, userId: string, id: string): Promise<M
         .set({
             status: "active",
             forgottenAt: null,
-            value: sql`NULLIF(${aiMemories.value} - 'label', '{}'::jsonb)`,
+            forgetLabel: null,
             updatedAt: sql`now()`,
         })
         .where(
@@ -356,10 +444,11 @@ export async function restoreFact(tx: Tx, userId: string, id: string): Promise<M
                 eq(aiMemories.userId, userId),
                 eq(aiMemories.id, id),
                 eq(aiMemories.status, "forgotten"),
+                isNull(aiMemories.scrubbedAt),
                 sql`${aiMemories.forgottenAt} > now() - make_interval(mins => ${UNDO_WINDOW_MINUTES})`,
             ),
         )
-        .returning({ ...FACT_COLUMNS, group: sql<string | null>`${aiMemories.value} ->> 'group'` });
+        .returning({ ...FACT_COLUMNS, group: aiMemories.derivedGroupKey });
     if (!row) return null;
     const { group, ...fact } = row;
     await toggleDerivedGroup(tx, userId, fact.kind, group, false);
@@ -390,16 +479,9 @@ export async function dropOrphanedFacts(tx: Tx, userId: string): Promise<number>
             and(
                 active(userId),
                 eq(aiMemories.seenCount, 1),
-                isNotNull(aiMemories.sourceMessageId),
                 or(
-                    and(
-                        eq(aiMemories.source, "note"),
-                        sql`NOT EXISTS (SELECT 1 FROM ${taskNotes} n WHERE n.user_id = ${aiMemories.userId} AND n.task_id::text = ${aiMemories.sourceMessageId})`,
-                    ),
-                    and(
-                        eq(aiMemories.source, "backfill"),
-                        sql`NOT EXISTS (SELECT 1 FROM ${aiMessages} m WHERE m.id = ${aiMemories.sourceMessageId})`,
-                    ),
+                    and(eq(aiMemories.source, "note"), isNull(aiMemories.sourceNoteTaskId)),
+                    and(eq(aiMemories.source, "backfill"), isNull(aiMemories.sourceMessageId)),
                 ),
             ),
         )
@@ -429,7 +511,7 @@ export async function scrubForgotten(tx: Tx, userId: string): Promise<number> {
                 eq(aiMemories.userId, userId),
                 eq(aiMemories.status, "forgotten"),
                 eq(aiMemories.kind, "pattern"),
-                sql`${aiMemories.value} ->> 'group' LIKE 'slot:%'`,
+                sql`${aiMemories.derivedGroupKey} LIKE 'slot:%'`,
                 expired,
             ),
         );
@@ -440,18 +522,38 @@ export async function scrubForgotten(tx: Tx, userId: string): Promise<number> {
     const rows = await tx
         .update(aiMemories)
         .set({
-            content: sql`left(coalesce(${aiMemories.value} ->> 'label', CASE ${aiMemories.kind} ${labelCase} END), ${MEMORY_LABEL_MAX})`,
-            value: { scrubbed: true },
+            content: sql`left(coalesce(${aiMemories.forgetLabel}, CASE ${aiMemories.kind} ${labelCase} END), ${MEMORY_LABEL_MAX})`,
+            forgetLabel: null,
+            derivedGroupKey: null,
+            avoidOffer: null,
+            whenAbout: null,
+            derivedSignalKind: null,
+            derivedBucket: null,
+            derivedNumerator: null,
+            derivedDenominator: null,
+            derivedSampleCount: null,
+            derivedMedianMinutes: null,
+            derivedWindowFrom: null,
+            derivedWindowTo: null,
+            scrubbedAt: sql`now()`,
         })
         .where(
             and(
                 eq(aiMemories.userId, userId),
                 eq(aiMemories.status, "forgotten"),
                 expired,
-                sql`${aiMemories.value} ->> 'scrubbed' IS DISTINCT FROM 'true'`,
+                isNull(aiMemories.scrubbedAt),
             ),
         )
         .returning({ id: aiMemories.id });
+    if (rows.length > 0) {
+        await tx.delete(aiMemoryWhenBuckets).where(
+            inArray(
+                aiMemoryWhenBuckets.memoryId,
+                rows.map((r) => r.id),
+            ),
+        );
+    }
     return rows.length;
 }
 
@@ -555,17 +657,19 @@ export async function syncActivityFacts(
         const row = have.get(hashes[i]);
         if (row) {
             if (row.content === fact.content) continue;
+            const unpacked = unpackMemoryValue(fact.value);
             await tx
                 .update(aiMemories)
                 .set({
                     content: fact.content,
-                    value: fact.value,
+                    ...unpacked.cols,
                     embedding: fact.embedding,
                     embeddingModel: fact.embedding ? fact.embeddingModel : null,
                     lastSeenOn: today,
                     updatedAt: sql`now()`,
                 })
                 .where(and(eq(aiMemories.userId, userId), eq(aiMemories.id, row.id)));
+            await syncWhenBuckets(tx, row.id, unpacked.whenBuckets);
             changed++;
             continue;
         }

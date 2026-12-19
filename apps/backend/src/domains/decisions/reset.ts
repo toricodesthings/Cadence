@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { RESET_DISPOSITIONS, type ResetDisposition, type ResetSuggestionsRequest } from "@cadence/contracts/planning";
 import { addDays, daysBetween, dayOf, formatInZone, todayIn, type Zone } from "@cadence/domain/time";
 import { weekRoom } from "@cadence/domain/fit-day";
-import { inboxItems, taskMetrics, tasks } from "../../db/schema";
+import { inboxItems, inboxItemSuggestions, taskMetrics, tasks } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { hashIdentifier } from "../../platform/log";
@@ -59,30 +59,28 @@ export async function resetSuggestions(
                     id: inboxItems.id,
                     rawText: inboxItems.rawText,
                     createdAt: inboxItems.createdAt,
-                    analysis: inboxItems.analysis,
+                    projectId: inboxItemSuggestions.projectId,
+                    effort: inboxItemSuggestions.effort,
                 })
                 .from(inboxItems)
+                .leftJoin(inboxItemSuggestions, eq(inboxItemSuggestions.inboxItemId, inboxItems.id))
                 .where(
-                    and(eq(inboxItems.userId, userId), inArray(inboxItems.id, ids), eq(inboxItems.processed, false)),
+                    and(
+                        eq(inboxItems.userId, userId),
+                        inArray(inboxItems.id, ids),
+                        eq(inboxItems.captureStatus, "clarifying"),
+                    ),
                 );
-            rows = found.map((c) => {
-                const analysis = (c.analysis ?? {}) as {
-                    suggestedPlacement?: { projectId?: string };
-                    suggestedEffort?: { effort?: string };
-                };
-                return {
-                    id: c.id,
-                    options: RESET_DISPOSITIONS.captures,
-                    facts: {
-                        text: c.rawText.slice(0, TITLE_CHARS),
-                        ageDays: age(c.createdAt),
-                        ...(analysis.suggestedPlacement?.projectId && {
-                            list: lists.get(analysis.suggestedPlacement.projectId),
-                        }),
-                        ...(analysis.suggestedEffort?.effort && { effortGuess: analysis.suggestedEffort.effort }),
-                    },
-                };
-            });
+            rows = found.map((c) => ({
+                id: c.id,
+                options: RESET_DISPOSITIONS.captures,
+                facts: {
+                    text: c.rawText.slice(0, TITLE_CHARS),
+                    ageDays: age(c.createdAt),
+                    ...(c.projectId && { list: lists.get(c.projectId) }),
+                    ...(c.effort && { effortGuess: c.effort }),
+                },
+            }));
         } else {
             const found = await tx
                 .select({

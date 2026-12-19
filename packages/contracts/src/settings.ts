@@ -82,7 +82,16 @@ export const savedFocusViewRowSchema = z.object({
     id: z.uuid(),
     userId: z.uuid(),
     name: z.string(),
-    definition: z.record(z.string(), z.unknown()),
+    needsDate: z.boolean(),
+    needsProject: z.boolean(),
+    priorityMin: z.number().int().nullable(),
+    effortMin: z.number().int().nullable(),
+    effortMax: z.number().int().nullable(),
+    durationMaxMinutes: z.number().int().nullable(),
+    dueWindow: z.enum(["overdue", "today", "this_week", "this_month"]).nullable(),
+    waitingOnly: z.boolean(),
+    missingStructureOnly: z.boolean(),
+    sortMode: focusViewSortModeSchema,
     isPinned: z.boolean(),
     source: focusViewSourceSchema,
     orderIndex: z.number(),
@@ -96,7 +105,22 @@ export const savedFocusViewRowSchema = z.object({
 
 export type SavedFocusViewRow = z.infer<typeof savedFocusViewRowSchema>;
 
-export const savedFocusViewSchema = savedFocusViewRowSchema.extend({ definition: focusViewDefinitionSchema });
+export const savedFocusViewSchema = savedFocusViewRowSchema
+    .pick({
+        id: true,
+        userId: true,
+        name: true,
+        isPinned: true,
+        source: true,
+        orderIndex: true,
+        presetKey: true,
+        icon: true,
+        color: true,
+        isHidden: true,
+        createdAt: true,
+        updatedAt: true,
+    })
+    .extend({ definition: focusViewDefinitionSchema });
 export type SavedFocusView = z.infer<typeof savedFocusViewSchema>;
 
 export const locationModeSchema = z.enum(["off", "approximate", "precise", "manual"]);

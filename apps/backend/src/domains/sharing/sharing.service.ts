@@ -1,7 +1,15 @@
 import { and, count, eq, gt, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import type { LiveChange } from "@cadence/contracts/live";
 import type { InvitePreview, Joined, ListPerson, RoutineShareWay, ShareRole } from "@cadence/contracts/sharing";
-import { eventMembers, habits, listMembers, routineMembers, shareInvites, tasks } from "../../db/schema";
+import {
+    eventMembers,
+    habits,
+    habitTurnOrder,
+    listMembers,
+    routineMembers,
+    shareInvites,
+    tasks,
+} from "../../db/schema";
 import { toBase64Url } from "../../platform/auth";
 import { AppError } from "../../platform/errors";
 import {
@@ -222,7 +230,7 @@ export async function joinInvite(tx: Tx, userId: string, token: string): Promise
 async function clearTakes(tx: Tx, ownerId: string, listId: string, userIds?: string[]) {
     await tx
         .update(tasks)
-        .set({ takenBy: null, takenAt: null })
+        .set({ takenBy: null })
         .where(
             and(
                 eq(tasks.userId, ownerId),
@@ -281,10 +289,11 @@ export async function removeRoutineMember(tx: Tx, access: RoutineAccess, memberI
 
 export async function stopSharingRoutine(tx: Tx, userId: string, access: RoutineAccess) {
     await tx.delete(routineMembers).where(eq(routineMembers.habitId, access.habitId));
+    await tx.delete(habitTurnOrder).where(eq(habitTurnOrder.habitId, access.habitId));
     await resetInvites(tx, userId, { routineId: access.habitId });
     await tx
         .update(habits)
-        .set({ shareMode: null, turnOrder: null, turnsFrom: null })
+        .set({ shareMode: null, turnsFrom: null })
         .where(and(eq(habits.id, access.habitId), eq(habits.userId, userId)));
 }
 

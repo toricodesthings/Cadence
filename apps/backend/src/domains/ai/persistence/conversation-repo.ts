@@ -1,12 +1,18 @@
 import { and, asc, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import { aiConversations, aiImages, aiMessages } from "../../../db/schema";
 import type { Tx } from "../../../types/db";
-import type { ConversationDetail, ConversationListItem } from "@cadence/contracts/ai";
+import type { AiStreamStatus, ConversationDetail, ConversationListItem } from "@cadence/contracts/ai";
 import { AppError } from "../../../platform/errors";
 import { dropChatFacts } from "../memory/memory-store";
 import { logger } from "../../../platform/log";
 import { historyWindowStart, MAX_HISTORY_TURNS } from "../safety/input-guard";
-import { nextOrderIndex, uiMessageToRow, type MessageStatus, type StoredMessage } from "./message-mapper";
+import {
+    metadataFromMessageRow,
+    nextOrderIndex,
+    uiMessageToRow,
+    type MessageStatus,
+    type StoredMessage,
+} from "./message-mapper";
 import { assertRowRoom } from "../../../platform/storage-ceiling";
 
 const DEFAULT_MESSAGE_LIMIT = 100;
@@ -30,14 +36,27 @@ export async function resolveOrCreateConversation(
             .select({
                 id: aiConversations.id,
                 title: aiConversations.title,
+                isDraft: aiConversations.isDraft,
                 activeStreamId: aiConversations.activeStreamId,
             })
             .from(aiConversations)
             .where(and(eq(aiConversations.id, args.conversationId), eq(aiConversations.userId, userId)))
             .for("update");
 
-        if (existing)
-            return { id: existing.id, created: false, title: existing.title, activeStreamId: existing.activeStreamId };
+        if (existing) {
+            if (existing.isDraft) {
+                await tx
+                    .update(aiConversations)
+                    .set({ isDraft: false, model: args.model ?? null, updatedAt: sql`NOW()` })
+                    .where(and(eq(aiConversations.id, existing.id), eq(aiConversations.userId, userId)));
+            }
+            return {
+                id: existing.id,
+                created: existing.isDraft,
+                title: existing.title,
+                activeStreamId: existing.activeStreamId,
+            };
+        }
 
         await assertRowRoom(tx, userId, "conversations");
         const [created] = await tx
@@ -90,20 +109,44 @@ export async function loadConversationMessages(
         limit = MAX_HISTORY_TURNS;
     }
 
-    return tx
+    const rows = await tx
         .select({
             id: aiMessages.id,
             role: aiMessages.role,
             parts: aiMessages.parts,
-            metadata: aiMessages.metadata,
             status: aiMessages.status,
             orderIndex: aiMessages.orderIndex,
+            clientMessageId: aiMessages.clientMessageId,
+            turnContext: aiMessages.turnContext,
+            model: aiMessages.model,
+            servedModel: aiMessages.servedModel,
+            promptHash: aiMessages.promptHash,
+            inputTokens: aiMessages.inputTokens,
+            outputTokens: aiMessages.outputTokens,
+            totalTokens: aiMessages.totalTokens,
+            reasoningTokens: aiMessages.reasoningTokens,
+            cachedInputTokens: aiMessages.cachedInputTokens,
+            costUsd: aiMessages.costUsd,
+            titleModel: aiMessages.titleModel,
+            titleServedModel: aiMessages.titleServedModel,
+            titleInputTokens: aiMessages.titleInputTokens,
+            titleOutputTokens: aiMessages.titleOutputTokens,
+            titleCostUsd: aiMessages.titleCostUsd,
         })
         .from(aiMessages)
         .where(and(...conditions))
         .orderBy(asc(aiMessages.orderIndex))
         .limit(limit)
         .offset(offset);
+
+    return rows.map((row) => ({
+        id: row.id,
+        role: row.role,
+        parts: row.parts,
+        metadata: metadataFromMessageRow(row),
+        status: row.status,
+        orderIndex: row.orderIndex,
+    }));
 }
 
 async function getLastOrderIndex(tx: Tx, conversationId: string): Promise<number | null> {
@@ -153,7 +196,7 @@ export async function setTurnContext(
 ): Promise<void> {
     await tx
         .update(aiMessages)
-        .set({ metadata: sql`${aiMessages.metadata} || ${JSON.stringify({ turnContext })}::jsonb` })
+        .set({ turnContext })
         .where(
             and(
                 eq(aiMessages.id, messageId),
@@ -232,8 +275,23 @@ export async function saveAssistantMessage(
             target: aiMessages.id,
             set: {
                 parts: row.parts,
-                metadata: row.metadata,
                 status: row.status,
+                clientMessageId: row.clientMessageId,
+                turnContext: row.turnContext,
+                model: row.model,
+                servedModel: row.servedModel,
+                promptHash: row.promptHash,
+                inputTokens: row.inputTokens,
+                outputTokens: row.outputTokens,
+                totalTokens: row.totalTokens,
+                reasoningTokens: row.reasoningTokens,
+                cachedInputTokens: row.cachedInputTokens,
+                costUsd: row.costUsd,
+                titleModel: row.titleModel,
+                titleServedModel: row.titleServedModel,
+                titleInputTokens: row.titleInputTokens,
+                titleOutputTokens: row.titleOutputTokens,
+                titleCostUsd: row.titleCostUsd,
             },
         });
 }
@@ -242,13 +300,12 @@ export async function touchConversation(
     tx: Tx,
     userId: string,
     conversationId: string,
-    opts?: { lastMessageAt?: string; model?: string },
+    opts?: { model?: string },
 ): Promise<void> {
     try {
         await tx
             .update(aiConversations)
             .set({
-                lastMessageAt: opts?.lastMessageAt ?? sql`NOW()`,
                 updatedAt: sql`NOW()`,
                 ...(opts?.model !== undefined && { model: opts.model }),
             })
@@ -278,7 +335,7 @@ export async function listConversations(
 ): Promise<ConversationListItem[]> {
     const limit = clampLimit(opts?.limit, DEFAULT_CONVERSATION_LIMIT, MAX_CONVERSATION_LIMIT);
 
-    const conditions = [eq(aiConversations.userId, userId)];
+    const conditions = [eq(aiConversations.userId, userId), eq(aiConversations.isDraft, false)];
     if (opts?.cursor) {
         conditions.push(lt(aiConversations.lastMessageAt, opts.cursor));
     }
@@ -289,7 +346,7 @@ export async function listConversations(
             title: aiConversations.title,
             lastMessageAt: aiConversations.lastMessageAt,
             archived: aiConversations.archived,
-            learn: sql<boolean>`coalesce(${aiConversations.metadata} ->> 'learn', 'true') <> 'false'`,
+            learn: aiConversations.learn,
         })
         .from(aiConversations)
         .where(and(...conditions))
@@ -312,7 +369,7 @@ export async function getConversation(
             activeStreamId: aiConversations.activeStreamId,
             lastStreamId: aiConversations.lastStreamId,
             lastStreamStatus: aiConversations.lastStreamStatus,
-            learn: sql<boolean>`coalesce(${aiConversations.metadata} ->> 'learn', 'true') <> 'false'`,
+            learn: aiConversations.learn,
         })
         .from(aiConversations)
         .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)));
@@ -352,7 +409,7 @@ export async function finalizeActiveStream(
     userId: string,
     conversationId: string,
     streamId: string,
-    status: MessageStatus,
+    status: AiStreamStatus,
 ): Promise<void> {
     await tx
         .update(aiConversations)
@@ -375,8 +432,7 @@ export async function renameOrArchiveConversation(
     const set: Record<string, unknown> = { updatedAt: sql`NOW()` };
     if (patch.title !== undefined) set.title = patch.title;
     if (patch.archived !== undefined) set.archived = patch.archived;
-    if (patch.learn !== undefined)
-        set.metadata = sql`${aiConversations.metadata} || ${JSON.stringify({ learn: patch.learn })}::jsonb`;
+    if (patch.learn !== undefined) set.learn = patch.learn;
 
     const updated = await tx
         .update(aiConversations)

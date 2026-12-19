@@ -21,7 +21,7 @@ it("a routine is made, ticked off, skipped without penalty, and cleared", async 
     expect(done.body.data.habit).toMatchObject({ currentStreak: 1, totalCompletions: 1 });
 
     const skipped = await habits("POST", `/${habit.id}/resolve`, { targetDate: today, status: "SKIPPED" });
-    expect(skipped.body.data.habit).toMatchObject({ currentStreak: 0, totalCompletions: 0, totalSkips: 1 });
+    expect(skipped.body.data.habit).toMatchObject({ currentStreak: 0, totalCompletions: 0 });
 
     expect((await habits("GET", `/${habit.id}`)).body.data).toMatchObject({ id: habit.id, title: "Stretch" });
 });

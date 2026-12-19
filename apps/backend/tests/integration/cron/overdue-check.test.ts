@@ -81,7 +81,7 @@ describe("pruning", () => {
     it("drops idempotency keys older than 7 days and keeps recent ones", async () => {
         const userId = await createUser();
         await sql(
-            "INSERT INTO mutation_dedup (user_id, client_mutation_id, created_at) VALUES ($1, 'old', NOW() - interval '8 days'), ($1, 'new', NOW())",
+            "INSERT INTO mutation_dedup (user_id, client_mutation_id, result_id, created_at) VALUES ($1, 'old', '00000000-0000-0000-0000-000000000001', NOW() - interval '8 days'), ($1, 'new', '00000000-0000-0000-0000-000000000002', NOW())",
             [userId],
         );
 
@@ -142,7 +142,7 @@ describe("the daily run", () => {
             await createUser({ zone: "Asia/Tokyo" }),
         ];
         await sql(
-            "INSERT INTO mutation_dedup (user_id, client_mutation_id, created_at) VALUES ($1, 'old', '2026-09-01')",
+            "INSERT INTO mutation_dedup (user_id, client_mutation_id, result_id, created_at) VALUES ($1, 'old', '00000000-0000-0000-0000-000000000001', '2026-09-01')",
             [toronto],
         );
         const sent: Array<{ userId: string }> = [];

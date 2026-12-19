@@ -9,7 +9,7 @@ import {
 } from "@cloudflare/workers-oauth-provider";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { MCP_SCOPES, type McpConnectRequest, type McpScope } from "@cadence/contracts/connections";
-import { mcpConnections } from "../../db/schema";
+import { mcpConnectionScopes, mcpConnections } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
@@ -251,10 +251,20 @@ async function recordConnection(
                 ),
             )
             .returning({ id: mcpConnections.id });
+        const { scopes, ...connectionValues } = values;
         const [row] = await tx
             .insert(mcpConnections)
-            .values({ userId, ...values })
+            .values({ userId, ...connectionValues })
             .returning({ id: mcpConnections.id });
+        const validScopes = [...new Set(scopes)].filter((s): s is McpScope =>
+            (MCP_SCOPES as readonly string[]).includes(s),
+        );
+        if (validScopes.length > 0) {
+            await tx
+                .insert(mcpConnectionScopes)
+                .values(validScopes.map((scope) => ({ connectionId: row.id, scope })))
+                .onConflictDoNothing();
+        }
         return { id: row.id, superseded: old.map((r) => r.id) };
     });
     await Promise.all(superseded.map((connectionId) => forgetCodeMode(env, userId, connectionId)));

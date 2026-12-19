@@ -13,7 +13,6 @@ import {
     resolveOrCreateConversation,
     saveAssistantMessage,
     setTurnContext,
-    touchConversation,
 } from "../../../../src/domains/ai/persistence/conversation-repo";
 import { withRls } from "../../../../src/platform/rls";
 let userId: string;
@@ -48,7 +47,14 @@ async function seedThread(owner: string, opts: { lastMessageAt?: string; assista
             { id: `a-${id}`, role: "assistant", parts: opts.assistantParts ?? [{ type: "text", text: "hello" }] },
             { status: "complete" },
         );
-        await touchConversation(tx, owner, id, { lastMessageAt: opts.lastMessageAt });
+        if (opts.lastMessageAt) {
+            const { aiConversations } = await import("../../../../src/db/schema");
+            const { eq } = await import("drizzle-orm");
+            await tx
+                .update(aiConversations)
+                .set({ lastMessageAt: opts.lastMessageAt })
+                .where(eq(aiConversations.id, id));
+        }
         return id;
     });
 }

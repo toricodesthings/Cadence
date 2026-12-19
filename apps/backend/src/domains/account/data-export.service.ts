@@ -1,7 +1,17 @@
 import { and, eq, getTableColumns, getTableName, inArray, is, or } from "drizzle-orm";
 import { PgTable, type PgColumn } from "drizzle-orm/pg-core";
 import * as schema from "../../db/schema";
-import { dataExports, tasks } from "../../db/schema";
+import {
+    aiMemories,
+    dataExports,
+    habitLogs,
+    habits,
+    inboxItems,
+    mcpConnections,
+    planningRecords,
+    savedFocusViews,
+    tags,
+} from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { hashIdentifier, issuesFromError, logger } from "../../platform/log";
@@ -13,11 +23,48 @@ import type { Env } from "../../types/env";
 const FROM = { email: "noreply@mail.cadenceapp.cloud", name: "Cadence" };
 
 const TIME_NOTE =
-    "Days (due_on, end_on, hidden_until, target_date, first_scheduled…) are calendar days as YYYY-MM-DD with no time zone. Moments (scheduled_start, scheduled_end, created_at, …) are ISO 8601 in UTC (…Z); a timed task's zone column is the time zone it was planned in. users.time_zone is yours.";
+    "Days (due_on, end_on, hidden_until, target_date…) are calendar days as YYYY-MM-DD with no time zone. Moments (scheduled_start, scheduled_end, created_at, …) are ISO 8601 in UTC (…Z); a timed task's zone column is the time zone it was planned in. users.time_zone is yours.";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 
 const SKIPPED_TABLES = new Set(["mutation_dedup"]);
+
+const HABIT_CHILDREN = new Set(["habit_steps", "habit_times", "habit_weekday_times", "habit_turn_order"]);
+const HABIT_LOG_CHILDREN = new Set(["habit_log_steps", "habit_log_time_marks"]);
+
+type OwnedTable =
+    | typeof habits
+    | typeof habitLogs
+    | typeof inboxItems
+    | typeof aiMemories
+    | typeof planningRecords
+    | typeof mcpConnections
+    | typeof savedFocusViews
+    | typeof tags;
+
+function parentScopeFor(tx: Tx, name: string, all: Record<string, PgColumn>, userId: string) {
+    const owned = (table: OwnedTable) => tx.select({ id: table.id }).from(table).where(eq(table.userId, userId));
+    if (HABIT_CHILDREN.has(name)) return inArray(all.habitId, owned(habits));
+    if (HABIT_LOG_CHILDREN.has(name)) return inArray(all.habitLogId, owned(habitLogs));
+    if (name === "task_tags") return inArray(all.tagId, owned(tags));
+    const lookup: Record<string, [PgColumn, OwnedTable]> = {
+        inbox_item_dismissed_entities: [all.inboxItemId, inboxItems],
+        ai_memory_when_buckets: [all.memoryId, aiMemories],
+        planning_record_feasible_buckets: [all.planningRecordId, planningRecords],
+        mcp_connection_scopes: [all.connectionId, mcpConnections],
+        saved_focus_view_states: [all.focusViewId, savedFocusViews],
+    };
+    const entry = lookup[name];
+    return entry ? inArray(entry[0], owned(entry[1])) : undefined;
+}
+
+function scopeForTable(tx: Tx, name: string, all: Record<string, PgColumn>, userId: string) {
+    if ("userId" in all) return eq(all.userId, userId);
+    if (name === "users") return eq(all.id, userId);
+    if (name === "share_invites") return eq(all.createdBy, userId);
+    if ("fromUserId" in all) return or(eq(all.fromUserId, userId), eq(all.toUserId, userId));
+    return parentScopeFor(tx, name, all, userId);
+}
 
 export async function buildExport(tx: Tx, identity: { userId: string; email: string }): Promise<string> {
     const { userId } = identity;
@@ -31,18 +78,7 @@ export async function buildExport(tx: Tx, identity: { userId: string; email: str
                 ([, column]) => !["PgVector", "PgHalfVector"].includes(column.columnType) && !column.generated,
             ),
         );
-        const scope =
-            "userId" in all
-                ? eq(all.userId, userId)
-                : name === "users"
-                  ? eq(all.id, userId)
-                  : name === "share_invites"
-                    ? eq(all.createdBy, userId)
-                    : "fromUserId" in all
-                      ? or(eq(all.fromUserId, userId), eq(all.toUserId, userId))
-                      : "taskId" in all
-                        ? inArray(all.taskId, tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.userId, userId)))
-                        : undefined;
+        const scope = scopeForTable(tx, name, all, userId);
         if (!scope) throw new Error(`data export doesn't know how to scope ${name}`);
         data[name] = await tx
             .select(columns as never)

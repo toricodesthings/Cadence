@@ -101,7 +101,11 @@ async function approved(t: Awaited<ReturnType<typeof setup>>, userId: string, sc
 const rows = (userId: string) =>
     asOwner((pg) =>
         pg.query<{ id: string; scopes: string[]; revoked: boolean; client_id: string }>(
-            "SELECT id, scopes, revoked_at IS NOT NULL AS revoked, client_id FROM mcp_connections WHERE user_id = $1 ORDER BY created_at",
+            `SELECT c.id,
+                    coalesce((SELECT array_agg(s.scope::text ORDER BY s.scope) FROM mcp_connection_scopes s WHERE s.connection_id = c.id), '{}'::text[]) AS scopes,
+                    c.revoked_at IS NOT NULL AS revoked,
+                    c.client_id
+             FROM mcp_connections c WHERE c.user_id = $1 ORDER BY c.created_at`,
             [userId],
         ),
     ).then((r) => r.rows);

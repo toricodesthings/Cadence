@@ -35,7 +35,7 @@ import type { DbClient, Tx } from "../../types/db";
 import type { Env } from "../../types/env";
 import { writeNote } from "../notes/notes.service";
 import { placeTagIds, retagForMove } from "../tags/tags.service";
-import { assertRowRoom, assertStorageRoom } from "../../platform/storage-ceiling";
+import { assertRowRoom } from "../../platform/storage-ceiling";
 
 const WHEN_COLUMNS = {
     dueDate: tasks.dueDate,
@@ -267,7 +267,6 @@ export async function createTask(
     if (tagIds.length) await assertOwnership(tx, tagOwnerId, { tagIds });
     const allTagIds = [...new Set([...tagIds, ...(await placeTagIds(tx, tagOwnerId, values))])];
     await assertRowRoom(tx, userId, "tasks");
-    await assertStorageRoom(tx, userId, [values.content]);
 
     const interactionMode = values.interactionMode ?? suggestInteractionMode(values);
     const [row] = await insertWithClientId(() =>
@@ -358,7 +357,6 @@ export async function duplicateTask(tx: Tx, userId: string, id: string, title?: 
     throwIfNotFound(original, "Task");
     validateTaskRecurrenceRule(original.recurrenceRule, original.zone ?? "UTC");
     await assertRowRoom(tx, userId, "tasks");
-    await assertStorageRoom(tx, userId, [original.content]);
 
     const [dup] = await tx
         .insert(tasks)
@@ -367,7 +365,6 @@ export async function duplicateTask(tx: Tx, userId: string, id: string, title?: 
             projectId: original.projectId,
             sectionId: original.sectionId,
             title: title ?? `${original.title} (copy)`,
-            content: original.content,
             state: "ACTIVE",
             orderIndex: original.orderIndex + 0.001,
             ...(isTimedFixedSeries(original)
@@ -377,7 +374,6 @@ export async function duplicateTask(tx: Tx, userId: string, id: string, title?: 
             scheduledEnd: original.scheduledEnd,
             zone: original.zone,
             durationEstimate: original.durationEstimate,
-            timezoneLocked: original.timezoneLocked,
             priority: original.priority,
             effort: original.effort,
             linkedAppId: original.linkedAppId,
@@ -454,7 +450,6 @@ export async function updateTask(tx: Tx, userId: string, id: string, body: TaskP
         : undefined;
     const patch: Record<string, unknown> = stored ? stored.patch : body;
     const versionCondition = !needsExisting && expectedUpdatedAt ? sameVersionSql(expectedUpdatedAt) : undefined;
-    await assertStorageRoom(tx, userId, [body.content]);
     if (body.state === "COMPLETE") {
         const [stored] = await tx
             .select({ interactionMode: tasks.interactionMode })
@@ -468,7 +463,6 @@ export async function updateTask(tx: Tx, userId: string, id: string, body: TaskP
     const { effortOrigin, ...columns } = patch as typeof patch & { effortOrigin?: "manual" | "accepted" };
     const provenance = {
         ...(columns.effort !== undefined ? effortProvenance(columns.effort as number | null, effortOrigin) : {}),
-        ...(columns.takenBy !== undefined ? { takenAt: columns.takenBy ? sql`NOW()` : null } : {}),
         ...guessAfterWrite(columns as Parameters<typeof guessAfterWrite>[0]),
     };
 

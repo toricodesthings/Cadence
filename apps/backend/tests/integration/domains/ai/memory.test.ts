@@ -85,7 +85,7 @@ async function seedChat(user: string, texts: string[], lastAt = "2026-10-01T10:0
 
 const facts = async (user: string) =>
     sql(
-        `SELECT id, kind, content, value, status, source, confidence, seen_count, source_conversation_id, embedding IS NULL AS no_embedding,
+        `SELECT id, kind, content, scrubbed_at IS NOT NULL AS scrubbed, status, source, confidence, seen_count, source_conversation_id, embedding IS NULL AS no_embedding,
                 said_on::text AS said_on, last_seen_on::text AS last_seen_on
          FROM ai_memories WHERE user_id = $1 ORDER BY created_at`,
         [user],
@@ -199,7 +199,7 @@ describe("forget and undo", () => {
         await runMemoryJob(env, new Date());
         page = (await memory("GET", "")).body.data;
         expect(page.forgotten).toEqual([{ id, label: "something about your life" }]);
-        expect((await facts(userId))[0]).toMatchObject({ no_embedding: true, value: { scrubbed: true } });
+        expect((await facts(userId))[0]).toMatchObject({ no_embedding: true, scrubbed: true });
         expect((await memory("POST", `/${id}/restore`)).status).toBe(404);
     });
 
@@ -262,7 +262,7 @@ describe("memory's delayed messages (nothing polls)", () => {
             content: "Sister Maya's wedding is 2027-06-14",
             status: "active",
         });
-        expect(after.find((f) => f.id === gone.id)).toMatchObject({ value: { scrubbed: true } });
+        expect(after.find((f) => f.id === gone.id)).toMatchObject({ scrubbed: true });
     });
 
     it("a reading comes back later while the chat is still going, and ends once it has been read", async () => {
@@ -366,9 +366,9 @@ describe("learning from a chat", () => {
                 source_conversation_id: chat,
             }),
         ]);
-        expect(
-            (await sql("SELECT metadata ->> 'memoryCursor' AS c FROM ai_conversations WHERE id = $1", [chat]))[0].c,
-        ).toEqual(expect.any(String));
+        expect((await sql("SELECT memory_cursor::text AS c FROM ai_conversations WHERE id = $1", [chat]))[0].c).toEqual(
+            expect.any(String),
+        );
 
         const again = await learnFromConversation(env, userId, chat, now);
         expect(again.skipped).toBe(true);
@@ -387,7 +387,7 @@ describe("learning from a chat", () => {
             capped: true,
         });
         expect(
-            (await sql("SELECT metadata ? 'memoryCursor' AS has FROM ai_conversations WHERE id = $1", [chat]))[0].has,
+            (await sql("SELECT memory_cursor IS NOT NULL AS has FROM ai_conversations WHERE id = $1", [chat]))[0].has,
         ).toBe(false);
 
         const admit = vi.fn(async () => true);
@@ -424,9 +424,12 @@ describe("learning from a chat", () => {
         const chat = await seedChat(userId, ["I work afternoons now"]);
         model.reply = JSON.stringify({ facts: [{ from: "m1", kind: "life", text: "Works afternoons", flags: [] }] });
         model.match = id;
-        await sql("UPDATE ai_memories SET embedding_model = $2 WHERE id = $1", [id, "qwen/qwen3-embedding-8b"]);
         const vec = `[${Array.from({ length: 512 }, () => 0.1).join(",")}]`;
-        await sql("UPDATE ai_memories SET embedding = $2::halfvec WHERE id = $1", [id, vec]);
+        await sql("UPDATE ai_memories SET embedding = $2::halfvec, embedding_model = $3 WHERE id = $1", [
+            id,
+            vec,
+            "qwen/qwen3-embedding-8b",
+        ]);
 
         const result = await learnFromConversation(env, userId, chat, now);
 
@@ -449,12 +452,12 @@ describe("learning from a chat", () => {
         expect(await learnFromConversation(env, userId, racing, now)).toMatchObject({ saved: 0 });
         expect(await facts(userId)).toHaveLength(0);
         expect(
-            (await sql("SELECT metadata ? 'memoryCursor' AS has FROM ai_conversations WHERE id = $1", [racing]))[0].has,
+            (await sql("SELECT memory_cursor IS NOT NULL AS has FROM ai_conversations WHERE id = $1", [racing]))[0].has,
         ).toBe(false);
 
         model.beforeWrite = undefined;
         const optedOut = await seedChat(userId, ["I like short replies"]);
-        await sql("UPDATE ai_conversations SET metadata = '{\"learn\": false}' WHERE id = $1", [optedOut]);
+        await sql("UPDATE ai_conversations SET learn = false WHERE id = $1", [optedOut]);
         expect(await learnFromConversation(env, userId, optedOut, now)).toMatchObject({ saved: 0, skipped: true });
 
         await setMode("off");
@@ -494,7 +497,7 @@ describe("learning from a chat", () => {
         });
         model.match = id;
         const cursor = async () =>
-            (await sql("SELECT metadata ->> 'memoryCursor' AS c FROM ai_conversations WHERE id = $1", [chat]))[0].c;
+            (await sql("SELECT memory_cursor::text AS c FROM ai_conversations WHERE id = $1", [chat]))[0].c;
 
         model.embedFails = true;
         expect(await learnFromConversation(env, userId, chat, now)).toMatchObject({ failed: true, saved: 0 });
@@ -685,7 +688,7 @@ describe("recall", () => {
     ) =>
         sql(
             `INSERT INTO ai_memories (user_id, kind, content, said_on, last_seen_on, source, confidence, valid_through, pinned)
-             VALUES ($1, $2::memory_kind, $3, '2026-06-01', $4, 'chat', $5::memory_confidence, $6, $7) RETURNING id`,
+             VALUES ($1, $2::memory_kind, $3, LEAST('2026-06-01'::date, $4::date), $4, 'chat', $5::memory_confidence, $6, $7) RETURNING id`,
             [
                 userId,
                 kind,
@@ -774,7 +777,7 @@ describe("recall", () => {
     it("keeps every recall-only kind eligible and ignores expired, forgotten and other-user facts", async () => {
         await add("life", "Expired", { validThrough: "2026-10-11" });
         const [forgotten] = await add("constraint", "Forgotten");
-        await sql("UPDATE ai_memories SET status = 'forgotten' WHERE id = $1", [forgotten.id]);
+        await sql("UPDATE ai_memories SET status = 'forgotten', forgotten_at = now() WHERE id = $1", [forgotten.id]);
         await insertFact(await createUser(), "Other person's active fact");
         expect(await coverage()).toEqual({ lines: [], hasRecallCandidates: false });
         for (const kind of ["pattern", "duration"]) {
@@ -850,7 +853,7 @@ describe("recall", () => {
         const other = await createUser();
         await insertFact(other, "Their wedding is in June");
         await add("life", "Wedding venue was booked");
-        await sql("UPDATE ai_memories SET status = 'forgotten' WHERE user_id = $1", [userId]);
+        await sql("UPDATE ai_memories SET status = 'forgotten', forgotten_at = now() WHERE user_id = $1", [userId]);
         expect(await recall("wedding")).toEqual([]);
     });
 });
@@ -912,7 +915,7 @@ describe("the nightly pass", () => {
     ) => {
         const [{ id }] = await sql(
             `INSERT INTO ai_memories (user_id, kind, content, said_on, last_seen_on, source, confidence, pinned, embedding, embedding_model, seen_count)
-             VALUES ($1, $2::memory_kind, $3, '2026-08-01', $4, 'chat', $5::memory_confidence, $6, $7::halfvec, $8, 1) RETURNING id`,
+             VALUES ($1, $2::memory_kind, $3, LEAST('2026-08-01'::date, $4::date), $4, 'chat', $5::memory_confidence, $6, $7::halfvec, $8, 1) RETURNING id`,
             [
                 userId,
                 extra.kind ?? "life",
@@ -1002,7 +1005,7 @@ describe("the nightly pass", () => {
 describe("Full: learning from what the person does", () => {
     const signals = async () =>
         sql(
-            'SELECT kind, on_::text AS on, bucket, subject, minutes FROM (SELECT kind, "on" AS on_, bucket, subject, minutes FROM ai_memory_signals WHERE user_id = $1) s ORDER BY on_',
+            'SELECT kind, on_::text AS on, bucket, subject FROM (SELECT kind, "on" AS on_, bucket, subject FROM ai_memory_signals WHERE user_id = $1) s ORDER BY on_',
             [userId],
         );
 
@@ -1140,7 +1143,7 @@ describe("Full: learning from task notes", () => {
             [userId],
         );
         await sql(
-            "INSERT INTO task_notes (task_id, user_id, body, word_count, updated_at) VALUES ($1, $2, $3, 20, '2026-10-12T10:00:00Z')",
+            "INSERT INTO task_notes (task_id, user_id, body, updated_at) VALUES ($1, $2, $3, '2026-10-12T10:00:00Z')",
             [taskId, userId, body],
         );
         return taskId as string;
@@ -1159,9 +1162,7 @@ describe("Full: learning from task notes", () => {
         expect(
             (await sql("SELECT source, confidence, content FROM ai_memories WHERE user_id = $1", [userId]))[0],
         ).toMatchObject({ source: "note", confidence: "observed", content: "Gets carsick on buses" });
-        const [{ n }] = await sql("SELECT cardinality(line_hashes) AS n FROM ai_memory_notes WHERE task_id = $1", [
-            taskId,
-        ]);
+        const [{ n }] = await sql("SELECT count(*)::int AS n FROM ai_memory_note_lines WHERE task_id = $1", [taskId]);
         expect(n).toBe(2);
 
         const { generateText } = await import("ai");
@@ -1190,10 +1191,9 @@ describe("Full: the 90-day catch-up", () => {
         const old = await seedChat(userId, ["I am allergic to peanuts"], "2026-09-01T15:00:00Z");
         const older = await seedChat(userId, ["I teach on Thursdays"], "2026-08-10T15:00:00Z");
         const covered = await seedChat(userId, ["Already read this one"], "2026-09-10T15:00:00Z");
-        await sql(
-            "UPDATE ai_conversations SET metadata = jsonb_build_object('memoryCursor', '2026-09-10T15:00:00Z'::text) WHERE id = $1",
-            [covered],
-        );
+        await sql("UPDATE ai_conversations SET memory_cursor = '2026-09-10T15:00:00Z'::timestamptz WHERE id = $1", [
+            covered,
+        ]);
         const ancient = await seedChat(userId, ["From before the 90 days"], "2026-05-01T15:00:00Z");
 
         const page = (await setMode("full")).body.data;
@@ -1417,11 +1417,11 @@ describe("0.37.0: memory that keeps what matters", () => {
             [userId],
         );
         await sql(
-            `INSERT INTO task_notes (task_id, user_id, body, word_count) VALUES ($1, $2, 'My sister prefers early flights', 5)`,
+            `INSERT INTO task_notes (task_id, user_id, body) VALUES ($1, $2, 'My sister prefers early flights')`,
             [taskId, userId],
         );
         await sql(
-            `INSERT INTO ai_memories (user_id, kind, content, said_on, last_seen_on, source, confidence, source_message_id) VALUES ($1, 'life', 'Sister prefers early flights', '2026-10-01', '2026-10-01', 'note', 'observed', $2)`,
+            `INSERT INTO ai_memories (user_id, kind, content, said_on, last_seen_on, source, confidence, source_note_task_id) VALUES ($1, 'life', 'Sister prefers early flights', '2026-10-01', '2026-10-01', 'note', 'observed', $2)`,
             [userId, taskId],
         );
         await nightlyForUser(env, userId, new Date("2026-10-12T07:30:00Z"));
@@ -1452,7 +1452,7 @@ describe("0.37.0: memory that keeps what matters", () => {
             "INSERT INTO ai_messages (id, conversation_id, user_id, role, parts, order_index, created_at) VALUES ($1, $2, $3, 'user', $4::jsonb, 9, now() + interval '1 minute')",
             [crypto.randomUUID(), before, userId, JSON.stringify([{ type: "text", text: "I teach on Thursdays" }])],
         );
-        await sql("UPDATE ai_conversations SET metadata = metadata - 'memoryCursor' WHERE id = $1", [before]);
+        await sql("UPDATE ai_conversations SET memory_cursor = NULL WHERE id = $1", [before]);
         expect(await learnFromConversation(env, userId, before, new Date("2026-10-12T11:00:00Z"))).toMatchObject({
             saved: 1,
         });
@@ -1516,9 +1516,17 @@ describe("0.37.0: what a person can take with them", () => {
         const { buildExport } = await import("../../../../src/domains/account/data-export.service");
         await setMode("full");
         await insertFact(userId, "Works night shifts");
-        await sql(
-            `INSERT INTO planning_records (user_id, kind, chosen, feasible, suggested, outcome, said_on) VALUES ($1, 'slot', 'evening', '{morning,evening}', false, 'chosen', '2026-10-01')`,
+        const [{ id: tid }] = await sql(
+            `INSERT INTO tasks (user_id, title, order_index) VALUES ($1, 'Export slot', 0) RETURNING id`,
             [userId],
+        );
+        const [{ id: rid }] = await sql(
+            `INSERT INTO planning_records (user_id, task_id, kind, suggested, outcome, said_on) VALUES ($1, $2, 'slot', false, 'chosen', '2026-10-01') RETURNING id`,
+            [userId, tid],
+        );
+        await sql(
+            `INSERT INTO planning_record_feasible_buckets (planning_record_id, bucket, is_chosen) VALUES ($1, 'morning', false), ($1, 'evening', true)`,
+            [rid],
         );
         const json = JSON.parse(
             await withRls(getTestDb(), userId, (tx) => buildExport(tx, { userId, email: "a@b.c" })),

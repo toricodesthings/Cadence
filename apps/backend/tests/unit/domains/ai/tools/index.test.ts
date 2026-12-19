@@ -37,7 +37,6 @@ const baseTask: TaskRow = {
     waitingOn: null,
     interactionMode: "task",
     recurrenceRule: null,
-    content: "SECRET full markdown body that must never be projected",
 };
 
 describe("toMinimalTask", () => {
@@ -175,7 +174,6 @@ describe("toMinimalInboxItem", () => {
                 rawText: "call mom tmrw",
                 captureKind: "task",
                 captureStatus: "clarifying",
-                processed: false,
             }),
         ).toEqual({
             isNote: false,

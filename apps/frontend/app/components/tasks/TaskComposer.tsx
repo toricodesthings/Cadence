@@ -183,7 +183,7 @@ export function useTaskComposer({
                 dismissedEntityIds,
                 extra: {
                     orderIndex: settings?.tasks?.newTaskPlacement === "top" ? 0 : computeNextOrderIndex(siblings),
-                    content: notes.trim() || null,
+                    note: notes.trim() || null,
                     ...effortChoice.saved,
                     ...(project && target !== UNSECTIONED_ID && { sectionId: target }),
                 },

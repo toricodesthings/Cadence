@@ -20,12 +20,15 @@ beforeAll(startTestDb);
 
 async function connect(userId: string, scopes: string[]): Promise<string> {
     const id = crypto.randomUUID();
-    await asOwner((pg) =>
-        pg.query(
-            "INSERT INTO mcp_connections (id, user_id, client_id, client_name, redirect_uri, scopes) VALUES ($1, $2, 'client', 'Claude', 'https://claude.ai/api/mcp/auth_callback', $3)",
-            [id, userId, scopes],
-        ),
-    );
+    await asOwner(async (pg) => {
+        await pg.query(
+            "INSERT INTO mcp_connections (id, user_id, client_id, client_name, redirect_uri) VALUES ($1, $2, 'client', 'Claude', 'https://claude.ai/api/mcp/auth_callback')",
+            [id, userId],
+        );
+        for (const scope of scopes) {
+            await pg.query("INSERT INTO mcp_connection_scopes (connection_id, scope) VALUES ($1, $2)", [id, scope]);
+        }
+    });
     return id;
 }
 

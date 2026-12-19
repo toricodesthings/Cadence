@@ -203,7 +203,6 @@ describe("an editor", () => {
         const taken = await editor.tasks("PATCH", `/${task.id}`, { takenBy: editorId });
         expect(taken.status).toBe(200);
         expect(taken.body.data.takenBy).toBe(editorId);
-        expect(taken.body.data.takenAt).toBeTruthy();
 
         const assignOther = await owner.tasks("PATCH", `/${task.id}`, { takenBy: viewerId });
         expect(assignOther.status).toBe(403);
@@ -216,7 +215,6 @@ describe("an editor", () => {
         const cleared = await owner.tasks("PATCH", `/${task.id}`, { takenBy: null });
         expect(cleared.status).toBe(200);
         expect(cleared.body.data.takenBy).toBeNull();
-        expect(cleared.body.data.takenAt).toBeNull();
 
         await owner.tasks("PATCH", `/${task.id}`, { takenBy: ownerId });
         const editorClearOwner = await editor.tasks("PATCH", `/${task.id}`, { takenBy: null });

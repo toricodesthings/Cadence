@@ -27,6 +27,8 @@ export const cheerSchema = z.object({ targetDate: localDateSchema });
 
 export const habitStatusSchema = z.enum(["COMPLETED", "SKIPPED", "PENDING"]);
 export type HabitStatus = z.infer<typeof habitStatusSchema>;
+export const routineScheduleModeSchema = z.enum(["simple", "steps", "times"]);
+export type RoutineScheduleMode = z.infer<typeof routineScheduleModeSchema>;
 
 export const HABIT_WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"] as const;
 const habitTimeSchema = z.union([wallTimeSchema, z.literal("")]);
@@ -117,26 +119,19 @@ export const habitRowSchema = z.object({
     title: z.string(),
     description: z.string().nullable(),
     recurrenceRule: z.string(),
+    scheduleMode: routineScheduleModeSchema,
     targetTime: z.string().nullable(),
-    targetTimes: z.record(z.string(), z.string()).nullable(),
     emoji: z.string().nullable(),
     reminderEnabled: z.boolean(),
     projectId: z.uuid().nullable(),
     sortOrder: z.number(),
     pausedUntil: z.string().nullable(),
-    totalCompletions: z.number().int(),
-    totalSkips: z.number().int(),
-    currentStreak: z.number().int(),
-    longestStreak: z.number().int(),
     colorAccent: z.string(),
     archived: z.boolean(),
     notes: z.string().nullable(),
-    steps: z.array(z.object({ id: z.string(), title: z.string() })).nullable(),
-    times: z.array(z.string()).nullable(),
     linkedAppId: z.string().nullable(),
     linkedUrl: z.string().nullable(),
     shareMode: routineShareModeSchema.nullable(),
-    turnOrder: z.array(z.uuid()).nullable(),
     turnsFrom: z.string().nullable(),
     createdAt: instantSchema,
     updatedAt: instantSchema,
@@ -152,9 +147,6 @@ export const habitLogRowSchema = z.object({
     status: habitStatusSchema,
     targetDate: z.string(),
     completedAt: instantSchema.nullable(),
-    resolvedAt: instantSchema.nullable(),
-    stepStatus: habitLogStepStatusSchema.nullable(),
-    timeMarks: z.record(z.string(), timeMarkSchema).nullable(),
     createdAt: instantSchema,
 });
 
@@ -163,12 +155,17 @@ export const habitLogSchema = habitLogRowSchema.extend({
     userId: z.uuid().optional(),
     stepStatus: habitLogStepStatusSchema.nullable().optional(),
     timeMarks: z.record(z.string(), timeMarkSchema).nullable().optional(),
-    resolvedAt: z.string().nullable().optional(),
     createdAt: z.string().optional(),
 });
 export type HabitLog = z.infer<typeof habitLogSchema>;
 
 export const habitSchema = habitRowSchema.extend({
+    targetTimes: z.record(z.string(), z.string()).nullable(),
+    steps: z.array(z.object({ id: z.string(), title: z.string() })).nullable(),
+    times: z.array(z.string()).nullable(),
+    totalCompletions: z.number().int(),
+    currentStreak: z.number().int(),
+    longestStreak: z.number().int(),
     linkedAppId: z.string().nullable().optional(),
     linkedUrl: z.string().nullable().optional(),
     shareMode: routineShareModeSchema.nullable().optional(),

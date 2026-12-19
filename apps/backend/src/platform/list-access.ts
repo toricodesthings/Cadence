@@ -3,7 +3,16 @@ import type { LiveChange } from "@cadence/contracts/live";
 import type { RoutineShareMode } from "@cadence/contracts/habit";
 import { SHARE_CEILINGS, type ListRole, type ShareWhat } from "@cadence/contracts/sharing";
 import { audienceOf, roleIn, shapeFor } from "@cadence/domain/sharing";
-import { eventMembers, habits, listMembers, personalEvents, projects, routineMembers, tasks } from "../db/schema";
+import {
+    eventMembers,
+    habits,
+    habitTurnOrder,
+    listMembers,
+    personalEvents,
+    projects,
+    routineMembers,
+    tasks,
+} from "../db/schema";
 import { withCallerRls } from "./rls";
 import { AppError } from "./errors";
 import type { AppContext } from "./types";
@@ -72,7 +81,6 @@ export async function routineAccess(tx: Tx, callerId: string, habitId: string): 
             id: habits.id,
             ownerId: habits.userId,
             shareMode: habits.shareMode,
-            turnOrder: habits.turnOrder,
             turnsFrom: habits.turnsFrom,
             recurrenceRule: habits.recurrenceRule,
             createdAt: habits.createdAt,
@@ -80,11 +88,18 @@ export async function routineAccess(tx: Tx, callerId: string, habitId: string): 
         .from(habits)
         .where(eq(habits.id, habitId));
     if (!habit) throw new AppError(404, "NOT_FOUND", "Routine not found");
-    const members = await tx
-        .select({ userId: routineMembers.userId, role: routineMembers.role })
-        .from(routineMembers)
-        .where(eq(routineMembers.habitId, habitId))
-        .orderBy(asc(routineMembers.joinedAt));
+    const [members, turnRows] = await Promise.all([
+        tx
+            .select({ userId: routineMembers.userId, role: routineMembers.role })
+            .from(routineMembers)
+            .where(eq(routineMembers.habitId, habitId))
+            .orderBy(asc(routineMembers.joinedAt)),
+        tx
+            .select({ userId: habitTurnOrder.userId })
+            .from(habitTurnOrder)
+            .where(eq(habitTurnOrder.habitId, habitId))
+            .orderBy(asc(habitTurnOrder.position)),
+    ]);
     const role = roleIn(callerId, habit.ownerId, members);
     if (!role) throw new AppError(404, "NOT_FOUND", "Routine not found");
     const participants = [
@@ -98,7 +113,7 @@ export async function routineAccess(tx: Tx, callerId: string, habitId: string): 
         audience: audienceOf(habit.ownerId, members),
         participants,
         shareMode: habit.shareMode,
-        turnOrder: habit.turnOrder,
+        turnOrder: turnRows.length > 0 ? turnRows.map((r) => r.userId) : null,
         turnsFrom: habit.turnsFrom,
         recurrenceRule: habit.recurrenceRule,
         createdAt: habit.createdAt,

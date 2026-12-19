@@ -5,15 +5,15 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1795657997259,
+      "when": 1796680358084,
       "tag": "0000_baseline",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1796680358084,
-      "tag": "0001_profile_in_cadence",
+      "when": 1797665059475,
+      "tag": "0001_normalize_schema",
       "breakpoints": true
     }
   ]

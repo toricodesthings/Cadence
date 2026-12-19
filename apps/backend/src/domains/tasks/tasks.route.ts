@@ -40,6 +40,7 @@ import {
 import type { Tx } from "../../types/db";
 import { inferTaskFieldsFromParse } from "@cadence/domain/nlp-draft";
 import { loadNlpRuntime, persistNlpSnapshot } from "./task-nlp";
+import { writeNote } from "../notes/notes.service";
 import { recordSlot } from "../ai/memory/planning.service";
 import { suggestEffortGuess } from "../decisions/effort-guess";
 import {
@@ -218,7 +219,7 @@ export const taskRoutes = new Hono<AppEnv>()
     })
     .post("/", apiValidator("json", insertTaskSchema), async (c) => {
         const userId = c.get("userId");
-        const { tagIds, nlp, ...body } = c.req.valid("json");
+        const { tagIds, nlp, note, ...body } = c.req.valid("json");
         const idempotencyKey = getIdempotencyKey(c);
         const db = getDbClient(c.env);
 
@@ -269,6 +270,7 @@ export const taskRoutes = new Hono<AppEnv>()
             if (taskBody.projectId && taskBody.projectId !== body.projectId)
                 access = await listAccess(tx, userId, taskBody.projectId);
             const { row, tagIds: storedTagIds } = await createTask(tx, ownerId, taskBody, allTagIds, userId);
+            if (note) await writeNote(tx, ownerId, row.id, note, { expectedVersion: 0 });
             const personal =
                 guestReminder && guestReminder.reminderAt !== null
                     ? await upsertPersonalReminder(tx, userId, row.id, guestReminder)

@@ -7,8 +7,8 @@ import {
     mcpScopeSchema,
     type McpConnection,
 } from "@cadence/contracts/connections";
-import { and, desc, eq, isNull } from "drizzle-orm";
-import { mcpConnections } from "../../db/schema";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { mcpConnectionScopes, mcpConnections } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { AppError, throwIfNotFound } from "../../platform/errors";
@@ -57,13 +57,30 @@ export const connectionRoutes = new Hono<AppEnv>()
     .get("/", async (c) => {
         const userId = c.get("userId");
         const [rows, live] = await Promise.all([
-            withRls(getDbClient(c.env), userId, (tx) =>
-                tx
+            withRls(getDbClient(c.env), userId, async (tx) => {
+                const conns = await tx
                     .select()
                     .from(mcpConnections)
                     .where(and(eq(mcpConnections.userId, userId), isNull(mcpConnections.revokedAt)))
-                    .orderBy(desc(mcpConnections.createdAt)),
-            ),
+                    .orderBy(desc(mcpConnections.createdAt));
+                if (conns.length === 0) return [];
+                const scopeRows = await tx
+                    .select()
+                    .from(mcpConnectionScopes)
+                    .where(
+                        inArray(
+                            mcpConnectionScopes.connectionId,
+                            conns.map((conn) => conn.id),
+                        ),
+                    );
+                const byConn = new Map<string, string[]>();
+                for (const sr of scopeRows) {
+                    const list = byConn.get(sr.connectionId) ?? [];
+                    list.push(sr.scope);
+                    byConn.set(sr.connectionId, list);
+                }
+                return conns.map((conn) => ({ ...conn, scopes: byConn.get(conn.id) ?? [] }));
+            }),
             liveConnectionIds(c.env, userId),
         ]);
         const working = rows.filter(

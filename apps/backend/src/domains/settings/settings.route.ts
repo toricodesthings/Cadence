@@ -4,18 +4,30 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { readSettings, writeSettings } from "./user-photos";
 import { createOnceIn, getIdempotencyKey } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
-import { inboxItems, notificationState, savedFocusViews, taskNlpMetadata } from "../../db/schema";
+import {
+    inboxItemDismissedEntities,
+    inboxItemOverrideTags,
+    inboxItemSuggestions,
+    notificationState,
+    savedFocusViews,
+    taskNlpMetadata,
+} from "../../db/schema";
 import { apiValidator } from "../../platform/validation";
 import { throwIfNotFound } from "../../platform/errors";
-import { ensureFocusPresets, hideOrDeleteFocusView } from "./focus-presets";
+import {
+    ensureFocusPresets,
+    focusViewColumnsOf,
+    hideOrDeleteFocusView,
+    hydrateFocusView,
+    hydrateFocusViews,
+    writeFocusViewChildren,
+} from "./focus-presets";
 import { patchSettings } from "./settings.service";
 import {
     deepMerge,
     savedFocusViewInputSchema,
     savedFocusViewPatchSchema,
     settingsPatchSchema,
-    type SavedFocusView,
-    type SavedFocusViewRow,
     type SettingsView,
 } from "@cadence/contracts/settings";
 import {
@@ -25,10 +37,6 @@ import {
 } from "@cadence/contracts/notification";
 import { uuidParamSchema } from "@cadence/contracts/common";
 
-const toSavedFocusView = (row: SavedFocusViewRow): SavedFocusView => ({
-    ...row,
-    definition: row.definition as SavedFocusView["definition"],
-});
 const toNotificationState = (row: NotificationStateRow): NotificationState => ({
     ...row,
     objectType: row.objectType as NotificationState["objectType"],
@@ -39,22 +47,9 @@ export const settingsRoutes = new Hono<AppEnv>()
         await withCallerRls(c, async (tx, userId) => {
             await tx.delete(taskNlpMetadata).where(eq(taskNlpMetadata.userId, userId));
             await tx.delete(notificationState).where(eq(notificationState.userId, userId));
-
-            await tx
-                .update(inboxItems)
-                .set({
-                    analysisStatus: "pending",
-                    analysisVersion: null,
-                    analysisSummary: null,
-                    analysis: null,
-                    analysisConfidenceTier: null,
-                    analysisNeedsReview: false,
-                    analysisReviewReason: null,
-                    analysisEntityCount: 0,
-                    clarifiedAt: null,
-                    appliedAt: null,
-                })
-                .where(eq(inboxItems.userId, userId));
+            await tx.delete(inboxItemSuggestions).where(eq(inboxItemSuggestions.userId, userId));
+            await tx.delete(inboxItemOverrideTags).where(eq(inboxItemOverrideTags.userId, userId));
+            await tx.delete(inboxItemDismissedEntities).where(sql`inbox_item_id IN (SELECT id FROM inbox_items)`);
 
             const normalized = await readSettings(tx, userId);
             await writeSettings(
@@ -69,60 +64,74 @@ export const settingsRoutes = new Hono<AppEnv>()
         return c.json({ data: { cleared: true } });
     })
     .post("/focus-views", apiValidator("json", savedFocusViewInputSchema), async (c) => {
-        const body = c.req.valid("json");
+        const { definition, ...rest } = c.req.valid("json");
         const idempotencyKey = getIdempotencyKey(c);
 
-        const view = await withCallerRls(c, (tx, userId) =>
-            createOnceIn(tx, savedFocusViews, userId, idempotencyKey, () =>
-                tx
+        const view = await withCallerRls(c, async (tx, userId) => {
+            const row = await createOnceIn(tx, savedFocusViews, userId, idempotencyKey, async () => {
+                const [inserted] = await tx
                     .insert(savedFocusViews)
-                    .values({ ...body, source: body.source ?? "manual", userId })
-                    .returning(),
-            ),
-        );
+                    .values({ ...rest, ...focusViewColumnsOf(definition), source: rest.source ?? "manual", userId })
+                    .returning();
+                await writeFocusViewChildren(tx, userId, inserted.id, definition);
+                return [inserted];
+            });
+            return hydrateFocusView(tx, row);
+        });
 
-        return c.json({ data: toSavedFocusView(view) }, 201);
+        return c.json({ data: view }, 201);
     })
     .post("/notification-state", apiValidator("json", upsertNotificationStateSchema), async (c) => {
         const body = c.req.valid("json");
 
+        const notificationPatch = (
+            body: typeof notificationState.$inferInsert & {
+                dismissedAt?: string | null;
+                deferredUntil?: string | null;
+                actionTaken?: string | null;
+            },
+            hasDismissed: boolean,
+            hasDeferred: boolean,
+            hasAction: boolean,
+            inc: number,
+        ) => ({
+            firstPresentedAt: sql`coalesce(${notificationState.firstPresentedAt}, ${body.firstPresentedAt ?? null})`,
+            lastPresentedAt: sql`coalesce(${body.lastPresentedAt ?? null}, ${notificationState.lastPresentedAt})`,
+            dismissedAt: hasDismissed ? body.dismissedAt : notificationState.dismissedAt,
+            deferredUntil: hasDeferred ? body.deferredUntil : notificationState.deferredUntil,
+            actionTaken: hasAction ? body.actionTaken : notificationState.actionTaken,
+            presentationCount: sql`${notificationState.presentationCount} + ${inc}`,
+            updatedAt: sql`NOW()`,
+        });
+
         const row = await withCallerRls(c, async (tx, userId) => {
-            const {
-                firstPresentedAt = null,
-                lastPresentedAt = null,
-                dismissedAt = null,
-                deferredUntil = null,
-                actionTaken = null,
-                presentationCountIncrement: presentationCount = 0,
-            } = body;
+            const presentationCount = body.presentationCountIncrement ?? 0;
+            const values = {
+                userId,
+                taskId: body.objectType === "task" ? body.objectId : null,
+                habitId: body.objectType === "habit" ? body.objectId : null,
+                eventId: body.objectType === "event" ? body.objectId : null,
+                triggerId: body.triggerId,
+                firstPresentedAt: body.firstPresentedAt ?? null,
+                lastPresentedAt: body.lastPresentedAt ?? null,
+                dismissedAt: body.dismissedAt ?? null,
+                deferredUntil: body.deferredUntil ?? null,
+                actionTaken: body.actionTaken ?? null,
+                presentationCount,
+            };
 
             const [updated] = await tx
                 .insert(notificationState)
-                .values({
-                    userId,
-                    objectType: body.objectType,
-                    objectId: body.objectId,
-                    triggerId: body.triggerId,
-                    firstPresentedAt,
-                    lastPresentedAt,
-                    dismissedAt,
-                    deferredUntil,
-                    actionTaken,
-                    presentationCount,
-                })
+                .values(values)
                 .onConflictDoUpdate({
                     target: [notificationState.userId, notificationState.objectId, notificationState.triggerId],
-                    set: {
-                        objectType: body.objectType,
-                        firstPresentedAt: sql`coalesce(${notificationState.firstPresentedAt}, ${firstPresentedAt})`,
-                        lastPresentedAt: sql`coalesce(${lastPresentedAt}, ${notificationState.lastPresentedAt})`,
-                        dismissedAt: body.dismissedAt !== undefined ? body.dismissedAt : notificationState.dismissedAt,
-                        deferredUntil:
-                            body.deferredUntil !== undefined ? body.deferredUntil : notificationState.deferredUntil,
-                        actionTaken: body.actionTaken !== undefined ? body.actionTaken : notificationState.actionTaken,
-                        presentationCount: sql`${notificationState.presentationCount} + ${presentationCount}`,
-                        updatedAt: sql`NOW()`,
-                    },
+                    set: notificationPatch(
+                        values,
+                        body.dismissedAt !== undefined,
+                        body.deferredUntil !== undefined,
+                        body.actionTaken !== undefined,
+                        presentationCount,
+                    ),
                 })
                 .returning();
 
@@ -143,19 +152,26 @@ export const settingsRoutes = new Hono<AppEnv>()
         apiValidator("json", savedFocusViewPatchSchema),
         async (c) => {
             const { id } = c.req.valid("param");
-            const body = c.req.valid("json");
+            const { definition, ...rest } = c.req.valid("json");
 
-            const [view] = await withCallerRls(c, (tx, userId) =>
-                tx
+            const view = await withCallerRls(c, async (tx, userId) => {
+                const [updated] = await tx
                     .update(savedFocusViews)
-                    .set({ ...body, updatedAt: sql`NOW()` })
+                    .set({
+                        ...rest,
+                        ...(definition ? focusViewColumnsOf(definition) : {}),
+                        updatedAt: sql`NOW()`,
+                    })
                     .where(and(eq(savedFocusViews.id, id), eq(savedFocusViews.userId, userId)))
-                    .returning(),
-            );
+                    .returning();
+                if (!updated) return undefined;
+                if (definition) await writeFocusViewChildren(tx, userId, id, definition);
+                return hydrateFocusView(tx, updated);
+            });
 
             throwIfNotFound(view, "Focus view");
 
-            return c.json({ data: toSavedFocusView(view) });
+            return c.json({ data: view });
         },
     )
     .get("/", async (c) => c.json({ data: await withCallerRls(c, (tx, userId) => readSettings(tx, userId)) }))
@@ -173,21 +189,25 @@ export const settingsRoutes = new Hono<AppEnv>()
     .get("/focus-views", async (c) => {
         const items = await withCallerRls(c, async (tx, userId) => {
             await ensureFocusPresets(tx, userId);
-            return tx
+            const rows = await tx
                 .select()
                 .from(savedFocusViews)
                 .where(and(eq(savedFocusViews.userId, userId), eq(savedFocusViews.isHidden, false)))
                 .orderBy(desc(savedFocusViews.isPinned), savedFocusViews.orderIndex, savedFocusViews.createdAt);
+            return hydrateFocusViews(tx, rows);
         });
 
-        return c.json({ data: items.map(toSavedFocusView) });
+        return c.json({ data: items });
     })
     .delete("/focus-views/:id", apiValidator("param", uuidParamSchema), async (c) => {
         const { id } = c.req.valid("param");
 
-        const [deleted] = await withCallerRls(c, (tx, userId) => hideOrDeleteFocusView(tx, userId, id));
+        const deleted = await withCallerRls(c, async (tx, userId) => {
+            const [row] = await hideOrDeleteFocusView(tx, userId, id);
+            return row ? hydrateFocusView(tx, row) : undefined;
+        });
 
         throwIfNotFound(deleted, "Focus view");
 
-        return c.json({ data: toSavedFocusView(deleted) });
+        return c.json({ data: deleted });
     });

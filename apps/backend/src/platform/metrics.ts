@@ -10,21 +10,29 @@ import { userZone } from "./user-zone";
 import { withLoadShares } from "./load-share";
 import { memberView } from "../db/schema/columns";
 
-export async function trackReschedules(
-    db: DbClient,
-    userId: string,
-    rescheduled: { taskId: string; scheduledStart: string | null; dueDate: string | null }[],
-) {
+export async function trackReschedules(db: DbClient, userId: string, rescheduled: { taskId: string }[]) {
+    if (rescheduled.length === 0) return;
     await withRls(db, userId, async (tx) => {
-        const zone = await userZone(tx, userId);
+        const owned = await tx
+            .select({ id: tasks.id })
+            .from(tasks)
+            .where(
+                and(
+                    eq(tasks.userId, userId),
+                    inArray(
+                        tasks.id,
+                        rescheduled.map((r) => r.taskId),
+                    ),
+                ),
+            );
+        if (owned.length === 0) return;
         await tx
             .insert(taskMetrics)
             .values(
-                rescheduled.map(({ taskId, scheduledStart, dueDate }) => ({
-                    taskId,
+                owned.map(({ id }) => ({
+                    taskId: id,
                     userId,
                     rescheduleCount: 1,
-                    firstScheduled: scheduledStart ? dayOf(scheduledStart, zone) : dueDate,
                     lastRescheduledAt: new Date().toISOString(),
                 })),
             )
@@ -32,7 +40,6 @@ export async function trackReschedules(
                 target: taskMetrics.taskId,
                 set: {
                     rescheduleCount: sql`${taskMetrics.rescheduleCount} + 1`,
-                    firstScheduled: sql`coalesce(${taskMetrics.firstScheduled}, excluded.first_scheduled)`,
                     lastRescheduledAt: sql`excluded.last_rescheduled_at`,
                 },
             });
@@ -52,7 +59,7 @@ export async function trackBatchCompletion(db: DbClient, taskIds: string[], user
         const foundTasks = await tx
             .select({ id: tasks.id, createdAt: tasks.createdAt })
             .from(tasks)
-            .where(inArray(tasks.id, taskIds));
+            .where(and(eq(tasks.userId, userId), inArray(tasks.id, taskIds)));
 
         if (foundTasks.length === 0) return;
 
@@ -64,14 +71,31 @@ export async function trackBatchCompletion(db: DbClient, taskIds: string[], user
                     taskId: t.id,
                     userId,
                     completedAt: now,
-                    createdToDone: Math.floor((Date.now() - new Date(t.createdAt).getTime()) / 1000),
                 })),
             )
             .onConflictDoUpdate({
                 target: taskMetrics.taskId,
-                set: { completedAt: sql`excluded.completed_at`, createdToDone: sql`excluded.created_to_done` },
+                set: { completedAt: sql`excluded.completed_at` },
             });
     });
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const asText = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : null);
+const asUuid = (v: unknown) => (typeof v === "string" && UUID_RE.test(v) ? v : null);
+
+export function toUsageEventRow(userId: string, e: { event: string; metadata?: Record<string, unknown> | null }) {
+    const meta = e.metadata ?? {};
+    return {
+        userId,
+        event: e.event,
+        surface: asText(meta.surface),
+        objectType: asText(meta.objectType ?? meta.object_type),
+        inputMethod: asText(meta.inputMethod ?? meta.input_method),
+        outcome: asText(meta.outcome),
+        route: asText(meta.route),
+        taskId: asUuid(meta.taskId ?? meta.task_id),
+    };
 }
 
 export async function trackBatchEvents(
@@ -81,9 +105,7 @@ export async function trackBatchEvents(
 ) {
     try {
         await withRls(db, userId, async (tx) => {
-            await tx
-                .insert(usageEvents)
-                .values(events.map((e) => ({ userId, event: e.event, metadata: e.metadata ?? null })));
+            await tx.insert(usageEvents).values(events.map((e) => toUsageEventRow(userId, e)));
         });
     } catch (err) {
         logger.warn("http", "telemetry_write_failed", {

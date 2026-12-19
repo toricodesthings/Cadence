@@ -1,32 +1,57 @@
-import { and, asc, eq, inArray, max, min, or, sql } from "drizzle-orm";
-import type { HabitRow, InsertHabit, ResolveHabitAction, RoutineToday, UpdateHabit } from "@cadence/contracts/habit";
+import { and, asc, eq, inArray, max, or, sql } from "drizzle-orm";
+import type {
+    Habit,
+    HabitRow,
+    InsertHabit,
+    ResolveHabitAction,
+    RoutineToday,
+    UpdateHabit,
+} from "@cadence/contracts/habit";
 import type { ListMember, ListRole } from "@cadence/contracts/sharing";
-import { habitDays, habitOccurrences, stepDayStatus, timeDayStatus, timeMarksOn } from "@cadence/domain/repeats";
+import { habitDays, stepDayStatus, timeDayStatus, timeMarksOn } from "@cadence/domain/repeats";
 import {
     assertStepsOrTimes,
     computeCurrentStreak,
     normalizeRoutineTimes as normalizeTimes,
     projectHabitRange,
-    recomputeStreaks,
     resolveHabitDay,
     scanStreak,
-    type ResolvedStatus,
 } from "@cadence/domain/routine-streaks";
 import { reanchoredOrder, turnFor, turnOrderOf } from "@cadence/domain/routine-turns";
-import { addDays, dayOf, parseRecurrenceRule, todayIn, type LocalDate, type Zone } from "@cadence/domain/time";
+import { addDays, parseRecurrenceRule, todayIn, type LocalDate, type Zone } from "@cadence/domain/time";
 import { habits, habitLogs, habitTags, routineCheers, routineMembers } from "../../db/schema";
 import { AppError, assertNoConflict, throwIfNotFound } from "../../platform/errors";
 import { createOnceIn } from "../../platform/idempotency";
 import { routineAccess } from "../../platform/list-access";
 import { assertOwnership } from "../../platform/ownership";
+import { assertRowRoom } from "../../platform/storage-ceiling";
 import { userZone } from "../../platform/user-zone";
 import type { Tx } from "../../types/db";
 import { pruneRoutineReports } from "../ai/memory/memory.service";
-import { assertRowRoom } from "../../platform/storage-ceiling";
+import {
+    clearIncompatibleChildren,
+    computeHabitStatsMap,
+    hydrateHabitLogs,
+    hydrateHabitRow,
+    hydrateHabitRows,
+    loadHabitChildrenMap,
+    scheduleModeOf,
+    syncHabitSteps,
+    syncHabitTimes,
+    syncHabitWeekdayTimes,
+    writeHabitLogChildren,
+    type HydratedHabitLog,
+    type HydratedHabitRow,
+} from "./habit-children";
 import { reorderTurns, turnHabitFrom } from "./routine-turns";
 
 export {
     computeCurrentStreak,
+    computeHabitStatsMap,
+    hydrateHabitLogs,
+    hydrateHabitRow,
+    hydrateHabitRows,
+    loadHabitChildrenMap,
     projectHabitRange,
     reanchoredOrder,
     reorderTurns,
@@ -34,6 +59,8 @@ export {
     turnFor,
     turnHabitFrom,
     turnOrderOf,
+    type HydratedHabitLog,
+    type HydratedHabitRow,
 };
 
 function laterDate(a: string | null, b: string | null): string | null {
@@ -58,23 +85,11 @@ export async function setRoutineMemberPrefs(
     if (!row?.ok) throw new AppError(404, "NOT_FOUND", "Routine not found");
 }
 
-async function setRoutineMemberStats(
-    tx: Tx,
-    habitId: string,
-    stats: { currentStreak: number; longestStreak: number; totalCompletions: number; totalSkips: number },
-): Promise<void> {
-    await tx.select({ ok: sql<boolean>`r.ok` }).from(
-        sql`cadence_set_routine_member_stats(
-                ${habitId}::uuid,
-                ${stats.currentStreak},
-                ${stats.longestStreak},
-                ${stats.totalCompletions},
-                ${stats.totalSkips}
-            ) AS r(ok)`,
-    );
-}
-
-export type ResolvedHabitRow = HabitRow & {
+export type ResolvedHabitRow = Omit<Habit, "linkedAppId" | "linkedUrl" | "shareMode" | "turnsFrom"> & {
+    linkedAppId: string | null;
+    linkedUrl: string | null;
+    shareMode: HabitRow["shareMode"];
+    turnsFrom: string | null;
     access: ListRole;
     members: ListMember[];
     today: RoutineToday;
@@ -110,7 +125,7 @@ export async function loadHabitsForCaller(
     if (joined.length === 0) return { rows: [], zone, today };
 
     const ids = joined.map((j) => j.habit.id);
-    const [allMembers, todayLogs, todayCheers] = await Promise.all([
+    const [allMembers, todayLogs, todayCheers, childrenMap] = await Promise.all([
         tx
             .select({
                 habitId: routineMembers.habitId,
@@ -148,6 +163,7 @@ export async function loadHabitsForCaller(
                     eq(routineCheers.targetDate, today),
                 ),
             ),
+        loadHabitChildrenMap(tx, ids),
     ]);
 
     const groupBy = <T, V>(items: T[], keyOf: (item: T) => string, valOf: (item: T) => V): Map<string, V[]> => {
@@ -176,23 +192,48 @@ export async function loadHabitsForCaller(
         (ch) => ch.fromUserId,
     );
 
+    const statsInput = joined.map(({ habit, member }) => ({
+        ...habit,
+        access: (habit.userId === userId ? "owner" : (member?.role ?? "view")) as ListRole,
+    }));
+    const statsMap = await computeHabitStatsMap(tx, userId, statsInput, zone, today);
+
     const baseRows: ResolvedHabitRow[] = joined.map(({ habit, member }) => {
         const access: ListRole = habit.userId === userId ? "owner" : (member?.role ?? "view");
+        const children = childrenMap.get(habit.id) ?? { targetTimes: null, steps: null, times: null, turnOrder: null };
+        const stats = statsMap.get(habit.id) ?? { totalCompletions: 0, currentStreak: 0, longestStreak: 0 };
         const members = membersByHabit.get(habit.id) ?? [];
         const participants = [
             habit.userId,
             ...members.filter((m) => m.role === "edit" && m.userId !== habit.userId).map((m) => m.userId),
         ];
-        const effectiveOrder = habit.shareMode === "turns" ? turnOrderOf(habit, participants) : habit.turnOrder;
-        const turn = habit.shareMode === "turns" && effectiveOrder ? turnFor(habit, effectiveOrder, today, zone) : null;
+        const effectiveOrder =
+            habit.shareMode === "turns"
+                ? turnOrderOf({ userId: habit.userId, turnOrder: children.turnOrder }, participants)
+                : children.turnOrder;
+        const turn =
+            habit.shareMode === "turns" && effectiveOrder
+                ? turnFor(
+                      { recurrenceRule: habit.recurrenceRule, createdAt: habit.createdAt, turnsFrom: habit.turnsFrom },
+                      effectiveOrder,
+                      today,
+                      zone,
+                  )
+                : null;
         const others = (completedTodayByHabit.get(habit.id) ?? []).map((uid) => ({
             userId: uid,
             status: "COMPLETED" as const,
         }));
         const cheers = cheersTodayByHabit.get(habit.id) ?? [];
-        const base = {
+        const base: ResolvedHabitRow = {
             ...habit,
+            targetTimes: children.targetTimes,
+            steps: children.steps,
+            times: children.times,
             turnOrder: effectiveOrder,
+            totalCompletions: stats.totalCompletions,
+            currentStreak: stats.currentStreak,
+            longestStreak: stats.longestStreak,
             access,
             members,
             participants,
@@ -201,7 +242,7 @@ export async function loadHabitsForCaller(
 
         if (access === "owner") return base;
 
-        const sharedBase = {
+        const sharedBase: ResolvedHabitRow = {
             ...base,
             projectId: null,
             sortOrder: member?.sortOrder ?? 0,
@@ -214,7 +255,6 @@ export async function loadHabitsForCaller(
                 currentStreak: 0,
                 longestStreak: 0,
                 totalCompletions: 0,
-                totalSkips: 0,
                 steps: null,
                 times: null,
                 targetTime: null,
@@ -222,50 +262,20 @@ export async function loadHabitsForCaller(
                 today: { turn: null, others, cheers: [] },
             };
         }
-        const useHouseholdStreak = habit.shareMode === "turns";
         return {
             ...sharedBase,
             reminderEnabled: member?.reminderEnabled ?? false,
-            currentStreak: useHouseholdStreak ? habit.currentStreak : (member?.currentStreak ?? 0),
-            longestStreak: useHouseholdStreak ? habit.longestStreak : (member?.longestStreak ?? 0),
-            totalCompletions: useHouseholdStreak ? habit.totalCompletions : (member?.totalCompletions ?? 0),
-            totalSkips: useHouseholdStreak ? habit.totalSkips : (member?.totalSkips ?? 0),
         };
     });
 
-    const withStreaks = await withLiveStreaks(tx, userId, baseRows, zone, today);
-    withStreaks.sort((a, b) => {
+    baseRows.sort((a, b) => {
         const aOwn = a.access === "owner" ? 0 : 1;
         const bOwn = b.access === "owner" ? 0 : 1;
         if (aOwn !== bOwn) return aOwn - bOwn;
         if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
         return b.createdAt.localeCompare(a.createdAt);
     });
-    return { rows: withStreaks, zone, today };
-}
-
-async function loadResolvedOccurrenceDates(
-    tx: Tx,
-    habitId: string,
-    logUser: string | null,
-    dates: string[],
-): Promise<Map<string, ResolvedStatus>> {
-    if (dates.length === 0) return new Map();
-    const conds = [
-        eq(habitLogs.habitId, habitId),
-        inArray(habitLogs.status, ["COMPLETED", "SKIPPED"]),
-        inArray(habitLogs.targetDate, dates),
-    ];
-    if (logUser) conds.push(eq(habitLogs.userId, logUser));
-    const rows = await tx
-        .select({ targetDate: habitLogs.targetDate, status: habitLogs.status })
-        .from(habitLogs)
-        .where(and(...conds));
-    const map = new Map<string, ResolvedStatus>();
-    for (const r of rows) {
-        if (map.get(r.targetDate) !== "COMPLETED") map.set(r.targetDate, r.status as ResolvedStatus);
-    }
-    return map;
+    return { rows: baseRows, zone, today };
 }
 
 export async function withLiveStreaks<
@@ -322,12 +332,39 @@ export async function withLiveStreaks<
     });
 }
 
-export async function createHabit(tx: Tx, userId: string, { tagIds, ...body }: InsertHabit, idempotencyKey?: string) {
-    return createOnceIn(tx, habits, userId, idempotencyKey, async () => {
+async function hydrateHabitWithStats(
+    tx: Tx,
+    userId: string,
+    row: HabitRow,
+    zone?: Zone,
+    access: ListRole = "owner",
+): Promise<HydratedHabitRow & { totalCompletions: number; currentStreak: number; longestStreak: number }> {
+    const resolvedZone = zone ?? (await userZone(tx, userId));
+    const today = todayIn(resolvedZone);
+    const [hydrated, statsMap] = await Promise.all([
+        hydrateHabitRow(tx, row),
+        computeHabitStatsMap(tx, userId, [{ ...row, access }], resolvedZone, today),
+    ]);
+    const stats = statsMap.get(row.id) ?? { totalCompletions: 0, currentStreak: 0, longestStreak: 0 };
+    return { ...hydrated, ...stats };
+}
+
+export async function createHabit(
+    tx: Tx,
+    userId: string,
+    { tagIds, steps, times, targetTimes, ...body }: InsertHabit,
+    idempotencyKey?: string,
+) {
+    const row = await createOnceIn(tx, habits, userId, idempotencyKey, async () => {
         parseRecurrenceRule(body.recurrenceRule);
-        normalizeTimes(body);
-        if (body.times?.length && body.reminderEnabled === undefined) body.reminderEnabled = true;
-        assertStepsOrTimes(body);
+        const timeInput = { times, targetTime: body.targetTime };
+        normalizeTimes(timeInput);
+        body.targetTime = timeInput.targetTime;
+        const finalTimes = timeInput.times;
+        if (finalTimes?.length && body.reminderEnabled === undefined) body.reminderEnabled = true;
+        assertStepsOrTimes({ steps, times: finalTimes });
+        const scheduleMode = scheduleModeOf({ steps, times: finalTimes });
+        if (scheduleMode === "times") body.targetTime = null;
         await assertOwnership(tx, userId, { projectId: body.projectId, tagIds });
         await assertRowRoom(tx, userId, "routines");
         if (body.sortOrder === undefined) {
@@ -337,23 +374,25 @@ export async function createHabit(tx: Tx, userId: string, { tagIds, ...body }: I
                 .where(eq(habits.userId, userId));
             body.sortOrder = (last ?? 0) + 1;
         }
-        const [row] = await tx
+        const [inserted] = await tx
             .insert(habits)
-            .values({ ...body, userId })
+            .values({ ...body, scheduleMode, userId })
             .returning();
+        await syncHabitSteps(tx, inserted.id, steps);
+        await syncHabitTimes(tx, inserted.id, [], finalTimes);
+        await syncHabitWeekdayTimes(tx, inserted.id, scheduleMode, targetTimes);
         if (tagIds && tagIds.length > 0) {
-            await tx.insert(habitTags).values(tagIds.map((tagId) => ({ habitId: row.id, tagId, userId })));
+            await tx.insert(habitTags).values(tagIds.map((tagId) => ({ habitId: inserted.id, tagId, userId })));
         }
-        return [row];
+        return [inserted];
     });
+    return hydrateHabitWithStats(tx, userId, row);
 }
 
-type HabitDbRow = typeof habits.$inferSelect;
-type HabitLogDbRow = typeof habitLogs.$inferSelect;
 type DayMarks = {
-    status: HabitLogDbRow["status"];
-    stepStatus: HabitLogDbRow["stepStatus"];
-    timeMarks: HabitLogDbRow["timeMarks"];
+    status: (typeof habitLogs.$inferSelect)["status"];
+    stepStatus: Record<string, "COMPLETED" | "SKIPPED"> | null;
+    timeMarks: Record<string, { status: "COMPLETED" | "SKIPPED"; at: string | null }> | null;
 };
 
 async function writeDayLog(
@@ -361,9 +400,9 @@ async function writeDayLog(
     userId: string,
     habitId: string,
     targetDate: LocalDate,
-    existing: HabitLogDbRow | undefined,
+    existing: HydratedHabitLog | undefined,
     day: DayMarks,
-) {
+): Promise<HydratedHabitLog> {
     const { status, stepStatus, timeMarks } = day;
     if (status === "PENDING" && !stepStatus && !timeMarks) {
         if (!existing) {
@@ -374,7 +413,6 @@ async function writeDayLog(
                 status: "PENDING" as const,
                 targetDate,
                 completedAt: null,
-                resolvedAt: null,
                 stepStatus: null,
                 timeMarks: null,
                 createdAt: new Date().toISOString(),
@@ -385,70 +423,20 @@ async function writeDayLog(
             ...existing,
             status: "PENDING" as const,
             completedAt: null,
-            resolvedAt: null,
             stepStatus: null,
             timeMarks: null,
         };
     }
     const now = sql`NOW()`;
-    const values = { status, stepStatus, timeMarks, completedAt: status === "COMPLETED" ? now : null, resolvedAt: now };
+    const values = { status, completedAt: status === "COMPLETED" ? now : null };
     const [row] = existing
         ? await tx.update(habitLogs).set(values).where(eq(habitLogs.id, existing.id)).returning()
         : await tx
               .insert(habitLogs)
               .values({ userId, habitId, targetDate, ...values })
               .returning();
-    return row;
-}
-
-async function recomputeStreak(
-    tx: Tx,
-    logUser: string | null,
-    habit: HabitDbRow,
-    longestBase: number,
-    targetDate: LocalDate,
-    zone: Zone,
-) {
-    const todayStr = todayIn(zone);
-    const occurrencesAfter =
-        targetDate < todayStr
-            ? habitOccurrences(habit.recurrenceRule, String(habit.createdAt), addDays(targetDate, 1), todayStr, zone)
-            : [];
-
-    if (occurrencesAfter.length === 0) {
-        const earliestConds = [eq(habitLogs.habitId, habit.id), eq(habitLogs.status, "COMPLETED")];
-        if (logUser) earliestConds.push(eq(habitLogs.userId, logUser));
-        const [{ earliest }] = await tx
-            .select({ earliest: min(habitLogs.targetDate) })
-            .from(habitLogs)
-            .where(and(...earliestConds));
-        const currentStreak = await computeCurrentStreak(
-            habit.recurrenceRule,
-            habit.createdAt,
-            todayStr,
-            (dates) => loadResolvedOccurrenceDates(tx, habit.id, logUser, dates),
-            { timeZone: zone, earliest },
-        );
-        return { currentStreak, longestStreak: Math.max(longestBase, currentStreak) };
-    }
-
-    const logConds = [eq(habitLogs.habitId, habit.id)];
-    if (logUser) logConds.push(eq(habitLogs.userId, logUser));
-    const allLogs = await tx
-        .select({ targetDate: habitLogs.targetDate, status: habitLogs.status })
-        .from(habitLogs)
-        .where(and(...logConds));
-
-    const firstDay = allLogs.reduce(
-        (first, log) => (log.targetDate < first ? log.targetDate : first),
-        dayOf(habit.createdAt, zone),
-    );
-    const allOccurrences = habitOccurrences(habit.recurrenceRule, String(habit.createdAt), firstDay, todayStr, zone);
-    const streakData = recomputeStreaks(allLogs, allOccurrences, todayStr);
-    return {
-        currentStreak: streakData.currentStreak,
-        longestStreak: Math.max(longestBase, streakData.longestStreak),
-    };
+    await writeHabitLogChildren(tx, row.id, habitId, stepStatus, timeMarks);
+    return { ...row, stepStatus, timeMarks };
 }
 
 export async function resolveHabit(tx: Tx, userId: string, id: string, { targetDate, ...action }: ResolveHabitAction) {
@@ -457,18 +445,20 @@ export async function resolveHabit(tx: Tx, userId: string, id: string, { targetD
         throw new AppError(403, "VIEW_ONLY", "You're cheering this one on; only participants check it off.");
     }
 
-    const [habit] = await tx.select().from(habits).where(eq(habits.id, id)).for("update");
-    throwIfNotFound(habit, "Habit");
+    const [habitRow] = await tx.select().from(habits).where(eq(habits.id, id)).for("update");
+    throwIfNotFound(habitRow, "Habit");
+    const habit = await hydrateHabitRow(tx, habitRow);
 
     const times = habit.times ?? [];
     if (times.length && !action.time && action.status === "SKIPPED") {
         throw new AppError(400, "VALIDATION_ERROR", "This routine is skipped one time at a time; send each time.");
     }
 
-    const dayLogs = await tx
+    const rawDayLogs = await tx
         .select()
         .from(habitLogs)
         .where(and(eq(habitLogs.habitId, habit.id), eq(habitLogs.targetDate, targetDate)));
+    const dayLogs = await hydrateHabitLogs(tx, rawDayLogs);
 
     const existing = dayLogs.find((l) => l.userId === userId);
     const otherResolved = dayLogs.find(
@@ -484,86 +474,48 @@ export async function resolveHabit(tx: Tx, userId: string, id: string, { targetD
                 throw new AppError(403, "OWNER_ONLY", "Only the person who logged this day or the owner can clear it.");
             }
             await tx.delete(habitLogs).where(eq(habitLogs.id, otherResolved.id));
-            const updatedHabit = await saveHabitStats(
-                tx,
-                habit,
-                null,
-                -Number(otherResolved.status === "COMPLETED"),
-                -Number(otherResolved.status === "SKIPPED"),
-                targetDate,
-                zone,
-            );
             return {
-                habit: updatedHabit,
+                habit: await hydrateHabitWithStats(tx, userId, habitRow, zone, access.role),
                 log: {
                     ...otherResolved,
                     status: "PENDING" as const,
                     completedAt: null,
-                    resolvedAt: null,
                     stepStatus: null,
                     timeMarks: null,
                 },
             };
         }
-        return { habit, log: otherResolved };
+        return {
+            habit: await hydrateHabitWithStats(tx, userId, habitRow, zone, access.role),
+            log: otherResolved,
+        };
     }
 
     const day = resolveHabitDay(habit, existing, targetDate, action, zone, new Date().toISOString());
     const row = await writeDayLog(tx, userId, habit.id, targetDate, existing, day);
     await pruneRoutineReports(tx, userId, habit.id, targetDate, row);
 
-    const was = existing?.status;
-    const deltaComplete = Number(day.status === "COMPLETED") - Number(was === "COMPLETED");
-    const deltaSkip = Number(day.status === "SKIPPED") - Number(was === "SKIPPED");
-    const useHouseholdStats = access.role === "owner" || isTurns;
-
-    if (useHouseholdStats) {
-        const updatedHabit = await saveHabitStats(
-            tx,
-            habit,
-            isTurns ? null : userId,
-            deltaComplete,
-            deltaSkip,
-            targetDate,
-            zone,
-        );
-        return { habit: updatedHabit, log: row };
-    }
-
-    const [myMember] = await tx
-        .select()
-        .from(routineMembers)
-        .where(and(eq(routineMembers.habitId, habit.id), eq(routineMembers.userId, userId)));
-    const totalCompletions = Math.max(0, (myMember?.totalCompletions ?? 0) + deltaComplete);
-    const totalSkips = Math.max(0, (myMember?.totalSkips ?? 0) + deltaSkip);
-    const { currentStreak, longestStreak } = await recomputeStreak(
-        tx,
-        userId,
-        habit,
-        myMember?.longestStreak ?? 0,
-        targetDate,
-        zone,
-    );
-    await setRoutineMemberStats(tx, habit.id, { currentStreak, longestStreak, totalCompletions, totalSkips });
     return {
-        habit: { ...habit, currentStreak, longestStreak, totalCompletions, totalSkips },
+        habit: await hydrateHabitWithStats(tx, userId, habitRow, zone, access.role),
         log: row,
     };
 }
 
 async function lockStepsAndTimes(tx: Tx, userId: string, id: string, body: Pick<UpdateHabit, "steps" | "times">) {
-    if (body.times === undefined && body.steps === undefined) return undefined;
-    const [before] = await tx
-        .select({ steps: habits.steps, times: habits.times })
+    const [existing] = await tx
+        .select()
         .from(habits)
         .where(and(eq(habits.id, id), eq(habits.userId, userId)))
         .for("update");
-    if (before)
+    if (!existing) return undefined;
+    const hydrated = await hydrateHabitRow(tx, existing);
+    if (body.times !== undefined || body.steps !== undefined) {
         assertStepsOrTimes({
-            steps: body.steps !== undefined ? body.steps : before.steps,
-            times: body.times !== undefined ? body.times : before.times,
+            steps: body.steps !== undefined ? body.steps : hydrated.steps,
+            times: body.times !== undefined ? body.times : hydrated.times,
         });
-    return before;
+    }
+    return hydrated;
 }
 
 async function replaceHabitTags(tx: Tx, userId: string, id: string, tagIds: string[]) {
@@ -577,86 +529,58 @@ export async function updateHabit(
     tx: Tx,
     userId: string,
     id: string,
-    { expectedUpdatedAt, tagIds, ...body }: UpdateHabit,
+    { expectedUpdatedAt, tagIds, steps, times, targetTimes, ...body }: UpdateHabit,
     callerId: string = userId,
 ) {
     if (body.recurrenceRule !== undefined) parseRecurrenceRule(body.recurrenceRule);
-    normalizeTimes(body);
-    const before = await lockStepsAndTimes(tx, userId, id, body);
+    const timeInput = { times, targetTime: body.targetTime };
+    normalizeTimes(timeInput);
+    if (body.targetTime !== undefined || times !== undefined) body.targetTime = timeInput.targetTime;
+    const finalTimes = timeInput.times;
+
+    const before = await lockStepsAndTimes(tx, userId, id, { steps, times: finalTimes });
+    throwIfNotFound(before, "Habit");
     if (expectedUpdatedAt) {
-        const [existing] = await tx
-            .select({ updatedAt: habits.updatedAt })
-            .from(habits)
-            .where(and(eq(habits.id, id), eq(habits.userId, userId)));
-        throwIfNotFound(existing, "Habit");
-        assertNoConflict(expectedUpdatedAt, existing.updatedAt, "Habit");
+        assertNoConflict(expectedUpdatedAt, before.updatedAt, "Habit");
     }
 
     await assertOwnership(tx, userId, { projectId: body.projectId, tagIds });
 
+    const nextSteps = steps !== undefined ? steps : before.steps;
+    const nextTimes = finalTimes !== undefined ? finalTimes : before.times;
+    const nextMode = scheduleModeOf({ steps: nextSteps, times: nextTimes });
+    if (nextMode === "times") body.targetTime = null;
+
+    await clearIncompatibleChildren(tx, id, before.scheduleMode, nextMode);
+
     const [row] = await tx
         .update(habits)
-        .set({ ...body, updatedAt: sql`NOW()` })
+        .set({ ...body, scheduleMode: nextMode, updatedAt: sql`NOW()` })
         .where(and(eq(habits.id, id), eq(habits.userId, userId)))
         .returning();
 
     throwIfNotFound(row, "Habit");
 
+    await syncHabitSteps(tx, id, steps);
+    await syncHabitTimes(tx, id, before.times ?? [], finalTimes);
+    await syncHabitWeekdayTimes(tx, id, nextMode, targetTimes);
     if (tagIds !== undefined) await replaceHabitTags(tx, userId, id, tagIds);
 
-    if (body.times !== undefined)
-        return (await followTimes(tx, callerId, id, row, before?.times ?? [], row.times ?? [])) ?? row;
-    if (body.steps !== undefined) return (await followSteps(tx, callerId, id, row)) ?? row;
-    return row;
-}
+    const hydrated = await hydrateHabitRow(tx, row);
+    if (finalTimes !== undefined)
+        await followTimes(tx, callerId, id, hydrated, before.times ?? [], hydrated.times ?? []);
+    else if (steps !== undefined) await followSteps(tx, callerId, id, hydrated);
 
-async function saveHabitStats(
-    tx: Tx,
-    habit: HabitDbRow,
-    statsUserId: string | null,
-    deltaComplete: number,
-    deltaSkip: number,
-    targetDate: LocalDate,
-    zone: Zone,
-) {
-    const totalCompletions = Math.max(0, habit.totalCompletions + deltaComplete);
-    const totalSkips = Math.max(0, habit.totalSkips + deltaSkip);
-    const { currentStreak, longestStreak } = await recomputeStreak(
-        tx,
-        statsUserId,
-        habit,
-        habit.longestStreak,
-        targetDate,
-        zone,
-    );
-    const [updated] = await tx
-        .update(habits)
-        .set({ totalCompletions, totalSkips, currentStreak, longestStreak, updatedAt: sql`NOW()` })
-        .where(eq(habits.id, habit.id))
-        .returning();
-    return updated;
+    return hydrateHabitWithStats(tx, callerId, row);
 }
 
 async function syncOtherMemberTodayLog(
     tx: Tx,
-    habit: HabitDbRow,
-    log: HabitLogDbRow,
-    derivedStatus: HabitLogDbRow["status"],
-    today: LocalDate,
-    zone: Zone,
-): Promise<HabitDbRow | undefined> {
+    log: HydratedHabitLog,
+    derivedStatus: HydratedHabitLog["status"],
+): Promise<void> {
     await tx.execute(
         sql`SELECT cadence_sync_routine_log_status(${log.id}::uuid, ${derivedStatus}::habit_status, ${derivedStatus === "COMPLETED" ? sql`now()` : sql`NULL`})`,
-    );
-    if (habit.shareMode !== "turns") return undefined;
-    return saveHabitStats(
-        tx,
-        habit,
-        null,
-        Number(derivedStatus === "COMPLETED") - Number(log.status === "COMPLETED"),
-        Number(derivedStatus === "SKIPPED") - Number(log.status === "SKIPPED"),
-        today,
-        zone,
     );
 }
 
@@ -664,35 +588,33 @@ async function syncTodayLogs(
     tx: Tx,
     callerId: string,
     id: string,
-    habit: HabitDbRow,
     apply: (
-        log: HabitLogDbRow,
+        log: HydratedHabitLog,
         today: LocalDate,
-    ) => { derivedStatus: HabitLogDbRow["status"]; resolve: () => ResolveHabitAction } | null,
+    ) => { derivedStatus: HydratedHabitLog["status"]; resolve: () => ResolveHabitAction } | null,
 ) {
     const zone = await userZone(tx, callerId);
     const today = todayIn(zone);
-    const logs = await tx
+    const rawLogs = await tx
         .select()
         .from(habitLogs)
         .where(and(eq(habitLogs.habitId, id), eq(habitLogs.targetDate, today)));
-    let updated: HabitDbRow | undefined;
+    const logs = await hydrateHabitLogs(tx, rawLogs);
     for (const log of logs) {
         const next = apply(log, today);
         if (!next || next.derivedStatus === log.status) continue;
-        updated =
-            log.userId === callerId
-                ? (await resolveHabit(tx, callerId, id, next.resolve())).habit
-                : ((await syncOtherMemberTodayLog(tx, updated ?? habit, log, next.derivedStatus, today, zone)) ??
-                  updated);
+        if (log.userId === callerId) {
+            await resolveHabit(tx, callerId, id, next.resolve());
+        } else {
+            await syncOtherMemberTodayLog(tx, log, next.derivedStatus);
+        }
     }
-    return updated;
 }
 
-function followSteps(tx: Tx, callerId: string, id: string, habit: HabitDbRow) {
+function followSteps(tx: Tx, callerId: string, id: string, habit: HydratedHabitRow) {
     const stepIds = (habit.steps ?? []).map((step) => step.id);
-    if (!stepIds.length || habit.times?.length) return Promise.resolve(undefined);
-    return syncTodayLogs(tx, callerId, id, habit, (log, today) => {
+    if (!stepIds.length || habit.times?.length) return Promise.resolve();
+    return syncTodayLogs(tx, callerId, id, (log, today) => {
         if (!log.stepStatus) return null;
         return {
             derivedStatus: stepDayStatus(stepIds, log.stepStatus).status,
@@ -705,20 +627,12 @@ async function followTimes(
     tx: Tx,
     callerId: string,
     id: string,
-    habit: HabitDbRow,
+    _habit: HydratedHabitRow,
     oldTimes: string[],
     newTimes: string[],
 ) {
-    if (oldTimes.join() === newTimes.join()) return undefined;
-    const removed = oldTimes.filter((time) => !newTimes.includes(time));
-    const added = newTimes.filter((time) => !oldTimes.includes(time));
-    if (removed.length === 1 && added.length === 1) {
-        await tx.execute(
-            sql`SELECT cadence_move_routine_time_marks(${id}::uuid, ${removed[0]}::text, ${added[0]}::text)`,
-        );
-    }
-    if (!newTimes.length) return undefined;
-    return syncTodayLogs(tx, callerId, id, habit, (log, today) => {
+    if (oldTimes.join() === newTimes.join() || !newTimes.length) return;
+    await syncTodayLogs(tx, callerId, id, (log, today) => {
         const marks = timeMarksOn(newTimes, log);
         const [time, mark] = Object.entries(marks)[0] ?? [newTimes[0], undefined];
         return {

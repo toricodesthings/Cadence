@@ -1,4 +1,4 @@
-import type { HabitRow as HabitRecord } from "@cadence/contracts/habit";
+import type { Habit as HabitRecord } from "@cadence/contracts/habit";
 import type { InboxItemRow as InboxItemRecord } from "@cadence/contracts/inbox";
 import type { ProjectRow as ProjectRecord } from "@cadence/contracts/project";
 import type { SubtaskRow as SubtaskRecord } from "@cadence/contracts/subtask";
@@ -57,12 +57,7 @@ export type TaskRow = Pick<
     | "interactionMode"
     | "recurrenceRule"
 > &
-    Partial<
-        Pick<
-            TaskRecord,
-            "endDate" | "sectionId" | "content" | "isPinned" | "reminderAt" | "waitingReminder" | "notBefore"
-        >
-    > & {
+    Partial<Pick<TaskRecord, "endDate" | "sectionId" | "isPinned" | "reminderAt" | "waitingReminder" | "notBefore">> & {
         seriesId?: string;
         tagNames?: string[];
         listName?: string | null;
@@ -221,10 +216,11 @@ export function toMinimalHabit(
     };
 }
 
-export type InboxItemRow = Pick<InboxItemRecord, "id" | "rawText" | "captureKind" | "captureStatus" | "processed"> &
+export type InboxItemRow = Pick<InboxItemRecord, "id" | "rawText" | "captureKind" | "captureStatus"> &
     Partial<Pick<InboxItemRecord, "placedTaskId">>;
 
 export type MinimalInboxItem = Omit<InboxItemRow, "placedTaskId"> & {
+    processed: boolean;
     isNote: boolean;
     truncated?: true;
     taskId?: string;
@@ -238,7 +234,7 @@ export function toMinimalInboxItem(row: InboxItemRow): MinimalInboxItem {
         ...(row.rawText.length > NOTE_READ_LIMIT && { truncated: true as const }),
         captureKind: row.captureKind,
         captureStatus: row.captureStatus,
-        processed: row.processed,
+        processed: row.captureStatus === "placed",
         taskId: row.placedTaskId ?? undefined,
     };
 }

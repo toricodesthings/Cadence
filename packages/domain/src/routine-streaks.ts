@@ -25,6 +25,13 @@ export type DayMarks = {
 
 export function projectHabitRange<
     H extends HabitRow & {
+        targetTimes: Record<string, string> | null;
+        steps: RoutineStep[] | null;
+        times: string[] | null;
+        turnOrder?: string[] | null;
+        totalCompletions: number;
+        currentStreak: number;
+        longestStreak: number;
         access?: ListRole;
         members?: ListMember[];
         participants?: string[];
@@ -81,7 +88,10 @@ export function projectHabitRange<
 
         const days = habitDays(habit, primaryLogByDate, start, end, tz, todayStr);
         const dayShares: Record<string, RoutineDayShare> = {};
-        const order = isTurns && habit.participants ? turnOrderOf(habit, habit.participants) : (habit.turnOrder ?? []);
+        const order =
+            isTurns && habit.participants
+                ? turnOrderOf({ userId: habit.userId ?? "", turnOrder: habit.turnOrder ?? null }, habit.participants)
+                : (habit.turnOrder ?? []);
 
         const logsHydrated = days.map(({ date: dateKey, log: existingLog }) => {
             const rawDayLogs = byDate.get(dateKey) ?? [];

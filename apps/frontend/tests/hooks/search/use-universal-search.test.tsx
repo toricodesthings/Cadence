@@ -55,7 +55,7 @@ describe("universal search integration", () => {
         expect(hook.result.current.results.tasks).toEqual([]);
     });
     it("opens a canonical heading and drops replaced or cleared note terms", async () => {
-        data.tasks = [task("note", "Checklist", { content: "obsoleteword" })];
+        data.tasks = [task("note", "Checklist")];
         data.notes = [{ taskId: "note", terms: ["deployment", "0.35.0"], headings: ["Deployment"] }];
         const hook = renderHook(({ query }) => useUniversalSearch(query, true), {
             initialProps: { query: "deployment" },

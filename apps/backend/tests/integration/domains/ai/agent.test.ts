@@ -253,20 +253,40 @@ describe("exact preparation", () => {
             ),
         );
         await asOwner(async (pg) => {
-            await pg.query(
-                `INSERT INTO habits (user_id, title, recurrence_rule, times, created_at)
-                VALUES ($1, 'Medicine', 'FREQ=DAILY', '["08:00","20:00"]', '2026-10-01T12:00:00Z')`,
+            const {
+                rows: [med],
+            } = await pg.query<{ id: string }>(
+                `INSERT INTO habits (user_id, title, recurrence_rule, schedule_mode, created_at)
+                VALUES ($1, 'Medicine', 'FREQ=DAILY', 'times', '2026-10-01T12:00:00Z') RETURNING id`,
                 [userId],
             );
             await pg.query(
-                `INSERT INTO habits (user_id, title, recurrence_rule, steps, created_at)
-                VALUES ($1, 'Get ready', 'FREQ=DAILY', '[{"id":"step-1","title":"Brush teeth"},{"id":"step-2","title":"Get dressed"}]', '2026-10-01T12:00:00Z')`,
+                `INSERT INTO habit_times (habit_id, schedule_mode, wall_time) VALUES ($1, 'times', '08:00'), ($1, 'times', '20:00')`,
+                [med.id],
+            );
+            const {
+                rows: [ready],
+            } = await pg.query<{ id: string }>(
+                `INSERT INTO habits (user_id, title, recurrence_rule, schedule_mode, created_at)
+                VALUES ($1, 'Get ready', 'FREQ=DAILY', 'steps', '2026-10-01T12:00:00Z') RETURNING id`,
                 [userId],
             );
             await pg.query(
-                `INSERT INTO habit_logs (user_id, habit_id, target_date, status, step_status)
-                SELECT $1, id, '2026-10-13', 'PENDING', '{"step-1":"COMPLETED"}' FROM habits WHERE user_id = $1 AND title = 'Get ready'`,
-                [userId],
+                `INSERT INTO habit_steps (habit_id, schedule_mode, step_key, title, sort_order)
+                VALUES ($1, 'steps', 'step-1', 'Brush teeth', 0), ($1, 'steps', 'step-2', 'Get dressed', 1)`,
+                [ready.id],
+            );
+            const {
+                rows: [log],
+            } = await pg.query<{ id: string }>(
+                `INSERT INTO habit_logs (user_id, habit_id, target_date, status)
+                VALUES ($1, $2, '2026-10-13', 'PENDING') RETURNING id`,
+                [userId, ready.id],
+            );
+            await pg.query(
+                `INSERT INTO habit_log_steps (habit_log_id, habit_id, step_key, status)
+                VALUES ($1, $2, 'step-1', 'COMPLETED')`,
+                [log.id, ready.id],
             );
             await pg.query(
                 `INSERT INTO habits (user_id, title, recurrence_rule, paused_until, created_at)

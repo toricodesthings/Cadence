@@ -79,9 +79,10 @@ describe("event sharing", () => {
 
         const fresh = await link();
         await asOwner((pg) =>
-            pg.query("UPDATE share_invites SET expires_at = now() - interval '1 minute' WHERE event_id = $1", [
-                event.id,
-            ]),
+            pg.query(
+                "UPDATE share_invites SET created_at = now() - interval '2 days', expires_at = now() - interval '1 minute' WHERE event_id = $1",
+                [event.id],
+            ),
         );
         expect((await listsAs(sam)("GET", `/invite-preview?token=${tokenOf(fresh)}`)).status).toBe(410);
     });

@@ -38,6 +38,7 @@ import { findOrCreateTags } from "../../tags/tags.service";
 import { processCapture } from "../../inbox/inbox.service";
 import { editSubtasks } from "../../subtasks/subtasks.service";
 import { writeNote } from "../../notes/notes.service";
+import { hydrateFocusView } from "../../settings/focus-presets";
 import {
     assertListRoom,
     listAccess,
@@ -351,7 +352,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
             execute: async ({ taskId }) =>
                 run.read("get_task_detail", async (tx) => {
                     const [raw] = await tx
-                        .select({ ...minimalTaskColumns, content: tasks.content })
+                        .select({ ...minimalTaskColumns })
                         .from(tasks)
                         .where(
                             and(
@@ -397,7 +398,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                         ),
                         subtasks: subs.map(toMinimalSubtask),
                         tags: tagRows.map(toMinimalTag),
-                        note: noteView(noteRow?.body ?? row.content ?? "", noteRow?.version ?? 0),
+                        note: noteView(noteRow?.body ?? "", noteRow?.version ?? 0),
                     };
                 }),
         }),
@@ -1173,7 +1174,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
         >();
         if (!taskIds.length) return out;
         const notes = await tx
-            .select({ id: tasks.id, body: taskNotes.body, content: tasks.content, version: taskNotes.version })
+            .select({ id: tasks.id, body: taskNotes.body, version: taskNotes.version })
             .from(tasks)
             .leftJoin(taskNotes, eq(taskNotes.taskId, tasks.id))
             .where(and(or(eq(tasks.userId, userId), inArray(tasks.projectId, memberView)), inArray(tasks.id, taskIds)));
@@ -1187,8 +1188,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
             .from(subtasks)
             .where(inArray(subtasks.taskId, taskIds))
             .orderBy(subtasks.taskId, subtasks.orderIndex);
-        for (const n of notes)
-            out.set(n.id, { note: noteView(n.body ?? n.content ?? "", n.version ?? 0), subtasks: [] });
+        for (const n of notes) out.set(n.id, { note: noteView(n.body ?? "", n.version ?? 0), subtasks: [] });
         for (const { taskId, ...step } of steps) {
             const list = out.get(taskId)?.subtasks;
             if (list && list.length < 50) list.push(toMinimalSubtask(step));
@@ -1224,11 +1224,12 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
     }
 
     async function focusViewConditions(tx: Tx, id: string) {
-        const [row] = await tx
-            .select({ name: savedFocusViews.name, definition: savedFocusViews.definition })
+        const [raw] = await tx
+            .select()
             .from(savedFocusViews)
             .where(and(eq(savedFocusViews.id, id), eq(savedFocusViews.userId, userId)));
-        throwIfNotFound(row, "Focus view");
+        throwIfNotFound(raw, "Focus view");
+        const row = await hydrateFocusView(tx, raw);
         const view = readFocusView(row.definition);
         if (!view) throw new AppError(400, "VALIDATION_ERROR", "That focus view can't be read");
         const conditions: (SQL | undefined)[] = [];
@@ -1274,11 +1275,11 @@ async function changeNote(
     readLimit: number,
 ) {
     const [row] = await tx
-        .select({ body: taskNotes.body, version: taskNotes.version, content: tasks.content })
+        .select({ body: taskNotes.body, version: taskNotes.version })
         .from(tasks)
         .leftJoin(taskNotes, eq(taskNotes.taskId, tasks.id))
         .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)));
-    const current = row?.body ?? row?.content ?? "";
+    const current = row?.body ?? "";
     if (note !== undefined && current.length > readLimit) {
         throw new AppError(400, "NOTE_TOO_LONG", "That note is too long to rewrite whole; add to it with appendNote");
     }

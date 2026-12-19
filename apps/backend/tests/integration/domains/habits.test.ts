@@ -167,15 +167,6 @@ describe("resolving occurrences", () => {
         await asOwner((pg) =>
             pg.query("DELETE FROM habit_logs WHERE habit_id = $1 AND target_date = $2", [habit.id, day(-1)]),
         );
-        const stored = await asOwner(
-            async (pg) =>
-                (
-                    await pg.query<{ current_streak: number }>("SELECT current_streak FROM habits WHERE id = $1", [
-                        habit.id,
-                    ])
-                ).rows[0],
-        );
-        expect(stored.current_streak).toBe(3);
         expect(await streakOf()).toEqual([0, 0, 0]);
 
         await resolve(habit.id, day(-1), "COMPLETED");
@@ -200,19 +191,16 @@ describe("resolving occurrences", () => {
             currentStreak: 1,
             longestStreak: 1,
             totalCompletions: 1,
-            totalSkips: 0,
         });
         expect(done.body.data.log).toMatchObject({ status: "COMPLETED", targetDate: day() });
 
         expect((await resolve(habit.id, day(), "SKIPPED")).body.data.habit).toMatchObject({
             currentStreak: 0,
             totalCompletions: 0,
-            totalSkips: 1,
         });
 
         expect((await resolve(habit.id, day(), "PENDING")).body.data.habit).toMatchObject({
             totalCompletions: 0,
-            totalSkips: 0,
         });
         const logs = await asOwner(
             async (pg) =>
@@ -347,7 +335,7 @@ describe("resolving occurrences", () => {
         expect((await resolve(habit.id, day(), "COMPLETED")).body.data.habit).toMatchObject({ currentStreak: 3 });
     });
 
-    it("counts a streak across past days, and un-completing one splits it without lowering the record", async () => {
+    it("counts a streak across past days, and un-completing one recomputes the longest streak from live logs", async () => {
         const habit = await create();
         await backdate(habit.id, 4);
         for (const offset of [-4, -3, -2, -1, 0]) await resolve(habit.id, day(offset), "COMPLETED");
@@ -360,7 +348,7 @@ describe("resolving occurrences", () => {
 
         const { body } = await resolve(habit.id, day(-2), "PENDING");
 
-        expect(body.data.habit).toMatchObject({ currentStreak: 2, longestStreak: 5, totalCompletions: 4 });
+        expect(body.data.habit).toMatchObject({ currentStreak: 2, longestStreak: 2, totalCompletions: 4 });
     });
 
     it("checking off today keeps a run logged before the routine was created (regression: streak fell to 1)", async () => {

@@ -52,7 +52,7 @@ export async function learnForUser(
                 and(
                     eq(aiConversations.userId, userId),
                     gte(aiConversations.lastMessageAt, idleBefore),
-                    sql`coalesce(${aiConversations.metadata} ->> 'learn', 'true') <> 'false'`,
+                    eq(aiConversations.learn, true),
                 ),
             );
         const [note] =
@@ -76,8 +76,8 @@ export async function learnForUser(
                     eq(aiConversations.userId, userId),
                     lt(aiConversations.lastMessageAt, idleBefore),
                     gt(aiConversations.lastMessageAt, recentAfter),
-                    sql`(${aiConversations.metadata} ->> 'memoryCursor' IS NULL OR (${aiConversations.metadata} ->> 'memoryCursor')::timestamptz < ${aiConversations.lastMessageAt})`,
-                    sql`coalesce(${aiConversations.metadata} ->> 'learn', 'true') <> 'false'`,
+                    sql`(${aiConversations.memoryCursor} IS NULL OR ${aiConversations.memoryCursor} < ${aiConversations.lastMessageAt})`,
+                    eq(aiConversations.learn, true),
                 ),
             )
             .orderBy(desc(aiConversations.lastMessageAt))

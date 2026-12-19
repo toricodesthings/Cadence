@@ -303,9 +303,12 @@ describe("reminder clock", () => {
         await remind(userId, "Moved", "2026-10-07T17:00:00Z");
         await remind(userId, "Deleted", "2026-10-07T17:30:00Z");
         const [{ id: habitId }] = await sql(
-            "INSERT INTO habits (user_id, title, recurrence_rule, reminder_enabled, times, created_at) VALUES ($1, 'Medication', 'FREQ=DAILY', true, '[\"14:00\"]', '2026-10-01T12:00:00Z') RETURNING id",
+            "INSERT INTO habits (user_id, title, recurrence_rule, reminder_enabled, schedule_mode, created_at) VALUES ($1, 'Medication', 'FREQ=DAILY', true, 'times', '2026-10-01T12:00:00Z') RETURNING id",
             [userId],
         );
+        await sql("INSERT INTO habit_times (habit_id, schedule_mode, wall_time) VALUES ($1, 'times', '14:00')", [
+            habitId,
+        ]);
         const calls = pushService();
         const { clock, plan } = clockFor(env);
         await clock.replan(userId, NOW);
@@ -322,9 +325,13 @@ describe("reminder clock", () => {
             userId,
         ]);
         await sql("DELETE FROM tasks WHERE user_id = $1 AND title = 'Deleted'", [userId]);
+        const [{ id: logId }] = await sql(
+            "INSERT INTO habit_logs (habit_id, user_id, target_date, status) VALUES ($1, $2, '2026-10-07', 'PENDING') RETURNING id",
+            [habitId, userId],
+        );
         await sql(
-            "INSERT INTO habit_logs (habit_id, user_id, target_date, status, time_marks) VALUES ($1, $2, '2026-10-07', 'PENDING', $3)",
-            [habitId, userId, JSON.stringify({ "14:00": { status: "COMPLETED", at: "2026-10-07T16:00:00Z" } })],
+            "INSERT INTO habit_log_time_marks (habit_log_id, habit_id, wall_time, status, marked_at) VALUES ($1, $2, '14:00', 'COMPLETED', '2026-10-07T16:00:00Z')",
+            [logId, habitId],
         );
         await clock.replan(userId, later(60_000));
         for (const at of ["2026-10-07T17:00:00Z", "2026-10-07T17:30:00Z", "2026-10-07T17:45:00Z"])
@@ -337,9 +344,13 @@ describe("reminder clock", () => {
     it("reminds a routine's open time on an untouched day", async () => {
         const env = await vapidEnv();
         const { userId, endpoint } = await subscriber(env);
-        await sql(
-            "INSERT INTO habits (user_id, title, recurrence_rule, reminder_enabled, times, created_at) VALUES ($1, 'Medication', 'FREQ=DAILY', true, '[\"08:00\",\"11:10\",\"20:00\"]', '2026-10-01T12:00:00Z')",
+        const [{ id: medId }] = await sql(
+            "INSERT INTO habits (user_id, title, recurrence_rule, reminder_enabled, schedule_mode, created_at) VALUES ($1, 'Medication', 'FREQ=DAILY', true, 'times', '2026-10-01T12:00:00Z') RETURNING id",
             [userId],
+        );
+        await sql(
+            "INSERT INTO habit_times (habit_id, schedule_mode, wall_time) VALUES ($1, 'times', '08:00'), ($1, 'times', '11:10'), ($1, 'times', '20:00')",
+            [medId],
         );
         const calls = pushService();
         await replanAndFire(env, userId, NOW);
@@ -399,13 +410,18 @@ describe("reminder clock", () => {
         const { userId: sam } = await subscriber(env);
         const { userId: kai } = await subscriber(env);
         const [{ id }] = await sql(
-            "INSERT INTO habits (user_id, title, recurrence_rule, target_time, reminder_enabled, share_mode, turn_order, turns_from, created_at) VALUES ($1, 'Clean kitchen', 'FREQ=DAILY', '11:10', true, 'turns', ARRAY[$1::uuid, $2::uuid], '2026-10-07', '2026-10-01T12:00:00Z') RETURNING id",
-            [owner, sam],
+            "INSERT INTO habits (user_id, title, recurrence_rule, target_time, reminder_enabled, share_mode, turns_from, created_at) VALUES ($1, 'Clean kitchen', 'FREQ=DAILY', '11:10', true, 'turns', '2026-10-07', '2026-10-01T12:00:00Z') RETURNING id",
+            [owner],
         );
         await sql(
             "INSERT INTO routine_members (habit_id, user_id, role, reminder_enabled) VALUES ($1, $2, 'edit', true), ($1, $3, 'view', true)",
             [id, sam, kai],
         );
+        await sql("INSERT INTO habit_turn_order (habit_id, user_id, position) VALUES ($1, $2, 0), ($1, $3, 1)", [
+            id,
+            owner,
+            sam,
+        ]);
         const db = (await import("../../support/db")).getTestDb();
         const keysFor = async (u: string) =>
             ((await loadReminderPlan(db, u, NOW))?.entries ?? []).map((e) => e.key).join(",");
@@ -416,7 +432,7 @@ describe("reminder clock", () => {
         expect(await keysFor(kai)).not.toContain(`habit-reminder::${id}`);
 
         await sql(
-            "INSERT INTO habit_logs (habit_id, user_id, status, target_date) VALUES ($1, $2, 'COMPLETED', '2026-10-07')",
+            "INSERT INTO habit_logs (habit_id, user_id, status, target_date, completed_at) VALUES ($1, $2, 'COMPLETED', '2026-10-07', now())",
             [id, sam],
         );
         expect(await keysFor(owner)).not.toContain(`habit-reminder::${id}::2026-10-07`);
@@ -453,7 +469,7 @@ describe("reminder clock", () => {
         await remind(dismissed.userId, "dismissed", "2026-10-07T14:59:00Z");
         const [{ id: taskId }] = await sql("SELECT id FROM tasks WHERE user_id = $1", [dismissed.userId]);
         await sql(
-            "INSERT INTO notification_state (user_id, object_type, object_id, trigger_id, dismissed_at) VALUES ($1, 'task', $2, $3, now())",
+            "INSERT INTO notification_state (user_id, task_id, trigger_id, dismissed_at) VALUES ($1, $2, $3, now())",
             [dismissed.userId, taskId, `task-reminder::${taskId}::2026-10-07T14:59:00.000Z`],
         );
         for (const { userId } of [upcoming, stale, off, quiet, dismissed]) await replanAndFire(env, userId, NOW);
@@ -551,7 +567,7 @@ describe("reminder clock", () => {
         expect(count(calls, endpoint)).toBe(1);
         const [{ id: taskId }] = await sql("SELECT id FROM tasks WHERE user_id = $1", [userId]);
         await sql(
-            "INSERT INTO notification_state (user_id, object_type, object_id, trigger_id, deferred_until) VALUES ($1, 'task', $2, $3, '2026-10-07T20:00:00Z')",
+            "INSERT INTO notification_state (user_id, task_id, trigger_id, deferred_until) VALUES ($1, $2, $3, '2026-10-07T20:00:00Z')",
             [userId, taskId, `task-due::${taskId}::2026-10-07`],
         );
         await clock.replan(userId, NOW);
@@ -666,24 +682,6 @@ describe("reminder clock", () => {
         expect(count(calls, endpoint)).toBe(3);
         expect(count(calls, other.endpoint)).toBe(1);
         expect(state.alarm).toBe(later(7 * 24 * 3600_000).getTime());
-    });
-
-    it("doesn't resend what the old minute cron already sent today", async () => {
-        const env = await vapidEnv();
-        const { userId, endpoint } = await subscriber(env);
-        await sql(
-            "INSERT INTO tasks (user_id, title, order_index, due_on, created_at) VALUES ($1, 'Tax', 1, '2026-10-07', '2026-10-01T12:00:00Z')",
-            [userId],
-        );
-        const [{ id: deviceId }] = await sql("SELECT id FROM devices WHERE user_id = $1", [userId]);
-        const [{ id: taskId }] = await sql("SELECT id FROM tasks WHERE user_id = $1", [userId]);
-        await sql(
-            "INSERT INTO push_deliveries (user_id, device_id, occurrence_key, status, lease_until) VALUES ($1, $2, $3, 'sent', now())",
-            [userId, deviceId, `task-due::${taskId}::2026-10-07`],
-        );
-        const calls = pushService();
-        await replanAndFire(env, userId, NOW);
-        expect(count(calls, endpoint)).toBe(0);
     });
 
     it("forgets everything when the account is deleted", async () => {

@@ -54,9 +54,19 @@ export const USAGE_EVENTS = [
 
 export const TRACK_BATCH_MAX = 50;
 
+export const usageEventMetadataSchema = z.object({
+    surface: z.string().max(100).optional(),
+    object_type: z.string().max(100).optional(),
+    input_method: z.string().max(100).optional(),
+    outcome: z.string().max(100).optional(),
+    route: z.string().max(100).optional(),
+    taskId: z.uuid().optional(),
+});
+export type UsageEventMetadata = z.infer<typeof usageEventMetadataSchema>;
+
 export const trackEventSchema = z.object({
     event: z.enum(USAGE_EVENTS),
-    metadata: z.record(z.string(), z.unknown()).optional(),
+    metadata: usageEventMetadataSchema.optional(),
 });
 
 export const trackBatchSchema = z.object({

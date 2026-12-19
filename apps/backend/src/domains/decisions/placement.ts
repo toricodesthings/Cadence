@@ -1,6 +1,5 @@
-import { and, eq, sql } from "drizzle-orm";
-import type { SuggestedEffort, SuggestedPlacement, SuggestedPriorityFromWords } from "@cadence/contracts/inbox";
-import { inboxItems, projects, taskSections } from "../../db/schema";
+import { and, eq } from "drizzle-orm";
+import { inboxItems, inboxItemSuggestions, projects, taskSections } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { hashIdentifier } from "../../platform/log";
@@ -72,7 +71,6 @@ export const suggestPlacement = (env: Env, userId: string, captureId: string): P
                         eq(inboxItems.id, captureId),
                         eq(inboxItems.userId, userId),
                         eq(inboxItems.captureStatus, "clarifying"),
-                        eq(inboxItems.processed, false),
                     ),
                 );
             if (!capture) return null;
@@ -122,73 +120,71 @@ export const suggestPlacement = (env: Env, userId: string, captureId: string): P
         const state = loaded.effort ? loaded.effort.state : text;
         const answers = await decide(env, { kinds, state, questions, userHash: await hashIdentifier(userId) });
 
-        const stored: Record<string, unknown> = {};
+        const patch: Partial<typeof inboxItemSuggestions.$inferInsert> = {};
         const said = answers.priority;
         if (said?.id) {
-            const priority: SuggestedPriorityFromWords = {
-                priority: Number(said.id),
-                model: said.model,
-                probability: said.probability,
-            };
-            stored.suggestedPriority = priority;
+            patch.priority = Number(said.id);
+            patch.priorityModel = said.model;
+            patch.priorityProbability = said.probability;
         }
         const level = levelOf(answers.effort);
         if (level) {
-            const effort: SuggestedEffort = {
-                effort: level,
-                model: answers.effort!.model,
-                probability: answers.effort!.probability,
-            };
-            stored.suggestedEffort = effort;
+            patch.effort = level;
+            patch.effortModel = answers.effort!.model;
+            patch.effortProbability = answers.effort!.probability;
         }
 
         const wrote = await withRls(db, userId, async (tx) => {
             const decision = answers.pick;
             if (decision?.id) {
                 const [projectId, sectionId = ""] = decision.id.split("|");
-                const suggestion: SuggestedPlacement = {
-                    projectId,
-                    sectionId: sectionId || null,
-                    model: decision.model,
-                    probability: decision.probability,
-                    ...(decision.costUsd !== undefined && { costUsd: decision.costUsd }),
-                    ms: decision.ms,
-                };
+                const resolvedSectionId = sectionId || null;
                 const [list] = await tx
                     .select({ id: projects.id })
                     .from(projects)
                     .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
                 const [section] =
-                    !list || !suggestion.sectionId
+                    !list || !resolvedSectionId
                         ? [{ id: "" }]
                         : await tx
                               .select({ id: taskSections.id })
                               .from(taskSections)
                               .where(
                                   and(
-                                      eq(taskSections.id, suggestion.sectionId),
+                                      eq(taskSections.id, resolvedSectionId),
                                       eq(taskSections.userId, userId),
                                       eq(taskSections.projectId, projectId),
                                   ),
                               );
-                if (list && section) stored.suggestedPlacement = suggestion;
+                if (list && section) {
+                    patch.projectId = projectId;
+                    patch.sectionId = resolvedSectionId;
+                    patch.placementModel = decision.model;
+                    patch.placementProbability = decision.probability;
+                    if (decision.costUsd !== undefined) patch.placementCostUsd = String(decision.costUsd);
+                    patch.placementMs = decision.ms;
+                }
             }
-            if (!Object.keys(stored).length) return false;
-            const updated = await tx
-                .update(inboxItems)
-                .set({
-                    analysis: sql`coalesce(${inboxItems.analysis}, '{}'::jsonb) || ${JSON.stringify(stored)}::jsonb`,
-                })
+            if (!Object.keys(patch).length) return false;
+            const [stillClarifying] = await tx
+                .select({ id: inboxItems.id })
+                .from(inboxItems)
                 .where(
                     and(
                         eq(inboxItems.id, captureId),
                         eq(inboxItems.userId, userId),
                         eq(inboxItems.captureStatus, "clarifying"),
-                        eq(inboxItems.processed, false),
                     ),
-                )
-                .returning({ id: inboxItems.id });
-            return updated.length > 0;
+                );
+            if (!stillClarifying) return false;
+            await tx
+                .insert(inboxItemSuggestions)
+                .values({ inboxItemId: captureId, userId, ...patch })
+                .onConflictDoUpdate({
+                    target: inboxItemSuggestions.inboxItemId,
+                    set: patch,
+                });
+            return true;
         });
         if (wrote) await pingLive(env, userId);
     });

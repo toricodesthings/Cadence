@@ -16,7 +16,7 @@ export const taskPlaceColumns = {
 };
 
 export const taskSearchColumns = {
-    notes: sql<string>`coalesce((select ${qualified(taskNotes.body)} from ${taskNotes} where ${qualified(taskNotes.taskId)} = ${qualified(tasks.id)}), ${qualified(tasks.content)}, '')`,
+    notes: sql<string>`coalesce((select ${qualified(taskNotes.body)} from ${taskNotes} where ${qualified(taskNotes.taskId)} = ${qualified(tasks.id)}), '')`,
     subtasks: sql<string>`coalesce((select string_agg(${qualified(subtasks.title)}, ' ') from ${subtasks} where ${qualified(subtasks.taskId)} = ${qualified(tasks.id)}), '')`,
     tags: sql<string>`coalesce((select string_agg(${qualified(tags.name)}, ' ') from ${taskTags} join ${tags} on ${qualified(taskTags.tagId)} = ${qualified(tags.id)} where ${qualified(taskTags.taskId)} = ${qualified(tasks.id)}), '')`,
 };

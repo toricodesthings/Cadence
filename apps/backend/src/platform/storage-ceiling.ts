@@ -42,18 +42,9 @@ export async function assertStorageRoom(
     limitBytes: number = TEXT_CEILING_BYTES,
 ): Promise<void> {
     if (!texts.some((text) => (text?.length ?? 0) > LARGE_TEXT_CHARS)) return;
-    const bytesOf = (column: typeof taskNotes.body | typeof tasks.content) =>
-        sql<number>`coalesce(sum(octet_length(${column})), 0)`.mapWith(Number);
-    const [[notes], [descriptions]] = await Promise.all([
-        tx
-            .select({ bytes: bytesOf(taskNotes.body) })
-            .from(taskNotes)
-            .where(eq(taskNotes.userId, userId)),
-        tx
-            .select({ bytes: bytesOf(tasks.content) })
-            .from(tasks)
-            .where(eq(tasks.userId, userId)),
-    ]);
-    const bytes = notes.bytes + descriptions.bytes;
+    const [{ bytes }] = await tx
+        .select({ bytes: sql<number>`coalesce(sum(octet_length(${taskNotes.body})), 0)`.mapWith(Number) })
+        .from(taskNotes)
+        .where(eq(taskNotes.userId, userId));
     if (bytes > limitBytes) throw full("long notes");
 }

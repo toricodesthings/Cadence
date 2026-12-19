@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Habit } from "@cadence/contracts/habit";
+import type { TaskNote } from "@cadence/contracts/note";
 import type { Task } from "@cadence/contracts/task";
+import { queryKeys } from "../../lib/api/query-keys";
 import { useApiClient } from "../auth/use-api-client";
 import { useCreateTask } from "../tasks/use-create-task";
 import { useCreateHabit } from "./use-create-habit";
@@ -56,11 +58,12 @@ export function useConvertRepeat() {
         const app = appToCarry(task.linkedAppId, task.linkedUrl);
         if (!app.ok) return;
         const taskId = getTaskSeriesId(task);
+        const noteBody = queryClient.getQueryData<TaskNote>(queryKeys.notes.detail(taskId))?.body ?? null;
         const habit = await createHabit.mutateAsync({
             title: task.title,
             recurrenceRule: task.recurrenceRule,
             targetTime: task.scheduledStart ? toTimeValue(task.scheduledStart) : null,
-            notes: task.content ?? null,
+            notes: noteBody,
             projectId: task.projectId,
             tagIds: task.tagIds ?? [],
             linkedAppId: app.id,
@@ -99,7 +102,7 @@ export function useConvertRepeat() {
             orderIndex: Date.now(),
             recurrenceRule: habit.recurrenceRule,
             interactionMode: kind === "fixed" ? "timetable" : "task",
-            content: habit.notes ?? null,
+            note: habit.notes ?? null,
             projectId: habit.projectId,
             tagIds: habit.tagIds ?? [],
             linkedAppId: app.id,

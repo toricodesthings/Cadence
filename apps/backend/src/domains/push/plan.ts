@@ -1,5 +1,5 @@
 import { OPEN_TASK_STATES } from "@cadence/contracts/task";
-import { and, between, eq, gt, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, between, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import {
     planAlerts,
     sampleReminders,
@@ -12,9 +12,9 @@ import { addDays, todayIn } from "@cadence/domain/time";
 import { normalizeSettings } from "@cadence/contracts/settings";
 import { withRls } from "../../platform/rls";
 import { userZone } from "../../platform/user-zone";
-import { devices, habitLogs, notificationState, pushDeliveries, taskPersonal, tasks, users } from "../../db/schema";
+import { devices, habitLogs, notificationState, taskPersonal, tasks, users } from "../../db/schema";
 import { listEvents } from "../personal-events/personal-events.service";
-import { loadHabitsForCaller } from "../habits/habits.service";
+import { hydrateHabitLogs, loadHabitsForCaller } from "../habits/habits.service";
 import type { PushOutcome } from "./web-push";
 import type { DbClient } from "../../platform/db";
 
@@ -136,30 +136,26 @@ export async function loadReminderPlan(db: DbClient, userId: string, now: Date):
         if (habitRows.length > 0) {
             const turnsIds = habitRows.filter((h) => h.shareMode === "turns").map((h) => h.id);
             const soloIds = habitRows.filter((h) => h.shareMode !== "turns").map((h) => h.id);
-            const fetchLogs = (ids: string[], onlyMine: boolean) =>
-                ids.length === 0
-                    ? Promise.resolve([])
-                    : tx
-                          .select({
-                              habitId: habitLogs.habitId,
-                              targetDate: habitLogs.targetDate,
-                              status: habitLogs.status,
-                              timeMarks: habitLogs.timeMarks,
-                          })
-                          .from(habitLogs)
-                          .where(
-                              and(
-                                  ...(onlyMine ? [eq(habitLogs.userId, userId)] : []),
-                                  inArray(habitLogs.habitId, ids),
-                                  between(habitLogs.targetDate, today, lastDay),
-                              ),
-                          );
+            const fetchLogs = async (ids: string[], onlyMine: boolean) => {
+                if (ids.length === 0) return [];
+                const raw = await tx
+                    .select()
+                    .from(habitLogs)
+                    .where(
+                        and(
+                            ...(onlyMine ? [eq(habitLogs.userId, userId)] : []),
+                            inArray(habitLogs.habitId, ids),
+                            between(habitLogs.targetDate, today, lastDay),
+                        ),
+                    );
+                return hydrateHabitLogs(tx, raw);
+            };
             const [soloLogs, turnsLogs] = await Promise.all([fetchLogs(soloIds, true), fetchLogs(turnsIds, false)]);
-            for (const { habitId, ...log } of [...soloLogs, ...turnsLogs]) {
+            for (const { habitId, status, targetDate, timeMarks } of [...soloLogs, ...turnsLogs]) {
                 if (!logs.has(habitId)) logs.set(habitId, new Map());
-                const existing = logs.get(habitId)!.get(log.targetDate);
-                if (!existing || log.status === "COMPLETED" || log.status === "SKIPPED") {
-                    logs.get(habitId)!.set(log.targetDate, log);
+                const existing = logs.get(habitId)!.get(targetDate);
+                if (!existing || status === "COMPLETED" || status === "SKIPPED") {
+                    logs.get(habitId)!.set(targetDate, { targetDate, status, timeMarks });
                 }
             }
         }
@@ -261,18 +257,3 @@ export async function settleOutcomes(db: DbClient, userId: string, outcomes: Rec
 }
 
 export const deliveryKey = (key: string, deviceId: string) => `${key}|${deviceId}`;
-
-export async function legacySent(db: DbClient, userId: string, now: Date): Promise<Record<string, number>> {
-    const rows = await withRls(db, userId, (tx) =>
-        tx
-            .select({ key: pushDeliveries.occurrenceKey, deviceId: pushDeliveries.deviceId })
-            .from(pushDeliveries)
-            .where(
-                and(
-                    eq(pushDeliveries.userId, userId),
-                    gt(pushDeliveries.createdAt, new Date(now.getTime() - 24 * 3600_000).toISOString()),
-                ),
-            ),
-    );
-    return Object.fromEntries(rows.map((row) => [deliveryKey(row.key, row.deviceId), now.getTime()]));
-}

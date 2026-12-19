@@ -4,7 +4,7 @@ import { z } from "zod";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { McpScope } from "@cadence/contracts/connections";
 import { TOOL_CATALOG, isMemoryTool, type ToolKind, type ToolName, type ToolSpec } from "@cadence/contracts/ai-tools";
-import { mcpConnections, users } from "../../db/schema";
+import { mcpConnectionScopes, mcpConnections, users } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { appOrigin, type Env } from "../../types/env";
@@ -247,12 +247,16 @@ async function openConnection(env: Env, userId: string, connectionId: string) {
                     isNull(mcpConnections.revokedAt),
                 ),
             )
-            .returning({ scopes: mcpConnections.scopes });
+            .returning({ id: mcpConnections.id });
         if (!row) return null;
+        const scopeRows = await tx
+            .select({ scope: mcpConnectionScopes.scope })
+            .from(mcpConnectionScopes)
+            .where(eq(mcpConnectionScopes.connectionId, row.id));
         const [user] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
         const dateTime = (user?.settings as { dateTime?: { timezone?: string; weekStart?: string } } | null)?.dateTime;
         return {
-            scopes: row.scopes,
+            scopes: scopeRows.map((s) => s.scope),
             zone: await userZone(tx, userId),
             weekStart: dateTime?.weekStart,
             memoryOn: memoryIsOn(user?.settings),
@@ -490,7 +494,7 @@ export async function serveMcp(request: Request, env: Env, ctx: OAuthResourceCon
     const connection = await openConnection(env, userId, connectionId);
     if (!connection) return invalidToken(env);
 
-    const scopes = new Set(ctx.auth.scope.filter((s) => connection.scopes.includes(s)));
+    const scopes = new Set(ctx.auth.scope.filter((s) => (connection.scopes as string[]).includes(s)));
     if (scopes.has("cadence:write")) scopes.add("cadence:capture");
     const clock = userClock(connection.zone, new Date().toISOString());
     const agentCtx: AgentContext = {

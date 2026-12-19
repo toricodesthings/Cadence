@@ -3,6 +3,7 @@ import type { AppContext } from "../../platform/types";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { usageEvents, users } from "../../db/schema";
+import { toUsageEventRow } from "../../platform/metrics";
 import { eq } from "drizzle-orm";
 import type { AppEnv } from "../../platform/types";
 import { apiValidator } from "../../platform/validation";
@@ -41,9 +42,7 @@ async function recordUsage<P extends string, I extends Input>(
 
     c.executionCtx.waitUntil(
         withRls(db, userId, async (tx) => {
-            await tx
-                .insert(usageEvents)
-                .values(events.map((e) => ({ userId, event: e.event, metadata: e.metadata ?? null })));
+            await tx.insert(usageEvents).values(events.map((e) => toUsageEventRow(userId, e)));
         }),
     );
 

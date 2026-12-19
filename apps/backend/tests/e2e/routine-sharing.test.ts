@@ -90,15 +90,15 @@ describe("routine sharing", () => {
         expect((await shareAs(sam)("DELETE", `/${habit.id}/members/${sam}`)).status).toBe(200);
         const afterLeave = (await habitsAs(owner)("GET", `/${habit.id}`)).body.data;
         expect(afterLeave.turnOrder).toEqual([owner, kai]);
-        const stored = await asOwner(
-            async (pg) =>
-                (
-                    await pg.query<{ turn_order: string[] | null }>("SELECT turn_order FROM habits WHERE id = $1", [
-                        habit.id,
-                    ])
-                ).rows[0],
+        const stored = await asOwner(async (pg) =>
+            (
+                await pg.query<{ user_id: string }>(
+                    "SELECT user_id FROM habit_turn_order WHERE habit_id = $1 ORDER BY position",
+                    [habit.id],
+                )
+            ).rows.map((r) => r.user_id),
         );
-        expect(stored.turn_order).toEqual([owner, kai]);
+        expect(stored).toEqual([owner, kai]);
 
         expect((await shareAs(owner)("DELETE", `/${habit.id}/members`)).status).toBe(200);
         const afterStop = (await habitsAs(owner)("GET", `/${habit.id}`)).body.data;

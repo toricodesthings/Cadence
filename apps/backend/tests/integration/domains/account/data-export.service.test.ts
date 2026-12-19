@@ -62,12 +62,13 @@ describe("data export", () => {
                 kind: "preference",
                 content: "likes mornings",
                 embedding: Array(512).fill(0),
+                embeddingModel: "test-model",
                 saidOn: "2026-10-01",
                 lastSeenOn: "2026-10-01",
                 source: "chat",
                 confidence: "stated",
             });
-            await tx.insert(mutationDedup).values({ userId, clientMutationId: "k" });
+            await tx.insert(mutationDedup).values({ userId, clientMutationId: "k", resultId: task.id });
         });
         await withRls(getTestDb(), otherId, (tx) =>
             tx.insert(tasks).values({ userId: otherId, title: "Theirs", orderIndex: 0 }),

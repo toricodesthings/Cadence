@@ -5,7 +5,8 @@ import { uuidParamSchema } from "@cadence/contracts/common";
 import { cheerSchema, setShareModeSchema, setTurnOrderSchema } from "@cadence/contracts/habit";
 import { createRoutineInviteSchema, listMemberParamSchema } from "@cadence/contracts/sharing";
 import { todayIn } from "@cadence/domain/time";
-import { habits, routineCheers } from "../../db/schema";
+import { habits, habitTurnOrder, routineCheers } from "../../db/schema";
+import { writeHabitTurnOrder } from "./habit-children";
 import { withCallerRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
 import { noteAudience, noteChange, requireOwner, routineAccess, ownerChange } from "../../platform/list-access";
@@ -46,9 +47,10 @@ export const routineSharingRoutes = new Hono<AppEnv>()
                         .update(habits)
                         .set({
                             shareMode: way,
-                            ...(way === "turns" ? { turnOrder: [userId], turnsFrom: today } : {}),
+                            ...(way === "turns" ? { turnsFrom: today } : {}),
                         })
                         .where(and(eq(habits.id, id), eq(habits.userId, userId)));
+                    if (way === "turns") await writeHabitTurnOrder(tx, id, [userId]);
                 }
                 return createInvite(tx, userId, { routineId: id }, "edit");
             });
@@ -84,7 +86,7 @@ export const routineSharingRoutes = new Hono<AppEnv>()
                 const zone = await userZone(tx, userId);
                 await tx
                     .update(habits)
-                    .set({ shareMode: mode })
+                    .set({ shareMode: mode, ...(mode !== "turns" ? { turnsFrom: null } : {}) })
                     .where(and(eq(habits.id, id), eq(habits.userId, userId)));
                 if (mode === "turns") {
                     await reorderTurns(
@@ -95,6 +97,8 @@ export const routineSharingRoutes = new Hono<AppEnv>()
                         todayIn(zone),
                         zone,
                     );
+                } else {
+                    await tx.delete(habitTurnOrder).where(eq(habitTurnOrder.habitId, id));
                 }
                 return { mode };
             },
@@ -122,8 +126,9 @@ export const routineSharingRoutes = new Hono<AppEnv>()
                 const today = todayIn(await userZone(tx, userId));
                 await tx
                     .update(habits)
-                    .set({ turnOrder: order, turnsFrom: today })
+                    .set({ turnsFrom: today })
                     .where(and(eq(habits.id, id), eq(habits.userId, userId)));
+                await writeHabitTurnOrder(tx, id, order);
                 return { order };
             },
             { type: "routine" },

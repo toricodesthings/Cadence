@@ -38,7 +38,7 @@ export function parseSeed<S extends z.ZodType<Record<string, unknown>>, E extend
 }
 
 export function createSeedTask(userId: string, input: z.input<typeof insertTaskSchema>, zone: Zone) {
-    const parsed = insertTaskSchema.parse(input);
+    const { note: _note, ...parsed } = insertTaskSchema.parse(input);
     return {
         userId,
         ...parsed,
@@ -53,9 +53,6 @@ export function createSeedTaskNote(userId: string, taskId: string, body: string)
         userId,
         taskId,
         body: parsed.body,
-        excerpt: parsed.body.slice(0, 120),
-        wordCount: parsed.body.split(/\s+/).filter(Boolean).length,
-        headingCount: (parsed.body.match(/^#{1,6}\s/gm) ?? []).length,
         version: 1,
     };
 }

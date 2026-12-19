@@ -1,6 +1,5 @@
 import { overridesOf } from "@cadence/domain/capture-placement";
 import { createSearchIndex, type SearchDocument } from "@cadence/search";
-import { noteHeadings } from "@cadence/search/terms";
 import { useSearchNotes } from "./use-search-notes";
 import { useTags } from "../tags/use-tags";
 import { useMemo, useDeferredValue } from "react";
@@ -237,15 +236,10 @@ interface TaskLookups {
 
 const TASK_STATE_SCORE: Partial<Record<Task["state"], number>> = { ACTIVE: 5, COMPLETE: -15, ARCHIVED: -15 };
 
-function legacyNote(task: Task, owner: string, lookups: TaskLookups) {
-    return lookups.tasks.get(owner)?.content ?? task.content ?? "";
-}
-
 function taskEntry(task: Task, lookups: TaskLookups): Entry & { detail: TaskDetail } {
     const { route, context, scope } = resolveTaskRoute(task);
     const owner = task.seriesId ?? task.id;
     const dedicated = lookups.notes.get(owner);
-    const legacy = legacyNote(task, owner, lookups);
     const subtaskTitles = (lookups.subtasks[task.id] ?? []).map((sub) => sub.title);
     const sectionName = task.sectionId ? lookups.sections.get(task.sectionId) : undefined;
     return {
@@ -261,13 +255,13 @@ function taskEntry(task: Task, lookups: TaskLookups): Entry & { detail: TaskDeta
             task: { projectId: task.projectId, createdBy: task.createdBy, takenBy: task.takenBy },
         },
         fields: {
-            notes: dedicated ? dedicated.terms.join(" ") : legacy,
+            notes: dedicated ? dedicated.terms.join(" ") : "",
             list: task.projectId ? lookups.projects.get(task.projectId) : undefined,
             section: sectionName,
             subtasks: subtaskTitles.join(" "),
             tags: task.tagIds.map((id) => lookups.tags.get(id) ?? "").join(" "),
         },
-        detail: { id: task.id, headings: dedicated?.headings ?? noteHeadings(legacy), subtaskTitles, sectionName },
+        detail: { id: task.id, headings: dedicated?.headings ?? [], subtaskTitles, sectionName },
     };
 }
 

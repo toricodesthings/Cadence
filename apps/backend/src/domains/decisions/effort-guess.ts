@@ -127,7 +127,7 @@ export const suggestEffortGuess = (env: Env, userId: string, taskId: string): Pr
         const updated = await withRls(db, userId, (tx) =>
             tx
                 .update(tasks)
-                .set({ effortGuess: level, effortGuessSource: "model", effortGuessAt: new Date().toISOString() })
+                .set({ effortGuess: level, effortGuessSource: "model" })
                 .where(
                     and(
                         eq(tasks.id, taskId),

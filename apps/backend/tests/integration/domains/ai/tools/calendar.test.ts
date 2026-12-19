@@ -82,10 +82,11 @@ describe("find_time", () => {
         const target = (await tasks("POST", "", { title: "Study for stats", orderIndex: 1, durationEstimate: 60 })).body
             .data;
         await memory("POST", "/mode", { mode: "basic" });
-        await sql(
-            `INSERT INTO ai_memories (user_id, kind, content, value, said_on, last_seen_on, source, confidence) VALUES ($1, 'preference', 'Studies after dinner', '{"when":{"buckets":["evening"],"about":"study"}}', '2026-10-01', '2026-10-01', 'chat', 'stated')`,
+        const [{ id: prefId }] = await sql(
+            `INSERT INTO ai_memories (user_id, kind, content, when_about, said_on, last_seen_on, source, confidence) VALUES ($1, 'preference', 'Studies after dinner', 'study', '2026-10-01', '2026-10-01', 'chat', 'stated') RETURNING id`,
             [userId],
         );
+        await sql(`INSERT INTO ai_memory_when_buckets (memory_id, bucket) VALUES ($1, 'evening')`, [prefId]);
         const found = await run("find_time", { taskId: target.id, day: "2026-10-20" });
         expect(found.proposals[0].start).toMatch(/T(17|18|19|20):/);
     });

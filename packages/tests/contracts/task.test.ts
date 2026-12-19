@@ -21,7 +21,6 @@ describe("insertTaskSchema", () => {
             title: "Write spec",
             orderIndex: 1,
             state: "ACTIVE",
-            timezoneLocked: false,
             priority: 0,
             isPinned: false,
             reminderSilenced: false,

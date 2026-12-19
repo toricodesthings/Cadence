@@ -124,9 +124,15 @@ describe("the replayed history window", () => {
 describe("setTurnContext", () => {
     async function metadata(id: string) {
         const { rows } = await asOwner((pg) =>
-            pg.query<{ metadata: Record<string, unknown> }>("SELECT metadata FROM ai_messages WHERE id = $1", [id]),
+            pg.query<{ client_message_id: string | null; turn_context: string | null }>(
+                "SELECT client_message_id, turn_context FROM ai_messages WHERE id = $1",
+                [id],
+            ),
         );
-        return rows[0].metadata;
+        return {
+            ...(rows[0].client_message_id !== null && { clientMessageId: rows[0].client_message_id }),
+            ...(rows[0].turn_context !== null && { turnContext: rows[0].turn_context }),
+        };
     }
 
     it("merges into the owner's user message only, keeping its other metadata", async () => {
@@ -172,13 +178,13 @@ describe("saveAssistantMessage onlyIfAbsent", () => {
             );
         });
         const { rows } = await asOwner((pg) =>
-            pg.query<{ parts: unknown[]; metadata: unknown; status: string }>(
-                "SELECT parts, metadata, status FROM ai_messages WHERE id = $1",
+            pg.query<{ parts: unknown[]; model: string | null; status: string }>(
+                "SELECT parts, model, status FROM ai_messages WHERE id = $1",
                 [id],
             ),
         );
         expect(rows[0].parts).toHaveLength(2);
-        expect(rows[0].metadata).toEqual({ model: "m" });
+        expect(rows[0].model).toBe("m");
         expect(rows[0].status).toBe("complete");
     });
 });

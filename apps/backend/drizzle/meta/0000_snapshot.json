@@ -1,5 +1,5 @@
 {
-  "id": "c6e14dfd-4ef1-4d85-8169-96e6176aa169",
+  "id": "7d880739-4a44-472f-9132-becffad1f117",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -3897,6 +3897,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'UTC'"
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",

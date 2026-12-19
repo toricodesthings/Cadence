@@ -21,7 +21,6 @@ const selectInboxPage = (tx: Tx, userId: string, includeProcessed: boolean, limi
             rawText: inboxItems.rawText,
             captureKind: inboxItems.captureKind,
             captureStatus: inboxItems.captureStatus,
-            processed: inboxItems.processed,
             placedTaskId: inboxItems.placedTaskId,
         })
         .from(inboxItems)

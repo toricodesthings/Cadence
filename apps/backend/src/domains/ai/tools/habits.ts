@@ -16,6 +16,7 @@ import { routinePeople, routinePersonNames } from "../../sharing/sharing.service
 import {
     createHabit,
     deleteHabit,
+    hydrateHabitLogs,
     loadHabitsForCaller,
     moveHabit,
     resolveHabit,
@@ -83,16 +84,9 @@ async function routineDays(
     timeZone: string,
     today: string,
 ) {
-    const logs = rows.length
+    const rawLogs = rows.length
         ? await tx
-              .select({
-                  habitId: habitLogs.habitId,
-                  userId: habitLogs.userId,
-                  targetDate: habitLogs.targetDate,
-                  status: habitLogs.status,
-                  stepStatus: habitLogs.stepStatus,
-                  timeMarks: habitLogs.timeMarks,
-              })
+              .select()
               .from(habitLogs)
               .where(
                   and(
@@ -105,6 +99,7 @@ async function routineDays(
                   ),
               )
         : [];
+    const logs = (await hydrateHabitLogs(tx, rawLogs)).map((l) => ({ ...l, userId: l.userId ?? userId }));
     const byHabit = new Map<string, Map<string, (typeof logs)[number][]>>();
     for (const log of logs) {
         if (!byHabit.has(log.habitId)) byHabit.set(log.habitId, new Map());
@@ -274,18 +269,16 @@ export const habitTools = (env: Env, userId: string, ctx: AgentContext, readRout
                         : readSnapshotRoutines(tx, userId, ctx.timezone as Zone));
                     const active = routinesDue(rows, today, today, today, ctx.timezone);
                     const activeIds = active.map((h) => h.id);
-                    const logs = activeIds.length
+                    const rawLogs = activeIds.length
                         ? await tx
-                              .select({
-                                  habitId: habitLogs.habitId,
-                                  userId: habitLogs.userId,
-                                  status: habitLogs.status,
-                                  stepStatus: habitLogs.stepStatus,
-                                  timeMarks: habitLogs.timeMarks,
-                              })
+                              .select()
                               .from(habitLogs)
                               .where(and(inArray(habitLogs.habitId, activeIds), eq(habitLogs.targetDate, today)))
                         : [];
+                    const logs = (await hydrateHabitLogs(tx, rawLogs)).map((l) => ({
+                        ...l,
+                        userId: l.userId ?? userId,
+                    }));
                     const grouped = new Map<string, (typeof logs)[number][]>();
                     for (const log of logs) grouped.set(log.habitId, [...(grouped.get(log.habitId) ?? []), log]);
                     const byId = new Map(rows.map((r) => [r.id, r]));

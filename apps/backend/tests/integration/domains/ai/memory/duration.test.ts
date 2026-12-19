@@ -356,8 +356,8 @@ describe("evidence, Forget, Clear and the nightly prune", () => {
         await setMode("full");
         await answer("Lab report", 45);
         const [{ id: factId }] = await sql(
-            `INSERT INTO ai_memories (user_id, kind, content, said_on, last_seen_on, source, confidence, value)
-             VALUES ($1, 'duration', 'Lab report usually takes about 45 minutes (based on 3 of your answers)', '2026-10-13', '2026-10-13', 'activity', 'observed', '{"group":"lab report"}'::jsonb) RETURNING id`,
+            `INSERT INTO ai_memories (user_id, kind, content, said_on, last_seen_on, source, confidence, derived_group_key)
+             VALUES ($1, 'duration', 'Lab report usually takes about 45 minutes (based on 3 of your answers)', '2026-10-13', '2026-10-13', 'activity', 'observed', 'lab report') RETURNING id`,
             [userId],
         );
         await memory("DELETE", `/${factId}`);
@@ -378,8 +378,8 @@ describe("evidence, Forget, Clear and the nightly prune", () => {
         await setMode("full");
         await answer("Lab report", 45);
         const [{ id: factId }] = await sql(
-            `INSERT INTO ai_memories (user_id, kind, content, said_on, last_seen_on, source, confidence, value)
-             VALUES ($1, 'duration', 'Lab report usually takes about 45 minutes (based on 3 of your answers)', '2026-10-13', '2026-10-13', 'activity', 'observed', '{"group":"lab report"}'::jsonb) RETURNING id`,
+            `INSERT INTO ai_memories (user_id, kind, content, said_on, last_seen_on, source, confidence, derived_group_key)
+             VALUES ($1, 'duration', 'Lab report usually takes about 45 minutes (based on 3 of your answers)', '2026-10-13', '2026-10-13', 'activity', 'observed', 'lab report') RETURNING id`,
             [userId],
         );
         const ctx = { timezone: "America/Toronto", currentDate: "2026-10-13T14:00:00Z", today: "2026-10-13" } as any;

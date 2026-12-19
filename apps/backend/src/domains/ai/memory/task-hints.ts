@@ -65,7 +65,7 @@ export async function taskHints(
     rows: readonly HintRow[],
     today?: LocalDate,
 ): Promise<Map<string, TaskHint>> {
-    const hints: Map<string, TaskHint> = await durationHints(tx, userId, rows);
+    const hints: Map<string, TaskHint> = await durationHints(tx, userId, rows, undefined, today);
     for (const [id, level] of await effortGuesses(tx, userId, rows, today))
         hints.set(id, { ...hints.get(id), effortGuess: level });
     return hints;

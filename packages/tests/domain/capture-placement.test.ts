@@ -11,7 +11,7 @@ describe("capture placement", () => {
             title: "Clean",
             projectId: p1,
         });
-        expect(overridesOf({ analysis: { userOverrides: { title: 123 } } })).toEqual({});
+        expect(overridesOf({ analysis: { userOverrides: { title: 123 as unknown as string } } })).toEqual({});
         expect(overridesOf({ analysis: null })).toEqual({});
     });
 

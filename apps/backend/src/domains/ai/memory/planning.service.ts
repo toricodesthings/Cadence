@@ -12,7 +12,17 @@ import { eligibleOffers, type OfferDecline, type OfferTask } from "@cadence/doma
 import { learnedPreference, type SlotRecord } from "@cadence/domain/slot-preference";
 import { addDays, dayOf, formatInZone, todayIn, type LocalDate } from "@cadence/domain/time";
 import { taskMinutes } from "@cadence/domain/task-length";
-import { aiMemories, aiMemorySignals, planningRecords, projects, subtasks, tasks, users } from "../../../db/schema";
+import {
+    aiMemories,
+    aiMemorySignals,
+    aiMemoryWhenBuckets,
+    planningRecordFeasibleBuckets,
+    planningRecords,
+    projects,
+    subtasks,
+    tasks,
+    users,
+} from "../../../db/schema";
 import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
 import { userZone } from "../../../platform/user-zone";
@@ -118,17 +128,31 @@ export async function recordSlot(env: Env, userId: string, change: SlotChange, n
                 ];
             }
             if (feasible.length < 2) return;
-            await tx.insert(planningRecords).values({
-                userId,
-                taskId: change.taskId,
-                kind: "slot",
-                projectId: change.after.projectId,
-                chosen,
-                feasible,
-                suggested: !!change.findTime,
-                outcome: "chosen",
-                saidOn: today,
-            });
+            const [inserted] = await tx
+                .insert(planningRecords)
+                .values({
+                    userId,
+                    taskId: change.taskId,
+                    kind: "slot",
+                    projectId: change.after.projectId,
+                    suggested: !!change.findTime,
+                    outcome: "chosen",
+                    saidOn: today,
+                })
+                .returning({ id: planningRecords.id });
+            if (inserted) {
+                const uniqueBuckets = [...new Set(feasible)];
+                await tx
+                    .insert(planningRecordFeasibleBuckets)
+                    .values(
+                        uniqueBuckets.map((bucket) => ({
+                            planningRecordId: inserted.id,
+                            bucket,
+                            isChosen: bucket === chosen,
+                        })),
+                    )
+                    .onConflictDoNothing();
+            }
         });
     } catch (error) {
         logger.warn("ai", "planning_record_failed", { issues: issuesFromError(error) });
@@ -265,14 +289,14 @@ export async function planningOffers(tx: Tx, userId: string, now: Date = new Dat
 
 async function avoidedOffers(tx: Tx, userId: string): Promise<PlanningOffer[]> {
     const rows = await tx
-        .select({ avoid: sql<string | null>`${aiMemories.value} ->> 'avoid'` })
+        .select({ avoid: aiMemories.avoidOffer })
         .from(aiMemories)
         .where(
             and(
                 eq(aiMemories.userId, userId),
                 eq(aiMemories.status, "active"),
                 eq(aiMemories.kind, "assist"),
-                sql`${aiMemories.value} ->> 'avoid' IN ('steps', 'later')`,
+                inArray(aiMemories.avoidOffer, ["steps", "later"]),
             ),
         );
     return [
@@ -283,20 +307,38 @@ async function avoidedOffers(tx: Tx, userId: string): Promise<PlanningOffer[]> {
 export async function planningEvidence(tx: Tx, userId: string, now: Date = new Date()): Promise<PlanningEvidence> {
     const state = await readMemoryState(tx, userId);
     const mode = state.mode === "off" ? null : state.mode;
-    const stated = mode
-        ? (
-              await tx
-                  .select({
-                      when: sql<{ buckets: TimeOfDay[]; about: string | null } | null>`${aiMemories.value} -> 'when'`,
-                  })
-                  .from(aiMemories)
-                  .where(
-                      and(usableBy(userId, mode), eq(aiMemories.kind, "preference"), sql`${aiMemories.value} ? 'when'`),
-                  )
-                  .orderBy(desc(aiMemories.lastSeenOn), desc(aiMemories.createdAt))
-                  .limit(20)
-          ).flatMap((r) => (r.when?.buckets?.length ? [{ buckets: r.when.buckets, about: r.when.about ?? null }] : []))
-        : [];
+    let stated: PlanningEvidence["stated"] = [];
+    if (mode) {
+        const prefRows = await tx
+            .select({ id: aiMemories.id, about: aiMemories.whenAbout })
+            .from(aiMemories)
+            .where(and(usableBy(userId, mode), eq(aiMemories.kind, "preference")))
+            .orderBy(desc(aiMemories.lastSeenOn), desc(aiMemories.createdAt))
+            .limit(40);
+        if (prefRows.length > 0) {
+            const bucketRows = await tx
+                .select()
+                .from(aiMemoryWhenBuckets)
+                .where(
+                    inArray(
+                        aiMemoryWhenBuckets.memoryId,
+                        prefRows.map((p) => p.id),
+                    ),
+                );
+            const bucketsByMem = new Map<string, TimeOfDay[]>();
+            for (const b of bucketRows) {
+                const list = bucketsByMem.get(b.memoryId) ?? [];
+                list.push(b.bucket);
+                bucketsByMem.set(b.memoryId, list);
+            }
+            stated = prefRows
+                .flatMap((r) => {
+                    const buckets = bucketsByMem.get(r.id);
+                    return buckets?.length ? [{ buckets, about: r.about ?? null }] : [];
+                })
+                .slice(0, 20);
+        }
+    }
     if (!planningOn(state)) return { records: [], stated };
 
     const today = todayIn(await userZone(tx, userId), now);
@@ -309,8 +351,7 @@ export async function planningEvidence(tx: Tx, userId: string, now: Date = new D
 async function recentSlotRecords(tx: Tx, userId: string, today: LocalDate, limit?: number): Promise<SlotRecord[]> {
     const base = tx
         .select({
-            chosen: planningRecords.chosen,
-            feasible: planningRecords.feasible,
+            id: planningRecords.id,
             suggested: planningRecords.suggested,
             saidOn: planningRecords.saidOn,
             projectId: planningRecords.projectId,
@@ -328,19 +369,37 @@ async function recentSlotRecords(tx: Tx, userId: string, today: LocalDate, limit
     const rows = limit
         ? await base.orderBy(desc(planningRecords.saidOn), desc(planningRecords.createdAt)).limit(limit)
         : await base;
-    return rows.flatMap((r) =>
-        r.chosen && r.feasible
+    if (rows.length === 0) return [];
+    const bucketRows = await tx
+        .select()
+        .from(planningRecordFeasibleBuckets)
+        .where(
+            inArray(
+                planningRecordFeasibleBuckets.planningRecordId,
+                rows.map((r) => r.id),
+            ),
+        );
+    const byRecord = new Map<string, { feasible: TimeOfDay[]; chosen: TimeOfDay | null }>();
+    for (const b of bucketRows) {
+        const entry = byRecord.get(b.planningRecordId) ?? { feasible: [], chosen: null };
+        entry.feasible.push(b.bucket);
+        if (b.isChosen) entry.chosen = b.bucket;
+        byRecord.set(b.planningRecordId, entry);
+    }
+    return rows.flatMap((r) => {
+        const entry = byRecord.get(r.id);
+        return entry?.chosen && entry.feasible.length > 0
             ? [
                   {
-                      chosen: r.chosen as TimeOfDay,
-                      feasible: r.feasible as TimeOfDay[],
+                      chosen: entry.chosen,
+                      feasible: entry.feasible,
                       suggested: r.suggested,
                       saidOn: r.saidOn,
                       projectId: r.projectId,
                   },
               ]
-            : [],
-    );
+            : [];
+    });
 }
 
 export async function slotPatterns(tx: Tx, userId: string, today: LocalDate): Promise<DerivedFact[]> {

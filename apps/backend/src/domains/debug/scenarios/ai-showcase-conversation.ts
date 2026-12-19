@@ -15,7 +15,8 @@ import {
 } from "../../../db/schema";
 import { seedDate, seedDateTime, type SeedClock } from "../debug-seed";
 import { createTasks, setTaskState } from "../../tasks/tasks.service";
-import { resolveHabit } from "../../habits/habits.service";
+import { hydrateHabitRows, resolveHabit } from "../../habits/habits.service";
+import { hydrateFocusViews } from "../../settings/focus-presets";
 import { processCapture } from "../../inbox/inbox.service";
 import { createProject } from "../../projects/projects.service";
 import { routinesDue } from "../../ai/tools/calendar";
@@ -195,7 +196,17 @@ export async function seedAiShowcaseConversation(db: Tx, userId: string, refs: S
         const day = (t.scheduledStart ?? t.dueDate)?.slice(0, 10);
         return !!day && day >= today && day <= weekEnd;
     });
-    const activeHabits = refs.habits.filter((h) => !h.archived);
+    const activeHabits = (
+        await hydrateHabitRows(
+            db,
+            refs.habits.filter((h) => !h.archived),
+        )
+    ).map((h) => ({
+        ...h,
+        totalCompletions: 0,
+        currentStreak: 0,
+        longestStreak: 0,
+    }));
 
     const [conversation] = await db
         .insert(aiConversations)
@@ -482,7 +493,11 @@ export async function seedAiShowcaseConversation(db: Tx, userId: string, refs: S
         assistant(
             21,
             step,
-            read("get_focus_views", {}, { views: refs.focusViews.map(toMinimalFocusView) }),
+            read(
+                "get_focus_views",
+                {},
+                { views: (await hydrateFocusViews(db, refs.focusViews)).map(toMinimalFocusView) },
+            ),
             read("get_tags", { query: "follow" }, { tags: [toMinimalTag(followUp)] }),
             read("get_settings", {}, { settings: { tasks: { showStreaks: true } } }),
             read("get_cadence_help", { topic: "organizing" }, { topic: "organizing", text: HELP_TOPICS.organizing }),

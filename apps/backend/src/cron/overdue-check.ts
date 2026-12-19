@@ -1,7 +1,7 @@
-import { eq, and, lt, sql, inArray, isNull, or } from "drizzle-orm";
+import { eq, and, lt, sql, inArray, isNull, or, notExists } from "drizzle-orm";
 import { getDbClient, type DbClient } from "../platform/db";
 import { withRls } from "../platform/rls";
-import { mutationDedup, aiImages, usageEvents } from "../db/schema";
+import { aiConversations, mutationDedup, aiImages, usageEvents } from "../db/schema";
 import { nightlyForUser } from "../domains/ai/memory/nightly";
 import { sendMemoryMessages } from "../domains/ai/memory/queue";
 import { aiImageKey, deleteImageObjects, IMAGE_RETENTION_DAYS, ORPHAN_HOURS } from "../domains/ai/images/chat-images";
@@ -100,18 +100,33 @@ export async function pruneAiImages(env: Env, now: Date = new Date(), userIds?: 
                     ),
                 ),
             );
-        if (rows.length === 0) return 0;
-        const userKey = await hashIdentifier(userId);
-        await deleteImageObjects(
-            bucket,
-            rows.map((row) => aiImageKey(userKey, row.id, row.mediaType)),
-        );
-        await tx.delete(aiImages).where(
+        if (rows.length > 0) {
+            const userKey = await hashIdentifier(userId);
+            await deleteImageObjects(
+                bucket,
+                rows.map((row) => aiImageKey(userKey, row.id, row.mediaType)),
+            );
+            await tx.delete(aiImages).where(
+                and(
+                    eq(aiImages.userId, userId),
+                    inArray(
+                        aiImages.id,
+                        rows.map((row) => row.id),
+                    ),
+                ),
+            );
+        }
+        const draftCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+        await tx.delete(aiConversations).where(
             and(
-                eq(aiImages.userId, userId),
-                inArray(
-                    aiImages.id,
-                    rows.map((row) => row.id),
+                eq(aiConversations.userId, userId),
+                eq(aiConversations.isDraft, true),
+                lt(aiConversations.createdAt, draftCutoff),
+                notExists(
+                    tx
+                        .select({ one: sql`1` })
+                        .from(aiImages)
+                        .where(eq(aiImages.conversationId, aiConversations.id)),
                 ),
             ),
         );

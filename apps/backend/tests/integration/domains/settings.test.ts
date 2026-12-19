@@ -13,7 +13,6 @@ import { inboxRoutes } from "../../../src/domains/inbox/inbox.route";
 import { settingsRoutes } from "../../../src/domains/settings/settings.route";
 import { taskRoutes } from "../../../src/domains/tasks/tasks.route";
 
-const OBJECT_ID = "44444444-4444-4444-8444-444444444444";
 const FOCUS_DEFINITION = {
     states: ["ACTIVE"],
     needsDate: false,
@@ -171,7 +170,9 @@ describe("saved focus views", () => {
 
 describe("notification state", () => {
     it("upserts per object and trigger: counts presentations, keeps the first time, records the dismissal", async () => {
-        const key = { objectType: "task", objectId: OBJECT_ID, triggerId: "due_date_reminder" };
+        const tasks = apiAs(userId, "/tasks", taskRoutes);
+        const { body: createdTask } = await tasks("POST", "", { title: "Alerted", orderIndex: 1 });
+        const key = { objectType: "task", objectId: createdTask.data.id, triggerId: "due_date_reminder" };
         await settings("POST", "/notification-state", {
             ...key,
             firstPresentedAt: "2026-03-09T09:00:00.000Z",
@@ -211,9 +212,9 @@ describe("clearing intelligence history", () => {
         });
         await tasks("POST", `/${task.data.id}/reparse`, { rawInput: "T friday" });
         const { body: item } = await inbox("POST", "", { rawText: "analyzed" });
-        await inbox("PATCH", `/${item.data.id}`, { analysisStatus: "parsed", analysisSummary: "summary" });
+        await inbox("PATCH", `/${item.data.id}`, { analysis: { dismissedEntityIds: ["project:1"] } });
         await settings("PATCH", "", { tasks: { intelligence: { dismissedEntityIds: ["project:1"] } } });
-        await settings("POST", "/notification-state", { objectType: "task", objectId: OBJECT_ID, triggerId: "t" });
+        await settings("POST", "/notification-state", { objectType: "task", objectId: task.data.id, triggerId: "t" });
         await otherSettings("PATCH", "", { tasks: { intelligence: { dismissedEntityIds: ["project:2"] } } });
 
         expect((await settings("POST", "/intelligence-history/clear")).body.data).toEqual({ cleared: true });
@@ -224,13 +225,19 @@ describe("clearing intelligence history", () => {
                     userId,
                 ])
             ).rows[0].n,
-            inbox: (
-                await pg.query("SELECT analysis_status, analysis_summary FROM inbox_items WHERE id = $1", [
-                    item.data.id,
+            suggestions: (
+                await pg.query<{ n: number }>("SELECT count(*)::int n FROM inbox_item_suggestions WHERE user_id = $1", [
+                    userId,
                 ])
-            ).rows[0],
+            ).rows[0].n,
+            dismissed: (
+                await pg.query<{ n: number }>(
+                    "SELECT count(*)::int n FROM inbox_item_dismissed_entities WHERE inbox_item_id = $1",
+                    [item.data.id],
+                )
+            ).rows[0].n,
         }));
-        expect(counts).toEqual({ metadata: 0, inbox: { analysis_status: "pending", analysis_summary: null } });
+        expect(counts).toEqual({ metadata: 0, suggestions: 0, dismissed: 0 });
         expect((await settings("GET", "")).body.data.tasks.intelligence.dismissedEntityIds).toEqual([]);
         expect((await settings("GET", "/notification-state")).body.data).toEqual([]);
         expect((await tasks("GET", `/${task.data.id}`)).status).toBe(200);

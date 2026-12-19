@@ -17,7 +17,7 @@ import {
 import { uuidParamSchema } from "@cadence/contracts/common";
 import { throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
-import { processCapture, unprocessCapture, updateCapture } from "./inbox.service";
+import { hydrateInboxItem, hydrateInboxItems, processCapture, unprocessCapture, updateCapture } from "./inbox.service";
 import { suggestPlacement } from "../decisions/placement";
 import { assertRowRoom, assertStorageRoom } from "../../platform/storage-ceiling";
 
@@ -53,8 +53,8 @@ export const inboxRoutes = new Hono<AppEnv>()
         const body = c.req.valid("json");
         const idempotencyKey = getIdempotencyKey(c);
 
-        const item = await withCallerRls(c, (tx) =>
-            createOnceIn(tx, inboxItems, userId, idempotencyKey, async () => {
+        const item = await withCallerRls(c, async (tx) => {
+            const row = await createOnceIn(tx, inboxItems, userId, idempotencyKey, async () => {
                 await assertOwnership(tx, userId, { inboxSectionId: body.sectionId });
                 await assertRowRoom(tx, userId, "captures");
                 await assertStorageRoom(tx, userId, [body.rawText]);
@@ -62,8 +62,9 @@ export const inboxRoutes = new Hono<AppEnv>()
                     .insert(inboxItems)
                     .values({ ...body, userId })
                     .returning();
-            }),
-        );
+            });
+            return hydrateInboxItem(tx, row);
+        });
 
         if (!item.analysis) c.executionCtx.waitUntil(suggestPlacement(c.env, userId, item.id));
         return c.json({ data: item }, 201);
@@ -116,13 +117,14 @@ export const inboxRoutes = new Hono<AppEnv>()
         },
     )
     .get("/", apiValidator("query", inboxQuerySchema), async (c) => {
-        const items = await withCallerRls(c, (tx, userId) =>
-            tx
+        const items = await withCallerRls(c, async (tx, userId) => {
+            const rows = await tx
                 .select()
                 .from(inboxItems)
                 .where(and(eq(inboxItems.userId, userId), eq(inboxItems.captureStatus, c.req.valid("query").status)))
-                .orderBy(desc(inboxItems.createdAt), desc(inboxItems.id)),
-        );
+                .orderBy(desc(inboxItems.createdAt), desc(inboxItems.id));
+            return hydrateInboxItems(tx, rows);
+        });
 
         return c.json({ data: items });
     })

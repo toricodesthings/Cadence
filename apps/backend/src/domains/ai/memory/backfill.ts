@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { todayIn } from "@cadence/domain/time";
-import { aiConversations, aiMemoryNotes, aiMessages, taskNotes, users } from "../../../db/schema";
+import { aiConversations, aiMemoryNoteLines, aiMemoryNotes, aiMessages, taskNotes, users } from "../../../db/schema";
 import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
 import { userZone } from "../../../platform/user-zone";
@@ -111,7 +111,12 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
 
                 if (backfill!.chats === "pending") {
                     const rows = await tx
-                        .select({ id: aiMessages.id, parts: aiMessages.parts, at: aiMessages.createdAt })
+                        .select({
+                            id: aiMessages.id,
+                            conversationId: aiMessages.conversationId,
+                            parts: aiMessages.parts,
+                            at: aiMessages.createdAt,
+                        })
                         .from(aiMessages)
                         .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
                         .where(
@@ -122,10 +127,10 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
                                 lt(aiMessages.createdAt, backfill!.before),
                                 state.notBefore ? gt(aiMessages.createdAt, state.notBefore) : undefined,
                                 lt(aiConversations.lastMessageAt, liveFrom),
-                                sql`coalesce(${aiConversations.metadata} ->> 'learn', 'true') <> 'false'`,
+                                eq(aiConversations.learn, true),
                                 or(
-                                    isNull(sql`${aiConversations.metadata} ->> 'memoryCursor'`),
-                                    sql`${aiMessages.createdAt} > (${aiConversations.metadata} ->> 'memoryCursor')::timestamptz`,
+                                    isNull(aiConversations.memoryCursor),
+                                    sql`${aiMessages.createdAt} > ${aiConversations.memoryCursor}`,
                                 ),
                             ),
                         )
@@ -133,7 +138,7 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
                         .limit(300);
                     const taken = await takeWithinBudget(rows, (r) => {
                         const text = textOf(r.parts);
-                        return text ? { id: r.id, text, at: r.at } : null;
+                        return text ? { id: r.id, conversationId: r.conversationId, text, at: r.at } : null;
                     });
                     if (taken.length === 0) {
                         await saveBackfill(tx, userId, { ...backfill!, chats: "done" });
@@ -144,7 +149,7 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
                         kind: "read" as const,
                         state,
                         today,
-                        messages: taken.map(({ id, text }) => ({ id, text })),
+                        messages: taken.map(({ id, conversationId, text }) => ({ id, conversationId, text })),
                         source: "backfill" as const,
                         advance: async (t: Tx): Promise<boolean> => {
                             await saveBackfill(t, userId, { ...backfill!, before: oldest });
@@ -185,10 +190,14 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
                     source: "note" as const,
                     advance: async (t: Tx): Promise<boolean> => {
                         for (const n of taken) {
-                            await t
-                                .insert(aiMemoryNotes)
-                                .values({ userId, taskId: n.taskId, lineHashes: [...new Set(n.hashes)] })
-                                .onConflictDoNothing();
+                            await t.insert(aiMemoryNotes).values({ userId, taskId: n.taskId }).onConflictDoNothing();
+                            const unique = [...new Set(n.hashes)];
+                            if (unique.length > 0) {
+                                await t
+                                    .insert(aiMemoryNoteLines)
+                                    .values(unique.map((lineHash) => ({ userId, taskId: n.taskId, lineHash })))
+                                    .onConflictDoNothing();
+                            }
                         }
                         return true;
                     },

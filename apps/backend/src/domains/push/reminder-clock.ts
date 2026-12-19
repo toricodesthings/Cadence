@@ -20,7 +20,6 @@ import { logger, hashIdentifier, issuesFromError } from "../../platform/log";
 import { sendWebPush, vapidConfigured } from "./web-push";
 import {
     deliveryKey,
-    legacySent,
     loadReminderPlan,
     mergeOutcomes,
     recordOutcome,
@@ -192,13 +191,6 @@ export class ReminderClock extends DurableObject<Env> {
                 const newer = (await this.ctx.storage.get<Record<string, DeviceOutcome>>("outcomes")) ?? {};
                 await this.ctx.storage.put("outcomes", mergeOutcomes(outcomes, newer));
                 throw err;
-            }
-            if ((await this.ctx.storage.get("sent")) === undefined) {
-                const seeded = await legacySent(db, userId, now);
-                await this.ctx.storage.put("sent", {
-                    ...seeded,
-                    ...(await this.ctx.storage.get<Record<string, number>>("sent")),
-                });
             }
             const plan = await loadReminderPlan(db, userId, now);
             if (!plan) return await this.forget();

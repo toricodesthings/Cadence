@@ -101,6 +101,9 @@ export const stopStreamSchema = z.object({
 });
 export type StopStreamRequest = z.infer<typeof stopStreamSchema>;
 
+export const aiStreamStatusSchema = z.enum(["complete", "failed", "aborted"]);
+export type AiStreamStatus = z.infer<typeof aiStreamStatusSchema>;
+
 export const aiConversationRowSchema = z.object({
     id: z.uuid(),
     userId: z.uuid(),
@@ -108,33 +111,38 @@ export const aiConversationRowSchema = z.object({
     model: z.string().nullable(),
     lastMessageAt: instantSchema.nullable(),
     archived: z.boolean(),
-    metadata: z.record(z.string(), z.unknown()),
+    learn: z.boolean(),
+    memoryCursor: instantSchema.nullable(),
+    isDraft: z.boolean(),
     activeStreamId: z.string().nullable(),
     lastStreamId: z.string().nullable(),
-    lastStreamStatus: z.string().nullable(),
+    lastStreamStatus: aiStreamStatusSchema.nullable(),
     createdAt: instantSchema,
     updatedAt: instantSchema,
 });
 
 export const conversationSchema = aiConversationRowSchema;
 
-export const conversationListItemSchema = conversationSchema
-    .pick({ id: true, title: true, lastMessageAt: true, archived: true })
-    .extend({ learn: z.boolean() });
+export const conversationListItemSchema = conversationSchema.pick({
+    id: true,
+    title: true,
+    lastMessageAt: true,
+    archived: true,
+    learn: true,
+});
 export type ConversationListItem = z.infer<typeof conversationListItemSchema>;
 
-export const conversationDetailSchema = conversationSchema
-    .pick({
-        id: true,
-        title: true,
-        model: true,
-        lastMessageAt: true,
-        archived: true,
-        activeStreamId: true,
-        lastStreamId: true,
-        lastStreamStatus: true,
-    })
-    .extend({ learn: z.boolean() });
+export const conversationDetailSchema = conversationSchema.pick({
+    id: true,
+    title: true,
+    model: true,
+    lastMessageAt: true,
+    archived: true,
+    learn: true,
+    activeStreamId: true,
+    lastStreamId: true,
+    lastStreamStatus: true,
+});
 export type ConversationDetail = z.infer<typeof conversationDetailSchema>;
 export type Conversation = z.infer<typeof conversationSchema>;
 
@@ -152,10 +160,25 @@ export const aiMessageRowSchema = z.object({
     userId: z.uuid(),
     role: messageRoleSchema,
     parts: z.array(z.unknown()),
-    metadata: z.record(z.string(), z.unknown()),
     status: messageStatusSchema,
     orderIndex: z.number(),
     searchText: z.string().nullable(),
+    clientMessageId: z.string().nullable(),
+    turnContext: z.string().nullable(),
+    model: z.string().nullable(),
+    servedModel: z.string().nullable(),
+    promptHash: z.string().nullable(),
+    inputTokens: z.number().int().nullable(),
+    outputTokens: z.number().int().nullable(),
+    totalTokens: z.number().int().nullable(),
+    reasoningTokens: z.number().int().nullable(),
+    cachedInputTokens: z.number().int().nullable(),
+    costUsd: z.string().nullable(),
+    titleModel: z.string().nullable(),
+    titleServedModel: z.string().nullable(),
+    titleInputTokens: z.number().int().nullable(),
+    titleOutputTokens: z.number().int().nullable(),
+    titleCostUsd: z.string().nullable(),
     createdAt: instantSchema,
 });
 

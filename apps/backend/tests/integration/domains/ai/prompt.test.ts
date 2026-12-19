@@ -291,9 +291,6 @@ describe("routine history", () => {
             { habitId: gym.habitId, title: "Workout", due: 2, done: ["2026-09-21"], missed: ["2026-09-22"] },
         ]);
 
-        await withRls(getTestDb(), userId, (tx) =>
-            tx.update(habits).set({ currentStreak: 1 }).where(eq(habits.id, anki.habitId)),
-        );
         const listed = (await call("get_habits", {})).habits;
         const ankiRow = listed.find((h: any) => h.id === anki.habitId);
         expect(ankiRow.currentStreak).toBe(0);

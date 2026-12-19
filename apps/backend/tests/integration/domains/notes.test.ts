@@ -39,9 +39,7 @@ describe("task notes", () => {
         expect(status).toBe(200);
         expect(body.data).toMatchObject({
             body: "# Plan\n\nShip the thing",
-            excerpt: "Plan Ship the thing",
             wordCount: 5,
-            headingCount: 1,
             version: 1,
         });
         expect((await notes("GET", `/tasks/${taskId}/note`)).body.data.id).toBe(body.data.id);

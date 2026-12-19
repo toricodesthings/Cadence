@@ -310,11 +310,10 @@ function useTaskBlockComposer(info: CalendarEventInfo, active: boolean, onClose:
         createTask(
             {
                 title: submitTitle,
-                content: notes.trim() || null,
+                note: notes.trim() || null,
                 orderIndex: Date.now(),
                 scheduledStart: start,
                 scheduledEnd: end,
-                timezoneLocked: Boolean(recurrenceRule),
                 recurrenceRule: recurrenceRule ?? undefined,
                 interactionMode: recurrenceRule ? interactionMode : "task",
                 priority: (priority || nlp.fields.priority) as TaskPriority,

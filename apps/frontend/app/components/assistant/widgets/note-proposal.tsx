@@ -1,5 +1,4 @@
 import { useTaskNoteQuery } from "../../../hooks/tasks/use-task-note-api";
-import { useTaskLookup } from "./card-lookups";
 
 export interface NoteProposal {
     note?: string;
@@ -26,9 +25,8 @@ export function noteLineDiff(current: string, next: string) {
 export function useNoteProposal(taskId: string | undefined, proposal: NoteProposal) {
     const touchesNote = proposal.note !== undefined || !!proposal.appendNote;
     const noteQuery = useTaskNoteQuery(touchesNote && taskId ? taskId : null);
-    const lookupTask = useTaskLookup();
 
-    const current = noteQuery.data?.body ?? (taskId ? lookupTask(taskId)?.content : null) ?? "";
+    const current = noteQuery.data?.body ?? "";
     const next = nextNoteText(current, proposal);
     const diff = next === undefined ? [] : noteLineDiff(current, next);
     return { touchesNote, current, next, diff };

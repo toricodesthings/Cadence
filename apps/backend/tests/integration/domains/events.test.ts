@@ -17,7 +17,7 @@ async function storedEvents(userId: string) {
         async (pg) =>
             (
                 await pg.query(
-                    "SELECT event, metadata FROM usage_events WHERE user_id = $1 ORDER BY created_at, event",
+                    "SELECT event, surface, object_type, input_method, outcome, route FROM usage_events WHERE user_id = $1 ORDER BY created_at, event",
                     [userId],
                 )
             ).rows,
@@ -98,15 +98,38 @@ describe("usage events", () => {
     it.each([
         [
             "/events",
-            { event: "task.reschedule", metadata: { from: "2026-03-10" } },
-            [{ event: "task.reschedule", metadata: { from: "2026-03-10" } }],
+            { event: "task.reschedule", metadata: { surface: "schedule", route: "/schedule", outcome: "moved" } },
+            [
+                {
+                    event: "task.reschedule",
+                    surface: "schedule",
+                    object_type: null,
+                    input_method: null,
+                    outcome: "moved",
+                    route: "/schedule",
+                },
+            ],
         ],
         [
             "/events/batch",
-            { events: [{ event: "task.complete" }, { event: "schedule.open", metadata: { view: "week" } }] },
+            { events: [{ event: "task.complete" }, { event: "schedule.open", metadata: { route: "/schedule" } }] },
             [
-                { event: "schedule.open", metadata: { view: "week" } },
-                { event: "task.complete", metadata: null },
+                {
+                    event: "schedule.open",
+                    surface: null,
+                    object_type: null,
+                    input_method: null,
+                    outcome: null,
+                    route: "/schedule",
+                },
+                {
+                    event: "task.complete",
+                    surface: null,
+                    object_type: null,
+                    input_method: null,
+                    outcome: null,
+                    route: null,
+                },
             ],
         ],
     ])("%s records events for a user with the default diagnostics setting", async (path, body, expected) => {

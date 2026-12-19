@@ -78,7 +78,11 @@ describe("invite links", () => {
     it("stops an expired link, and prunes expired rows when minting", async () => {
         const { list, owner, as, link, join } = await house();
         const url = await link();
-        await asOwner((pg) => pg.query("UPDATE share_invites SET expires_at = now() - interval '1 minute'"));
+        await asOwner((pg) =>
+            pg.query(
+                "UPDATE share_invites SET created_at = now() - interval '2 days', expires_at = now() - interval '1 minute'",
+            ),
+        );
         const late = await join(await createUser(), url);
         expect(late.status).toBe(410);
         expect(late.body.error).toMatchObject({
@@ -296,7 +300,8 @@ describe("transferring ownership", () => {
                 "INSERT INTO task_nlp_metadata (task_id, user_id, raw_input, cleaned_title) VALUES ($1, $2, 'Fix sink', 'Fix sink')",
                 [task.id, owner],
             );
-            await pg.query("INSERT INTO ai_memory_notes (user_id, task_id, line_hashes) VALUES ($1, $2, ARRAY['h1'])", [
+            await pg.query("INSERT INTO ai_memory_notes (user_id, task_id) VALUES ($1, $2)", [owner, task.id]);
+            await pg.query("INSERT INTO ai_memory_note_lines (user_id, task_id, line_hash) VALUES ($1, $2, 'h1')", [
                 owner,
                 task.id,
             ]);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { instantSchema, localDateSchema, paginationSchema, zoneSchema } from "./common";
 import { linkedAppIdSchema, linkedUrlSchema } from "./app-link";
+import { NOTE_MAX_CHARS } from "./note";
 import { findTimeSchema } from "./planning";
 import { CONFIDENCE_TIERS, DATE_STYLES, SOURCE_SURFACES, type CanonicalNlpEnvelope } from "@cadence/nlp/core";
 
@@ -75,27 +76,24 @@ const taskSharedOptionalFields = {
 export const insertTaskSchema = z.object({
     id: z.uuid().optional(),
     title: z.string().trim().min(1).max(500),
-    content: z.string().max(50_000).nullable().optional(),
     state: taskStateSchema.default("ACTIVE"),
     orderIndex: z.number(),
     ...taskWhenFields,
-    timezoneLocked: z.boolean().default(false),
     priority: taskPrioritySchema.default(0),
     isPinned: z.boolean().default(false),
     reminderSilenced: z.boolean().default(false),
     ...taskSharedOptionalFields,
     tagIds: z.array(z.uuid()).max(50).optional(),
+    note: z.string().max(NOTE_MAX_CHARS).nullable().optional(),
     nlp: canonicalNlpEnvelopeSchema.optional(),
 });
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 
 export const updateTaskSchema = z.object({
     title: z.string().trim().min(1).max(500).optional(),
-    content: z.string().max(50_000).nullable().optional(),
     state: taskStateSchema.optional(),
     orderIndex: z.number().optional(),
     ...taskWhenFields,
-    timezoneLocked: z.boolean().optional(),
     priority: taskPrioritySchema.optional(),
     isPinned: z.boolean().optional(),
     reminderSilenced: z.boolean().optional(),
@@ -154,7 +152,6 @@ export const taskRowSchema = z.object({
     projectId: z.uuid().nullable(),
     sectionId: z.uuid().nullable(),
     title: z.string(),
-    content: z.string().nullable(),
     state: taskStateSchema,
     orderIndex: z.number(),
     dueDate: localDateSchema.nullable(),
@@ -163,7 +160,6 @@ export const taskRowSchema = z.object({
     scheduledEnd: instantSchema.nullable(),
     zone: zoneSchema.nullable(),
     durationEstimate: z.number().int().nullable(),
-    timezoneLocked: z.boolean(),
     priority: z.number().int().min(0).max(4),
     isPinned: z.boolean(),
     reminderAt: instantSchema.nullable(),
@@ -177,13 +173,11 @@ export const taskRowSchema = z.object({
     effortChosenAt: instantSchema.nullable(),
     effortGuess: z.number().int().min(1).max(3).nullable(),
     effortGuessSource: z.string().nullable(),
-    effortGuessAt: instantSchema.nullable(),
     notBefore: localDateSchema.nullable(),
     linkedAppId: z.string().nullable(),
     linkedUrl: z.string().nullable(),
     completedAt: instantSchema.nullable(),
     takenBy: z.uuid().nullable(),
-    takenAt: instantSchema.nullable(),
     createdBy: z.uuid().nullable(),
     updatedBy: z.uuid().nullable(),
     createdAt: instantSchema,
@@ -191,7 +185,7 @@ export const taskRowSchema = z.object({
 });
 export type TaskRow = z.infer<typeof taskRowSchema>;
 
-export const taskSchema = taskRowSchema.omit({ effortOrigin: true, effortChosenAt: true, effortGuessAt: true }).extend({
+export const taskSchema = taskRowSchema.omit({ effortOrigin: true, effortChosenAt: true }).extend({
     effortGuess: effortLevelSchema.nullable().optional(),
     effortGuessSource: z.enum(["model", "dismissed"]).nullable().optional(),
     origin: z.enum(["thought"]).nullable().optional(),
@@ -205,7 +199,6 @@ export const taskSchema = taskRowSchema.omit({ effortOrigin: true, effortChosenA
     linkedUrl: z.string().nullable().optional(),
     tagIds: z.array(z.uuid()),
     takenBy: z.uuid().nullable().optional(),
-    takenAt: instantSchema.nullable().optional(),
     createdBy: z.uuid().nullable().optional(),
     updatedBy: z.uuid().nullable().optional(),
     isHabit: z.boolean().optional(),

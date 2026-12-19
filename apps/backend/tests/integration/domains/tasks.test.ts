@@ -96,13 +96,9 @@ describe("creating tasks", () => {
         expect((await tasks("GET", `/${task.id}/tags`)).body.data.map((t: any) => t.id)).toEqual([tag.data.id]);
         const [meta] = await asOwner(
             async (pg) =>
-                (
-                    await pg.query("SELECT source_surface, is_current FROM task_nlp_metadata WHERE task_id = $1", [
-                        task.id,
-                    ])
-                ).rows,
+                (await pg.query("SELECT source_surface FROM task_nlp_metadata WHERE task_id = $1", [task.id])).rows,
         );
-        expect(meta).toEqual({ source_surface: "quick_add", is_current: true });
+        expect(meta).toEqual({ source_surface: "quick_add" });
     });
 
     it("stores a resolved draft exactly as sent, without re-reading the words", async () => {
@@ -432,14 +428,14 @@ describe("batch operations", () => {
             async (pg) =>
                 (
                     await pg.query(
-                        "SELECT reschedule_count, first_scheduled IS NOT NULL AS has_first, completed_at IS NOT NULL AS done FROM task_metrics WHERE task_id = ANY($1) ORDER BY done DESC",
+                        "SELECT reschedule_count, completed_at IS NOT NULL AS done FROM task_metrics WHERE task_id = ANY($1) ORDER BY done DESC",
                         [[a.id, b.id]],
                     )
                 ).rows,
         );
         expect(rows).toEqual([
-            { reschedule_count: 2, has_first: true, done: true },
-            { reschedule_count: 2, has_first: true, done: false },
+            { reschedule_count: 2, done: true },
+            { reschedule_count: 2, done: false },
         ]);
     });
 

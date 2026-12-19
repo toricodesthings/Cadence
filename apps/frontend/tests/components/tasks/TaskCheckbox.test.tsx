@@ -53,7 +53,6 @@ const createTask = (overrides: Partial<Task> = {}) =>
         scheduledStart: "2026-03-10T09:30:00.000Z",
         scheduledEnd: "2026-03-10T10:45:00.000Z",
         durationEstimate: 75,
-        timezoneLocked: true,
         recurrenceRule: "FREQ=WEEKLY;BYDAY=TU,TH",
         ...overrides,
     });

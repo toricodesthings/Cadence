@@ -11,7 +11,6 @@ export const mcpConnectionRowSchema = z.object({
     clientId: z.string(),
     clientName: z.string(),
     redirectUri: z.string(),
-    scopes: z.array(z.string()),
     createdAt: instantSchema,
     lastUsedAt: instantSchema.nullable(),
     revokedAt: instantSchema.nullable(),

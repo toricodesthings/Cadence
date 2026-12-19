@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
 import removeMarkdown from "remove-markdown";
 import { todayIn } from "@cadence/domain/time";
-import { aiConversations, aiMemoryNotes, aiMessages, taskNotes } from "../../../db/schema";
+import { aiConversations, aiMemoryNoteLines, aiMemoryNotes, aiMessages, taskNotes } from "../../../db/schema";
 import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
 import { userZone } from "../../../platform/user-zone";
@@ -83,7 +83,7 @@ export type Admit = () => Promise<boolean>;
 const NONE: LearnResult = { saved: 0, reinforced: 0, updated: 0, skipped: true };
 
 export interface Reading {
-    messages: { id: string; text: string }[];
+    messages: { id: string; text: string; conversationId?: string }[];
     source: "chat" | "note" | "backfill";
     conversationId: string | null;
 }
@@ -101,6 +101,9 @@ export async function learnFromReading(
     try {
         if (ctx.admit && !(await ctx.admit())) return { ...NONE, capped: true };
         const labelled = buildReading(reading.messages);
+        const conversationByMessage = new Map(
+            reading.messages.flatMap((m) => (m.conversationId ? [[m.id, m.conversationId] as const] : [])),
+        );
         const reply = await extract(env, userHash, today, labelled.text);
         const candidates = acceptCandidates(reply, labelled.labels);
         const facts = candidates;
@@ -159,7 +162,9 @@ export async function learnFromReading(
                         validThrough: candidate.validThrough,
                         source: reading.source,
                         confidence: reading.source === "chat" ? "stated" : "observed",
-                        conversationId: reading.conversationId,
+                        conversationId:
+                            (candidate.messageId ? conversationByMessage.get(candidate.messageId) : undefined) ??
+                            reading.conversationId,
                         messageId: candidate.messageId,
                     });
                     if (saved?.created) result.saved++;
@@ -193,14 +198,14 @@ export async function learnFromConversation(
             const [conversation] = await tx
                 .select({
                     lastMessageAt: sql<string | null>`to_json(${aiConversations.lastMessageAt}) #>> '{}'`,
-                    metadata: aiConversations.metadata,
+                    learn: aiConversations.learn,
+                    memoryCursor: aiConversations.memoryCursor,
                 })
                 .from(aiConversations)
                 .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)));
             if (!conversation?.lastMessageAt) return null;
-            const cursor =
-                typeof conversation.metadata?.memoryCursor === "string" ? conversation.metadata.memoryCursor : null;
-            const learn = isLearning(state.mode) && conversation.metadata?.learn !== false;
+            const cursor = conversation.memoryCursor;
+            const learn = isLearning(state.mode) && conversation.learn;
             const rows = learn
                 ? await tx
                       .select({ id: aiMessages.id, parts: aiMessages.parts })
@@ -227,14 +232,12 @@ export async function learnFromConversation(
         const advance = async (tx: Tx) => {
             const moved = await tx
                 .update(aiConversations)
-                .set({
-                    metadata: sql`${aiConversations.metadata} || ${JSON.stringify({ memoryCursor: read.upTo })}::jsonb`,
-                })
+                .set({ memoryCursor: read.upTo })
                 .where(
                     and(
                         eq(aiConversations.id, conversationId),
                         eq(aiConversations.userId, userId),
-                        sql`${aiConversations.metadata} ->> 'memoryCursor' IS NOT DISTINCT FROM ${read.cursor}::text`,
+                        sql`${aiConversations.memoryCursor} IS NOT DISTINCT FROM ${read.cursor}::timestamptz`,
                     ),
                 )
                 .returning({ id: aiConversations.id });
@@ -304,17 +307,20 @@ export async function learnFromNote(
             .select({ body: taskNotes.body })
             .from(taskNotes)
             .where(and(eq(taskNotes.userId, userId), eq(taskNotes.taskId, taskId)));
-        const [seen] = await tx
-            .select({
-                lineHashes: aiMemoryNotes.lineHashes,
-                readAt: sql<string>`to_json(${aiMemoryNotes.readAt}) #>> '{}'`,
-            })
-            .from(aiMemoryNotes)
-            .where(and(eq(aiMemoryNotes.userId, userId), eq(aiMemoryNotes.taskId, taskId)));
+        const [[seen], lineRows] = await Promise.all([
+            tx
+                .select({ readAt: sql<string>`to_json(${aiMemoryNotes.readAt}) #>> '{}'` })
+                .from(aiMemoryNotes)
+                .where(and(eq(aiMemoryNotes.userId, userId), eq(aiMemoryNotes.taskId, taskId))),
+            tx
+                .select({ lineHash: aiMemoryNoteLines.lineHash })
+                .from(aiMemoryNoteLines)
+                .where(and(eq(aiMemoryNoteLines.userId, userId), eq(aiMemoryNoteLines.taskId, taskId))),
+        ]);
         return {
             state,
             body: note?.body ?? "",
-            seen: new Set(seen?.lineHashes ?? []),
+            seen: new Set(lineRows.map((r) => r.lineHash)),
             readAt: seen?.readAt ?? null,
             zone: await userZone(tx, userId),
         };
@@ -327,14 +333,24 @@ export async function learnFromNote(
         const unique = [...new Set(hashes)];
         const moved = await tx
             .insert(aiMemoryNotes)
-            .values({ userId, taskId, lineHashes: unique })
+            .values({ userId, taskId })
             .onConflictDoUpdate({
                 target: [aiMemoryNotes.userId, aiMemoryNotes.taskId],
-                set: { lineHashes: unique, readAt: sql`now()` },
+                set: { readAt: sql`now()` },
                 setWhere: read.readAt ? sql`${aiMemoryNotes.readAt} = ${read.readAt}::timestamptz` : sql`false`,
             })
             .returning({ taskId: aiMemoryNotes.taskId });
-        return moved.length > 0;
+        if (moved.length === 0) return false;
+        await tx
+            .delete(aiMemoryNoteLines)
+            .where(and(eq(aiMemoryNoteLines.userId, userId), eq(aiMemoryNoteLines.taskId, taskId)));
+        if (unique.length > 0) {
+            await tx
+                .insert(aiMemoryNoteLines)
+                .values(unique.map((lineHash) => ({ userId, taskId, lineHash })))
+                .onConflictDoNothing();
+        }
+        return true;
     };
 
     if (fresh.length === 0) {

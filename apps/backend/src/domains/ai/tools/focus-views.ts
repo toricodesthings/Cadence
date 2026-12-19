@@ -7,7 +7,14 @@ import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
 import { toolRunner, type AgentContext } from "./index";
 import { DEFAULT_DEFINITION } from "@cadence/nlp/focus-views";
-import { ensureFocusPresets, hideOrDeleteFocusView } from "../../settings/focus-presets";
+import {
+    ensureFocusPresets,
+    focusViewColumnsOf,
+    hideOrDeleteFocusView,
+    hydrateFocusView,
+    hydrateFocusViews,
+    writeFocusViewChildren,
+} from "../../settings/focus-presets";
 import {
     focusViewDefinitionSchema,
     savedFocusViewInputSchema,
@@ -75,13 +82,8 @@ export const focusViewTools = (env: Env, userId: string, _ctx: AgentContext) => 
             execute: async () =>
                 run.read("get_focus_views", async (tx) => {
                     await ensureFocusPresets(tx, userId);
-                    const rows = await tx
-                        .select({
-                            id: savedFocusViews.id,
-                            name: savedFocusViews.name,
-                            isPinned: savedFocusViews.isPinned,
-                            definition: savedFocusViews.definition,
-                        })
+                    const rawRows = await tx
+                        .select()
                         .from(savedFocusViews)
                         .where(and(eq(savedFocusViews.userId, userId), eq(savedFocusViews.isHidden, false)))
                         .orderBy(
@@ -90,6 +92,7 @@ export const focusViewTools = (env: Env, userId: string, _ctx: AgentContext) => 
                             asc(savedFocusViews.createdAt),
                         )
                         .limit(50);
+                    const rows = await hydrateFocusViews(tx, rawRows);
                     return { views: rows.map(toMinimalFocusView) };
                 }),
         }),
@@ -116,34 +119,40 @@ export const focusViewTools = (env: Env, userId: string, _ctx: AgentContext) => 
             execute: async ({ focusViewId, name, filters, pinned }, { toolCallId }) =>
                 run.write("save_focus_view", toolCallId, async (tx) => {
                     if (focusViewId === undefined) {
-                        const [row] = await tx
+                        const def: FocusViewDefinitionInput = {
+                            ...DEFAULT_DEFINITION,
+                            ...filters,
+                            states: (filters?.states ??
+                                DEFAULT_DEFINITION.states) as FocusViewDefinitionInput["states"],
+                        };
+                        const [inserted] = await tx
                             .insert(savedFocusViews)
                             .values({
                                 userId,
                                 name: name!,
-                                definition: { ...DEFAULT_DEFINITION, ...filters },
+                                ...focusViewColumnsOf(def),
                                 isPinned: pinned ?? false,
                                 source: "composed",
                             })
                             .returning();
+                        await writeFocusViewChildren(tx, userId, inserted.id, def);
+                        const row = await hydrateFocusView(tx, inserted);
                         return { result: toMinimalFocusView(row), id: row.id };
                     }
-                    const current = await find(tx, focusViewId);
-                    const [row] = await tx
+                    const current = await hydrateFocusView(tx, await find(tx, focusViewId));
+                    const nextDef = filters ? { ...current.definition, ...filters } : undefined;
+                    const [updated] = await tx
                         .update(savedFocusViews)
                         .set({
                             ...(name !== undefined && { name }),
                             ...(pinned !== undefined && { isPinned: pinned }),
-                            ...(filters && {
-                                definition: {
-                                    ...(readFocusView(current.definition) ?? DEFAULT_DEFINITION),
-                                    ...filters,
-                                },
-                            }),
+                            ...(nextDef ? focusViewColumnsOf(nextDef) : {}),
                             updatedAt: sql`NOW()`,
                         })
                         .where(and(eq(savedFocusViews.id, focusViewId), eq(savedFocusViews.userId, userId)))
                         .returning();
+                    if (nextDef) await writeFocusViewChildren(tx, userId, focusViewId, nextDef);
+                    const row = await hydrateFocusView(tx, updated);
                     return { result: toMinimalFocusView(row), id: row.id };
                 }),
         }),

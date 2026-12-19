@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { instantSchema, localDateSchema } from "./common";
 import { canonicalNlpEnvelopeSchema, effortLevelSchema, effortOriginSchema, sourceSurfaceSchema } from "./task";
-import { CONFIDENCE_TIERS } from "@cadence/nlp/core";
 
 export const inboxQuerySchema = z.object({ status: z.enum(["clarifying", "kept"]).default("clarifying") });
 
@@ -23,10 +22,6 @@ export const updateInboxItemSchema = z.object({
     orderIndex: z.number().optional(),
     captureKind: captureKindSchema.optional(),
     captureStatus: z.enum(["clarifying", "kept", "discarded"]).optional(),
-    aiSuggestion: z.string().max(10_000).nullable().optional(),
-    analysisStatus: inboxAnalysisStatusSchema.optional(),
-    analysisVersion: z.string().max(20).optional(),
-    analysisSummary: z.string().max(1_000).optional(),
     analysis: z.record(z.string(), z.unknown()).optional(),
     sourceSurface: sourceSurfaceSchema.optional(),
 });
@@ -67,50 +62,6 @@ export const insertInboxSectionSchema = z.object({
 export const updateInboxSectionSchema = insertInboxSectionSchema.omit({ id: true }).partial();
 export type UpdateInboxSectionInput = z.input<typeof updateInboxSectionSchema>;
 
-export const inboxItemRowSchema = z.object({
-    id: z.uuid(),
-    userId: z.uuid(),
-    sectionId: z.uuid().nullable(),
-    orderIndex: z.number().int(),
-    rawText: z.string(),
-    processed: z.boolean(),
-    captureKind: captureKindSchema,
-    captureStatus: captureStatusSchema,
-    placedTaskId: z.uuid().nullable(),
-    aiSuggestion: z.string().nullable(),
-    analysisStatus: z.enum(["pending", "parsed", "reviewed", "applied", "dismissed"]).nullable(),
-    analysisVersion: z.string().nullable(),
-    analysisSummary: z.string().nullable(),
-    analysis: z.record(z.string(), z.unknown()).nullable(),
-    sourceSurface: sourceSurfaceSchema.nullable(),
-    analysisConfidenceTier: z.enum(CONFIDENCE_TIERS).nullable(),
-    analysisNeedsReview: z.boolean(),
-    analysisReviewReason: z.string().nullable(),
-    analysisEntityCount: z.number().int(),
-    clarifiedAt: instantSchema.nullable(),
-    appliedAt: instantSchema.nullable(),
-    createdAt: instantSchema,
-});
-export type InboxItemRow = z.infer<typeof inboxItemRowSchema>;
-
-export const inboxItemSchema = inboxItemRowSchema.extend({
-    analysisConfidenceTier: z.enum(CONFIDENCE_TIERS).nullable().optional(),
-    analysisNeedsReview: z.boolean().optional(),
-    analysisReviewReason: z.string().nullable().optional(),
-    analysisEntityCount: z.number().int().optional(),
-    clarifiedAt: instantSchema.nullable().optional(),
-    appliedAt: instantSchema.nullable().optional(),
-});
-export type InboxItem = z.infer<typeof inboxItemSchema>;
-
-export const inboxSectionRowSchema = z.object({
-    id: z.uuid(),
-    userId: z.uuid(),
-    name: z.string(),
-    orderIndex: z.number().int(),
-    createdAt: instantSchema,
-});
-
 export const suggestedPlacementSchema = z.object({
     projectId: z.uuid(),
     sectionId: z.uuid().nullable(),
@@ -142,3 +93,39 @@ export const thoughtOverridesSchema = z.object({
     tagIds: z.array(z.string()).optional(),
 });
 export type ThoughtOverrides = z.infer<typeof thoughtOverridesSchema>;
+
+export const inboxAnalysisSchema = z.object({
+    suggestedPlacement: suggestedPlacementSchema.optional(),
+    suggestedPriority: suggestedPriorityFromWordsSchema.optional(),
+    suggestedEffort: suggestedEffortSchema.optional(),
+    userOverrides: thoughtOverridesSchema.optional(),
+    dismissedEntityIds: z.array(z.string()).optional(),
+});
+export type InboxAnalysis = z.infer<typeof inboxAnalysisSchema>;
+
+export const inboxItemRowSchema = z.object({
+    id: z.uuid(),
+    userId: z.uuid(),
+    sectionId: z.uuid().nullable(),
+    orderIndex: z.number().int(),
+    rawText: z.string(),
+    captureKind: captureKindSchema,
+    captureStatus: captureStatusSchema,
+    placedTaskId: z.uuid().nullable(),
+    sourceSurface: sourceSurfaceSchema.nullable(),
+    createdAt: instantSchema,
+});
+export type InboxItemRow = z.infer<typeof inboxItemRowSchema>;
+
+export const inboxItemSchema = inboxItemRowSchema.extend({
+    analysis: inboxAnalysisSchema.nullable().optional(),
+});
+export type InboxItem = z.infer<typeof inboxItemSchema>;
+
+export const inboxSectionRowSchema = z.object({
+    id: z.uuid(),
+    userId: z.uuid(),
+    name: z.string(),
+    orderIndex: z.number().int(),
+    createdAt: instantSchema,
+});

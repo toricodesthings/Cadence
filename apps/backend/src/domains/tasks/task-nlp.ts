@@ -43,7 +43,6 @@ export async function persistNlpSnapshot(tx: Tx, snapshot: CanonicalNlpSnapshot,
         cleanedTitle: snapshot.cleanedTitle,
         parseResult: snapshot as unknown as Record<string, unknown>,
         confidenceTier: snapshot.overallConfidence ?? "medium",
-        isCurrent: true,
     };
     const [row] = await tx
         .insert(taskNlpMetadata)
