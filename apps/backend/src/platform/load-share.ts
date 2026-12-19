@@ -1,5 +1,5 @@
 import { inArray } from "drizzle-orm";
-import { loadShare } from "@cadence/domain/load-share";
+import { doersOfList, loadShare } from "@cadence/domain/load-share";
 import { listMembers, projects } from "../db/schema";
 import type { Tx } from "../types/db";
 
@@ -19,9 +19,20 @@ export async function withLoadShares<T extends { projectId?: string | null; take
             tx.select({ id: projects.id, userId: projects.userId }).from(projects).where(inArray(projects.id, ids)),
         ]);
         const owners = new Map(lists.map((l) => [l.id, l.userId]));
+        const byList = new Map<string, typeof members>();
         for (const m of members) {
-            if (!doers.has(m.listId)) doers.set(m.listId, owners.has(m.listId) ? [owners.get(m.listId)!] : []);
-            if (m.role === "edit") doers.get(m.listId)!.push(m.userId);
+            const list = byList.get(m.listId) ?? [];
+            list.push(m);
+            byList.set(m.listId, list);
+        }
+        for (const [listId, list] of byList) {
+            const ownerId = owners.get(listId);
+            if (ownerId) doers.set(listId, doersOfList(ownerId, list));
+            else
+                doers.set(
+                    listId,
+                    list.filter((m) => m.role === "edit").map((m) => m.userId),
+                );
         }
     }
     return rows.map((r) => ({ ...r, share: loadShare(r, userId, (id) => doers.get(id)) }));

@@ -13,10 +13,10 @@ import { inDayWindow, overlayPersonalReminders, readTasks } from "../../tasks/ta
 import { recordSeenSharedTasks, sharedListPeople, sharedTaskMeta } from "./shared-guard";
 import { expandScheduleScopedTasks, taskDay } from "@cadence/domain/task-recurrence";
 import { addDays, formatInZone, toZonedIso, type Zone } from "@cadence/domain/time";
-import { busyBlocks, canFindTime, dayHoursOf, planDay } from "@cadence/domain/find-time";
+import { canFindTime, dayHoursOf, planDay } from "@cadence/domain/find-time";
 import { preferredBuckets } from "@cadence/domain/slot-preference";
 import { taskMinutes } from "@cadence/domain/task-length";
-import { fitDay, fitMinutes, isFitCandidate } from "@cadence/domain/fit-day";
+import { fitDays, fitMinutes, isFitCandidate } from "@cadence/domain/fit-day";
 import { toMinimalTask } from "./projections";
 import { offsetSchema } from "./drafts";
 import { durationHints } from "../memory/duration";
@@ -278,62 +278,46 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                     const clock = (instant: string) =>
                         formatInZone(instant, zone, { hour: "numeric", minute: "2-digit" });
                     const titleOf = (id: string) => sized.get(id)!.title;
-                    let carry: string[] = [];
-                    const days = [];
-                    for (let d = day; d <= last; d = addDays(d, 1)) {
-                        const onDay = inRange.filter((t) => taskDay(t, zone) === d);
-                        const own = [...(d === ctx.today ? carried : []), ...mine(onDay)]
-                            .filter((t) => sized.has(t.id))
-                            .map((t) => t.id);
-                        const offered = unique(
-                            [...carry, ...own, ...(d === day ? loose.map((t) => t.id) : [])].map((id) =>
-                                sized.get(id)!,
+                    const days = fitDays(
+                        {
+                            from: day,
+                            to: last,
+                            today: ctx.today,
+                            zone,
+                            now: ctx.currentDate,
+                            inRange,
+                            carried,
+                            loose,
+                            ...hours,
+                        },
+                        sized,
+                        (t, feasible) =>
+                            preferredBuckets(
+                                evidence,
+                                {
+                                    title: t.title,
+                                    projectId: t.projectId,
+                                    listName: t.projectId ? (lists.get(t.projectId) ?? null) : null,
+                                },
+                                feasible,
+                                ctx.today,
                             ),
-                        );
-                        const result = fitDay(
-                            offered,
-                            {
-                                day: d,
-                                zone,
-                                now: ctx.currentDate,
-                                busy: busyBlocks(onDay, ""),
-                                ...hours,
-                            },
-                            (t, feasible) =>
-                                preferredBuckets(
-                                    evidence,
-                                    {
-                                        title: t.title,
-                                        projectId: t.projectId,
-                                        listName: t.projectId ? (lists.get(t.projectId) ?? null) : null,
-                                    },
-                                    feasible,
-                                    ctx.today,
-                                ),
-                        );
-                        const next = addDays(d, 1);
-                        carry =
-                            d < last
-                                ? result.didntFit.filter((id) => {
-                                      const due = sized.get(id)!.dueDate;
-                                      return !due || due >= next;
-                                  })
-                                : [];
-                        days.push({
-                            day: d,
-                            placed: result.placed.map((p) => ({
-                                id: p.taskId,
-                                title: titleOf(p.taskId),
-                                start: toZonedIso(p.start, zone),
-                                end: toZonedIso(p.end, zone),
-                                label: `${clock(p.start)}–${clock(p.end)}`,
-                            })),
-                            didntFit: result.didntFit
-                                .filter((id) => !carry.includes(id))
-                                .map((id) => ({ id, title: titleOf(id), minutes: sized.get(id)!.minutes })),
-                            notSized: result.notSized.map((id) => ({ id, title: titleOf(id) })),
-                        });
-                    }
+                    ).map((result) => ({
+                        day: result.day,
+                        placed: result.placed.map((p) => ({
+                            id: p.taskId,
+                            title: titleOf(p.taskId),
+                            start: toZonedIso(p.start, zone),
+                            end: toZonedIso(p.end, zone),
+                            label: `${clock(p.start)}–${clock(p.end)}`,
+                        })),
+                        didntFit: result.didntFit.map((id) => ({
+                            id,
+                            title: titleOf(id),
+                            minutes: sized.get(id)!.minutes,
+                        })),
+                        notSized: result.notSized.map((id) => ({ id, title: titleOf(id) })),
+                    }));
                     if (last === day) return { ok: true as const, ...days[0]!, gaps: true as const };
                     return { ok: true as const, day, through: last, days, gaps: true as const };
                 });

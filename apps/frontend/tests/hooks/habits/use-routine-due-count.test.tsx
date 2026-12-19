@@ -16,7 +16,7 @@ vi.mock("../../../app/hooks/habits/use-habits", () => ({
 vi.mock("../../../app/hooks/core/use-settings", () => ({
     useSettings: () => ({ data: { notifications: { showHabitNavDueCount: state.enabled } } }),
 }));
-vi.mock("../../../app/lib/utils/user-zone", () => ({ useToday: () => "2026-09-23" }));
+vi.mock("../../../app/lib/utils/user-zone", () => ({ useToday: () => "2026-09-23", getUserZone: () => "UTC" }));
 vi.mock("../../../app/hooks/auth/use-auth-state", () => ({ useAuthState: () => ({ session: null }) }));
 beforeEach(() => {
     state.enabled = true;

@@ -1,8 +1,13 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
-import { z } from "zod";
+import { uuidParamSchema } from "@cadence/contracts/common";
+import {
+    approveMcpConnectSchema,
+    mcpRequestParamSchema,
+    mcpScopeSchema,
+    type McpConnection,
+} from "@cadence/contracts/connections";
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { approveMcpConnectSchema, mcpScopeSchema, type McpConnection } from "@cadence/contracts/connections";
 import { mcpConnections } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
@@ -20,8 +25,8 @@ import {
 
 const FRESH_MS = 10 * 60_000;
 
-const requestParam = z.object({ request: z.string().min(16).max(512) });
-const idParam = z.object({ id: z.uuid() });
+const requestParam = mcpRequestParamSchema;
+const idParam = uuidParamSchema;
 
 export const connectionRoutes = new Hono<AppEnv>()
     .post(

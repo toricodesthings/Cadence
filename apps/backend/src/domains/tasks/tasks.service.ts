@@ -19,7 +19,6 @@ import {
     rescheduleToDay,
     temporalColumns,
 } from "@cadence/domain/task-temporal";
-import { type Zone } from "@cadence/domain/time";
 import { validateTaskRecurrenceRule } from "@cadence/domain/task-recurrence";
 import { suggestInteractionMode } from "@cadence/domain/repeats";
 import { computePlacementIndices, type TaskPlacement } from "@cadence/domain/ordering";

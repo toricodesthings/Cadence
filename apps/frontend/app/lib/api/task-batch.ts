@@ -1,6 +1,5 @@
-import type { z } from "zod";
 import type { QueryClient } from "@tanstack/react-query";
-import type { openTaskStateSchema, TaskBatch } from "@cadence/contracts/task";
+import type { OpenTaskState, TaskBatch } from "@cadence/contracts/task";
 import type { ApiClient } from "./client";
 import { unwrapResponse } from "./helpers";
 import { STALE_TIMES } from "./query-keys";
@@ -12,7 +11,7 @@ import { buildTasksQuery, type UseTasksFilterInput } from "../utils/task/task-sc
 export async function prefetchTaskBatch(
     client: ApiClient,
     queryClient: QueryClient,
-    filters: (UseTasksFilterInput & { state: z.infer<typeof openTaskStateSchema> })[],
+    filters: (UseTasksFilterInput & { state: OpenTaskState })[],
     signal: AbortSignal,
 ) {
     if (getWalSnapshot().some((entry) => entry.status !== "failed")) return;

@@ -2,13 +2,14 @@ import { z } from "zod";
 import { instantSchema, localDateSchema, paginationSchema, zoneSchema } from "./common";
 import { linkedAppIdSchema, linkedUrlSchema } from "./app-link";
 import { findTimeSchema } from "./planning";
-import { DATE_STYLES, SOURCE_SURFACES, type CanonicalNlpEnvelope } from "@cadence/nlp/core";
+import { CONFIDENCE_TIERS, DATE_STYLES, SOURCE_SURFACES, type CanonicalNlpEnvelope } from "@cadence/nlp/core";
 
 export const waitingOnSchema = z.string().max(500);
 
 export const taskStateSchema = z.enum(["ACTIVE", "WAITING", "COMPLETE", "ARCHIVED"]);
 export type TaskState = z.infer<typeof taskStateSchema>;
 export const openTaskStateSchema = taskStateSchema.extract(["ACTIVE", "WAITING"]);
+export type OpenTaskState = z.infer<typeof openTaskStateSchema>;
 export const OPEN_TASK_STATES = openTaskStateSchema.options;
 
 export const taskInteractionModeSchema = z.enum(["task", "timetable"]);
@@ -32,6 +33,20 @@ export const canonicalNlpEnvelopeSchema = z.object({
     userOverrides: z.record(z.string(), z.unknown()).default({}),
     resolved: z.boolean().optional(),
 }) satisfies z.ZodType<CanonicalNlpEnvelope>;
+
+const nlpReparseInputFields = canonicalNlpEnvelopeSchema
+    .pick({ rawInput: true, sourceSurface: true, dateStyle: true, dismissedEntityIds: true, userOverrides: true })
+    .partial({ sourceSurface: true, dateStyle: true, dismissedEntityIds: true, userOverrides: true });
+
+export const nlpReparseSchema = z.object({
+    ...nlpReparseInputFields.shape,
+    nlp: nlpReparseInputFields.optional(),
+    parseResult: z.record(z.string(), z.unknown()).optional(),
+    cleanedTitle: z.string().max(500).optional(),
+    confidenceTier: z.enum(CONFIDENCE_TIERS).optional(),
+    parserVersion: z.string().max(20).optional(),
+});
+export type NlpReparseInput = z.infer<typeof nlpReparseSchema>;
 
 const taskWhenFields = {
     dueDate: localDateSchema.nullable().optional(),

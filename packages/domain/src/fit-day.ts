@@ -9,6 +9,7 @@ import {
     nextGridMark,
     type FindTimeInput,
 } from "./find-time";
+import { taskDay } from "./task-recurrence";
 import { addDays, weekRange, type Instant, type LocalDate, type WeekStart, type Zone } from "./time";
 import type { DurationGuess } from "@cadence/nlp/duration";
 
@@ -148,6 +149,75 @@ export function roomiestDay(room: readonly DayRoom[], minutes: number, opts: { a
         pool.reduce<DayRoom | null>((best, r) => (!best || r.openMinutes > best.openMinutes ? r : best), null)?.day ??
         null
     );
+}
+
+export interface FitDaysTask extends FitTask {
+    dueDate: LocalDate | null;
+    scheduledStart: Instant | null;
+    scheduledEnd: Instant | null;
+    state: string;
+}
+
+export interface FitDaysInput extends DayHours {
+    from: LocalDate;
+    to: LocalDate;
+    today: LocalDate;
+    zone: Zone;
+    now: Instant;
+    inRange: readonly Omit<FitDaysTask, "minutes" | "notBefore">[];
+    carried: readonly Omit<FitDaysTask, "minutes" | "notBefore">[];
+    loose: readonly Omit<FitDaysTask, "minutes" | "notBefore">[];
+}
+
+export interface FitDaysDayResult extends FitDayResult {
+    day: LocalDate;
+}
+
+export function fitDays<T extends FitDaysTask>(
+    input: FitDaysInput,
+    sized: ReadonlyMap<string, T>,
+    preferredOf: (task: T, feasible: TimeOfDay[]) => TimeOfDay[],
+): FitDaysDayResult[] {
+    const unique = <X extends { id: string }>(list: readonly X[]) =>
+        list.filter((t, i, all) => all.findIndex((o) => o.id === t.id) === i);
+    let carry: string[] = [];
+    const days: FitDaysDayResult[] = [];
+    for (let d = input.from; d <= input.to; d = addDays(d, 1)) {
+        const onDay = input.inRange.filter((t) => taskDay(t, input.zone) === d);
+        const own = [...(d === input.today ? input.carried : []), ...onDay]
+            .filter((t) => sized.has(t.id))
+            .map((t) => t.id);
+        const offered = unique(
+            [...carry, ...own, ...(d === input.from ? input.loose.map((t) => t.id) : [])].map((id) => sized.get(id)!),
+        );
+        const result = fitDay(
+            offered,
+            {
+                day: d,
+                zone: input.zone,
+                now: input.now,
+                busy: busyBlocks(onDay, ""),
+                timelineStartHour: input.timelineStartHour,
+                dayEndHour: input.dayEndHour,
+            },
+            preferredOf,
+        );
+        const next = addDays(d, 1);
+        carry =
+            d < input.to
+                ? result.didntFit.filter((id) => {
+                      const due = sized.get(id)!.dueDate;
+                      return !due || due >= next;
+                  })
+                : [];
+        days.push({
+            day: d,
+            placed: result.placed,
+            didntFit: result.didntFit.filter((id) => !carry.includes(id)),
+            notSized: result.notSized,
+        });
+    }
+    return days;
 }
 
 export function dispositionDay(

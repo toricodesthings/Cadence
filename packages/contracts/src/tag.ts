@@ -16,6 +16,11 @@ export const taskTagSchema = z.object({
     tagId: z.uuid(),
 });
 
+export const taskTagParamSchema = z.object({
+    id: z.uuid(),
+    tagId: z.uuid(),
+});
+
 export const tagTasksSchema = z.object({
     taskIds: z.array(z.uuid()).min(1).max(500),
     linked: z.boolean(),

@@ -1,3 +1,4 @@
+import type { SessionUser } from "@cadence/contracts/account";
 import { eq, sql } from "drizzle-orm";
 import type { AppContext, AppEnv } from "../../platform/types";
 import { Hono } from "hono";
@@ -34,13 +35,7 @@ const MAX_COOKIE_PICTURE = 1024;
 const SCOPES = "openid profile email offline_access";
 const DESKTOP_PORTS = new Set(["61827", "61828"]);
 
-export interface SessionUser {
-    sub: string;
-    email: string | null;
-    /** Absent when the picture is too large for the cookie; it is then read from users.image. */
-    picture?: string | null;
-    signedInAt?: number;
-}
+export type { SessionUser };
 
 interface FlowState {
     state: string;

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { isLearning } from "@cadence/contracts/memory";
 import { planningEvidenceSchema, type PlanningEvidence } from "@cadence/contracts/planning";
 import { useApiClient } from "../auth/use-api-client";
 import { useAuthState } from "../auth/use-auth-state";
@@ -10,7 +11,7 @@ export function usePlanningEvidence(): PlanningEvidence | undefined {
     const client = useApiClient();
     const { authReady, isAuthenticated } = useAuthState();
     const { data: settings } = useSettings();
-    const on = settings?.assistant?.memoryMode !== "off";
+    const on = isLearning(settings?.assistant?.memoryMode);
     const { data } = useQuery({
         queryKey: queryKeys.ai.planningEvidence,
         enabled: on && authReady && isAuthenticated,

@@ -1,3 +1,4 @@
+import { overridesOf } from "@cadence/domain/capture-placement";
 import { createSearchIndex, type SearchDocument } from "@cadence/search";
 import { noteHeadings } from "@cadence/search/terms";
 import { useSearchNotes } from "./use-search-notes";
@@ -286,7 +287,7 @@ function habitEntry(habit: (typeof EMPTY_HABITS)[number]): Entry {
 }
 
 function captureEntry(item: (typeof EMPTY_INBOX)[number]): Entry {
-    const title = (item.analysis?.userOverrides as { title?: string } | undefined)?.title ?? item.rawText;
+    const title = overridesOf(item).title ?? item.rawText;
     return {
         result: {
             id: `inbox-${item.id}`,

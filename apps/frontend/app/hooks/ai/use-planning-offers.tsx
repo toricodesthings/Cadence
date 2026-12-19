@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { planningOn, resolveMode } from "@cadence/contracts/memory";
 import { planningOffersSchema, type PlanningOffer } from "@cadence/contracts/planning";
 import type { Task } from "@cadence/contracts/task";
 import { leaveUntil } from "@cadence/domain/planning-offers";
@@ -35,7 +36,7 @@ export function usePlanningOffers(ordered: readonly Task[]) {
     const askForSteps = useTaskDetailIntentStore((s) => s.askForSteps);
     const { authReady, isAuthenticated } = useAuthState();
     const { data: settings } = useSettings();
-    const full = settings?.assistant?.memoryMode === "full";
+    const full = planningOn({ mode: resolveMode(settings?.assistant?.memoryMode) });
     const { data } = useQuery({
         queryKey: queryKeys.ai.planningOffers,
         enabled: full && authReady && isAuthenticated,

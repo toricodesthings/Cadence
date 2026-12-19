@@ -45,3 +45,5 @@ export const approveMcpConnectSchema = z.object({
     timezone: z.string().min(1).max(64),
 });
 export type ApproveMcpConnect = z.infer<typeof approveMcpConnectSchema>;
+
+export const mcpRequestParamSchema = z.object({ request: z.string().min(16).max(512) });

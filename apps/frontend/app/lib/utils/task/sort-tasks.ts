@@ -1,9 +1,8 @@
-import type { z } from "zod";
-import type { focusViewSortModeSchema } from "@cadence/contracts/settings";
+import type { FocusViewSortMode } from "@cadence/contracts/settings";
 import type { Task } from "@cadence/contracts/task";
 import { getTaskEffectiveAnchor } from "./task-scheduling";
 
-export type SortMode = z.infer<typeof focusViewSortModeSchema>;
+export type SortMode = FocusViewSortMode;
 
 function smartSort(a: Task, b: Task): number {
     const anchorA = getTaskEffectiveAnchor(a) ?? "";

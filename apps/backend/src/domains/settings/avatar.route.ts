@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { z } from "zod";
-import { AVATAR_LIMITS, type SettingsView } from "@cadence/contracts/settings";
+import { avatarFileParamSchema, AVATAR_LIMITS, type SettingsView } from "@cadence/contracts/settings";
 import { fetchMistwoodUserinfo } from "../../platform/auth";
 import { withCallerRls } from "../../platform/rls";
 import { apiValidator } from "../../platform/validation";
@@ -76,7 +76,7 @@ export const avatarRoutes = new Hono<AppEnv>()
 
 export const avatarFileRoutes = new Hono<{ Bindings: Env }>().get(
     "/:userId/:id",
-    apiValidator("param", z.object({ userId: z.uuid(), id: z.uuid() })),
+    apiValidator("param", avatarFileParamSchema),
     (c) => {
         const { userId, id } = c.req.valid("param");
         return serveWebpPhoto(

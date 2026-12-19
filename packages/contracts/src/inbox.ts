@@ -134,3 +134,11 @@ export const suggestedEffortSchema = z.object({
     probability: z.number(),
 });
 export type SuggestedEffort = z.infer<typeof suggestedEffortSchema>;
+
+export const thoughtOverridesSchema = z.object({
+    title: z.string().optional(),
+    projectId: z.string().nullable().optional(),
+    sectionId: z.string().nullable().optional(),
+    tagIds: z.array(z.string()).optional(),
+});
+export type ThoughtOverrides = z.infer<typeof thoughtOverridesSchema>;

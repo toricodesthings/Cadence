@@ -3,11 +3,13 @@ import { atLocal } from "@cadence/domain/time";
 import {
     dispositionDay,
     fitDay,
+    fitDays,
     fitMinutes,
     isFitCandidate,
     roomiestDay,
     weekRoom,
     type FitDayInput,
+    type FitDaysTask,
     type FitTask,
     type RoomTask,
 } from "@cadence/domain/fit-day";
@@ -163,5 +165,51 @@ describe("dispositionDay", () => {
         expect(dispositionDay("this_week", { today: day, room, minutes: 30, weekStart: "Monday" })).toBe("2026-10-21");
         expect(dispositionDay("next_week", { today: day, room, minutes: 30, weekStart: "Monday" })).toBe("2026-10-26");
         expect(dispositionDay("next_week", { today: day, room, minutes: 30, weekStart: "Sunday" })).toBe("2026-10-25");
+    });
+});
+
+describe("fitDays", () => {
+    it("carries unplaced tasks forward without passing their dueDate", () => {
+        const next = "2026-10-21";
+        const tasks: FitDaysTask[] = [
+            {
+                id: "a",
+                minutes: 60,
+                notBefore: null,
+                dueDate: day,
+                scheduledStart: null,
+                scheduledEnd: null,
+                state: "ACTIVE",
+            },
+            {
+                id: "b",
+                minutes: 60,
+                notBefore: null,
+                dueDate: next,
+                scheduledStart: null,
+                scheduledEnd: null,
+                state: "ACTIVE",
+            },
+        ];
+        const sized = new Map(tasks.map((t) => [t.id, t]));
+        const days = fitDays(
+            {
+                from: day,
+                to: next,
+                today: day,
+                zone,
+                now: at("08:00", "2026-10-19"),
+                timelineStartHour: 9,
+                dayEndHour: 10,
+                inRange: tasks,
+                carried: [],
+                loose: [],
+            },
+            sized,
+            () => [],
+        );
+        expect(days[0].placed.map((p) => p.taskId)).toEqual(["a"]);
+        expect(days[0].didntFit).toEqual([]);
+        expect(days[1].placed.map((p) => p.taskId)).toEqual(["b"]);
     });
 });

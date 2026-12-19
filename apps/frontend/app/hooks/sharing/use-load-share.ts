@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { loadShare } from "@cadence/domain/load-share";
+import { doersOfList, loadShare } from "@cadence/domain/load-share";
 import { useAuthState } from "../auth/use-auth-state";
 import { useProjects } from "../projects/use-projects";
 
@@ -10,9 +10,7 @@ export function useLoadShare() {
     const doers = useMemo(
         () =>
             new Map(
-                (projects ?? [])
-                    .filter((p) => p.members.length)
-                    .map((p) => [p.id, [p.userId, ...p.members.filter((m) => m.role === "edit").map((m) => m.userId)]]),
+                (projects ?? []).filter((p) => p.members.length).map((p) => [p.id, doersOfList(p.userId, p.members)]),
             ),
         [projects],
     );

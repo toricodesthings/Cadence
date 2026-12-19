@@ -30,7 +30,7 @@ vi.mock("../../../app/stores/focus-view-store", () => {
     const savedViews: never[] = [];
     return { useFocusViewStore: (select: (state: { savedViews: never[] }) => unknown) => select({ savedViews }) };
 });
-vi.mock("../../../app/lib/utils/user-zone", () => ({ today: () => "2026-10-12" }));
+vi.mock("../../../app/lib/utils/user-zone", () => ({ today: () => "2026-10-12", getUserZone: () => "UTC" }));
 
 const task = (id: string, title: string, extra: Partial<Task> = {}) =>
     ({ id, title, state: "ACTIVE", tagIds: [], content: "", ...extra }) as Task;

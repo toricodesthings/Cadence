@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "../shared/Reveal";
+import { planningOn, resolveMode } from "@cadence/contracts/memory";
 import { useTask } from "../../hooks/tasks/use-tasks";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useEffortGuess } from "../../hooks/tasks/use-effort-guess";
@@ -529,7 +530,7 @@ function StatusGroup({ task, onClose }: StatusGroupProps) {
                 <TookRow
                     taskId={task.id}
                     completedAt={task.completedAt}
-                    enabled={settings?.assistant?.memoryMode === "full"}
+                    enabled={planningOn({ mode: resolveMode(settings?.assistant?.memoryMode) })}
                 />
             ) : null}
 

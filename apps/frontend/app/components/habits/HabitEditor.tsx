@@ -28,6 +28,7 @@ import {
     Trash2,
 } from "lucide-react";
 import type { Habit } from "@cadence/contracts/habit";
+import { planningOn, resolveMode } from "@cadence/contracts/memory";
 import { useUpdateHabit } from "../../hooks/habits/use-update-habit";
 import { useRoutineActions } from "../../hooks/habits/use-routine-actions";
 import { useHabitsRange } from "../../hooks/habits/use-habits";
@@ -305,7 +306,7 @@ export function HabitEditor({
               ? `${habit.currentStreak} in a row`
               : `${habit.totalCompletions} check-ins`;
     const tagIds = habit.tagIds ?? [];
-    const full = settings?.assistant?.memoryMode === "full";
+    const full = planningOn({ mode: resolveMode(settings?.assistant?.memoryMode) });
     const guessOf = useDurationGuesser();
     const guess = full ? guessOf({ id: habit.id, title: habit.title, projectId: habit.projectId ?? null }) : null;
     const typical = guess?.state === "supported" ? guess : null;

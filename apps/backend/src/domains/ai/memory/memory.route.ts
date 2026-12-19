@@ -1,7 +1,5 @@
 import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../../../platform/types";
-import { z } from "zod";
-import { eq } from "drizzle-orm";
 import {
     clearMemoryQuerySchema,
     routineDurationKeySchema,
@@ -13,8 +11,10 @@ import {
     durationTaskSchema,
     memoryPageQuerySchema,
     setMemoryModeSchema,
+    undoQuerySchema,
     type MemoryPage,
 } from "@cadence/contracts/memory";
+import { eq } from "drizzle-orm";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import { planningOfferOutcomeSchema } from "@cadence/contracts/planning";
 import { aiMemories, aiMemorySignals, durationReports, planningRecords, users } from "../../../db/schema";
@@ -44,13 +44,6 @@ import { UNDO_WINDOW_MINUTES, deleteFact, forgetFact, listFacts, listForgotten, 
 import { scheduleScrub } from "./queue";
 
 const MAX_REPORTS_PER_DAY = 200;
-
-const undoQuerySchema = z.object({
-    undo: z
-        .enum(["true", "false"])
-        .optional()
-        .transform((v) => v === "true"),
-});
 
 async function readPage(tx: Tx, userId: string, cursor?: string): Promise<MemoryPage> {
     const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);

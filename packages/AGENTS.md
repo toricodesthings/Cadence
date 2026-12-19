@@ -61,14 +61,25 @@ Each rule has one home. Reuse it; never re-derive it in an app.
 
 | Module | Owns |
 |---|---|
-| `time.ts` | every Instant / LocalDate / WallTime / Zone conversion, series expansion |
-| `task-temporal.ts` | a task's read shape and reschedule (new `TaskReadShape` → add to `task-temporal.test.ts`) |
-| `nlp-draft.ts` | `resolveDraft`, `appliesWithoutChoice`: the only place a parse becomes a draft |
-| `reminders.ts` | `deriveReminders`, `dueAlert` |
-| `repeats.ts` | Fixed / Routine / Task rules |
+| `time.ts` | every Instant / LocalDate / WallTime / Zone conversion, series expansion, calendar & wall-time math |
+| `changelog.ts` | `formatVersionLabel`, `parseChangelog`, `parseReleaseInfo` |
+| `task-temporal.ts` | a task's read shape, `temporalColumns`, `mergeTemporal`, `scheduleKind`, `temporalOf`, reschedule (new `TaskReadShape` → add to `task-temporal.test.ts`) |
+| `task-recurrence.ts` | recurring series expansion, identity predicates, `getTaskTimelineAnchor`, `taskDay` |
+| `nlp-draft.ts` | `resolveDraft`, `appliesWithoutChoice`, `inferTaskFieldsFromParse`: the only place a parse becomes a draft |
+| `reminders.ts` | `deriveReminders`, `dueAlert`, `openReminderUrl`, `deadlineReminderAt`, `computeDeferUntil`, `applyPresentationRules` |
+| `reminder-plan.ts` | `sampleReminders`, `planAlerts` |
+| `repeats.ts` | Fixed / Routine / Task rules, `parseVirtualHabitId` |
+| `routine-turns.ts` | `turnOrderOf`, `turnFor`, `reanchoredOrder`, `isRoutineActiveForCallerOn`, `routinesDue` |
+| `routine-streaks.ts` | `projectHabitRange`, `recomputeStreaks`, `scanStreak`, `computeCurrentStreak`, `resolveHabitDay`, `normalizeRoutineTimes`, `assertStepsOrTimes` |
 | `task-length.ts` | `taskMinutes`, a task's one length |
-| `load-share.ts` | `loadShare`: how much of a (shared) task weighs on the caller's load |
-| `ordering.ts` | fractional order indexes |
+| `duration-evidence.ts` | `toDurationEvidence` |
+| `find-time.ts` | `busyBlocks`, `canFindTime`, `findTimeDay`, `planDay`, `findTimes` |
+| `fit-day.ts` | `fitDay`, `fitDays`, `weekRoom`, `roomiestDay`, `dispositionDay` |
+| `day-load.ts` | `dayLoads`, `lightestDay`, `loadWord`, `dayMinutes` |
+| `load-share.ts` | `doersOfList`, `loadShare`: how much of a (shared) task weighs on the caller's load |
+| `sharing.ts` | `roleIn`, `audienceOf`, `shapeFor`, `accessOf`, `isOwnList`, `isSharedList`, `memberIdsOf` |
+| `capture-placement.ts` | `overridesOf`, `storedSuggestion`, `placementFor`, `priorityFromWords` |
+| `ordering.ts` | fractional order indexes, `placementBounds`, `computePlacementIndices` |
 
 ## Dependencies
 

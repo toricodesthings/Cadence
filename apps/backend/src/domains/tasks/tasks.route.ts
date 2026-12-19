@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../../platform/types";
 import {
@@ -12,26 +13,24 @@ import {
     type ListAccess,
 } from "../../platform/list-access";
 import { AppError, assertNoConflict, throwIfNotFound } from "../../platform/errors";
+import { hasTaskTemporalMutation } from "@cadence/domain/task-temporal";
+import { computeGappedOrderIndex } from "@cadence/domain/ordering";
+import { apiValidator } from "../../platform/validation";
+import { uuidParamSchema } from "@cadence/contracts/common";
 import { and, eq, sql } from "drizzle-orm";
-import { z } from "zod";
 import { parseCanonicalNlpEnvelope, type CanonicalNlpEnvelope } from "@cadence/nlp";
 import { tasks, tags, taskTags, taskNlpMetadata } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls, withCallerRls } from "../../platform/rls";
 import { checkIdempotency, getIdempotencyKey, recordMutation, storedResult } from "../../platform/idempotency";
 import { readEffortEvidence, readTaskBatch, readTasks } from "./tasks.read";
-import { CONFIDENCE_TIERS } from "@cadence/nlp/core";
-import { hasTaskTemporalMutation } from "@cadence/domain/task-temporal";
-import { computeGappedOrderIndex } from "@cadence/domain/ordering";
-import { apiValidator } from "../../platform/validation";
-import { uuidParamSchema } from "@cadence/contracts/common";
-import { taskTagSchema } from "@cadence/contracts/tag";
+import { taskTagParamSchema, taskTagSchema } from "@cadence/contracts/tag";
 import {
-    canonicalNlpEnvelopeSchema,
     batchDeleteSchema,
     batchRescheduleSchema,
     batchStateSchema,
     insertTaskSchema,
+    nlpReparseSchema,
     placeTasksSchema,
     reorderTaskSchema,
     taskListQuerySchema,
@@ -68,24 +67,6 @@ import {
 import { userZone } from "../../platform/user-zone";
 import type { Zone } from "@cadence/domain/time";
 import type { Task, TaskRow } from "@cadence/contracts/task";
-
-const taskTagParamSchema = z.object({
-    id: z.uuid(),
-    tagId: z.uuid(),
-});
-
-const nlpInputFields = canonicalNlpEnvelopeSchema
-    .pick({ rawInput: true, sourceSurface: true, dateStyle: true, dismissedEntityIds: true, userOverrides: true })
-    .partial({ sourceSurface: true, dateStyle: true, dismissedEntityIds: true, userOverrides: true });
-
-const nlpReparseSchema = z.object({
-    ...nlpInputFields.shape,
-    nlp: nlpInputFields.optional(),
-    parseResult: z.record(z.string(), z.unknown()).optional(),
-    cleanedTitle: z.string().max(500).optional(),
-    confidenceTier: z.enum(CONFIDENCE_TIERS).optional(),
-    parserVersion: z.string().max(20).optional(),
-});
 
 async function replayedTask(tx: Tx, userId: string, idempotencyKey: string | undefined, ownerId = userId) {
     const existingId = await checkIdempotency(tx, userId, idempotencyKey);

@@ -19,6 +19,8 @@ export const sharedEventSchema = personalEventSchema.extend({
 });
 export type SharedEvent = z.infer<typeof sharedEventSchema>;
 
+export type MaybeSharedEvent = PersonalEvent & Partial<Pick<SharedEvent, "access" | "members">>;
+
 export const insertPersonalEventSchema = personalEventSchema
     .omit({ id: true })
     .extend({

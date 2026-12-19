@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { instantSchema, localDateSchema, wallTimeSchema } from "./common";
 import { linkedAppIdSchema, linkedUrlSchema } from "./app-link";
-import { listMemberSchema, listRoleSchema } from "./sharing";
+import { listMemberSchema, listRoleSchema, SHARE_CEILINGS } from "./sharing";
 
 export const routineShareModeSchema = z.enum(["together", "turns"]);
 export type RoutineShareMode = z.infer<typeof routineShareModeSchema>;
@@ -21,7 +21,7 @@ export const routineTodaySchema = routineDayShareSchema.extend({
 });
 export type RoutineToday = z.infer<typeof routineTodaySchema>;
 
-export const setTurnOrderSchema = z.object({ order: z.array(z.uuid()).min(2).max(20) });
+export const setTurnOrderSchema = z.object({ order: z.array(z.uuid()).min(2).max(SHARE_CEILINGS.people) });
 export const setShareModeSchema = z.object({ mode: routineShareModeSchema });
 export const cheerSchema = z.object({ targetDate: localDateSchema });
 

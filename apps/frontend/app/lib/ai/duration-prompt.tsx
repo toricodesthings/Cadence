@@ -1,5 +1,12 @@
 import { toast } from "sonner";
-import type { DurationAskResult, DurationReport, DurationReportView } from "@cadence/contracts/memory";
+import {
+    planningOn,
+    resolveMode,
+    type DurationAskResult,
+    type DurationReport,
+    type DurationReportView,
+    type MemoryMode,
+} from "@cadence/contracts/memory";
 import { relativeReference } from "@cadence/domain/duration-ask";
 import { DurationChips } from "../../components/assistant/DurationChips";
 
@@ -11,11 +18,11 @@ export interface DurationApi {
 
 export async function offerDuration(
     task: { id: string; title: string },
-    memoryMode: string | null | undefined,
+    memoryMode: MemoryMode | null | undefined,
     api: DurationApi,
     guess: number | null = null,
 ): Promise<void> {
-    if (memoryMode !== "full") return;
+    if (!planningOn({ mode: resolveMode(memoryMode) })) return;
     try {
         const result = await api.ask(task.id);
         if (!result.ask) return;

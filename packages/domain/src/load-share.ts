@@ -1,4 +1,10 @@
+import type { ShareRole } from "@cadence/contracts/sharing";
+
 export type DoersOf = (listId: string) => readonly string[] | undefined;
+
+export function doersOfList(ownerId: string, members: readonly { userId: string; role: ShareRole }[]): string[] {
+    return [ownerId, ...members.filter((m) => m.role === "edit").map((m) => m.userId)];
+}
 
 export function loadShare(
     task: { projectId?: string | null; takenBy?: string | null },

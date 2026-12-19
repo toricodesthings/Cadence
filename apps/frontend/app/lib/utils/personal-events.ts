@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
-import type { PersonalEvent, SharedEvent } from "@cadence/contracts/personal-event";
+import type { MaybeSharedEvent, PersonalEvent } from "@cadence/contracts/personal-event";
 
-export type MaybeSharedEvent = PersonalEvent & Partial<Pick<SharedEvent, "access" | "members">>;
+export type { MaybeSharedEvent };
 import { PROJECT_ACCENT_OPTIONS } from "../constants/colors";
 import { daysBetween, type LocalDate } from "@cadence/domain/time";
 import { nextPersonalEventDay, personalEventDay } from "@cadence/domain/reminders";

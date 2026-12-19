@@ -1,14 +1,15 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import type { LiveChange } from "@cadence/contracts/live";
 import type { RoutineShareMode } from "@cadence/contracts/habit";
-import type { ListRole, ShareRole } from "@cadence/contracts/sharing";
+import { SHARE_CEILINGS, type ListRole, type ShareWhat } from "@cadence/contracts/sharing";
+import { audienceOf, roleIn, shapeFor } from "@cadence/domain/sharing";
 import { eventMembers, habits, listMembers, personalEvents, projects, routineMembers, tasks } from "../db/schema";
 import { withCallerRls } from "./rls";
 import { AppError } from "./errors";
 import type { AppContext } from "./types";
 import type { Tx } from "../types/db";
 
-export type { ListRole };
+export { audienceOf, roleIn, shapeFor, SHARE_CEILINGS, type ListRole, type ShareWhat };
 export type ListAccess = { listId: string; ownerId: string; role: ListRole; audience: string[] };
 export type EventAccess = { eventId: string; ownerId: string; role: ListRole; audience: string[] };
 export type RoutineAccess = {
@@ -23,27 +24,6 @@ export type RoutineAccess = {
     recurrenceRule: string;
     createdAt: string;
 };
-export type ShareWhat = "list" | "event" | "routine";
-
-export const SHARE_CEILINGS = {
-    people: 20,
-    listsJoined: 100,
-    eventsJoined: 100,
-    routinesJoined: 100,
-    links: 20,
-    tasksPerList: 10_000,
-} as const;
-
-type Member = { userId: string; role: ShareRole };
-
-export function roleIn(callerId: string, ownerId: string, members: Member[]): ListRole | null {
-    if (callerId === ownerId) return "owner";
-    return members.find((member) => member.userId === callerId)?.role ?? null;
-}
-
-export function audienceOf(ownerId: string, members: Member[]): string[] {
-    return [...new Set([ownerId, ...members.map((member) => member.userId)])];
-}
 
 export async function listAccesses(tx: Tx, callerId: string, listIds: string[]): Promise<Map<string, ListAccess>> {
     const ids = [...new Set(listIds)];
@@ -199,11 +179,6 @@ export async function ownerChange<A extends { audience: string[]; role: ListRole
     noteAudience(c, access);
     noteChange(c, liveChange);
     return { result, access };
-}
-
-export function shapeFor(change: LiveChange, recipientId: string): LiveChange {
-    if (change.type !== "task" || change.task.userId === recipientId) return change;
-    return { ...change, task: { ...change.task, tagIds: [], reminderAt: null, reminderSilenced: false } };
 }
 
 export async function assertListRoom(tx: Tx, listId: string, adding = 1): Promise<void> {

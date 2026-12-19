@@ -130,6 +130,8 @@ export type BackgroundImage = z.infer<typeof backgroundImageSchema>;
 
 export const AVATAR_LIMITS = { maxBytes: 64 * 1024, maxDimension: 512, size: 256 } as const;
 
+export const avatarFileParamSchema = z.object({ userId: z.uuid(), id: z.uuid() });
+
 export const BACKGROUND_IMAGE_DEFAULTS = { blur: 0, brightness: 80 } as const;
 
 export const backgroundUploadMetaSchema = z.object({

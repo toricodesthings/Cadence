@@ -6,10 +6,10 @@ import { unwrapResponse } from "../../lib/api/helpers";
 import { queryKeys, STALE_TIMES } from "../../lib/api/query-keys";
 import { useAuthedQuery } from "../auth/use-authed-query";
 import { useProjects } from "../projects/use-projects";
+import { memberIdsOf } from "@cadence/domain/sharing";
 import { isOwnList } from "./use-list-access";
 
-export const memberIdsOf = (project: Pick<Project, "userId" | "members">) =>
-    [project.userId, ...(project.members ?? []).map((member) => member.userId)].sort();
+export { memberIdsOf };
 
 export const listPeopleQuery = (client: ApiClient, project: Project | undefined) =>
     queryOptions({

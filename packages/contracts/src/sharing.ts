@@ -1,6 +1,18 @@
 import { z } from "zod";
 import { instantSchema, localDateSchema } from "./common";
 
+export const shareWhatSchema = z.enum(["list", "event", "routine"]);
+export type ShareWhat = z.infer<typeof shareWhatSchema>;
+
+export const SHARE_CEILINGS = {
+    people: 20,
+    listsJoined: 100,
+    eventsJoined: 100,
+    routinesJoined: 100,
+    links: 20,
+    tasksPerList: 10_000,
+} as const;
+
 export const shareRoleSchema = z.enum(["view", "edit"]);
 export type ShareRole = z.infer<typeof shareRoleSchema>;
 

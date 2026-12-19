@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { durationEvidenceRowSchema } from "@cadence/contracts/memory";
+import { durationEvidenceRowSchema, planningOn, resolveMode } from "@cadence/contracts/memory";
 import type { Task } from "@cadence/contracts/task";
 import { toDurationEvidence } from "@cadence/domain/duration-evidence";
 import { estimateDuration, type DurationGuess } from "@cadence/nlp/duration";
@@ -20,7 +20,7 @@ export function useDurationGuesser(): (task: Guessable) => DurationGuess | null 
     const client = useApiClient();
     const { authReady, isAuthenticated } = useAuthState();
     const { data: settings } = useSettings();
-    const full = settings?.assistant?.memoryMode === "full";
+    const full = planningOn({ mode: resolveMode(settings?.assistant?.memoryMode) });
     const { data } = useQuery({
         queryKey: queryKeys.ai.durationEvidence,
         enabled: full && authReady && isAuthenticated,

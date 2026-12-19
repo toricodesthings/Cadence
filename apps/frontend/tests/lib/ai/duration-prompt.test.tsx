@@ -18,7 +18,7 @@ describe("offerDuration", () => {
 
     it("asks the server only in Full", async () => {
         const a = api({ ask: true, token: "tok", completedAt: "2026-10-12T20:00:00.000Z", reference: null });
-        for (const mode of ["basic", "off", null]) await offerDuration(task, mode, a);
+        for (const mode of ["basic", "off", null] as const) await offerDuration(task, mode, a);
         expect(a.ask).not.toHaveBeenCalled();
         expect(toastMock.custom).not.toHaveBeenCalled();
     });
