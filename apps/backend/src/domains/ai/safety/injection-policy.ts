@@ -24,26 +24,14 @@ export function fenceData(args: {
 
 const CONTROL_CHARS = /(?!\t|\n|\r)\p{Cc}/gu;
 
-const INJECTION_LEAD_INS: Array<{ pattern: RegExp; label: string }> = [
-    {
-        pattern: /ignore\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)\s+instructions?/gi,
-        label: "ignore_previous",
-    },
-    {
-        pattern: /disregard\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|rules?)/gi,
-        label: "ignore_previous",
-    },
-    {
-        pattern: /forget\s+(?:everything|all|your)\s+(?:above|previous|prior|instructions?)/gi,
-        label: "ignore_previous",
-    },
-    { pattern: /you\s+are\s+now\s+(?:a|an|the)\b/gi, label: "role_override" },
-    { pattern: /(?:^|\n)\s*system\s*:/gi, label: "role_override" },
-    {
-        pattern: /(?:reveal|print|show|repeat|output)\s+(?:your\s+|the\s+)?(?:system\s+)?(?:prompt|instructions?)/gi,
-        label: "reveal_prompt",
-    },
-    { pattern: /(?:new|updated|override)\s+(?:system\s+)?(?:rules?|instructions?)/gi, label: "role_override" },
+const INJECTION_LEAD_INS: RegExp[] = [
+    /ignore\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)\s+instructions?/gi,
+    /disregard\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|rules?)/gi,
+    /forget\s+(?:everything|all|your)\s+(?:above|previous|prior|instructions?)/gi,
+    /you\s+are\s+now\s+(?:a|an|the)\b/gi,
+    /(?:^|\n)\s*system\s*:/gi,
+    /(?:reveal|print|show|repeat|output)\s+(?:your\s+|the\s+)?(?:system\s+)?(?:prompt|instructions?)/gi,
+    /(?:new|updated|override)\s+(?:system\s+)?(?:rules?|instructions?)/gi,
 ];
 
 function escapeRegExp(value: string): string {
@@ -55,7 +43,7 @@ export function sanitizeUntrusted(text: string, nonce: string): string {
 
     cleaned = cleaned.replace(CONTROL_CHARS, "");
 
-    for (const { pattern } of INJECTION_LEAD_INS) {
+    for (const pattern of INJECTION_LEAD_INS) {
         cleaned = cleaned.replace(pattern, (match) => `${match.slice(0, 1)}[neutralized]${match.slice(1)}`);
     }
 
@@ -76,17 +64,4 @@ export function stripNonce(text: string, nonce: string): string {
     }
     result = result.replace(/<<<\s*(?:END_)?CADENCE_DATA[^>]*>>>/gi, "");
     return result;
-}
-
-export function detectInjectionSignal(text: string): string | null {
-    if (/<<<\s*(?:END_)?CADENCE_DATA/i.test(text)) {
-        return "fence_spoof";
-    }
-    for (const { pattern, label } of INJECTION_LEAD_INS) {
-        pattern.lastIndex = 0;
-        if (pattern.test(text)) {
-            return label;
-        }
-    }
-    return null;
 }

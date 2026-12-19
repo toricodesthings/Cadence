@@ -2,12 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestApp, TEST_USER_ID } from "../../../support/app";
 import { hashIdentifier } from "../../../../src/platform/log";
 import { FakeRedis } from "../../../support/fake-redis";
-import {
-    openStream,
-    flushChunks,
-    closeStream,
-    isAbortRequested,
-} from "../../../../src/domains/ai/streaming/resume-store";
+import { openStream, flushChunks, closeStream, isAbortRequested } from "../../../../src/domains/ai/streaming/resume";
 
 const { getDbClientMock, withRlsMock, getRedisMock } = vi.hoisted(() => ({
     getDbClientMock: vi.fn(() => ({})),

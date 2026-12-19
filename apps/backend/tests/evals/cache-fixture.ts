@@ -2,10 +2,8 @@ import type { ToolSet } from "ai";
 import { SETTINGS_DEFAULTS } from "@cadence/contracts/settings";
 import { CACHE_VARIANTS, chatTools, type CacheVariant } from "../../src/domains/ai/agent";
 import { buildToolRegistry } from "../../src/domains/ai/tools";
-import { composePrompt } from "../../src/domains/ai/prompt/prompt-composer";
-import { PROMPT_BLOCKS } from "../../src/domains/ai/prompt/prompt-blocks";
+import { composePrompt, PROMPT_BLOCKS, type AssistantPersona } from "../../src/domains/ai/prompt/prompt";
 import type { Env } from "../../src/types/env";
-import type { AssistantPersona } from "../../src/domains/ai/prompt/prompt-blocks.schema";
 
 export async function waitForCacheDeadline(
     deadline: number,

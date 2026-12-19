@@ -4,8 +4,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { SETTINGS_DEFAULTS } from "@cadence/contracts/settings";
 import { buildToolRegistry } from "../../../../../src/domains/ai/tools/index";
 import { chatInstructions, chatModelSettings, chatTools } from "../../../../../src/domains/ai/agent";
-import { composePrompt } from "../../../../../src/domains/ai/prompt/prompt-composer";
-import { PROMPT_BLOCKS } from "../../../../../src/domains/ai/prompt/prompt-blocks";
+import { composePrompt, PROMPT_BLOCKS } from "../../../../../src/domains/ai/prompt/prompt";
 import type { Env } from "../../../../../src/types/env";
 
 afterEach(() => vi.unstubAllGlobals());

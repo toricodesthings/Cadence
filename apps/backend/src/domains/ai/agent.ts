@@ -8,9 +8,13 @@ import { SIGNALS_MAX_AGE_MS, computeWorkloadSignals, signalsStale } from "../../
 import { logger, hashIdentifier, issuesFromError } from "../../platform/log";
 import { SETTINGS_DEFAULTS, type UserSettings } from "@cadence/contracts/settings";
 import { buildToolRegistry, type AgentContext } from "./tools/index";
-import { PROMPT_BLOCKS } from "./prompt/prompt-blocks";
-import { composePrompt, isWorkloadHigh } from "./prompt/prompt-composer";
-import type { AssistantPersona, PromptRuntimeContext } from "./prompt/prompt-blocks.schema";
+import {
+    composePrompt,
+    isWorkloadHigh,
+    PROMPT_BLOCKS,
+    type AssistantPersona,
+    type PromptRuntimeContext,
+} from "./prompt/prompt";
 import { HELP_TOPICS } from "./tools/help";
 import { approvalFor } from "./safety/approval";
 import type { ApprovalMode, ChatSurface } from "@cadence/contracts/ai";
@@ -29,8 +33,7 @@ const FALLBACK_CHAT_MODEL = "google/gemini-3.7-flash";
 
 const REASONING_EFFORT = "medium";
 
-const STATIC_CACHE_BREAKPOINT = { type: "ephemeral" } as const;
-const TURN_CACHE_BREAKPOINT = { type: "ephemeral" } as const;
+const SHORT_CACHE_BREAKPOINT = { type: "ephemeral" } as const;
 const HOUR_CACHE_BREAKPOINT = { type: "ephemeral", ttl: "1h" } as const;
 
 export const CACHE_VARIANTS = ["5m-5m", "1h-5m", "1h-1h"] as const;
@@ -54,7 +57,9 @@ export function chatModelSettings(
         plugins: [{ id: "file-parser", pdf: { engine: "pdf-text" } }],
         provider: { order: [breakpoints ? "Anthropic" : "DeepInfra"], allow_fallbacks: true },
         user: userHash,
-        ...(breakpoints && { cache_control: cacheVariant === "1h-1h" ? HOUR_CACHE_BREAKPOINT : TURN_CACHE_BREAKPOINT }),
+        ...(breakpoints && {
+            cache_control: cacheVariant === "1h-1h" ? HOUR_CACHE_BREAKPOINT : SHORT_CACHE_BREAKPOINT,
+        }),
     };
 }
 
@@ -68,7 +73,7 @@ export function chatInstructions(
         role: "system",
         content: instructions,
         providerOptions: {
-            openrouter: { cacheControl: cacheVariant === "5m-5m" ? STATIC_CACHE_BREAKPOINT : HOUR_CACHE_BREAKPOINT },
+            openrouter: { cacheControl: cacheVariant === "5m-5m" ? SHORT_CACHE_BREAKPOINT : HOUR_CACHE_BREAKPOINT },
         },
     };
 }
@@ -269,8 +274,7 @@ export async function getAgentInstance(
         loadUserContext(env, userId, opts.settings, opts.waitUntil),
     );
     userContext.catch(() => {});
-    const { persona, weekStart, settings } =
-        opts.settings !== undefined ? assistantContext(opts.settings) : await userContext;
+    const { persona, weekStart } = opts.settings !== undefined ? assistantContext(opts.settings) : await userContext;
     const agentCtx: AgentContext = {
         timezone: clock.timezone,
         currentDate: clock.now.toISOString(),
@@ -331,10 +335,11 @@ export async function getAgentInstance(
     );
     endPrompt?.();
 
+    const visibleTools = chatTools(tools, memoryOn);
     const agent = new ToolLoopAgent({
         model: getModel(env, modelId, userHash, opts.cacheVariant ?? DEFAULT_CACHE_VARIANT),
         instructions: chatInstructions(instructions, modelId, opts.cacheVariant),
-        tools: chatTools(tools, memoryOn),
+        tools: visibleTools,
         stopWhen: [isStepCount(MAX_TOOL_STEPS), askedUser],
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         toolApproval: approvalFor(opts.approvalMode, { hasAttachments: opts.hasAttachments }),
@@ -346,7 +351,7 @@ export async function getAgentInstance(
         agent,
         modelId,
         promptHash: await measurePhase(opts.diagnostics, "promptHash", () =>
-            getPromptHash(chatTools(tools, memoryOn), isClaude(modelId), memoryOn),
+            getPromptHash(visibleTools, isClaude(modelId), memoryOn),
         ),
         turnContext: reused ?? turnContext,
     };

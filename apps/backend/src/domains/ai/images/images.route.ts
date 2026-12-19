@@ -13,8 +13,7 @@ import {
     type ChatImageUpload,
 } from "@cadence/contracts/ai";
 import { aiImages } from "../../../db/schema";
-import { getDbClient } from "../../../platform/db";
-import { withRls } from "../../../platform/rls";
+import { withCallerRls } from "../../../platform/rls";
 import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { hashIdentifier, logger } from "../../../platform/log";
 import { getRateLimitRedis } from "../../../platform/redis";
@@ -88,7 +87,7 @@ export const aiImageRoutes = new Hono<AppEnv>()
                 reused,
                 pages: storedPages,
                 mediaType: storedType,
-            } = await withRls(getDbClient(c.env), userId, async (tx) => {
+            } = await withCallerRls(c, async (tx) => {
                 const [existing] = await tx
                     .update(aiImages)
                     .set({ lastUsedAt: sql`now()` })
@@ -165,7 +164,7 @@ export const aiImageRoutes = new Hono<AppEnv>()
             const { id } = c.req.valid("param");
             const { requestId } = c.req.valid("json");
 
-            const [row] = await withRls(getDbClient(c.env), userId, (tx) =>
+            const [row] = await withCallerRls(c, (tx) =>
                 tx
                     .update(aiImages)
                     .set({
@@ -190,7 +189,7 @@ export const aiImageRoutes = new Hono<AppEnv>()
         const { id } = c.req.valid("param");
         const bucket = requireBucket(c.env, "Image");
 
-        const [row] = await withRls(getDbClient(c.env), userId, (tx) =>
+        const [row] = await withCallerRls(c, (tx) =>
             tx
                 .select({ id: aiImages.id, mediaType: aiImages.mediaType })
                 .from(aiImages)
@@ -212,7 +211,7 @@ export const aiImageRoutes = new Hono<AppEnv>()
         const bucket = requireBucket(c.env, "Image");
         const userKey = await hashIdentifier(userId);
 
-        await withRls(getDbClient(c.env), userId, async (tx) => {
+        await withCallerRls(c, async (tx) => {
             const [row] = await tx
                 .select({ id: aiImages.id, mediaType: aiImages.mediaType })
                 .from(aiImages)

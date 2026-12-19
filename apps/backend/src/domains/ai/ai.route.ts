@@ -12,8 +12,7 @@ import {
 import { CONVERSATION_TITLE_DATA_TYPE } from "@cadence/contracts/ai";
 import { TOOL_CATALOG } from "@cadence/contracts/ai-tools";
 import { apiValidator } from "../../platform/validation";
-import { getDbClient } from "../../platform/db";
-import { withRls, withCallerRls } from "../../platform/rls";
+import { withCallerRls } from "../../platform/rls";
 import { syncUserZoneWithSettings } from "../../platform/user-zone";
 import { getRequestId } from "../../platform/request-log";
 import { logger, hashIdentifier, issuesFromError } from "../../platform/log";
@@ -36,7 +35,7 @@ import { userClock } from "./turn";
 import { formatInZone } from "@cadence/domain/time";
 import type { Tx } from "../../types/db";
 import { createRunDiagnostics } from "./run-diagnostics";
-import { storedTurnContext, turnContexts, withTurnContext } from "./prompt/prompt-composer";
+import { storedTurnContext, turnContexts, withTurnContext } from "./prompt/prompt";
 import { getModelId, pickChatModel } from "./model-router";
 import {
     resolveOrCreateConversation,
@@ -63,16 +62,24 @@ import {
 import { generateConversationTitle } from "./title/generate-title";
 import { readStepsInput, stepsPromptFor, suggestSteps } from "./steps";
 import { suggestStepsSchema } from "@cadence/contracts/planning";
-import { openStream, closeStream, requestAbort, readMeta } from "./streaming/resume-store";
-import { startAbortWatcher } from "./streaming/abort-watcher";
-import { mirrorChunks } from "./streaming/mirror";
-import { buildResumeStream } from "./streaming/replay";
+import {
+    buildResumeStream,
+    closeStream,
+    mirrorChunks,
+    openStream,
+    readMeta,
+    requestAbort,
+    startAbortWatcher,
+    type StreamState,
+} from "./streaming/resume";
 import {
     applyApprovals,
-    keepFinishedWrites,
     compactOldReads,
     dropForeignReasoning,
     dropUnsignedReasoning,
+    extractText,
+    isTextPart,
+    keepFinishedWrites,
     recentStart,
     rowToUIMessage,
     settleUnanswered,
@@ -81,17 +88,17 @@ import {
 import { makeFenceNonce, stripNonce } from "./safety/injection-policy";
 import { assertMessageWithinCaps, startAtUser } from "./safety/input-guard";
 import { buildStreamError, streamErrorCause, streamErrorToText } from "./safety/stream-error";
-import { admitChatTurn } from "./safety/admission";
 import { addDailySpend } from "../../platform/daily-budget";
 import {
-    resolveLimits,
-    estimateReserve,
-    settle,
-    readUsage,
-    readMeteredTokens,
-    meterUsage,
     addStepSpend,
+    admitChatTurn,
     emptyUsage,
+    estimateReserve,
+    meterUsage,
+    readMeteredTokens,
+    readUsage,
+    resolveLimits,
+    settle,
     type TurnSpend,
 } from "./safety/rate-limit";
 import {
@@ -121,18 +128,6 @@ type ChatMessage = {
     parts: unknown[];
     metadata?: Record<string, unknown>;
 };
-
-function isTextPart(part: unknown): part is { type: "text"; text?: unknown; [k: string]: unknown } {
-    return typeof part === "object" && part !== null && (part as { type?: unknown }).type === "text";
-}
-
-function extractText(parts: unknown[]): string {
-    return parts
-        .map((p) => (isTextPart(p) ? String(p.text ?? "") : ""))
-        .filter(Boolean)
-        .join("\n")
-        .trim();
-}
 
 function stripNonceFromMessage(message: ChatMessage, nonce: string): ChatMessage {
     const parts = (message.parts ?? []).map((p) =>
@@ -213,6 +208,42 @@ async function pickTurnModel(
     return pickChatModel(c.env, routed, previous?.model);
 }
 
+async function closeActiveStream(
+    c: AiContext,
+    redis: NonNullable<ReturnType<typeof getRedis>>,
+    userId: string,
+    userKey: string,
+    conversationId: string,
+    streamId: string,
+    status: "complete" | "failed" | "aborted",
+) {
+    const streamState: StreamState = status === "complete" ? "done" : status === "failed" ? "error" : "aborted";
+    await closeStream(redis, userKey, streamId, streamState).catch(() => {});
+    await withCallerRls(c, (tx) => finalizeActiveStream(tx, userId, conversationId, streamId, status)).catch(() => {});
+}
+
+async function settleTurn(
+    c: AiContext,
+    rlRedis: ReturnType<typeof getRateLimitRedis>,
+    admitted: boolean,
+    userKey: string,
+    reserved: number,
+    actualTokens: number,
+    meta: Record<string, unknown>,
+) {
+    if (!rlRedis || !admitted) return;
+    await settle(rlRedis, userKey, reserved, actualTokens).catch(() =>
+        logger.warn("ai", "ai_ratelimit_settle_failed", meta),
+    );
+}
+
+async function saveTitle(c: AiContext, conversationId: string, title: string) {
+    c.executionCtx.waitUntil(
+        withCallerRls(c, (tx) => setTitleIfEmpty(tx, c.get("userId"), conversationId, title)).catch(() => {}),
+    );
+    return title;
+}
+
 async function startTitle(
     c: AiContext,
     turn: { conversationId: string; text: string; hasImages: boolean; requestId: string; userHash: string },
@@ -221,10 +252,7 @@ async function startTitle(
         requestId: turn.requestId,
         userHash: turn.userHash,
     });
-    c.executionCtx.waitUntil(
-        withCallerRls(c, (tx) => setTitleIfEmpty(tx, c.get("userId"), turn.conversationId, title)).catch(() => {}),
-    );
-    return { title, spend };
+    return { title: await saveTitle(c, turn.conversationId, title), spend };
 }
 
 function resetTitle(timezone: string, currentDate: string) {
@@ -233,10 +261,7 @@ function resetTitle(timezone: string, currentDate: string) {
 }
 
 async function fixedTitle(c: AiContext, conversationId: string, title: string) {
-    c.executionCtx.waitUntil(
-        withCallerRls(c, (tx) => setTitleIfEmpty(tx, c.get("userId"), conversationId, title)).catch(() => {}),
-    );
-    return { title, spend: undefined };
+    return { title: await saveTitle(c, conversationId, title), spend: undefined };
 }
 
 async function replayableReads(
@@ -637,23 +662,13 @@ export const aiRoutes = new Hono<AppEnv>()
                     c.executionCtx.waitUntil(
                         Promise.all([wrote && replanReminders(c.env, userId), learns && scheduleLearn(c.env, userId)]),
                     );
-                    if (redis) {
-                        const streamState = status === "complete" ? "done" : status === "failed" ? "error" : "aborted";
-                        await closeStream(redis, userKey, streamId, streamState).catch(() => {});
-                        await withCallerRls(c, (tx) =>
-                            finalizeActiveStream(tx, userId, conversationId, streamId, status),
-                        ).catch(() => {});
-                    }
-                    if (rlRedis && admitted) {
-                        const started = turnTiming.ttftMs !== undefined;
-                        const actualTokens =
-                            status === "complete"
-                                ? readMeteredTokens(responseMessage) || stepTokens
-                                : stepTokens + (started ? reserved : 0);
-                        await settle(rlRedis, userKey, reserved, actualTokens).catch(() =>
-                            logger.warn("ai", "ai_ratelimit_settle_failed", { requestId, userHash }),
-                        );
-                    }
+                    if (redis) await closeActiveStream(c, redis, userId, userKey, conversationId, streamId, status);
+                    const started = turnTiming.ttftMs !== undefined;
+                    const actualTokens =
+                        status === "complete"
+                            ? readMeteredTokens(responseMessage) || stepTokens
+                            : stepTokens + (started ? reserved : 0);
+                    await settleTurn(c, rlRedis, admitted, userKey, reserved, actualTokens, { requestId, userHash });
                     logTurn(responseMessage, status, totalMs);
                 },
             });
@@ -722,16 +737,14 @@ export const aiRoutes = new Hono<AppEnv>()
             });
         } catch (error) {
             abortController.abort();
-            if (rlRedis && admitted) c.executionCtx.waitUntil(settle(rlRedis, userKey, reserved, 0).catch(() => {}));
-            if (redis && publishedConversationId) {
-                const conversationId = publishedConversationId;
+            if (rlRedis && admitted) {
                 c.executionCtx.waitUntil(
-                    (async () => {
-                        await closeStream(redis!, userKey, streamId, "error").catch(() => {});
-                        await withCallerRls(c, (tx) =>
-                            finalizeActiveStream(tx, userId, conversationId, streamId, "failed"),
-                        ).catch(() => {});
-                    })(),
+                    settleTurn(c, rlRedis, admitted, userKey, reserved, 0, { requestId, userHash }),
+                );
+            }
+            if (redis && publishedConversationId) {
+                c.executionCtx.waitUntil(
+                    closeActiveStream(c, redis, userId, userKey, publishedConversationId, streamId, "failed"),
                 );
             }
             throw error;
@@ -760,11 +773,7 @@ export const aiRoutes = new Hono<AppEnv>()
             return c.json({ data: { steps: drafted.steps } });
         } finally {
             if (rlRedis && admitted) {
-                c.executionCtx.waitUntil(
-                    settle(rlRedis, userHash, reserved, tokens).catch(() =>
-                        logger.warn("ai", "ai_ratelimit_settle_failed", { userHash }),
-                    ),
-                );
+                c.executionCtx.waitUntil(settleTurn(c, rlRedis, admitted, userHash, reserved, tokens, { userHash }));
             }
         }
     })
@@ -774,7 +783,7 @@ export const aiRoutes = new Hono<AppEnv>()
         const redis = getRedis(c.env);
         if (!redis) return new Response(null, { status: 204 });
 
-        const conversation = await withRls(getDbClient(c.env), userId, (tx) => getConversation(tx, userId, id));
+        const conversation = await withCallerRls(c, (tx) => getConversation(tx, userId, id));
         throwIfNotFound(conversation, "Conversation");
         const sid = conversation!.activeStreamId ?? conversation!.lastStreamId;
         if (!sid) return new Response(null, { status: 204 });
@@ -795,7 +804,7 @@ export const aiRoutes = new Hono<AppEnv>()
             const body = c.req.valid("json");
             const redis = getRedis(c.env);
 
-            const conversation = await withRls(getDbClient(c.env), userId, (tx) => getConversation(tx, userId, id));
+            const conversation = await withCallerRls(c, (tx) => getConversation(tx, userId, id));
             throwIfNotFound(conversation, "Conversation");
             const sid = conversation!.activeStreamId;
             if (!redis || !sid) return c.json({ data: { success: true } });
@@ -814,7 +823,7 @@ export const aiRoutes = new Hono<AppEnv>()
                         assertMessageWithinCaps(body.assistantMessage);
                         const parts = body.assistantMessage.parts.filter((part) => SNAPSHOT_PART_TYPES.has(part.type));
                         if (parts.length > 0) {
-                            await withRls(getDbClient(c.env), userId, (tx) =>
+                            await withCallerRls(c, (tx) =>
                                 saveAssistantMessage(
                                     tx,
                                     userId,

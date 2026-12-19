@@ -21,28 +21,22 @@ export function aiImageKey(userKey: string, imageId: string, mediaType: ChatFile
     return `ai-images/${userKey}/${imageId}.${mediaType === CHAT_PDF_MEDIA_TYPE ? "pdf" : "webp"}`;
 }
 
-export function imageExpired(): AppError {
+function imageExpired(): AppError {
     return new AppError(400, "IMAGE_NOT_FOUND", "That file expired — attach it again");
 }
 
-export function imageIdsIn(parts: unknown[]): string[] {
-    const ids = parts.flatMap((part) => {
-        const p = part as { type?: unknown; url?: unknown };
-        const id = p?.type === "file" ? parseChatImageUrl(p.url) : null;
-        return id ? [id] : [];
-    });
-    return [...new Set(ids)];
-}
-
-export function imageTypesIn(parts: unknown[]): Map<string, string> {
-    const types = new Map<string, string>();
-    for (const part of parts) {
+function fileAttachmentsIn(parts: unknown[]): { id: string; mediaType?: string }[] {
+    return parts.flatMap((part) => {
         const p = part as { type?: unknown; url?: unknown; mediaType?: unknown };
         const id = p?.type === "file" ? parseChatImageUrl(p.url) : null;
-        if (id && typeof p.mediaType === "string") types.set(id, p.mediaType);
-    }
-    return types;
+        return id ? [{ id, ...(typeof p.mediaType === "string" && { mediaType: p.mediaType }) }] : [];
+    });
 }
+
+export const imageIdsIn = (parts: unknown[]): string[] => [...new Set(fileAttachmentsIn(parts).map((f) => f.id))];
+
+export const imageTypesIn = (parts: unknown[]): Map<string, string> =>
+    new Map(fileAttachmentsIn(parts).flatMap((f) => (f.mediaType ? [[f.id, f.mediaType] as const] : [])));
 
 export async function contentHash(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
     const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -106,15 +100,14 @@ export async function hydrateImages<T extends Message>(
     from = recentStart(messages),
 ): Promise<{ messages: T[]; hydrated: number }> {
     const wanted = new Set<string>();
-    messages.forEach((m, i) => {
-        if (i >= from) imageIdsIn(m.parts).forEach((id) => wanted.add(id));
-    });
-
     const types = new Map<string, ChatFileType>();
     messages.forEach((m, i) => {
-        if (i >= from)
-            for (const [id, type] of imageTypesIn(m.parts))
-                types.set(id, type === CHAT_PDF_MEDIA_TYPE ? CHAT_PDF_MEDIA_TYPE : CHAT_IMAGE_MEDIA_TYPE);
+        if (i < from) return;
+        for (const f of fileAttachmentsIn(m.parts)) {
+            wanted.add(f.id);
+            if (f.mediaType)
+                types.set(f.id, f.mediaType === CHAT_PDF_MEDIA_TYPE ? CHAT_PDF_MEDIA_TYPE : CHAT_IMAGE_MEDIA_TYPE);
+        }
     });
 
     const loaded = new Map<string, string>();

@@ -1,6 +1,5 @@
 import type { MemoryMode } from "@cadence/contracts/memory";
-import { PROMPT_BLOCKS } from "../prompt/prompt-blocks";
-import { memoryLines, storedTurnContext } from "../prompt/prompt-composer";
+import { memoryLines, PROMPT_BLOCKS, storedTurnContext } from "../prompt/prompt";
 import { isLearning } from "./memory-mode";
 import type { loadContextFacts } from "./memory-store";
 

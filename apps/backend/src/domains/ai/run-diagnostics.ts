@@ -9,6 +9,7 @@ import type {
     ToolExecutionStartEvent,
 } from "ai";
 import { version } from "../../../../../package.json";
+import { openrouterCost } from "./safety/rate-limit";
 
 type Span = { startMs: number; endMs?: number };
 type Phase =
@@ -74,10 +75,6 @@ function usageFields(usage: LanguageModelUsage): Usage {
     };
 }
 
-function exactCost(metadata: unknown): number | null {
-    return numeric((metadata as { openrouter?: { usage?: { cost?: unknown } } } | undefined)?.openrouter?.usage?.cost);
-}
-
 export function createRunDiagnostics(clock: () => number) {
     const phases: (Span & { name: Phase })[] = [];
     const steps: Step[] = [];
@@ -93,10 +90,18 @@ export function createRunDiagnostics(clock: () => number) {
     const runId = crypto.randomUUID();
     const now = () => numeric(clock()) ?? 0;
 
+    const pushBounded = <T>(list: T[], item: T): boolean => {
+        if (list.length >= MAX_ENTRIES) {
+            droppedEntries++;
+            return false;
+        }
+        list.push(item);
+        return true;
+    };
+
     function beginPhase(name: Phase) {
         const span = { name, startMs: now() } as (typeof phases)[number];
-        if (phases.length < MAX_ENTRIES) phases.push(span);
-        else droppedEntries++;
+        pushBounded(phases, span);
         return () => {
             span.endMs ??= now();
         };
@@ -113,13 +118,8 @@ export function createRunDiagnostics(clock: () => number) {
     const hooks = {
         onStepStart(event: GenerateTextStepStartEvent) {
             stepOrdinal = event.stepNumber;
-            activeStep = undefined;
-            if (steps.length >= MAX_ENTRIES) {
-                droppedEntries++;
-                return;
-            }
-            activeStep = { ordinal: event.stepNumber, startMs: now(), toolCalls: null, finishReason: null };
-            steps.push(activeStep);
+            const entry: Step = { ordinal: event.stepNumber, startMs: now(), toolCalls: null, finishReason: null };
+            activeStep = pushBounded(steps, entry) ? entry : undefined;
         },
         onStepEnd(event: GenerateTextStepEndEvent) {
             if (!activeStep || activeStep.ordinal !== event.stepNumber) return;
@@ -128,12 +128,7 @@ export function createRunDiagnostics(clock: () => number) {
             activeStep.finishReason = identifier(event.finishReason);
         },
         onLanguageModelCallStart(event: LanguageModelCallStartEvent) {
-            activeModelCall = undefined;
-            if (modelCalls.length >= MAX_ENTRIES) {
-                droppedEntries++;
-                return;
-            }
-            activeModelCall = {
+            const entry: ModelCall = {
                 ordinal: modelCalls.length,
                 step: stepOrdinal,
                 startMs: now(),
@@ -146,7 +141,7 @@ export function createRunDiagnostics(clock: () => number) {
                 usage: null,
                 costUsd: null,
             };
-            modelCalls.push(activeModelCall);
+            activeModelCall = pushBounded(modelCalls, entry) ? entry : undefined;
         },
         onLanguageModelCallEnd(event: LanguageModelCallEndEvent) {
             if (!activeModelCall) return;
@@ -155,15 +150,11 @@ export function createRunDiagnostics(clock: () => number) {
             activeModelCall.servedModel = identifier(event.modelId);
             activeModelCall.finishReason = identifier(event.finishReason);
             activeModelCall.usage = usageFields(event.usage);
-            activeModelCall.costUsd = exactCost(event.providerMetadata);
+            activeModelCall.costUsd = openrouterCost(event.providerMetadata) ?? null;
             const first = numeric(event.performance.timeToFirstOutputMs);
             activeModelCall.firstOutputMs = first === null ? null : activeModelCall.startMs + first;
         },
         onToolExecutionStart(event: ToolExecutionStartEvent) {
-            if (tools.length >= MAX_ENTRIES) {
-                droppedEntries++;
-                return;
-            }
             const entry: ToolExecution = {
                 step: stepOrdinal,
                 name: identifier(event.toolCall.toolName),
@@ -171,8 +162,7 @@ export function createRunDiagnostics(clock: () => number) {
                 outcome: "unknown",
                 durationMs: null,
             };
-            tools.push(entry);
-            activeTools.set(event.toolCall.toolCallId, entry);
+            if (pushBounded(tools, entry)) activeTools.set(event.toolCall.toolCallId, entry);
         },
         onToolExecutionEnd(event: ToolExecutionEndEvent) {
             const entry = activeTools.get(event.toolCall.toolCallId);

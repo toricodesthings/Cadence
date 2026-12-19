@@ -12,9 +12,10 @@ import {
     storedTurnContext,
     turnContexts,
     withTurnContext,
-} from "../../../../../src/domains/ai/prompt/prompt-composer";
-import { PROMPT_BLOCKS } from "../../../../../src/domains/ai/prompt/prompt-blocks";
-import type { AssistantPersona, PromptRuntimeContext } from "../../../../../src/domains/ai/prompt/prompt-blocks.schema";
+    PROMPT_BLOCKS,
+    type AssistantPersona,
+    type PromptRuntimeContext,
+} from "../../../../../src/domains/ai/prompt/prompt";
 
 const persona: AssistantPersona = {
     persona: "secretary",

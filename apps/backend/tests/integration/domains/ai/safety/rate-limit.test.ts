@@ -5,7 +5,7 @@ import { agentOf, streamOf, textChunks, textModel } from "../../../../support/ai
 import { apiAs, TEST_USER_ID } from "../../../../support/app";
 import { hashIdentifier } from "../../../../../src/platform/log";
 import { FakeRedis } from "../../../../support/fake-redis";
-import { rlKeys } from "../../../../../src/domains/ai/safety/rate-limit-keys";
+import { rlKeys } from "../../../../../src/domains/ai/safety/rate-limit";
 
 const { getRateLimitRedisMock } = vi.hoisted(() => ({ getRateLimitRedisMock: vi.fn() }));
 

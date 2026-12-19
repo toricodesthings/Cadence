@@ -90,7 +90,7 @@ export async function loadConversationMessages(
         limit = MAX_HISTORY_TURNS;
     }
 
-    const rows = await tx
+    return tx
         .select({
             id: aiMessages.id,
             role: aiMessages.role,
@@ -104,15 +104,6 @@ export async function loadConversationMessages(
         .orderBy(asc(aiMessages.orderIndex))
         .limit(limit)
         .offset(offset);
-
-    return rows.map((row) => ({
-        id: row.id,
-        role: row.role,
-        parts: row.parts,
-        metadata: row.metadata,
-        status: row.status,
-        orderIndex: row.orderIndex,
-    }));
 }
 
 async function getLastOrderIndex(tx: Tx, conversationId: string): Promise<number | null> {
@@ -251,27 +242,16 @@ export async function touchConversation(
     tx: Tx,
     userId: string,
     conversationId: string,
-    opts?: {
-        lastMessageAt?: string;
-        title?: string;
-        model?: string;
-        metadataMerge?: Record<string, unknown>;
-    },
+    opts?: { lastMessageAt?: string; model?: string },
 ): Promise<void> {
     try {
-        const set: Record<string, unknown> = {
-            lastMessageAt: opts?.lastMessageAt ?? sql`NOW()`,
-            updatedAt: sql`NOW()`,
-        };
-        if (opts?.title !== undefined) set.title = opts.title;
-        if (opts?.model !== undefined) set.model = opts.model;
-        if (opts?.metadataMerge !== undefined) {
-            set.metadata = sql`${aiConversations.metadata} || ${JSON.stringify(opts.metadataMerge)}::jsonb`;
-        }
-
         await tx
             .update(aiConversations)
-            .set(set)
+            .set({
+                lastMessageAt: opts?.lastMessageAt ?? sql`NOW()`,
+                updatedAt: sql`NOW()`,
+                ...(opts?.model !== undefined && { model: opts.model }),
+            })
             .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)));
     } catch (error) {
         logger.warn("ai", "ai_persist_failed", { op: "touchConversation", conversationId, error });

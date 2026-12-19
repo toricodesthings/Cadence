@@ -4,7 +4,7 @@ import { APICallError, RetryError, tool, ToolLoopAgent } from "ai";
 import { z } from "zod";
 import { logger, hashIdentifier } from "../../../../src/platform/log";
 import * as redisAccess from "../../../../src/platform/redis";
-import * as resumeStore from "../../../../src/domains/ai/streaming/resume-store";
+import * as resumeStore from "../../../../src/domains/ai/streaming/resume";
 import * as images from "../../../../src/domains/ai/images/chat-images";
 import { FakeRedis } from "../../../support/fake-redis";
 import { agentOf, finish, streamOf, textChunks, textModel } from "../../../support/ai";

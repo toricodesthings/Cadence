@@ -1,16 +1,34 @@
+import type { Context } from "hono";
 import type { Redis } from "@upstash/redis/cloudflare";
-import { CHAT_IMAGE_LIMITS, type AiImageUsage, type AiUsage } from "@cadence/contracts/ai";
+import { AI_ERROR_CODES, CHAT_IMAGE_LIMITS, type AiImageUsage, type AiUsage } from "@cadence/contracts/ai";
+import { secondsToUtcMidnight, spendWithinCap } from "../../../platform/daily-budget";
+import { logger } from "../../../platform/log";
+import { getRequestId, setRequestErrorCode } from "../../../platform/request-log";
+import type { AppEnv } from "../../../platform/types";
 import { getDeploymentStage, type Env } from "../../../types/env";
 import { MAX_OUTPUT_TOKENS } from "./input-guard";
-import {
-    rlKeys,
-    WINDOW_5H_S,
-    WINDOW_7D_S,
-    WINDOW_24H_S,
-    INFLIGHT_TTL_S,
-    type Window,
-    type Dimension,
-} from "./rate-limit-keys";
+import { AI_ERROR_MESSAGES } from "./stream-error";
+
+export const RL_NS = "cadence:ai:rl";
+export const WINDOW_5H_S = 5 * 60 * 60;
+export const WINDOW_7D_S = 7 * 24 * 60 * 60;
+export const WINDOW_24H_S = 24 * 60 * 60;
+export const INFLIGHT_TTL_S = 90;
+
+export type Window = "5h" | "7d" | "24h";
+export type Dimension = "req" | "tok" | "img";
+
+export const rlKeys = (userKey: string) => {
+    const base = `${RL_NS}:${userKey}`;
+    return {
+        req5h: `${base}:5h:req`,
+        tok5h: `${base}:5h:tok`,
+        req7d: `${base}:7d:req`,
+        tok7d: `${base}:7d:tok`,
+        inflight: `${base}:inflight`,
+        img24h: `${base}:24h:img`,
+    };
+};
 
 const HISTORY_TOOL_BUDGET = 3_000;
 const TOKENS_PER_IMAGE = 1_600;
@@ -165,14 +183,18 @@ export function readMeteredTokens(responseMessage: unknown): number {
 
 export type TurnSpend = { costUsd?: number; servedModel?: string };
 
+export const openrouterCost = (metadata: unknown): number | undefined => {
+    const cost = (metadata as { openrouter?: { usage?: { cost?: unknown } } } | undefined)?.openrouter?.usage?.cost;
+    return typeof cost === "number" && Number.isFinite(cost) && cost >= 0 ? cost : undefined;
+};
+
 export function addStepSpend(
     spend: TurnSpend,
     step: { providerMetadata?: unknown; response?: { modelId?: string } },
 ): TurnSpend {
-    const cost = (step.providerMetadata as { openrouter?: { usage?: { cost?: unknown } } } | undefined)?.openrouter
-        ?.usage?.cost;
+    const cost = openrouterCost(step.providerMetadata);
     return {
-        costUsd: typeof cost === "number" ? (spend.costUsd ?? 0) + cost : spend.costUsd,
+        costUsd: cost !== undefined ? (spend.costUsd ?? 0) + cost : spend.costUsd,
         servedModel: step.response?.modelId ?? spend.servedModel,
     };
 }
@@ -286,24 +308,38 @@ export function rateLimitHeaders(remaining: RemainingByWindow, limits: AiLimits)
     };
 }
 
-export function emptyUsage(limits: AiLimits): AiUsage {
-    return {
-        enabled: false,
-        windows: {
-            "5h": {
-                requests: { used: 0, limit: limits.requests5h },
-                tokens: { used: 0, limit: limits.tokens5h },
-                resetEpoch: null,
-            },
-            "7d": {
-                requests: { used: 0, limit: limits.requests7d },
-                tokens: { used: 0, limit: limits.tokens7d },
-                resetEpoch: null,
-            },
+const buildUsage = (
+    enabled: boolean,
+    limits: AiLimits,
+    vals: {
+        r5: number;
+        t5: number;
+        r7: number;
+        t7: number;
+        img: number;
+        p5: number | null;
+        p7: number | null;
+        pi: number | null;
+    },
+): AiUsage => ({
+    enabled,
+    windows: {
+        "5h": {
+            requests: { used: vals.r5, limit: limits.requests5h },
+            tokens: { used: vals.t5, limit: limits.tokens5h },
+            resetEpoch: vals.p5,
         },
-        images: { used: 0, limit: limits.images24h, perMessage: limits.imagesPerMessage, resetEpoch: null },
-    };
-}
+        "7d": {
+            requests: { used: vals.r7, limit: limits.requests7d },
+            tokens: { used: vals.t7, limit: limits.tokens7d },
+            resetEpoch: vals.p7,
+        },
+    },
+    images: { used: vals.img, limit: limits.images24h, perMessage: limits.imagesPerMessage, resetEpoch: vals.pi },
+});
+
+export const emptyUsage = (limits: AiLimits): AiUsage =>
+    buildUsage(false, limits, { r5: 0, t5: 0, r7: 0, t7: 0, img: 0, p5: null, p7: null, pi: null });
 
 function resetEpoch(pttlMs: number): number | null {
     return pttlMs > 0 ? Math.floor(Date.now() / 1000) + Math.ceil(pttlMs / 1000) : null;
@@ -333,28 +369,76 @@ export async function readUsage(redis: Redis, userKey: string, limits: AiLimits)
         .get(k.img24h)
         .pttl(k.img24h)
         .exec()) as unknown[];
+    return buildUsage(true, limits, {
+        r5: num(res[0]),
+        t5: num(res[1]),
+        r7: num(res[2]),
+        t7: num(res[3]),
+        p5: resetEpoch(num(res[4])),
+        p7: resetEpoch(num(res[5])),
+        img: num(res[6]),
+        pi: resetEpoch(num(res[7])),
+    });
+}
 
-    const pttl5h = num(res[4]);
-    const pttl7d = num(res[5]);
-    return {
-        enabled: true,
-        windows: {
-            "5h": {
-                requests: { used: num(res[0]), limit: limits.requests5h },
-                tokens: { used: num(res[1]), limit: limits.tokens5h },
-                resetEpoch: resetEpoch(pttl5h),
-            },
-            "7d": {
-                requests: { used: num(res[2]), limit: limits.requests7d },
-                tokens: { used: num(res[3]), limit: limits.tokens7d },
-                resetEpoch: resetEpoch(pttl7d),
-            },
-        },
-        images: {
-            used: num(res[6]),
-            limit: limits.images24h,
-            perMessage: limits.imagesPerMessage,
-            resetEpoch: resetEpoch(num(res[7])),
-        },
-    };
+type AiContext = Context<AppEnv>;
+type RejectCode = "AI_RATE_LIMITED" | "AI_IMAGE_LIMITED" | "AI_SPEND_CAPPED" | "AI_UPSTREAM_UNAVAILABLE";
+
+function rejectResponse(c: AiContext, code: RejectCode, retryAfterS: number, extraHeaders?: Record<string, string>) {
+    setRequestErrorCode(c, code);
+    const { status, isRetryable } = AI_ERROR_CODES[code];
+    return c.json(
+        { error: { code, message: AI_ERROR_MESSAGES[code], status, isRetryable, requestId: getRequestId(c) } },
+        { status: status as 429 | 503, headers: { "Retry-After": String(Math.max(1, retryAfterS)), ...extraHeaders } },
+    );
+}
+
+export async function admitChatTurn(
+    c: AiContext,
+    rlRedis: Redis | null,
+    turn: { userKey: string; userHash: string; reserved: number; limits: AiLimits; newImages: number },
+): Promise<{
+    rejected?: ReturnType<typeof rejectResponse>;
+    admitted: boolean;
+    headers?: Record<string, string>;
+}> {
+    const { userKey, userHash, reserved, limits, newImages } = turn;
+    const requestId = getRequestId(c);
+    if (!rlRedis) {
+        if (getDeploymentStage(c.env) !== "production") return { admitted: false };
+        logger.error("ai", "ai_ratelimit_unconfigured", { requestId });
+        return { admitted: false, rejected: rejectResponse(c, "AI_UPSTREAM_UNAVAILABLE", 30) };
+    }
+    if (!(await spendWithinCap(c.env))) {
+        return { admitted: false, rejected: rejectResponse(c, "AI_SPEND_CAPPED", secondsToUtcMidnight()) };
+    }
+    try {
+        const admission = await admit(rlRedis, userKey, reserved, limits, newImages);
+        if (!admission.ok) {
+            logger.warn("ai", "ai_ratelimit_rejected", {
+                requestId,
+                userHash,
+                window: admission.window,
+                dimension: admission.dimension,
+                retryAfterS: admission.retryAfterS,
+            });
+            return {
+                admitted: false,
+                rejected: rejectResponse(
+                    c,
+                    admission.code,
+                    admission.retryAfterS,
+                    rateLimitHeaders(admission.remaining, limits),
+                ),
+            };
+        }
+        return { admitted: true, headers: rateLimitHeaders(admission.remaining, limits) };
+    } catch {
+        logger.warn("ai", "ai_ratelimit_unavailable", { requestId, userHash, op: "admit" });
+        if (limits.failClosed) return { admitted: false, rejected: rejectResponse(c, "AI_RATE_LIMITED", 30) };
+        if (c.env.RATE_LIMITER_AI && !(await c.env.RATE_LIMITER_AI.limit({ key: c.get("userId") })).success) {
+            return { admitted: false, rejected: rejectResponse(c, "AI_RATE_LIMITED", 30) };
+        }
+        return { admitted: false };
+    }
 }

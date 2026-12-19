@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HELP_TOPICS, helpTools } from "../../../../../src/domains/ai/tools/help";
-import { PROMPT_BLOCKS } from "../../../../../src/domains/ai/prompt/prompt-blocks";
+import { PROMPT_BLOCKS } from "../../../../../src/domains/ai/prompt/prompt";
 
 const ROUTES = [
     "/",

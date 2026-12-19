@@ -10,9 +10,11 @@ import {
     meterUsage,
     addStepSpend,
     emptyUsage,
+    rlKeys,
+    WINDOW_5H_S,
+    WINDOW_7D_S,
     type AiLimits,
 } from "../../../../../src/domains/ai/safety/rate-limit";
-import { rlKeys, WINDOW_5H_S, WINDOW_7D_S } from "../../../../../src/domains/ai/safety/rate-limit-keys";
 import type { Env } from "../../../../../src/types/env";
 
 const USER_KEY = "deadbeefdeadbeef";

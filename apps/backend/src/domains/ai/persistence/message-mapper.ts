@@ -98,18 +98,15 @@ export function rowToUIMessage(row: StoredMessage): UIMessageLike {
     };
 }
 
-function userText(parts: unknown[] | undefined): string | null {
-    const text = (parts ?? [])
-        .map((p) =>
-            p && typeof p === "object" && (p as { type?: unknown }).type === "text"
-                ? String((p as { text?: unknown }).text ?? "")
-                : "",
-        )
+export const isTextPart = (part: unknown): part is { type: "text"; text?: unknown; [k: string]: unknown } =>
+    typeof part === "object" && part !== null && (part as { type?: unknown }).type === "text";
+
+export const extractText = (parts: unknown[] | undefined, sep = "\n"): string =>
+    (parts ?? [])
+        .map((p) => (isTextPart(p) ? String(p.text ?? "") : ""))
         .filter(Boolean)
-        .join(" ")
+        .join(sep)
         .trim();
-    return text || null;
-}
 
 export function uiMessageToRow(
     msg: { id: string; role: string; parts?: unknown[]; metadata?: Record<string, unknown> },
@@ -127,7 +124,7 @@ export function uiMessageToRow(
         userId: ctx.userId,
         role,
         parts: msg.parts ?? [],
-        searchText: role === "user" ? userText(msg.parts) : null,
+        searchText: role === "user" ? extractText(msg.parts, " ") || null : null,
         metadata: msg.metadata ?? {},
         status: ctx.status,
         orderIndex: ctx.orderIndex,
