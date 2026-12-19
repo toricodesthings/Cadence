@@ -3,7 +3,7 @@ import type { SuggestedEffort, SuggestedPlacement, SuggestedPriorityFromWords } 
 import { inboxItems, projects, taskSections } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
-import { hashIdentifier, logger } from "../../platform/log";
+import { hashIdentifier } from "../../platform/log";
 import { pingLive } from "../push/reminder-clock";
 import type { Env } from "../../types/env";
 import { parsePriority } from "@cadence/nlp/parse";
@@ -11,6 +11,7 @@ import {
     decide,
     decisionModel,
     intelligenceOf,
+    safeDecision,
     type DecisionCandidate,
     type DecisionKind,
     type DecisionQuestion,
@@ -55,8 +56,8 @@ export const priorityQuestion = (text: string): DecisionQuestion | null =>
         ? { type: "choice", instructions: PRIORITY_INSTRUCTIONS, candidates: PRIORITY_LEVELS }
         : null;
 
-export async function suggestPlacement(env: Env, userId: string, captureId: string): Promise<void> {
-    try {
+export const suggestPlacement = (env: Env, userId: string, captureId: string): Promise<void> =>
+    safeDecision("placement_suggestion_failed", async () => {
         if (!decisionModel(env)) return;
         const db = getDbClient(env);
 
@@ -82,11 +83,13 @@ export async function suggestPlacement(env: Env, userId: string, captureId: stri
                     .from(taskSections)
                     .where(eq(taskSections.userId, userId)),
             ]);
+            const names = new Map(lists.map((list) => [list.id, list.name]));
             const effort = await effortQuestion(
                 tx,
                 userId,
                 { title: capture.rawText.slice(0, MAX_TEXT), projectId: null },
                 intelligence,
+                names,
             );
             return { text: capture.rawText, lists, sections, effort, readWords: intelligence?.nlpEnabled !== false };
         });
@@ -188,9 +191,4 @@ export async function suggestPlacement(env: Env, userId: string, captureId: stri
             return updated.length > 0;
         });
         if (wrote) await pingLive(env, userId);
-    } catch (error) {
-        logger.warn("ai", "placement_suggestion_failed", {
-            reason: error instanceof Error ? error.message.slice(0, 117) : "unknown_error",
-        });
-    }
-}
+    });

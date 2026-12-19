@@ -11,8 +11,7 @@ import { inboxRoutes } from "../../../src/domains/inbox/inbox.route";
 import { projectRoutes } from "../../../src/domains/projects/projects.route";
 import { sectionRoutes } from "../../../src/domains/sections/sections.route";
 import { taskRoutes } from "../../../src/domains/tasks/tasks.route";
-import { searchRoutes } from "../../../src/domains/decisions/search.route";
-import { decisionRoutes } from "../../../src/domains/decisions/reset.route";
+import { decisionRoutes, searchRoutes } from "../../../src/domains/decisions/decisions.route";
 import { buildToolRegistry } from "../../../src/domains/ai/tools";
 
 const env = { OPENROUTER_API_KEY: "k", AI_DECISION_MODEL: "vendor/model-20260101" };

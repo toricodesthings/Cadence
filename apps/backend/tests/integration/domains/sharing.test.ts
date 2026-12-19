@@ -13,7 +13,7 @@ import { habitRoutes } from "../../../src/domains/habits/habits.route";
 import { routineSharingRoutes } from "../../../src/domains/habits/routine-sharing.route";
 import { personalEventRoutes } from "../../../src/domains/personal-events/personal-events.route";
 import { personalEventSharingRoutes } from "../../../src/domains/personal-events/personal-event-sharing.route";
-import { searchRoutes } from "../../../src/domains/decisions/search.route";
+import { searchRoutes } from "../../../src/domains/decisions/decisions.route";
 import { noteRoutes } from "../../../src/domains/notes/notes.route";
 import { projectRoutes } from "../../../src/domains/projects/projects.route";
 import { sectionRoutes } from "../../../src/domains/sections/sections.route";

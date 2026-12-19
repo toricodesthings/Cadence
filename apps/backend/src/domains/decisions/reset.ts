@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { RESET_DISPOSITIONS, type ResetDisposition, type ResetSuggestionsRequest } from "@cadence/contracts/planning";
 import { addDays, daysBetween, dayOf, formatInZone, todayIn, type Zone } from "@cadence/domain/time";
 import { weekRoom } from "@cadence/domain/fit-day";
-import { inboxItems, projects, taskMetrics, tasks } from "../../db/schema";
+import { inboxItems, taskMetrics, tasks } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { hashIdentifier } from "../../platform/log";
@@ -13,7 +13,14 @@ import { readTasks } from "../tasks/tasks.service";
 import { dayHours } from "../ai/tools/calendar";
 import { planningSaid } from "../ai/memory/memory.service";
 import type { Env } from "../../types/env";
-import { decide, decisionModel, smartPlacementOn, type DecisionKind, type DecisionQuestion } from "./decision";
+import {
+    decide,
+    decisionModel,
+    projectNames,
+    smartPlacementOn,
+    type DecisionKind,
+    type DecisionQuestion,
+} from "./decision";
 import instructions from "../../prompts/decisions/reset-disposition.md";
 
 const INSTRUCTIONS = instructions.trimEnd();
@@ -31,7 +38,6 @@ const LABELS: Record<ResetDisposition, string> = {
 };
 
 export type ResetRow = { id: string; options: readonly string[]; facts: Record<string, unknown> };
-type Row = ResetRow;
 
 export async function resetSuggestions(
     env: Env,
@@ -44,16 +50,9 @@ export async function resetSuggestions(
         const zone: Zone = await userZone(tx, userId);
         const today = todayIn(zone);
         const age = (instant: string) => daysBetween(dayOf(instant, zone), today);
-        const lists = new Map(
-            (
-                await tx
-                    .select({ id: projects.id, name: projects.name })
-                    .from(projects)
-                    .where(eq(projects.userId, userId))
-            ).map((p) => [p.id, p.name]),
-        );
+        const lists = await projectNames(tx, userId);
 
-        let rows: Row[];
+        let rows: ResetRow[];
         if (step === "captures") {
             const found = await tx
                 .select({
@@ -147,10 +146,20 @@ export async function resetSuggestions(
         };
     });
     if (!loaded) return {};
-    return askReset(env, loaded.rows, loaded.state, await hashIdentifier(userId));
+    const answers = await decide(env, {
+        ...resetQuestions(loaded.rows),
+        state: loaded.state,
+        userHash: await hashIdentifier(userId),
+    });
+    return Object.fromEntries(
+        loaded.rows.flatMap((row, i) => {
+            const id = answers[`r${i + 1}`]?.id;
+            return id ? [[row.id, id as ResetDisposition]] : [];
+        }),
+    );
 }
 
-export function resetQuestions(rows: readonly Row[]): {
+export function resetQuestions(rows: readonly ResetRow[]): {
     questions: Record<string, DecisionQuestion>;
     kinds: Record<string, DecisionKind>;
 } {
@@ -168,19 +177,4 @@ export function resetQuestions(rows: readonly Row[]): {
         };
     });
     return { questions, kinds };
-}
-
-async function askReset(
-    env: Env,
-    rows: readonly Row[],
-    state: object,
-    userHash?: string,
-): Promise<Record<string, ResetDisposition>> {
-    const answers = await decide(env, { ...resetQuestions(rows), state, userHash });
-    return Object.fromEntries(
-        rows.flatMap((row, i) => {
-            const id = answers[`r${i + 1}`]?.id;
-            return id ? [[row.id, id as ResetDisposition]] : [];
-        }),
-    );
 }

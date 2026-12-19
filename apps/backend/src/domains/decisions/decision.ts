@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { users } from "../../db/schema";
+import { projects, users } from "../../db/schema";
 import { addDailySpend, spendWithinCap, withinDailyBudget } from "../../platform/daily-budget";
 import { logger } from "../../platform/log";
 import type { Tx } from "../../types/db";
@@ -39,6 +39,22 @@ export function decisionModel(env: Env): string | null {
 export async function intelligenceOf(tx: Tx, userId: string) {
     const [user] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
     return user?.settings?.tasks?.intelligence;
+}
+
+export async function projectNames(tx: Tx, userId: string): Promise<Map<string, string>> {
+    const rows = await tx
+        .select({ id: projects.id, name: projects.name })
+        .from(projects)
+        .where(eq(projects.userId, userId));
+    return new Map(rows.map((p) => [p.id, p.name]));
+}
+
+export async function safeDecision(event: string, fn: () => Promise<void>): Promise<void> {
+    try {
+        await fn();
+    } catch (error) {
+        logger.warn("ai", event, { reason: error instanceof Error ? error.message.slice(0, 117) : "unknown_error" });
+    }
 }
 
 export async function smartPlacementOn(tx: Tx, userId: string): Promise<boolean> {
@@ -165,13 +181,15 @@ export async function decide(
             const q = input.questions[name];
             const { best, probability } = winner(body.answers?.[name]);
             const threshold = DECISION_THRESHOLDS[model]?.[input.kinds[name]] ?? UNCALIBRATED_THRESHOLD;
+            const settle = (id: string) =>
+                probability < threshold
+                    ? finish(name, "below_threshold", meta, { probability, top: id })
+                    : finish(name, "chose", meta, { id, top: id, probability });
             if (q.type === "score") {
                 const level = best !== null ? Number(best) : NaN;
                 if (!Number.isInteger(level) || level < 0 || level >= q.levels.length)
                     finish(name, "abstained", meta, { probability });
-                else if (probability < threshold)
-                    finish(name, "below_threshold", meta, { probability, top: String(level) });
-                else finish(name, "chose", meta, { id: String(level), top: String(level), probability });
+                else settle(String(level));
                 continue;
             }
             const candidates = q.candidates.slice(0, MAX_OPTIONS);
@@ -179,11 +197,9 @@ export async function decide(
                 finish(name, "abstained", meta, { probability });
                 continue;
             }
-            const index = Number(/^o(\d+)$/.exec(best)?.[1]) - 1;
-            if (!candidates[index]) finish(name, "error", meta);
-            else if (probability < threshold)
-                finish(name, "below_threshold", meta, { probability, top: candidates[index].id });
-            else finish(name, "chose", meta, { id: candidates[index].id, top: candidates[index].id, probability });
+            const picked = candidates[Number(/^o(\d+)$/.exec(best)?.[1]) - 1];
+            if (!picked) finish(name, "error", meta);
+            else settle(picked.id);
         }
         log(meta);
         return out;

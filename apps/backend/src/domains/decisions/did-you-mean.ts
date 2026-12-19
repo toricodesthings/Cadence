@@ -25,13 +25,10 @@ export async function didYouMean(
     const db = getDbClient(env);
     const selection = await withRls(db, userId, async (tx) => {
         if (!(await smartPlacementOn(tx, userId))) return { fuzzy: [], recent: [] };
+        const placeCols = Object.values(taskPlaceColumns);
         const base = and(
             eq(tasks.userId, userId),
-            scope ??
-                and(
-                    inArray(tasks.state, OPEN_TASK_STATES),
-                    taskSearch(query, Object.values(taskPlaceColumns)).identifiers,
-                ),
+            scope ?? and(inArray(tasks.state, OPEN_TASK_STATES), taskSearch(query, placeCols).identifiers),
             ne(tasks.interactionMode, "timetable"),
         );
         const documents = await tx
@@ -43,7 +40,7 @@ export async function didYouMean(
                 notes: sql<string>`left(${taskSearchColumns.notes}, ${NOTES_CHARS})`,
             })
             .from(tasks)
-            .where(and(base, taskSearch(query, Object.values(taskPlaceColumns), true).condition))
+            .where(and(base, taskSearch(query, placeCols, true).condition))
             .orderBy(desc(tasks.updatedAt), desc(tasks.id))
             .limit(MAX_DOCUMENTS);
         const hits = createSearchIndex(

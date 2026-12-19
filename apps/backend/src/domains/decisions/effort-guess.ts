@@ -4,16 +4,24 @@ import { toEvidence } from "@cadence/domain/effort-evidence";
 import { effortGuessOf } from "@cadence/domain/effort-guess";
 import { daysBetween, todayIn, type LocalDate } from "@cadence/domain/time";
 import { meaningOf, similarity, type EffortEvidence } from "@cadence/nlp/effort";
-import { projects, tasks } from "../../db/schema";
+import { tasks } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
-import { hashIdentifier, logger } from "../../platform/log";
+import { hashIdentifier } from "../../platform/log";
 import { pingLive } from "../push/reminder-clock";
 import { userZone } from "../../platform/user-zone";
 import type { Env } from "../../types/env";
 import { readEffortEvidence } from "../tasks/tasks.service";
 import type { Tx } from "../../types/db";
-import { decide, decisionModel, intelligenceOf, type DecisionQuestion, type DecisionResult } from "./decision";
+import {
+    decide,
+    decisionModel,
+    intelligenceOf,
+    projectNames,
+    safeDecision,
+    type DecisionQuestion,
+    type DecisionResult,
+} from "./decision";
 import instructions from "../../prompts/decisions/effort.md";
 
 const MIN_CHOICES = 8;
@@ -41,6 +49,7 @@ export async function effortQuestion(
     userId: string,
     task: GuessTask,
     intelligence: Intelligence,
+    names?: Map<string, string>,
 ): Promise<EffortAsk | null> {
     if (
         intelligence?.smartPlacement === false ||
@@ -51,12 +60,7 @@ export async function effortQuestion(
     const zone = await userZone(tx, userId);
     const manual = effortChoices(task, toEvidence(await readEffortEvidence(tx, userId), zone), todayIn(zone));
     if (!manual) return null;
-    const names = new Map(
-        (
-            await tx.select({ id: projects.id, name: projects.name }).from(projects).where(eq(projects.userId, userId))
-        ).map((p) => [p.id, p.name]),
-    );
-    return effortAsk(task, manual, names);
+    return effortAsk(task, manual, names ?? (await projectNames(tx, userId)));
 }
 
 type GuessTask = { title: string; projectId: string | null };
@@ -89,8 +93,8 @@ export function effortAsk(task: GuessTask, manual: EffortEvidence[], names: Map<
 export const levelOf = (answer: DecisionResult | null | undefined) =>
     answer?.id == null ? null : Number(answer.id) + 1;
 
-export async function suggestEffortGuess(env: Env, userId: string, taskId: string): Promise<void> {
-    try {
+export const suggestEffortGuess = (env: Env, userId: string, taskId: string): Promise<void> =>
+    safeDecision("effort_guess_failed", async () => {
         if (!decisionModel(env)) return;
         const db = getDbClient(env);
         const loaded = await withRls(db, userId, async (tx) => {
@@ -137,9 +141,4 @@ export async function suggestEffortGuess(env: Env, userId: string, taskId: strin
                 .returning({ id: tasks.id }),
         );
         if (updated.length > 0) await pingLive(env, userId);
-    } catch (error) {
-        logger.warn("ai", "effort_guess_failed", {
-            reason: error instanceof Error ? error.message.slice(0, 117) : "unknown_error",
-        });
-    }
-}
+    });

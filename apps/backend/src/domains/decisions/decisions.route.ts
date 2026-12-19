@@ -1,20 +1,20 @@
 import { eq, inArray, or } from "drizzle-orm";
-import type { AppEnv } from "../../platform/types";
-import { searchTerms, noteHeadings } from "@cadence/search/terms";
-import type { SearchNote } from "@cadence/contracts/search";
+import { Hono } from "hono";
+import { resetSuggestionsRequestSchema } from "@cadence/contracts/planning";
+import { didYouMeanQuerySchema, type SearchNote } from "@cadence/contracts/search";
+import { noteHeadings, searchTerms } from "@cadence/search/terms";
 import { taskNotes, tasks } from "../../db/schema";
 import { memberView } from "../../db/schema/columns";
-import { getDbClient } from "../../platform/db";
-import { withRls } from "../../platform/rls";
-import { Hono } from "hono";
-import { didYouMeanQuerySchema } from "@cadence/contracts/search";
+import { withCallerRls } from "../../platform/rls";
+import type { AppEnv } from "../../platform/types";
 import { apiValidator } from "../../platform/validation";
 import { didYouMean } from "./did-you-mean";
+import { resetSuggestions } from "./reset";
 
 export const searchRoutes = new Hono<AppEnv>()
     .get("/task-notes", async (c) => {
         const userId = c.get("userId");
-        const notes = await withRls(getDbClient(c.env), userId, (tx) =>
+        const notes = await withCallerRls(c, (tx) =>
             tx
                 .select({ taskId: taskNotes.taskId, body: taskNotes.body })
                 .from(taskNotes)
@@ -36,7 +36,15 @@ export const searchRoutes = new Hono<AppEnv>()
         return c.json({ data });
     })
     .post("/did-you-mean", apiValidator("json", didYouMeanQuerySchema), async (c) => {
-        const { query } = c.req.valid("json");
-        const task = await didYouMean(c.env, c.get("userId"), query, "search");
+        const task = await didYouMean(c.env, c.get("userId"), c.req.valid("json").query, "search");
         return c.json({ data: { task } });
     });
+
+export const decisionRoutes = new Hono<AppEnv>().post(
+    "/reset",
+    apiValidator("json", resetSuggestionsRequestSchema),
+    async (c) => {
+        const suggestions = await resetSuggestions(c.env, c.get("userId"), c.req.valid("json"));
+        return c.json({ data: { suggestions } });
+    },
+);

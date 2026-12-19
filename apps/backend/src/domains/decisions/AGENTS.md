@@ -17,7 +17,7 @@ A decision model returns probabilities over app-supplied options, never text, so
 - **S2** (`did-you-mean.ts`): `POST /search/did-you-mean` and an empty `get_tasks` query (`possibleMatch`) verify scoped spelling candidates via `@cadence/search`, then offer ≤ 255 model options ranked by `pg_trgm` `word_similarity` and recency.
 - Numeric identifiers are preserved; assistant suggestions preserve every filter.
 - `GET /search/task-notes` gives the palette compact canonical note tokens and headings.
-- **Weekly Reset** (`reset.ts`, `POST /ai/decisions/reset` via `reset.route.ts`): `{ step, ids ≤ 30 }`.
+- **Weekly Reset** (`reset.ts`, `POST /ai/decisions/reset` via `decisions.route.ts`): `{ step, ids ≤ 30 }`.
 - Rows are read under RLS by id (others' aren't found; no notes or subtask text) with the week's open minutes (`weekRoom` by load share, shared lists included) and what the person said about planning (`planningSaid`, as `usableBy` allows); one `reset_disposition` question per row, one request.
 - Only `chose` buckets return (`today · this_week · next_week · later`; waiting: `activate · keep_waiting`), never a date.
 - A section sent to `/inbox/:id/process` must belong to the chosen list or the call fails 400.

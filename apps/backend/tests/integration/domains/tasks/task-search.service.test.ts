@@ -11,7 +11,7 @@ import { buildToolRegistry } from "../../../../src/domains/ai/tools";
 import { projectRoutes } from "../../../../src/domains/projects/projects.route";
 import { sectionRoutes } from "../../../../src/domains/sections/sections.route";
 import { taskRoutes } from "../../../../src/domains/tasks/tasks.route";
-import { searchRoutes } from "../../../../src/domains/decisions/search.route";
+import { searchRoutes } from "../../../../src/domains/decisions/decisions.route";
 import { noteRoutes } from "../../../../src/domains/notes/notes.route";
 
 let userId: string;
