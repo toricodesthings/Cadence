@@ -331,7 +331,7 @@ describe("assistant tools on shared lists", () => {
 
         await ownerShare("PUT", `/${habit.id}/turns`, { order: [ownerId, editorId] });
         const db = (await import("../../../../support/db")).getTestDb();
-        const { withRls } = await import("../../../../../src/platform/rls");
+        const { withRls } = await import("../../../../../src/platform/db");
         const { habits: habitsTable } = await import("../../../../../src/db/schema");
         const { eq } = await import("drizzle-orm");
         await withRls(db, ownerId, (tx) =>
