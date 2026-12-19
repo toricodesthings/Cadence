@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TimeOfDay } from "@cadence/contracts/planning";
 import type { Task } from "@cadence/contracts/task";
-import { dayHoursOf, type Proposal } from "@cadence/domain/find-time";
+import { canFindTime, dayHoursOf, findTimeDay as findTimeDayInZone, type Proposal } from "@cadence/domain/find-time";
 import { taskDay } from "@cadence/domain/task-recurrence";
 import type { LocalDate } from "@cadence/domain/time";
 import { useApiClient } from "../auth/use-api-client";
@@ -18,26 +18,15 @@ import { toastName, toastUndo } from "../../lib/utils/undo-toast";
 import { toastError } from "../../lib/utils/error-toast";
 import { FindTimeToast } from "../../components/tasks/FindTimeToast";
 import { temporalOf } from "../../lib/utils/calendar/schedule-model";
-import { isRecurringTask, isRecurringTaskInstance } from "../../lib/utils/task/task-scheduling";
 import { getUserZone, today } from "../../lib/utils/user-zone";
 import { useFindTimeStore } from "../../stores/find-time-store";
 
 export const FindTimeDayContext = createContext<LocalDate | null>(null);
 
-export const canFindTime = (
-    task: Pick<Task, "state" | "interactionMode" | "recurrenceRule" | "isHabit" | "seriesId" | "isRecurringInstance">,
-) =>
-    task.state !== "COMPLETE" &&
-    task.state !== "ARCHIVED" &&
-    task.interactionMode !== "timetable" &&
-    !task.isHabit &&
-    !isRecurringTask(task as Task) &&
-    !isRecurringTaskInstance(task as Task);
+export { canFindTime };
 
-export const findTimeDay = (task: Pick<Task, "scheduledStart" | "dueDate">): LocalDate => {
-    const own = taskDay({ scheduledStart: task.scheduledStart, dueDate: task.dueDate }, getUserZone());
-    return own && own >= today() ? own : today();
-};
+export const findTimeDay = (task: Pick<Task, "scheduledStart" | "dueDate">): LocalDate =>
+    findTimeDayInZone(task, today(), getUserZone());
 
 export const statusOf = (error: unknown) => (error as { status?: number } | null)?.status;
 

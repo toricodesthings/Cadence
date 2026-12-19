@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { parse } from "@cadence/nlp";
-import { appliesWithoutChoice, resolveDraft, type DraftDecisions, type DraftField } from "@cadence/domain/nlp-draft";
+import {
+    appliesWithoutChoice,
+    inferTaskFieldsFromParse,
+    resolveDraft,
+    type DraftDecisions,
+    type DraftField,
+} from "@cadence/domain/nlp-draft";
 
 const CLOCK = { today: "2026-10-06", now: "10:00", weekStart: "Sunday" as const };
 const ALL = new Set<DraftField>([
@@ -148,5 +154,39 @@ describe("appliesWithoutChoice", () => {
         expect(appliesWithoutChoice({ type: "project", confidence: "high" })).toBe(true);
         expect(appliesWithoutChoice({ type: "project", confidence: "medium" })).toBe(false);
         expect(appliesWithoutChoice({ type: "tag", confidence: "medium" })).toBe(false);
+    });
+});
+
+describe("inferTaskFieldsFromParse", () => {
+    const parseInput = (input: string) => ({
+        ...parse({ input, sourceSurface: "inline_add", clock: CLOCK, context }),
+        dateStyle: "mdy" as const,
+        dismissedEntityIds: [],
+        userOverrides: {},
+    });
+
+    it("infers fields including scheduled end, not_before, and reminder while leaving unparsed fields undefined", () => {
+        const parsed = parseInput("Call Bob tomorrow 2pm to 3pm in Work");
+        const inferred = inferTaskFieldsFromParse(parsed, {}, "America/Toronto");
+        expect(inferred.projectId).toBe("p-work");
+        expect(inferred.scheduledStart).toBe("2026-10-07T18:00:00.000Z");
+        expect(inferred.scheduledEnd).toBe("2026-10-07T19:00:00.000Z");
+        expect(inferred.priority).toBeUndefined();
+        expect(inferred.durationEstimate).toBeUndefined();
+        expect(inferred.waitingOn).toBeUndefined();
+    });
+
+    it("lets explicit fields win and suppresses temporal inference when already placed", () => {
+        const parsed = parseInput("Buy milk tomorrow at 3pm p1 #Work");
+        const inferred = inferTaskFieldsFromParse(
+            parsed,
+            { projectId: null, dueDate: "2026-10-10", priority: 2 },
+            "America/Toronto",
+        );
+        expect(inferred.projectId).toBeNull();
+        expect(inferred.priority).toBe(2);
+        expect(inferred.dueDate).toBe("2026-10-10");
+        expect(inferred.scheduledStart).toBeUndefined();
+        expect(inferred.scheduledEnd).toBeUndefined();
     });
 });

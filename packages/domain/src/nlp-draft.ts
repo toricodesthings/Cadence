@@ -1,4 +1,4 @@
-import type { DateValue, EntityOf, ParsedEntity, RelativeReminderValue } from "@cadence/nlp/core";
+import type { CanonicalNlpSnapshot, DateValue, EntityOf, ParsedEntity, RelativeReminderValue } from "@cadence/nlp/core";
 import { cleanTitle } from "@cadence/nlp/title";
 import { addDays, atLocal, type Instant, type WallTime, type Zone } from "./time";
 
@@ -155,7 +155,7 @@ export function resolveDraft(
         }
 
         if (e.type === "tag") {
-            const id = e.normalizedValue.id;
+            const id = e.normalizedValue.resolvedId || e.normalizedValue.id;
             if (!fields.tagIds.includes(id)) fields.tagIds.push(id);
         } else {
             filled.add(field);
@@ -227,7 +227,7 @@ function applyEntity(fields: DraftFields, e: ParsedEntity, ctx: DraftContext, ma
             fields.priority = e.normalizedValue;
             break;
         case "project":
-            fields.projectId = e.normalizedValue.id;
+            fields.projectId = e.normalizedValue.resolvedId || e.normalizedValue.id;
             break;
         case "waiting_on":
             fields.waitingOn = e.normalizedValue.person;
@@ -242,4 +242,118 @@ function applyEntity(fields: DraftFields, e: ParsedEntity, ctx: DraftContext, ma
             throw new Error(`Unhandled entity type: ${(unhandled as ParsedEntity).type}`);
         }
     }
+}
+
+export interface ExplicitTaskFields {
+    projectId?: string | null;
+    tagIds?: string[];
+    priority?: number;
+    durationEstimate?: number | null;
+    waitingOn?: string | null;
+    recurrenceRule?: string | null;
+    dueDate?: string | null;
+    scheduledStart?: string | null;
+    scheduledEnd?: string | null;
+    scheduledDay?: string | null;
+    notBefore?: string | null;
+    reminderAt?: Instant | null;
+}
+
+export interface InferredTaskFields {
+    projectId?: string | null;
+    tagIds: string[];
+    priority?: number;
+    durationEstimate?: number | null;
+    waitingOn?: string | null;
+    recurrenceRule?: string | null;
+    dueDate?: string | null;
+    scheduledStart?: string | null;
+    scheduledEnd?: string | null;
+    notBefore?: string | null;
+    reminderAt?: Instant | null;
+}
+
+const BASE_INFER_FIELDS: readonly DraftField[] = [
+    "projectId",
+    "tagIds",
+    "priority",
+    "durationMinutes",
+    "waitingOn",
+    "recurrenceRule",
+    "notBefore",
+    "reminderAt",
+];
+
+export function inferTaskFieldsFromParse(
+    parsed: CanonicalNlpSnapshot,
+    explicit: ExplicitTaskFields,
+    zone: Zone,
+): InferredTaskFields {
+    const placed = [explicit.dueDate, explicit.scheduledStart, explicit.scheduledEnd, explicit.scheduledDay].some(
+        (field) => field !== undefined,
+    );
+    const capabilities = new Set<DraftField>(
+        placed ? BASE_INFER_FIELDS : [...BASE_INFER_FIELDS, "dueDate", "scheduledStart", "scheduledEnd"],
+    );
+    const draft = resolveDraft(parsed.rawInput, parsed.entities, {}, { zone, capabilities });
+    const applied = new Set(draft.applied);
+    const entitiesById = new Map(parsed.entities.map((e) => [e.id, e]));
+    const hasField = (predicate: (e: ParsedEntity) => boolean) => {
+        for (const id of applied) {
+            const entity = entitiesById.get(id);
+            if (entity && predicate(entity)) return true;
+        }
+        return false;
+    };
+
+    const pick = <T, P>(givenValue: T | undefined, present: boolean, inferred: P): T | P | undefined =>
+        givenValue !== undefined ? givenValue : present ? inferred : undefined;
+
+    return {
+        projectId: pick(
+            explicit.projectId,
+            hasField((e) => e.type === "project"),
+            draft.fields.projectId,
+        ),
+        tagIds: explicit.tagIds !== undefined ? explicit.tagIds : draft.fields.tagIds,
+        priority: pick(
+            explicit.priority,
+            hasField((e) => e.type === "priority"),
+            draft.fields.priority,
+        ),
+        durationEstimate: pick(
+            explicit.durationEstimate,
+            hasField((e) => e.type === "duration"),
+            draft.fields.durationMinutes,
+        ),
+        waitingOn: pick(
+            explicit.waitingOn,
+            hasField((e) => e.type === "waiting_on"),
+            draft.fields.waitingOn,
+        ),
+        recurrenceRule: pick(
+            explicit.recurrenceRule,
+            hasField((e) => e.type === "recurrence"),
+            draft.fields.recurrenceRule,
+        ),
+        dueDate: placed
+            ? explicit.dueDate
+            : pick(undefined, draft.fields.dueDate !== null, draft.fields.dueDate ?? undefined),
+        scheduledStart: placed
+            ? explicit.scheduledStart
+            : pick(undefined, draft.fields.scheduledStart !== null, draft.fields.scheduledStart ?? undefined),
+        scheduledEnd: placed
+            ? explicit.scheduledEnd
+            : pick(undefined, draft.fields.scheduledEnd !== null, draft.fields.scheduledEnd ?? undefined),
+        notBefore: pick(
+            explicit.notBefore,
+            hasField((e) => e.type === "not_before"),
+            draft.fields.notBefore,
+        ),
+        reminderAt: pick(
+            explicit.reminderAt,
+            hasField((e) => e.type === "reminder"),
+            draft.fields.reminderAt,
+        ),
+    };
 }

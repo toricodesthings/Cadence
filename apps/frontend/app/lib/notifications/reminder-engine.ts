@@ -2,19 +2,28 @@ import type { Task } from "@cadence/contracts/task";
 import type { Habit } from "@cadence/contracts/habit";
 import type { PersonalEvent } from "@cadence/contracts/personal-event";
 import type { AppNotification } from "./notification-model";
-import { addDays, atLocal, todayIn } from "@cadence/domain/time";
-import { deriveReminders, reminderKindEnabled, type ReminderPrefs } from "@cadence/domain/reminders";
+import { todayIn } from "@cadence/domain/time";
+import {
+    applyPresentationRules,
+    computeDeferUntil as computeDeferUntilInZone,
+    deadlineReminderAt as deadlineReminderAtInZone,
+    deriveReminders,
+    reminderKindEnabled,
+    type DeferChoice,
+    type NotificationDismissalState,
+    type ReminderPrefs,
+} from "@cadence/domain/reminders";
 import { formatShortDate, formatTime } from "../utils/date-format";
 import { getUserZone } from "../utils/user-zone";
+
+export { applyPresentationRules, type DeferChoice, type NotificationDismissalState };
 
 export function deadlineReminderAt(
     task: Pick<Task, "scheduledStart" | "dueDate">,
     morningTime = "09:00",
 ): string | null {
-    return task.scheduledStart ?? (task.dueDate ? atLocal(task.dueDate, morningTime, getUserZone()) : null);
+    return deadlineReminderAtInZone(task, getUserZone(), morningTime);
 }
-
-export type DeferChoice = "10_minutes" | "this_evening" | "tomorrow";
 
 export const DEFER_LABELS: Record<DeferChoice, string> = {
     "10_minutes": "10 minutes",
@@ -27,24 +36,7 @@ export function computeDeferUntil(
     now: Date,
     times: { morningTime?: string; eveningTime?: string } = {},
 ): string {
-    const { morningTime = "09:00", eveningTime = "19:00" } = times;
-    const zone = getUserZone();
-    const today = todayIn(zone, now);
-    switch (choice) {
-        case "10_minutes":
-            return new Date(now.getTime() + 10 * 60_000).toISOString();
-        case "this_evening": {
-            const evening = atLocal(today, eveningTime, zone);
-            return Date.parse(evening) > now.getTime() ? evening : atLocal(addDays(today, 1), eveningTime, zone);
-        }
-        case "tomorrow":
-            return atLocal(addDays(today, 1), morningTime, zone);
-    }
-}
-
-export interface NotificationDismissalState {
-    dismissedIds: Set<string>;
-    deferredUntil: Map<string, string>;
+    return computeDeferUntilInZone(choice, now, getUserZone(), times);
 }
 
 export function deriveCandidates(
@@ -105,17 +97,4 @@ export function filterByBehavior(
     }
 
     return filtered;
-}
-
-export function applyPresentationRules(
-    candidates: AppNotification[],
-    state: NotificationDismissalState,
-    now: Date,
-): AppNotification[] {
-    return candidates.filter((n) => {
-        if (state.dismissedIds.has(n.id)) return false;
-        const deferUntil = state.deferredUntil.get(n.id);
-        if (deferUntil && new Date(deferUntil).getTime() > now.getTime()) return false;
-        return true;
-    });
 }

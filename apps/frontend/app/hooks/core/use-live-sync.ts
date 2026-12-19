@@ -1,4 +1,10 @@
-import { WS_CLOSE } from "@cadence/contracts/live";
+import {
+    LIVE_PROTOCOL,
+    liveMessageSchema,
+    sessionRevokedMessageSchema,
+    WS_CLOSE,
+    type LiveChange,
+} from "@cadence/contracts/live";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthState } from "../auth/use-auth-state";
@@ -7,7 +13,6 @@ import { dropAuthJwt, getAuthJwt, isSessionHeld, PAGE_ORIGIN } from "../../lib/a
 import { publishSessionRevoked } from "../../lib/auth/session";
 import { getWalSnapshot, subscribeWal } from "../../lib/api/offline-wal";
 import { WAKE_EVENT } from "./use-wake-refresh";
-import { liveMessageSchema, type LiveChange } from "@cadence/contracts/live";
 import { reconcileTaskInCaches, removeTaskFromCaches } from "../../lib/api/cache-sync";
 import { queryKeys } from "../../lib/api/query-keys";
 
@@ -166,7 +171,7 @@ export function useLiveSync() {
                 const token = ticket ?? (await getAuthJwt());
                 if (disposed || socket) return;
                 if (!token) return schedule();
-                const ws = new WebSocket(liveUrl(), ["cadence.live", token, PAGE_ORIGIN]);
+                const ws = new WebSocket(liveUrl(), [LIVE_PROTOCOL, token, PAGE_ORIGIN]);
                 let first = true;
                 socket = ws;
                 ws.onopen = () => {
@@ -179,28 +184,34 @@ export function useLiveSync() {
                         window.clearTimeout(pongTimer);
                         return;
                     }
-                    let message: { type?: unknown; reason?: unknown; v?: unknown; ticket?: unknown };
+                    let raw: unknown;
                     try {
-                        message = JSON.parse(String(event.data)) as typeof message;
+                        raw = JSON.parse(String(event.data));
                     } catch {
                         return;
                     }
-                    if (message.type === "session_revoked") {
+                    const revoked = sessionRevokedMessageSchema.safeParse(raw);
+                    if (revoked.success) {
                         gone = true;
-                        const reason =
-                            message.reason === "disconnected" || message.reason === "deleted"
-                                ? message.reason
-                                : "signed_out";
-                        publishSessionRevoked(reason);
+                        publishSessionRevoked(revoked.data.reason);
                         try {
                             ws.close(1000);
                         } catch {}
                         return;
                     }
+                    if (typeof raw === "object" && raw !== null && "type" in raw && raw.type === "session_revoked") {
+                        gone = true;
+                        publishSessionRevoked("signed_out");
+                        try {
+                            ws.close(1000);
+                        } catch {}
+                        return;
+                    }
+                    const message = raw as { v?: unknown; ticket?: unknown };
                     if (typeof message.ticket === "string") ticket = message.ticket;
                     const { v } = message;
                     if (typeof v !== "number") return;
-                    const parsed = liveMessageSchema.safeParse(message);
+                    const parsed = liveMessageSchema.safeParse(raw);
                     const changes = parsed.success ? parsed.data.changes : undefined;
                     authRetried = false;
                     const missed =

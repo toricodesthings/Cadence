@@ -13,11 +13,10 @@ import { inDayWindow, overlayPersonalReminders, readTasks } from "../../tasks/ta
 import { recordSeenSharedTasks, sharedListPeople, sharedTaskMeta } from "./shared-guard";
 import { expandScheduleScopedTasks, taskDay } from "@cadence/domain/task-recurrence";
 import { addDays, formatInZone, toZonedIso, type Zone } from "@cadence/domain/time";
-import { busyBlocks, dayHoursOf, feasibleBuckets, findTimes } from "@cadence/domain/find-time";
+import { busyBlocks, canFindTime, dayHoursOf, planDay } from "@cadence/domain/find-time";
 import { preferredBuckets } from "@cadence/domain/slot-preference";
 import { taskMinutes } from "@cadence/domain/task-length";
 import { fitDay, fitMinutes, isFitCandidate } from "@cadence/domain/fit-day";
-import type { TimeOfDay } from "@cadence/contracts/planning";
 import { toMinimalTask } from "./projections";
 import { offsetSchema } from "./drafts";
 import { durationHints } from "../memory/duration";
@@ -159,12 +158,7 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                         .leftJoin(projects, eq(projects.id, tasks.projectId))
                         .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)));
                     if (!task) return refuse("NOT_FOUND", "No such task.", 404);
-                    if (
-                        task.state === "COMPLETE" ||
-                        task.state === "ARCHIVED" ||
-                        task.recurrenceRule ||
-                        task.interactionMode === "timetable"
-                    ) {
+                    if (!canFindTime(task)) {
                         return refuse("INVALID_REQUEST", "Only an open, one-off task has a time to find.");
                     }
                     const hint = (await durationHints(tx, userId, [task])).get(task.id);
@@ -179,36 +173,30 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                             proposals: [],
                         };
                     }
-                    const busy = busyBlocks(await readTasks(tx, userId, { from: day, to: day }), task.id);
-                    const input = {
-                        task: { minutes, notBefore: task.notBefore, currentStart: task.scheduledStart },
+                    const plan = planDay({
+                        task,
+                        listName: task.listName,
                         day,
                         zone,
                         now: ctx.currentDate,
-                        busy,
-                        preferred: [] as TimeOfDay[],
+                        dayTasks: await readTasks(tx, userId, { from: day, to: day }),
+                        evidence: await planningEvidence(tx, userId),
+                        guess,
+                        minutes,
                         ...(await dayHours(tx, userId)),
-                    };
-                    const preferred = preferredBuckets(
-                        await planningEvidence(tx, userId),
-                        { title: task.title, projectId: task.projectId, listName: task.listName },
-                        feasibleBuckets(input),
-                        ctx.today,
-                    );
+                    });
                     const clock = (instant: string) =>
                         formatInZone(instant, zone, { hour: "numeric", minute: "2-digit" });
                     return {
                         ok: true as const,
-                        task: { id: task.id, title: task.title, minutes },
+                        task: { id: task.id, title: task.title, minutes: plan.minutes },
                         day,
-                        proposals: findTimes({ ...input, preferred })
-                            .slice(0, FIND_TIME_PROPOSALS)
-                            .map((p) => ({
-                                start: toZonedIso(p.start, zone),
-                                end: toZonedIso(p.end, zone),
-                                label: `${formatInZone(p.start, zone, { weekday: "short" })} ${clock(p.start)}–${clock(p.end)}`,
-                                gap: true as const,
-                            })),
+                        proposals: plan.proposals.slice(0, FIND_TIME_PROPOSALS).map((p) => ({
+                            start: toZonedIso(p.start, zone),
+                            end: toZonedIso(p.end, zone),
+                            label: `${formatInZone(p.start, zone, { weekday: "short" })} ${clock(p.start)}–${clock(p.end)}`,
+                            gap: true as const,
+                        })),
                     };
                 });
             },

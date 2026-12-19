@@ -1,9 +1,16 @@
-import { WS_CLOSE } from "@cadence/contracts/live";
+import {
+    LIVE_MAX_BYTES,
+    LIVE_MAX_CHANGES,
+    LIVE_PROTOCOL,
+    ORIGIN_HEADER,
+    WS_CLOSE,
+    type LiveChange,
+    type SessionRevokedReason,
+} from "@cadence/contracts/live";
 import { DurableObject } from "cloudflare:workers";
 import type { MiddlewareHandler } from "hono";
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
-import { LIVE_MAX_BYTES, LIVE_MAX_CHANGES, type LiveChange } from "@cadence/contracts/live";
 import { LATE_ALERT_MS } from "@cadence/domain/reminders";
 import { taskTags } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
@@ -36,8 +43,7 @@ const entryOf = (delivery: string) => delivery.slice(0, delivery.lastIndexOf("|"
 const timely = (entry: { at: number }, now: number) => entry.at <= now && now - entry.at <= LATE_ALERT_MS;
 
 export const LIVE_PATH = "/api/v1/live";
-const LIVE_PROTOCOL = "cadence.live";
-export const ORIGIN_HEADER = "X-Cadence-Origin";
+export { ORIGIN_HEADER };
 const originOf = (value: string | null | undefined) => (value && /^[\w-]{1,64}$/.test(value) ? value : undefined);
 
 const TICKET_TTL_MS = 7 * 24 * 3600_000;
@@ -136,7 +142,7 @@ export class ReminderClock extends DurableObject<Env> {
         return this.building;
     }
 
-    private closeAllSockets(reason: "deleted" | "disconnected" | "signed_out", code: number, label: string) {
+    private closeAllSockets(reason: SessionRevokedReason, code: number, label: string) {
         const payload = JSON.stringify({ type: "session_revoked", reason });
         for (const ws of this.ctx.getWebSockets()) {
             try {

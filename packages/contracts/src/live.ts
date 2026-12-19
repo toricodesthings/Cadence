@@ -1,5 +1,11 @@
 import { z } from "zod";
+import { NOTE_MAX_CHARS } from "./note";
 import { taskSchema } from "./task";
+
+export const LIVE_PROTOCOL = "cadence.live";
+export const ORIGIN_HEADER = "X-Cadence-Origin";
+export const PRESENCE_PROTOCOL = "cadence.presence";
+export const NOTE_COLLAB_PROTOCOL = "cadence.collab";
 
 export const liveChangeSchema = z.discriminatedUnion("type", [
     z.object({ type: z.literal("task"), task: taskSchema }),
@@ -19,6 +25,24 @@ export const liveMessageSchema = z.object({
     changes: z.array(liveChangeSchema).max(LIVE_MAX_CHANGES).optional(),
 });
 export type LiveMessage = z.infer<typeof liveMessageSchema>;
+
+export const sessionRevokedReasonSchema = z.enum(["deleted", "disconnected", "signed_out"]);
+export type SessionRevokedReason = z.infer<typeof sessionRevokedReasonSchema>;
+
+export const sessionRevokedMessageSchema = z.object({
+    type: z.literal("session_revoked"),
+    reason: sessionRevokedReasonSchema,
+});
+export type SessionRevokedMessage = z.infer<typeof sessionRevokedMessageSchema>;
+
+export const liveServerMessageSchema = z.union([liveMessageSchema, sessionRevokedMessageSchema]);
+export type LiveServerMessage = z.infer<typeof liveServerMessageSchema>;
+
+export const noteCollabSnapshotSchema = z.object({
+    type: z.literal("snapshot"),
+    markdown: z.string().max(NOTE_MAX_CHARS),
+});
+export type NoteCollabSnapshot = z.infer<typeof noteCollabSnapshotSchema>;
 
 export const presenceMessageSchema = z.object({
     type: z.literal("presence"),

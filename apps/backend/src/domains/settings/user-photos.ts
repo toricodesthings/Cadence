@@ -1,17 +1,21 @@
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
-import type { SettingsView, UserSettings } from "@cadence/contracts/settings";
+import {
+    BACKGROUND_IMAGE_LIMITS,
+    normalizeSettings,
+    type SettingsView,
+    type UserSettings,
+} from "@cadence/contracts/settings";
 import { users } from "../../db/schema";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { hashIdentifier, logger } from "../../platform/log";
 import { getRequestId } from "../../platform/request-log";
 import { requireBucket, sanitizeStillWebp, webpResponse } from "../../platform/webp";
 import type { Tx } from "../../types/db";
-import { normalizeSettings } from "./settings.service";
 
 export const AVATAR_CACHE_CONTROL = "public, max-age=31536000, immutable";
 export const BACKGROUND_CACHE_CONTROL = "private, max-age=31536000, immutable";
-export const BACKGROUND_MAX_DIMENSION = 4096;
+export const BACKGROUND_MAX_DIMENSION = BACKGROUND_IMAGE_LIMITS.serverMaxDimension;
 
 export const avatarPrefix = (userId: string) => `avatars/${userId}/`;
 export const avatarObjectKey = (userId: string, id: string) => `${avatarPrefix(userId)}${id}.webp`;

@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-import type { ChangelogEntry, ChangelogGroup } from "./app/lib/constants/changelog.ts";
+import type { ChangelogEntry, ChangelogGlyph, ChangelogGroup, ChangelogGroupKind } from "@cadence/contracts/changelog";
 
 const VERSION_HEADING = /^\[?(\d+\.\d+\.\d+)\]?(?:\s*-\s*(\d{4}-\d{2}-\d{2}))?/;
 const MAX_BULLET_LENGTH = 120;
-const GROUP_KINDS = new Set<ChangelogGroup["kind"]>(["added", "changed", "removed", "fixed"]);
+const GROUP_KINDS = new Set<ChangelogGroupKind>(["added", "changed", "removed", "fixed"]);
 
-function formatVersionLabel(version: string): string {
+export function formatVersionLabel(version: string): string {
     return version.startsWith("0.") ? `v${version} Beta` : `v${version}`;
 }
 
@@ -44,7 +43,7 @@ function readSections(lines: string[]) {
     for (const raw of lines) {
         const line = raw.trim();
         if (line.startsWith("### ")) {
-            const kind = line.slice(4).trim().toLowerCase() as ChangelogGroup["kind"];
+            const kind = line.slice(4).trim().toLowerCase() as ChangelogGroupKind;
             if (GROUP_KINDS.has(kind)) groups.push({ kind, items: [] });
         } else if (line.startsWith("- ")) {
             groups.at(-1)?.items.push(line.slice(2).trim());
@@ -55,19 +54,19 @@ function readSections(lines: string[]) {
     return { groups, summary };
 }
 
-function glyphOf(groups: ChangelogGroup[]): ChangelogEntry["glyph"] {
+function glyphOf(groups: ChangelogGroup[]): ChangelogGlyph {
     const kinds = new Set(groups.map((group) => group.kind));
     if (kinds.has("added") || kinds.has("removed")) return "release";
     return kinds.has("changed") ? "tune" : "fix";
 }
 
-export function readReleaseInfo(repoRoot: URL) {
-    const { version } = JSON.parse(readFileSync(new URL("package.json", repoRoot), "utf8")) as { version?: string };
+export function parseReleaseInfo(packageJsonText: string, changelogMarkdown: string) {
+    const { version } = JSON.parse(packageJsonText) as { version?: string };
     if (!version) throw new Error('Root package.json is missing "version".');
 
     return {
         version: formatVersionLabel(version),
         semver: version,
-        changelog: parseChangelog(readFileSync(new URL("CHANGELOG.md", repoRoot), "utf8")),
+        changelog: parseChangelog(changelogMarkdown),
     };
 }

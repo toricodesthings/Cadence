@@ -5,6 +5,7 @@
     "type": "module",
     "exports": {
         "./errors": "./src/errors.ts",
+        "./changelog": "./src/changelog.ts",
         "./task-temporal": "./src/task-temporal.ts",
         "./task-recurrence": "./src/task-recurrence.ts",
         "./ordering": "./src/ordering.ts",

@@ -1,4 +1,4 @@
-import type { ChangelogEntry } from "../../../frontend/app/lib/constants/changelog";
+import type { ChangelogEntry } from "@cadence/contracts/changelog";
 import { formatDay } from "~/components/legal/LegalPage";
 import type { LegalBlock, LegalDoc } from "~/lib/legal/types";
 

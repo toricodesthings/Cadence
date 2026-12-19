@@ -4,18 +4,18 @@ import { addDays, atLocal, formatInZone, todayIn, type Zone } from "@cadence/dom
 import {
     deriveReminders,
     dueAlert,
+    openReminderUrl,
     reminderKindEnabled,
     type Reminder,
     type ReminderHabit,
     type ReminderTask,
 } from "@cadence/domain/reminders";
 import { habitDays } from "@cadence/domain/repeats";
-import type { SettingsView } from "@cadence/contracts/settings";
+import { normalizeSettings, type SettingsView } from "@cadence/contracts/settings";
 import type { PersonalEvent } from "@cadence/contracts/personal-event";
 import { withRls } from "../../platform/rls";
 import { userZone } from "../../platform/user-zone";
 import { devices, habitLogs, notificationState, pushDeliveries, taskPersonal, tasks, users } from "../../db/schema";
-import { normalizeSettings } from "../settings/settings.service";
 import { listEvents } from "../personal-events/personal-events.service";
 import { loadHabitsForCaller, turnFor, turnOrderOf } from "../habits/habits.service";
 import type { PushMessage, PushOutcome } from "./web-push";
@@ -41,17 +41,6 @@ export interface ReminderPlan {
     entries: PlanEntry[];
     until: number;
     zone?: Zone;
-}
-
-function openUrl(reminder: Reminder): string | null {
-    if (!reminder.route) return null;
-    if (!reminder.entityId || reminder.kind === "personal-event") return reminder.route;
-    const focus = new URLSearchParams({
-        focusKind: reminder.kind === "habit-reminder" ? "habit" : "task",
-        focusId: reminder.entityId,
-        focusSource: "notification",
-    });
-    return `${reminder.route}?${focus}`;
 }
 
 type HabitRow = Omit<ReminderHabit, "logs"> & {
@@ -190,7 +179,7 @@ export function planAlerts(
             entries.push({
                 at: t,
                 key: due.key,
-                message: { title: reminder.title, body: reminder.body, route: openUrl(reminder), tag: due.key },
+                message: { title: reminder.title, body: reminder.body, route: openReminderUrl(reminder), tag: due.key },
             });
         }
     }

@@ -14,6 +14,7 @@ import {
     type ReadDetails,
 } from "../startup-timing";
 import { errorCodeSchema } from "@cadence/contracts/common";
+import { ORIGIN_HEADER } from "@cadence/contracts/live";
 import { PERFORMANCE_CATEGORIES, type PerformanceSample } from "@cadence/contracts/events";
 
 export const PAGE_ORIGIN = crypto.randomUUID();
@@ -186,7 +187,7 @@ async function authorize(a: Attempt, method: string): Promise<void> {
         });
     }
     a.headers.set("Authorization", `Bearer ${token}`);
-    a.headers.set("X-Cadence-Origin", PAGE_ORIGIN);
+    a.headers.set(ORIGIN_HEADER, PAGE_ORIGIN);
     if (method.toUpperCase() === "GET") a.init.cache = "no-store";
 }
 

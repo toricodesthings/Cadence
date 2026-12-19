@@ -39,7 +39,8 @@ import {
     updateTaskSchema,
 } from "@cadence/contracts/task";
 import type { Tx } from "../../types/db";
-import { loadNlpRuntime, inferTaskFieldsFromParse, persistNlpSnapshot } from "./task-nlp";
+import { inferTaskFieldsFromParse } from "@cadence/domain/nlp-draft";
+import { loadNlpRuntime, persistNlpSnapshot } from "./task-nlp";
 import { recordSlot } from "../ai/memory/planning.service";
 import { suggestEffortGuess } from "../decisions/effort-guess";
 import {

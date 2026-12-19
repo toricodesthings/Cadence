@@ -1,17 +1,6 @@
-export type ChangelogGlyph = "release" | "fix" | "tune";
+import type { ChangelogEntry } from "@cadence/contracts/changelog";
 
-export interface ChangelogGroup {
-    kind: "added" | "changed" | "removed" | "fixed";
-    items: string[];
-}
-
-export interface ChangelogEntry {
-    version: string;
-    date?: string;
-    title: string;
-    groups: ChangelogGroup[];
-    glyph: ChangelogGlyph;
-}
+export type { ChangelogEntry, ChangelogGlyph, ChangelogGroup, ChangelogGroupKind } from "@cadence/contracts/changelog";
 
 declare const __CADENCE_CHANGELOG__: ChangelogEntry[];
 

@@ -4,9 +4,8 @@ import { useRef, useCallback, useEffect, useMemo } from "react";
 import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import type { UserSettings, DeepPartial } from "../../types/settings";
-import { SETTINGS_DEFAULTS } from "../../types/settings";
+import { deepMerge, normalizeSettings } from "@cadence/contracts/settings";
 import { useAuthState } from "../auth/use-auth-state";
-import { deepMerge } from "@cadence/contracts/settings";
 import { pictureSrc } from "../../lib/env";
 
 const SETTINGS_KEY = (userId: string | undefined) => ["settings", userId ?? "anonymous"] as const;
@@ -22,7 +21,7 @@ function readLocalCache(storageKey: string | null): Partial<UserSettings> | unde
         const raw = localStorage.getItem(storageKey);
         if (!raw) return undefined;
         const parsed = JSON.parse(raw);
-        return deepMerge(SETTINGS_DEFAULTS, parsed);
+        return normalizeSettings(parsed);
     } catch {
         return undefined;
     }

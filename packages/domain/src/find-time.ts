@@ -1,4 +1,7 @@
-import type { TimeOfDay } from "@cadence/contracts/planning";
+import type { PlanningEvidence, TimeOfDay } from "@cadence/contracts/planning";
+import type { DurationGuess } from "@cadence/nlp/duration";
+import { preferredBuckets } from "./slot-preference";
+import { taskMinutes } from "./task-length";
 import { addDays, atLocal, dayOf, todayIn, wallTimeOf, type Instant, type LocalDate, type Zone } from "./time";
 
 export type { TimeOfDay };
@@ -59,11 +62,18 @@ const ms = (instant: Instant) => Date.parse(instant);
 const iso = (value: number) => new Date(value).toISOString();
 
 export function busyBlocks(
-    tasks: readonly { id: string; state: string; scheduledStart: Instant | null; scheduledEnd: Instant | null }[],
+    tasks: readonly {
+        id: string;
+        state: string;
+        scheduledStart: Instant | null;
+        scheduledEnd: Instant | null;
+        isHabit?: boolean | null;
+    }[],
     excludeId: string,
 ): Busy[] {
     return tasks.flatMap((t) =>
         t.id !== excludeId &&
+        !t.isHabit &&
         t.state !== "COMPLETE" &&
         t.state !== "ARCHIVED" &&
         t.scheduledStart &&
@@ -72,6 +82,88 @@ export function busyBlocks(
             ? [{ start: t.scheduledStart, end: t.scheduledEnd }]
             : [],
     );
+}
+
+export function canFindTime(task: {
+    state: string;
+    interactionMode?: string | null;
+    recurrenceRule?: string | null;
+    isHabit?: boolean | null;
+    seriesId?: string | null;
+    isRecurringInstance?: boolean | null;
+}): boolean {
+    return (
+        task.state !== "COMPLETE" &&
+        task.state !== "ARCHIVED" &&
+        task.interactionMode !== "timetable" &&
+        !task.isHabit &&
+        !task.recurrenceRule &&
+        !task.seriesId &&
+        !task.isRecurringInstance
+    );
+}
+
+export function findTimeDay(
+    task: { scheduledStart?: Instant | null; dueDate?: LocalDate | null },
+    today: LocalDate,
+    zone: Zone,
+): LocalDate {
+    const own = task.scheduledStart ? dayOf(task.scheduledStart, zone) : (task.dueDate ?? null);
+    return own && own >= today ? own : today;
+}
+
+export interface DayPlanInput extends DayHours {
+    task: {
+        id: string;
+        title: string;
+        projectId: string | null;
+        scheduledStart: Instant | null;
+        scheduledEnd: Instant | null;
+        durationEstimate: number | null;
+        notBefore?: LocalDate | null;
+    };
+    listName: string | null;
+    day: LocalDate;
+    zone: Zone;
+    now: Instant;
+    dayTasks: readonly {
+        id: string;
+        state: string;
+        scheduledStart: Instant | null;
+        scheduledEnd: Instant | null;
+        isHabit?: boolean | null;
+    }[];
+    evidence: PlanningEvidence | undefined;
+    guess: Pick<DurationGuess, "state" | "minutes"> | null;
+    minutes?: number;
+}
+
+export interface DayPlan {
+    minutes: number;
+    proposals: Proposal[];
+    busy: Busy[];
+}
+
+export function planDay(input: DayPlanInput): DayPlan {
+    const { task, day, zone } = input;
+    const minutes = input.minutes ?? taskMinutes(task, input.guess);
+    const rule: FindTimeInput = {
+        task: { minutes, notBefore: task.notBefore ?? null, currentStart: task.scheduledStart },
+        day,
+        zone,
+        now: input.now,
+        timelineStartHour: input.timelineStartHour,
+        dayEndHour: input.dayEndHour,
+        busy: busyBlocks(input.dayTasks, task.id),
+        preferred: [],
+    };
+    const preferred = preferredBuckets(
+        input.evidence ?? { records: [], stated: [] },
+        { title: task.title, projectId: task.projectId ?? null, listName: input.listName },
+        feasibleBuckets(rule),
+        todayIn(zone, new Date(input.now)),
+    );
+    return { minutes, proposals: findTimes({ ...rule, preferred }), busy: rule.busy };
 }
 
 const atHour = (day: LocalDate, hour: number, zone: Zone) =>

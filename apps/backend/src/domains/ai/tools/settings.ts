@@ -2,7 +2,8 @@ import { tool } from "ai";
 import { z } from "zod";
 import { ASSISTANT_SETTING_PATHS, assistantSettingsPatchSchema } from "@cadence/contracts/settings";
 import type { Env } from "../../../types/env";
-import { normalizeSettings, patchSettings } from "../../settings/settings.service";
+import { normalizeSettings } from "@cadence/contracts/settings";
+import { patchSettings } from "../../settings/settings.service";
 import { readUserSettings, toolRunner } from "./index";
 
 type Json = Record<string, unknown>;

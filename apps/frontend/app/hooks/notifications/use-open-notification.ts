@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { buildFocusSearchParams } from "../search/use-route-focus";
+import { openReminderUrl } from "@cadence/domain/reminders";
 import type { AppNotification } from "../../lib/notifications/notification-model";
 
 export function useOpenNotification(markRead: (id: string) => void, onClose: () => void) {
@@ -8,15 +8,9 @@ export function useOpenNotification(markRead: (id: string) => void, onClose: () 
     const location = useLocation();
     return (notification: AppNotification) => {
         markRead(notification.id);
-        if (!notification.route) return;
-        const params = notification.entityId
-            ? buildFocusSearchParams({
-                  focusKind: notification.kind === "habit-reminder" ? "habit" : "task",
-                  focusId: notification.entityId,
-                  focusSource: "notification",
-              }).toString()
-            : "";
-        navigate(`${notification.route}${params ? `?${params}` : ""}`, {
+        const url = openReminderUrl(notification);
+        if (!url) return;
+        navigate(url, {
             replace: new URLSearchParams(location.search).has("notifications"),
         });
         onClose();

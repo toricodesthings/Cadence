@@ -1,11 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { presenceMessageSchema, WS_CLOSE } from "@cadence/contracts/live";
+import { PRESENCE_PROTOCOL, presenceMessageSchema, WS_CLOSE } from "@cadence/contracts/live";
 import { API_BASE_URL } from "../../lib/env";
 import { dropAuthJwt, getAuthJwt } from "../../lib/api/client";
 import { useAuthState } from "../auth/use-auth-state";
 import { WAKE_EVENT } from "../core/use-wake-refresh";
 
-const PRESENCE_PROTOCOL = "cadence.presence";
 const PING_MS = 45_000;
 const BACKOFF_CAP_MS = 60_000;
 const EMPTY_SET: ReadonlySet<string> = new Set();

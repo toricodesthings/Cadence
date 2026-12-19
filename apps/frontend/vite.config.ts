@@ -1,9 +1,14 @@
+import { readFileSync } from "node:fs";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
-import { readReleaseInfo } from "./release-info.ts";
+import { parseReleaseInfo } from "@cadence/domain/changelog";
 
-const release = readReleaseInfo(new URL("../../", import.meta.url));
+const repoRoot = new URL("../../", import.meta.url);
+const release = parseReleaseInfo(
+    readFileSync(new URL("package.json", repoRoot), "utf8"),
+    readFileSync(new URL("CHANGELOG.md", repoRoot), "utf8"),
+);
 const buildId = Date.now().toString(36);
 
 const vendor = (names: string) =>

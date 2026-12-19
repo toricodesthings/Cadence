@@ -426,3 +426,62 @@ export function dueAlert(reminder: Reminder, gate: AlertGate): { key: string; at
         return null;
     return { key: deferred ? `${reminder.id}@${deferred}` : reminder.id, at };
 }
+
+export function openReminderUrl(reminder: Pick<Reminder, "route" | "entityId" | "kind">): string | null {
+    if (!reminder.route) return null;
+    if (!reminder.entityId || reminder.kind === "personal-event") return reminder.route;
+    const focus = new URLSearchParams({
+        focusKind: reminder.kind === "habit-reminder" ? "habit" : "task",
+        focusId: reminder.entityId,
+        focusSource: "notification",
+    });
+    return `${reminder.route}?${focus}`;
+}
+
+export function deadlineReminderAt(
+    task: { scheduledStart?: Instant | null; dueDate?: LocalDate | null },
+    zone: Zone,
+    morningTime: WallTime = "09:00",
+): Instant | null {
+    return task.scheduledStart ?? (task.dueDate ? atLocal(task.dueDate, morningTime, zone) : null);
+}
+
+export type DeferChoice = "10_minutes" | "this_evening" | "tomorrow";
+
+export function computeDeferUntil(
+    choice: DeferChoice,
+    now: Date,
+    zone: Zone,
+    times: { morningTime?: WallTime; eveningTime?: WallTime } = {},
+): Instant {
+    const { morningTime = "09:00", eveningTime = "19:00" } = times;
+    const today = todayIn(zone, now);
+    switch (choice) {
+        case "10_minutes":
+            return new Date(now.getTime() + 10 * 60_000).toISOString();
+        case "this_evening": {
+            const evening = atLocal(today, eveningTime, zone);
+            return Date.parse(evening) > now.getTime() ? evening : atLocal(addDays(today, 1), eveningTime, zone);
+        }
+        case "tomorrow":
+            return atLocal(addDays(today, 1), morningTime, zone);
+    }
+}
+
+export interface NotificationDismissalState {
+    dismissedIds: Set<string>;
+    deferredUntil: Map<string, string>;
+}
+
+export function applyPresentationRules<T extends { id: string }>(
+    candidates: T[],
+    state: NotificationDismissalState,
+    now: Date,
+): T[] {
+    return candidates.filter((n) => {
+        if (state.dismissedIds.has(n.id)) return false;
+        const deferUntil = state.deferredUntil.get(n.id);
+        if (deferUntil && Date.parse(deferUntil) > now.getTime()) return false;
+        return true;
+    });
+}

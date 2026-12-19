@@ -1,4 +1,4 @@
-import { WS_CLOSE } from "@cadence/contracts/live";
+import { NOTE_COLLAB_PROTOCOL, WS_CLOSE, type NoteCollabSnapshot } from "@cadence/contracts/live";
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-partyserver/provider";
 import type { Editor } from "@tiptap/core";
@@ -6,7 +6,7 @@ import { API_BASE_URL } from "../env";
 import { dropAuthJwt, getAuthJwt } from "../api/client";
 import { markdownToDoc } from "./note-markdown";
 
-const COLLAB_PROTOCOL = "cadence.collab";
+const COLLAB_PROTOCOL = NOTE_COLLAB_PROTOCOL;
 const CARET_PALETTE = ["#e8a44a", "#7eb8d4", "#5dba72", "#9b72cf", "#cf72a8", "#4a90d9"] as const;
 
 export type CollabStatus = "connecting" | "synced" | "offline";
@@ -186,7 +186,8 @@ export class CollabNoteHandle {
     sendSnapshot(markdown: string) {
         if (this.disposed) return;
         const ws = this.provider.ws;
-        if (ws && ws.readyState === WebSocket.OPEN) ws.send(`__YPS:${JSON.stringify({ type: "snapshot", markdown })}`);
+        const payload: NoteCollabSnapshot = { type: "snapshot", markdown };
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(`__YPS:${JSON.stringify(payload)}`);
     }
 
     destroy() {

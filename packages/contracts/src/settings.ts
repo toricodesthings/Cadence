@@ -10,6 +10,7 @@ export const PALETTE_IDS = ["lantern", "ember", "rose", "violet", "sapphire", "j
 export const focusViewSourceSchema = z.enum(["preset", "composed", "manual"]);
 export type FocusViewSource = z.infer<typeof focusViewSourceSchema>;
 export const focusViewSortModeSchema = z.enum(["smart", "priority", "manual"]);
+export type FocusViewSortMode = z.infer<typeof focusViewSortModeSchema>;
 export const focusViewDefinitionSchema = z.object({
     states: z
         .array(z.enum(["ACTIVE", "WAITING", "COMPLETE", "ARCHIVED"]))
@@ -113,6 +114,7 @@ const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 export const BACKGROUND_IMAGE_LIMITS = {
     maxBytes: 2.5 * 1024 * 1024,
     maxDimension: 2560,
+    serverMaxDimension: 4096,
     maxSwatches: 6,
 } as const;
 
@@ -716,3 +718,71 @@ export const SETTINGS_DEFAULTS = {
         resumeLastChat: true,
     },
 } as const satisfies Record<string, unknown>;
+
+function pickImageAdjustments(requested: unknown): Record<string, unknown> | null {
+    if (!requested || typeof requested !== "object") return null;
+    const reqRecord = requested as Record<string, unknown>;
+    const adjustments = Object.fromEntries(
+        (["accent", "blur", "brightness"] as const).flatMap((key) =>
+            reqRecord[key] !== undefined ? [[key, reqRecord[key]]] : [],
+        ),
+    );
+    return Object.keys(adjustments).length > 0 ? adjustments : null;
+}
+
+export function sanitizeBackgroundPatch<T extends object>(
+    stored: { appearance?: { backgroundImage?: unknown } },
+    patch: T,
+): T {
+    const appearance = (patch as { appearance?: unknown }).appearance;
+    if (!appearance || typeof appearance !== "object") return patch;
+    const hasImage = Boolean(stored.appearance?.backgroundImage);
+    const next: Record<string, unknown> = { ...(appearance as Record<string, unknown>) };
+    if ("backgroundImage" in next) {
+        const adjustments = hasImage ? pickImageAdjustments(next.backgroundImage) : null;
+        delete next.backgroundImage;
+        if (adjustments) next.backgroundImage = adjustments;
+    }
+    if (next.backgroundMode === "image" && !hasImage) delete next.backgroundMode;
+    return { ...patch, appearance: next };
+}
+
+export function migrateLegacySettings<T>(stored: T): T {
+    if (!isPlainObject(stored) || stored.location !== undefined) return stored;
+    const holidays = isPlainObject(stored.calendar) ? stored.calendar.holidays : undefined;
+    if (!isPlainObject(holidays)) return stored;
+
+    const mode: LocationMode =
+        holidays.locationMode === "manual"
+            ? "manual"
+            : holidays.usePreciseLocation === true
+              ? "precise"
+              : "approximate";
+
+    return {
+        ...stored,
+        location: {
+            mode,
+            countryCode: typeof holidays.countryCode === "string" ? holidays.countryCode : null,
+            subdivisionCode: typeof holidays.subdivisionCode === "string" ? holidays.subdivisionCode : null,
+            city: null,
+            promptDismissedAt: typeof holidays.promptDismissedAt === "string" ? holidays.promptDismissedAt : null,
+        },
+    };
+}
+
+export function normalizeSettings(stored: unknown): SettingsView {
+    const merged = deepMerge<SettingsView>(SETTINGS_DEFAULTS, migrateLegacySettings(stored));
+
+    if (isPlainObject(stored) && typeof stored.preferredView === "string") {
+        const tasks = isPlainObject(stored.tasks) ? stored.tasks : undefined;
+        if (!tasks?.defaultView) {
+            merged.tasks = {
+                ...merged.tasks,
+                defaultView: stored.preferredView as SettingsView["tasks"]["defaultView"],
+            };
+        }
+    }
+
+    return merged;
+}

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { SETTINGS_DEFAULTS } from "@cadence/contracts/settings";
 import {
+    applyPresentationRules,
+    computeDeferUntil,
+    deadlineReminderAt,
     DEFAULT_REMINDER_PREFS,
     deriveReminders,
     dueAlert,
     nextPersonalEventDay,
+    openReminderUrl,
     personalEventDay,
     type Reminder,
     type ReminderHabit,
@@ -333,5 +337,51 @@ describe("yearly event dates", () => {
         expect(nextPersonalEventDay("01-10", "2026-03-24")).toBe("2027-01-10");
         expect(nextPersonalEventDay("02-29", "2026-03-01")).toBe("2027-02-28");
         expect(nextPersonalEventDay("02-29", "2027-03-01")).toBe("2028-02-29");
+    });
+});
+
+describe("openReminderUrl", () => {
+    it("adds focus params for tasks and habits, skips them for personal events", () => {
+        expect(openReminderUrl({ route: null, entityId: "t1", kind: "task-reminder" })).toBeNull();
+        expect(openReminderUrl({ route: "/today", entityId: null, kind: "task-reminder" })).toBe("/today");
+        expect(openReminderUrl({ route: "/today", entityId: "t1", kind: "task-due" })).toBe(
+            "/today?focusKind=task&focusId=t1&focusSource=notification",
+        );
+        expect(openReminderUrl({ route: "/routines", entityId: "h1", kind: "habit-reminder" })).toBe(
+            "/routines?focusKind=habit&focusId=h1&focusSource=notification",
+        );
+        expect(openReminderUrl({ route: "/events", entityId: "e1", kind: "personal-event" })).toBe("/events");
+    });
+});
+
+describe("deferral and deadline helpers", () => {
+    it("computes deadline reminders and defers with evening rollover", () => {
+        expect(deadlineReminderAt({ dueDate: "2026-10-07", scheduledStart: null }, zone, "09:00")).toBe(
+            "2026-10-07T13:00:00.000Z",
+        );
+        expect(deadlineReminderAt({ dueDate: "2026-10-07", scheduledStart: "2026-10-07T16:00:00.000Z" }, zone)).toBe(
+            "2026-10-07T16:00:00.000Z",
+        );
+        const now = new Date("2026-10-07T23:30:00.000Z"); // 19:30 EDT
+        expect(computeDeferUntil("10_minutes", now, zone)).toBe("2026-10-07T23:40:00.000Z");
+        expect(computeDeferUntil("this_evening", now, zone, { eveningTime: "19:00" })).toBe("2026-10-08T23:00:00.000Z");
+        expect(computeDeferUntil("tomorrow", now, zone, { morningTime: "08:30" })).toBe("2026-10-08T12:30:00.000Z");
+    });
+
+    it("filters dismissed and actively deferred notifications", () => {
+        const now = new Date("2026-10-07T14:00:00.000Z");
+        const items = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }];
+        const kept = applyPresentationRules(
+            items,
+            {
+                dismissedIds: new Set(["a"]),
+                deferredUntil: new Map([
+                    ["b", "2026-10-07T15:00:00.000Z"],
+                    ["c", "2026-10-07T13:00:00.000Z"],
+                ]),
+            },
+            now,
+        );
+        expect(kept.map((item) => item.id)).toEqual(["c", "d"]);
     });
 });

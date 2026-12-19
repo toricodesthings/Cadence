@@ -321,8 +321,8 @@
                     {
                         "patterns": [
                             {
-                                "group": ["@cadence/**", "!@cadence/geometry"],
-                                "message": "Landing imports only @cadence/geometry."
+                                "group": ["@cadence/**", "!@cadence/geometry", "!@cadence/contracts/changelog"],
+                                "message": "Landing imports only @cadence/geometry and @cadence/contracts/changelog."
                             },
                             {
                                 "regex": "^(hono|@tanstack/react-query|@neondatabase/)",

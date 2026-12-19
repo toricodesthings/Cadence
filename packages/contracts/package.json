@@ -5,6 +5,7 @@
     "type": "module",
     "exports": {
         "./common": "./src/common.ts",
+        "./changelog": "./src/changelog.ts",
         "./constants": "./src/constants.ts",
         "./task": "./src/task.ts",
         "./inbox": "./src/inbox.ts",

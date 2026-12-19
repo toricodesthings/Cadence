@@ -4,9 +4,12 @@ import {
     BUFFER_MINUTES,
     bucketOf,
     busyBlocks,
+    canFindTime,
     dayHoursOf,
     dayWindow,
+    findTimeDay,
     findTimes,
+    planDay,
     timeOfDay,
     type FindTimeInput,
 } from "@cadence/domain/find-time";
@@ -100,6 +103,73 @@ describe("busy and buffer", () => {
                 "me",
             ),
         ).toHaveLength(1);
+    });
+
+    it("skips habit blocks in busyBlocks", () => {
+        expect(
+            busyBlocks(
+                [
+                    {
+                        id: "h1",
+                        state: "ACTIVE",
+                        scheduledStart: at("09:00"),
+                        scheduledEnd: at("10:00"),
+                        isHabit: true,
+                    },
+                    { id: "t1", state: "ACTIVE", scheduledStart: at("11:00"), scheduledEnd: at("12:00") },
+                ],
+                "me",
+            ),
+        ).toHaveLength(1);
+    });
+});
+
+describe("canFindTime, findTimeDay, and planDay", () => {
+    it("allows only open, non-timetable, one-off non-habit tasks", () => {
+        expect(canFindTime({ state: "ACTIVE" })).toBe(true);
+        expect(canFindTime({ state: "WAITING", interactionMode: "task" })).toBe(true);
+        expect(canFindTime({ state: "COMPLETE" })).toBe(false);
+        expect(canFindTime({ state: "ARCHIVED" })).toBe(false);
+        expect(canFindTime({ state: "ACTIVE", interactionMode: "timetable" })).toBe(false);
+        expect(canFindTime({ state: "ACTIVE", recurrenceRule: "FREQ=DAILY" })).toBe(false);
+        expect(canFindTime({ state: "ACTIVE", seriesId: "s1" })).toBe(false);
+        expect(canFindTime({ state: "ACTIVE", isRecurringInstance: true })).toBe(false);
+        expect(canFindTime({ state: "ACTIVE", isHabit: true })).toBe(false);
+    });
+
+    it("clamps past or unscheduled tasks to today", () => {
+        expect(findTimeDay({ dueDate: "2026-10-18" }, day, zone)).toBe(day);
+        expect(findTimeDay({ dueDate: "2026-10-25" }, day, zone)).toBe("2026-10-25");
+        expect(findTimeDay({ scheduledStart: at("14:00", "2026-10-22") }, day, zone)).toBe("2026-10-22");
+    });
+
+    it("plans a day around non-habit busy blocks and supports explicit minutes override", () => {
+        const plan = planDay({
+            task: {
+                id: "t1",
+                title: "Write memo",
+                projectId: null,
+                scheduledStart: null,
+                scheduledEnd: null,
+                durationEstimate: null,
+            },
+            listName: null,
+            day,
+            zone,
+            now: at("08:00", "2026-10-19"),
+            timelineStartHour: 9,
+            dayEndHour: 12,
+            dayTasks: [
+                { id: "b1", state: "ACTIVE", scheduledStart: at("09:00"), scheduledEnd: at("10:00") },
+                { id: "h1", state: "ACTIVE", scheduledStart: at("10:00"), scheduledEnd: at("12:00"), isHabit: true },
+            ],
+            evidence: undefined,
+            guess: null,
+            minutes: 45,
+        });
+        expect(plan.minutes).toBe(45);
+        expect(plan.busy).toHaveLength(1);
+        expect(plan.proposals[0]?.start).toBe(at("10:15"));
     });
 });
 

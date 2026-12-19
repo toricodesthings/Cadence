@@ -1,4 +1,4 @@
-import { WS_CLOSE } from "@cadence/contracts/live";
+import { PRESENCE_PROTOCOL, WS_CLOSE } from "@cadence/contracts/live";
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../../types/env";
 import { getDbClient } from "../../platform/db";
@@ -9,7 +9,7 @@ import { callDo } from "../../platform/log";
 import { authenticateWsRequest, refuseWs } from "../../platform/ws-auth";
 
 export const PRESENCE_PATH_RE = /^\/api\/v1\/lists\/([0-9a-f-]{36})\/presence$/i;
-export const PRESENCE_PROTOCOL = "cadence.presence";
+export { PRESENCE_PROTOCOL };
 const USER_HEADER = "X-Presence-User";
 
 export class ListPresence extends DurableObject<Env> {
