@@ -33,7 +33,8 @@ vi.mock("../../../../src/domains/ai/memory/embedding", async (importOriginal) =>
         );
     },
 }));
-vi.mock("../../../../src/domains/ai/memory/consolidate", () => ({
+vi.mock("../../../../src/domains/ai/memory/consolidate", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../../src/domains/ai/memory/consolidate")>()),
     consolidate: async (_env: unknown, _hash: string, items: { near: { id: string }[] }[]) =>
         items.map((item) =>
             !model.match || item.near.length === 0 ? null : model.match === "first" ? item.near[0].id : model.match,
@@ -48,7 +49,7 @@ import { scheduleLearn } from "../../../../src/domains/ai/memory/queue";
 import { noteRoutes } from "../../../../src/domains/notes/notes.route";
 import { memoryTools } from "../../../../src/domains/ai/tools/memory";
 import { nightlyForUser } from "../../../../src/domains/ai/memory/nightly";
-import { learnFromNote } from "../../../../src/domains/ai/memory/note-learn";
+import { learnFromNote } from "../../../../src/domains/ai/memory/learn";
 import { taskRoutes } from "../../../../src/domains/tasks/tasks.route";
 import { habitRoutes } from "../../../../src/domains/habits/habits.route";
 import { loadProfile, loadProfileCoverage, recallFacts } from "../../../../src/domains/ai/memory/memory-store";

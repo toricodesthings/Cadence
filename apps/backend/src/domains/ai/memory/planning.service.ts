@@ -20,15 +20,18 @@ import { logger, issuesFromError } from "../../../platform/log";
 import { readTasks } from "../../tasks/tasks.service";
 import type { Tx } from "../../../types/db";
 import type { Env } from "../../../types/env";
-import { fenceMemoryState, planningOn, readMemoryState } from "./memory-mode";
+import { memoryStateOf, planningOn, readMemoryState } from "./memory-mode";
 import { contentHash, usableBy } from "./memory-store";
-import type { DerivedFact } from "./signals";
+import { TIME_OF_DAY_PHRASE, type DerivedFact } from "./signals";
 
 export const PLANNING_RETENTION_DAYS = 90;
 const MAX_REPLAY_AGE_MS = 60 * 60_000;
 const MAX_EVIDENCE_RECORDS = 500;
 
 export const slotGroup = (projectId: string | null) => `slot:${projectId ?? "all"}`;
+
+const taskFingerprint = (title: string, waitingOn: string | null, openSteps: number) =>
+    contentHash(`${title}|${waitingOn ?? ""}|${openSteps}`);
 
 async function fingerprintOf(tx: Tx, userId: string, taskId: string): Promise<string | null> {
     const [task] = await tx
@@ -40,7 +43,7 @@ async function fingerprintOf(tx: Tx, userId: string, taskId: string): Promise<st
         .select({ n: sql<number>`count(*)::int` })
         .from(subtasks)
         .where(and(eq(subtasks.taskId, taskId), eq(subtasks.isComplete, false)));
-    return contentHash(`${task.title}|${task.waitingOn ?? ""}|${n}`);
+    return taskFingerprint(task.title, task.waitingOn, n);
 }
 
 export interface SlotChange {
@@ -60,8 +63,13 @@ export interface SlotChange {
 export async function recordSlot(env: Env, userId: string, change: SlotChange, now: Date = new Date()): Promise<void> {
     try {
         await withRls(getDbClient(env), userId, async (tx) => {
-            const state = await fenceMemoryState(tx, userId);
-            if (!planningOn(state) || change.after.recurrenceRule) return;
+            const [settingsRow] = await tx
+                .select({ settings: users.settings })
+                .from(users)
+                .where(eq(users.id, userId))
+                .limit(1)
+                .for("share");
+            if (!planningOn(memoryStateOf(settingsRow?.settings)) || change.after.recurrenceRule) return;
             const zone = await userZone(tx, userId);
             const today = todayIn(zone, now);
             const suggestedToday = and(
@@ -88,10 +96,6 @@ export async function recordSlot(env: Env, userId: string, change: SlotChange, n
                 if (change.before.scheduledStart) return;
                 if (change.queuedAt && now.getTime() - Date.parse(change.queuedAt) > MAX_REPLAY_AGE_MS) return;
                 const day = dayOf(start, zone);
-                const [settings] = await tx
-                    .select({ settings: users.settings })
-                    .from(users)
-                    .where(eq(users.id, userId));
                 const busy = busyBlocks(await readTasks(tx, userId, { from: day, to: day }), change.taskId);
                 const minutes = taskMinutes({
                     scheduledStart: start,
@@ -105,7 +109,7 @@ export async function recordSlot(env: Env, userId: string, change: SlotChange, n
                             day,
                             zone,
                             now: now.toISOString(),
-                            ...dayHoursOf(settings?.settings),
+                            ...dayHoursOf(settingsRow?.settings),
                             busy,
                             preferred: [],
                         }),
@@ -226,7 +230,7 @@ export async function planningOffers(tx: Tx, userId: string, now: Date = new Dat
             dueDate: r.dueDate,
             notBefore: r.notBefore,
             openSteps: steps.get(r.id) ?? 0,
-            fingerprint: await contentHash(`${r.title}|${r.waitingOn ?? ""}|${steps.get(r.id) ?? 0}`),
+            fingerprint: await taskFingerprint(r.title, r.waitingOn, steps.get(r.id) ?? 0),
             movedOn: movedOn.get(r.id) ?? [],
         })),
     );
@@ -339,14 +343,6 @@ async function recentSlotRecords(tx: Tx, userId: string, today: LocalDate, limit
     );
 }
 
-const PHRASE: Record<TimeOfDay, string> = {
-    early: "early in the morning",
-    morning: "in the morning",
-    afternoon: "in the afternoon",
-    evening: "in the evening",
-    late: "late at night",
-};
-
 export async function slotPatterns(tx: Tx, userId: string, today: LocalDate): Promise<DerivedFact[]> {
     const records = await recentSlotRecords(tx, userId, today);
     const winnerOf = (scope: SlotRecord[], projectId: string | null) =>
@@ -366,7 +362,7 @@ export async function slotPatterns(tx: Tx, userId: string, today: LocalDate): Pr
     const fact = (scope: SlotRecord[], projectId: string | null, bucket: TimeOfDay): DerivedFact => ({
         kind: "pattern",
         key: `pattern|slot|${projectId ?? "all"}|${bucket}`,
-        content: `Often plans ${projectId ? (names.get(projectId) ?? "this list").slice(0, 40) : "things"} ${PHRASE[bucket]} (${scope.length} choices since ${since(scope)})`,
+        content: `Often plans ${projectId ? (names.get(projectId) ?? "this list").slice(0, 40) : "things"} ${TIME_OF_DAY_PHRASE[bucket]} (${scope.length} choices since ${since(scope)})`,
         value: { group: slotGroup(projectId), signal: "slot", bucket, n: scope.length },
     });
 
@@ -389,8 +385,4 @@ export async function prunePlanning(tx: Tx, userId: string, today: LocalDate): P
                 lt(planningRecords.saidOn, addDays(today, -PLANNING_RETENTION_DAYS)),
             ),
         );
-}
-
-export async function clearPlanning(tx: Tx, userId: string): Promise<void> {
-    await tx.delete(planningRecords).where(eq(planningRecords.userId, userId));
 }

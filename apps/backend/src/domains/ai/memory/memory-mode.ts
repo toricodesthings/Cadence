@@ -21,26 +21,43 @@ export function memoryStateOf(settings: unknown): MemoryState {
     const assistant = (settings as { assistant?: Record<string, unknown> } | null)?.assistant;
     const raw = assistant?.memoryMode;
     const stored = raw === "off" || raw === "basic" || raw === "full" ? raw : null;
-    const mode = resolveMode(stored);
     return {
         stored,
-        mode,
+        mode: resolveMode(stored),
         epoch: typeof assistant?.memoryEpoch === "number" ? assistant.memoryEpoch : 0,
         notBefore: typeof assistant?.memoryLearningNotBefore === "string" ? assistant.memoryLearningNotBefore : null,
     };
 }
 
-export async function readMemoryState(tx: Tx, userId: string): Promise<MemoryState> {
-    const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
+export async function readMemoryState(tx: Tx, userId: string, share = false): Promise<MemoryState> {
+    const base = tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
+    const [row] = await (share ? base.for("share") : base);
     return memoryStateOf(row?.settings);
 }
 
-export async function fenceMemoryState(tx: Tx, userId: string): Promise<MemoryState> {
+export const fenceMemoryState = (tx: Tx, userId: string): Promise<MemoryState> => readMemoryState(tx, userId, true);
+
+export async function updateAssistantSettings<T>(
+    tx: Tx,
+    userId: string,
+    mutate: (assistant: Record<string, unknown>, state: MemoryState) => { patch?: Record<string, unknown>; result: T },
+): Promise<T> {
     const [row] = await tx
         .select({ settings: users.settings })
         .from(users)
         .where(eq(users.id, userId))
         .limit(1)
-        .for("share");
-    return memoryStateOf(row?.settings);
+        .for("update");
+    const settings = (row?.settings ?? {}) as Record<string, unknown>;
+    const assistant = (settings.assistant ?? {}) as Record<string, unknown>;
+    const { patch, result } = mutate(assistant, memoryStateOf(settings));
+    if (patch) {
+        await tx
+            .update(users)
+            .set({
+                settings: { ...settings, assistant: { ...assistant, ...patch } } as typeof users.$inferSelect.settings,
+            })
+            .where(eq(users.id, userId));
+    }
+    return result;
 }

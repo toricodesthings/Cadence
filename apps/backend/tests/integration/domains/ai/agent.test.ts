@@ -19,7 +19,7 @@ vi.mock("../../../../src/domains/ai/memory/embedding", () => ({
 }));
 import { embedText } from "../../../../src/domains/ai/memory/embedding";
 
-import { validateStoredContexts } from "../../../../src/domains/ai/memory/context-reuse";
+import { validateStoredContexts } from "../../../../src/domains/ai/memory/replay";
 import { loadContextFacts, forgetFact } from "../../../../src/domains/ai/memory/memory-store";
 import * as memoryStore from "../../../../src/domains/ai/memory/memory-store";
 import { loadAgentSnapshot, loadSnapshot, userClock } from "../../../../src/domains/ai/turn";

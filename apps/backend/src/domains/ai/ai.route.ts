@@ -29,7 +29,7 @@ import {
 } from "@cadence/contracts/ai";
 import { getAgentInstance } from "./agent";
 import { usableFactIds, loadContextFacts } from "./memory/memory-store";
-import { validateStoredContexts } from "./memory/context-reuse";
+import { validateStoredContexts } from "./memory/replay";
 import { isLearning, memoryStateOf } from "./memory/memory-mode";
 import { citedFactIds, redactMemoryReads } from "./memory/replay";
 import { userClock } from "./turn";

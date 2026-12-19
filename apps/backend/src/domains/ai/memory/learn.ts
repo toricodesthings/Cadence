@@ -1,28 +1,56 @@
-import { generateText, NoObjectGeneratedError, Output } from "ai";
-import { textOf } from "./message-text";
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
+import removeMarkdown from "remove-markdown";
 import { todayIn } from "@cadence/domain/time";
-import { aiConversations, aiMessages } from "../../../db/schema";
+import { aiConversations, aiMemoryNotes, aiMessages, taskNotes } from "../../../db/schema";
 import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
 import { userZone } from "../../../platform/user-zone";
 import { logger, hashIdentifier, issuesFromError } from "../../../platform/log";
-import { getModelId } from "../model-router";
-import { addStepSpend } from "../safety/rate-limit";
-import { addDailySpend } from "../../../platform/daily-budget";
 import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
 import { acceptCandidates, extractReplySchema } from "./candidates";
-import { consolidate } from "./consolidate";
+import { callStructured, consolidate } from "./consolidate";
 import { embedTexts, getEmbeddingModelId } from "./embedding";
 import { fenceMemoryState, isLearning, readMemoryState, type MemoryState } from "./memory-mode";
-import { insertFact, isForgotten, nearestFacts, reinforceFact, updateFact, type NearFact } from "./memory-store";
+import {
+    contentHash,
+    insertFact,
+    isForgotten,
+    nearestFacts,
+    reinforceFact,
+    updateFact,
+    type NearFact,
+} from "./memory-store";
 import extractPrompt from "../../../prompts/memory/extract.md";
 
-const READ_CHAR_BUDGET = 24_000;
+export const READ_CHAR_BUDGET = 24_000;
 const EXTRACT_TIMEOUT_MS = 25_000;
+const MIN_LINE_CHARS = 12;
 export const SAME_FACT_DISTANCE = 0.08;
+
+export const agoIso = (now: Date, minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
+
+export const textOf = (parts: unknown): string =>
+    (Array.isArray(parts) ? parts : [])
+        .map((p) =>
+            p && typeof p === "object" && (p as { type?: unknown }).type === "text"
+                ? String((p as { text?: unknown }).text ?? "")
+                : "",
+        )
+        .filter(Boolean)
+        .join("\n")
+        .trim();
+
+export const linesOf = (body: string) =>
+    body
+        .split("\n")
+        .map((raw) => removeMarkdown(raw).trim())
+        .filter((line) => line.length >= MIN_LINE_CHARS);
+
+export async function hashNoteLines(body: string): Promise<{ lines: string[]; hashes: string[] }> {
+    const lines = linesOf(body);
+    return { lines, hashes: await Promise.all(lines.map((l) => contentHash(l))) };
+}
 
 export function buildReading(rows: { id: string; text: string }[]): { text: string; labels: Map<string, string> } {
     const kept: { id: string; text: string }[] = [];
@@ -234,42 +262,106 @@ export async function learnFromConversation(
     }
 }
 
-export async function extract(env: Env, userHash: string, today: string, reading: string): Promise<unknown> {
-    if (!env.OPENROUTER_API_KEY) throw new Error("no model");
-    const modelId = getModelId(env);
-    const openrouter = createOpenRouter({ apiKey: env.OPENROUTER_API_KEY });
-    const startedAt = Date.now();
-    const log = async (
-        usage: { inputTokens?: number; outputTokens?: number } | undefined,
-        step: { providerMetadata?: unknown; response?: { modelId?: string } },
-    ) => {
-        const spend = addStepSpend({}, step);
-        logger.info("ai", "ai_memory_extract", {
-            userHash,
-            model: modelId,
-            inputTokens: usage?.inputTokens,
-            outputTokens: usage?.outputTokens,
-            ms: Date.now() - startedAt,
-            ...spend,
-        });
-        await addDailySpend(env, spend.costUsd);
+export async function pendingNotes(
+    tx: Tx,
+    userId: string,
+    now: Date,
+    idleMinutes: number,
+    withinDays: number,
+    limit: number,
+    notBefore: string | null = null,
+): Promise<string[]> {
+    const rows = await tx
+        .select({ taskId: taskNotes.taskId })
+        .from(taskNotes)
+        .where(
+            and(
+                eq(taskNotes.userId, userId),
+                lt(taskNotes.updatedAt, agoIso(now, idleMinutes)),
+                gt(taskNotes.updatedAt, agoIso(now, withinDays * 24 * 60)),
+                notBefore ? gt(taskNotes.updatedAt, notBefore) : undefined,
+                gt(taskNotes.wordCount, 3),
+                sql`NOT EXISTS (SELECT 1 FROM ${aiMemoryNotes} n WHERE n.user_id = ${taskNotes.userId} AND n.task_id = ${taskNotes.taskId} AND n.read_at >= ${taskNotes.updatedAt})`,
+            ),
+        )
+        .orderBy(desc(taskNotes.updatedAt))
+        .limit(limit);
+    return rows.map((r) => r.taskId);
+}
+
+export async function learnFromNote(
+    env: Env,
+    userId: string,
+    taskId: string,
+    now: Date = new Date(),
+    admit?: Admit,
+): Promise<LearnResult | null> {
+    const db = getDbClient(env);
+    const read = await withRls(db, userId, async (tx) => {
+        const state = await readMemoryState(tx, userId);
+        if (state.mode !== "full") return null;
+        const [note] = await tx
+            .select({ body: taskNotes.body })
+            .from(taskNotes)
+            .where(and(eq(taskNotes.userId, userId), eq(taskNotes.taskId, taskId)));
+        const [seen] = await tx
+            .select({
+                lineHashes: aiMemoryNotes.lineHashes,
+                readAt: sql<string>`to_json(${aiMemoryNotes.readAt}) #>> '{}'`,
+            })
+            .from(aiMemoryNotes)
+            .where(and(eq(aiMemoryNotes.userId, userId), eq(aiMemoryNotes.taskId, taskId)));
+        return {
+            state,
+            body: note?.body ?? "",
+            seen: new Set(seen?.lineHashes ?? []),
+            readAt: seen?.readAt ?? null,
+            zone: await userZone(tx, userId),
+        };
+    });
+    if (!read) return null;
+
+    const { lines, hashes } = await hashNoteLines(read.body);
+    const fresh = lines.filter((_, i) => !read.seen.has(hashes[i]));
+    const advance = async (tx: Tx) => {
+        const unique = [...new Set(hashes)];
+        const moved = await tx
+            .insert(aiMemoryNotes)
+            .values({ userId, taskId, lineHashes: unique })
+            .onConflictDoUpdate({
+                target: [aiMemoryNotes.userId, aiMemoryNotes.taskId],
+                set: { lineHashes: unique, readAt: sql`now()` },
+                setWhere: read.readAt ? sql`${aiMemoryNotes.readAt} = ${read.readAt}::timestamptz` : sql`false`,
+            })
+            .returning({ taskId: aiMemoryNotes.taskId });
+        return moved.length > 0;
     };
-    try {
-        const { output, usage, providerMetadata, response } = await generateText({
-            model: openrouter(modelId, { user: userHash }),
-            instructions: extractPrompt.trimEnd(),
-            prompt: `Today is ${today}.\n\n${reading}`,
-            output: Output.object({ schema: extractReplySchema }),
-            temperature: 0,
-            maxOutputTokens: 1_200,
-            maxRetries: 1,
-            abortSignal: AbortSignal.timeout(EXTRACT_TIMEOUT_MS),
-        });
-        await log(usage, { providerMetadata, response });
-        return output;
-    } catch (error) {
-        if (!NoObjectGeneratedError.isInstance(error)) throw error;
-        await log(error.usage, { response: error.response });
+
+    if (fresh.length === 0) {
+        await withRls(db, userId, (tx) => advance(tx));
         return null;
     }
+    return learnFromReading(
+        env,
+        userId,
+        {
+            messages: [{ id: taskId, text: fresh.join("\n").slice(0, READ_CHAR_BUDGET) }],
+            source: "note",
+            conversationId: null,
+        },
+        { state: read.state, today: todayIn(read.zone, now), admit },
+        advance,
+    );
 }
+
+export const extract = (env: Env, userHash: string, today: string, reading: string): Promise<unknown> =>
+    callStructured(env, {
+        userHash,
+        event: "ai_memory_extract",
+        instructions: extractPrompt.trimEnd(),
+        prompt: `Today is ${today}.\n\n${reading}`,
+        schema: extractReplySchema,
+        maxOutputTokens: 1_200,
+        timeoutMs: EXTRACT_TIMEOUT_MS,
+        tolerateNoObject: true,
+    });

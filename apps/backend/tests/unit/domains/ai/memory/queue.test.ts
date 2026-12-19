@@ -3,8 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const nightlyForUser = vi.fn();
 const learnFromConversation = vi.fn();
 vi.mock("../../../../../src/domains/ai/memory/nightly", () => ({ nightlyForUser }));
-vi.mock("../../../../../src/domains/ai/memory/learn", () => ({ learnFromConversation }));
-vi.mock("../../../../../src/domains/ai/memory/note-learn", () => ({ learnFromNote: vi.fn(), pendingNotes: vi.fn() }));
+vi.mock("../../../../../src/domains/ai/memory/learn", () => ({
+    learnFromConversation,
+    learnFromNote: vi.fn(),
+    pendingNotes: vi.fn(),
+}));
 vi.mock("../../../../../src/platform/db", async (orig) => ({
     ...(await orig<typeof import("../../../../../src/platform/db")>()),
     getDbClient: () => ({}),

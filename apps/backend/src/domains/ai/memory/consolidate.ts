@@ -1,4 +1,4 @@
-import { generateText, Output } from "ai";
+import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { z } from "zod";
 import { logger } from "../../../platform/log";
@@ -10,10 +10,61 @@ import type { NearFact } from "./memory-store";
 import consolidatePrompt from "../../../prompts/memory/consolidate.md";
 
 const TIMEOUT_MS = 15_000;
-
 const CONSOLIDATE_INSTRUCTIONS = consolidatePrompt.trimEnd();
-
 const replySchema = z.object({ matches: z.array(z.object({ new: z.number().int(), known: z.string().nullable() })) });
+
+export async function callStructured<T>(
+    env: Env,
+    opts: {
+        userHash: string;
+        event: string;
+        instructions: string;
+        prompt: string;
+        schema: z.ZodType<T>;
+        maxOutputTokens: number;
+        timeoutMs: number;
+        extra?: Record<string, unknown>;
+        tolerateNoObject?: boolean;
+    },
+): Promise<T | null> {
+    if (!env.OPENROUTER_API_KEY) throw new Error("no model");
+    const modelId = getModelId(env);
+    const startedAt = Date.now();
+    const log = async (
+        usage: { inputTokens?: number; outputTokens?: number } | undefined,
+        step: { providerMetadata?: unknown; response?: { modelId?: string } },
+    ) => {
+        const spend = addStepSpend({}, step);
+        logger.info("ai", opts.event, {
+            userHash: opts.userHash,
+            model: modelId,
+            ...opts.extra,
+            inputTokens: usage?.inputTokens,
+            outputTokens: usage?.outputTokens,
+            ms: Date.now() - startedAt,
+            ...spend,
+        });
+        await addDailySpend(env, spend.costUsd);
+    };
+    try {
+        const { output, usage, providerMetadata, response } = await generateText({
+            model: createOpenRouter({ apiKey: env.OPENROUTER_API_KEY })(modelId, { user: opts.userHash }),
+            instructions: opts.instructions,
+            prompt: opts.prompt,
+            output: Output.object({ schema: opts.schema }),
+            temperature: 0,
+            maxOutputTokens: opts.maxOutputTokens,
+            maxRetries: 1,
+            abortSignal: AbortSignal.timeout(opts.timeoutMs),
+        });
+        await log(usage, { providerMetadata, response });
+        return output;
+    } catch (error) {
+        if (!opts.tolerateNoObject || !NoObjectGeneratedError.isInstance(error)) throw error;
+        await log(error.usage, { response: error.response });
+        return null;
+    }
+}
 
 export interface ConsolidationItem {
     content: string;
@@ -44,29 +95,18 @@ export async function consolidate(env: Env, userHash: string, items: Consolidati
         .join("\n\n");
 
     try {
-        const startedAt = Date.now();
-        const { output, usage, providerMetadata, response } = await generateText({
-            model: createOpenRouter({ apiKey: env.OPENROUTER_API_KEY })(getModelId(env), { user: userHash }),
+        const output = await callStructured(env, {
+            userHash,
+            event: "ai_memory_match",
             instructions: CONSOLIDATE_INSTRUCTIONS,
             prompt,
-            output: Output.object({ schema: replySchema }),
-            temperature: 0,
+            schema: replySchema,
             maxOutputTokens: 400,
-            maxRetries: 1,
-            abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+            timeoutMs: TIMEOUT_MS,
+            extra: { items: withNear.length },
         });
-        const spend = addStepSpend({}, { providerMetadata, response });
-        logger.info("ai", "ai_memory_match", {
-            userHash,
-            items: withNear.length,
-            inputTokens: usage?.inputTokens,
-            outputTokens: usage?.outputTokens,
-            ms: Date.now() - startedAt,
-            ...spend,
-        });
-        await addDailySpend(env, spend.costUsd);
         const out = [...none];
-        for (const m of output.matches) {
+        for (const m of output?.matches ?? []) {
             const target = withNear[m.new - 1];
             const id = m.known ? byKey.get(m.known) : undefined;
             if (target && id && target.item.near.some((k) => k.id === id)) out[target.i] = id;

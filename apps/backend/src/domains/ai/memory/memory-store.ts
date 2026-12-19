@@ -13,7 +13,6 @@ import {
     notInArray,
     or,
     sql,
-    type SQL,
     type SQLWrapper,
 } from "drizzle-orm";
 import { daysBetween } from "@cadence/domain/time";
@@ -34,7 +33,7 @@ import {
     taskNotes,
 } from "../../../db/schema";
 import type { Tx } from "../../../types/db";
-import { hideGroupReports, showGroupReports } from "./duration";
+import { setGroupReportsHidden } from "./duration";
 
 export const UNDO_WINDOW_MINUTES = 10;
 
@@ -45,39 +44,6 @@ export async function contentHash(text: string): Promise<string> {
 }
 
 export type FactRow = typeof aiMemories.$inferSelect;
-
-export function toFact(
-    row: Pick<
-        FactRow,
-        | "id"
-        | "kind"
-        | "content"
-        | "saidOn"
-        | "lastSeenOn"
-        | "seenCount"
-        | "validThrough"
-        | "source"
-        | "confidence"
-        | "sensitive"
-        | "pinned"
-        | "sourceConversationId"
-    >,
-): MemoryFact {
-    return {
-        id: row.id,
-        kind: row.kind,
-        content: row.content,
-        saidOn: row.saidOn,
-        lastSeenOn: row.lastSeenOn,
-        seenCount: row.seenCount,
-        validThrough: row.validThrough,
-        source: row.source,
-        confidence: row.confidence,
-        sensitive: row.sensitive,
-        pinned: row.pinned,
-        conversationId: row.sourceConversationId,
-    };
-}
 
 const FACT_COLUMNS = {
     id: aiMemories.id,
@@ -91,8 +57,25 @@ const FACT_COLUMNS = {
     confidence: aiMemories.confidence,
     sensitive: aiMemories.sensitive,
     pinned: aiMemories.pinned,
-    sourceConversationId: aiMemories.sourceConversationId,
+    conversationId: aiMemories.sourceConversationId,
 };
+
+export const toFact = (
+    row: Pick<FactRow, Exclude<keyof MemoryFact, "conversationId"> | "sourceConversationId">,
+): MemoryFact => ({
+    id: row.id,
+    kind: row.kind,
+    content: row.content,
+    saidOn: row.saidOn,
+    lastSeenOn: row.lastSeenOn,
+    seenCount: row.seenCount,
+    validThrough: row.validThrough,
+    source: row.source,
+    confidence: row.confidence,
+    sensitive: row.sensitive,
+    pinned: row.pinned,
+    conversationId: row.sourceConversationId,
+});
 
 const active = (userId: string) => and(eq(aiMemories.userId, userId), eq(aiMemories.status, "active"));
 
@@ -296,23 +279,41 @@ export async function listFacts(
         .limit(MEMORY_PAGE_SIZE + 1);
     const page = rows.slice(0, MEMORY_PAGE_SIZE);
     return {
-        facts: page.map(toFact),
+        facts: page.map(({ createdAt: _createdAt, ...fact }) => fact),
         nextCursor: rows.length > MEMORY_PAGE_SIZE ? encodeCursor(page[page.length - 1]) : null,
     };
 }
 
 export async function listForgotten(tx: Tx, userId: string): Promise<{ id: string; label: string }[]> {
     const rows = await tx
-        .select({
-            id: aiMemories.id,
-            content: aiMemories.content,
-            kind: aiMemories.kind,
-            forgottenAt: aiMemories.forgottenAt,
-        })
+        .select({ id: aiMemories.id, label: aiMemories.content })
         .from(aiMemories)
         .where(and(eq(aiMemories.userId, userId), eq(aiMemories.status, "forgotten")))
         .orderBy(desc(aiMemories.forgottenAt));
-    return rows.map((row) => ({ id: row.id, label: row.content }));
+    return rows;
+}
+
+const undoCutoff = (col: unknown) => sql`${col} <= now() - make_interval(mins => ${UNDO_WINDOW_MINUTES})`;
+
+async function setPlanningGroupHidden(tx: Tx, userId: string, group: string, hidden: boolean): Promise<void> {
+    const list = group.slice("slot:".length);
+    await tx
+        .update(planningRecords)
+        .set({ forgottenAt: hidden ? sql`now()` : null })
+        .where(
+            and(
+                eq(planningRecords.userId, userId),
+                eq(planningRecords.kind, "slot"),
+                list === "all" ? undefined : eq(planningRecords.projectId, list),
+                hidden ? sql`${planningRecords.forgottenAt} IS NULL` : sql`${planningRecords.forgottenAt} IS NOT NULL`,
+            ),
+        );
+}
+
+async function toggleDerivedGroup(tx: Tx, userId: string, kind: MemoryKind, group: string | null, hidden: boolean) {
+    if (!group) return;
+    if (kind === "duration") return setGroupReportsHidden(tx, userId, group, hidden);
+    if (kind === "pattern" && group.startsWith("slot:")) return setPlanningGroupHidden(tx, userId, group, hidden);
 }
 
 export async function forgetFact(
@@ -321,7 +322,7 @@ export async function forgetFact(
     id: string,
     label?: string,
 ): Promise<{ id: string; content: string } | null> {
-    const rows = await tx
+    const [row] = await tx
         .update(aiMemories)
         .set({
             status: "forgotten",
@@ -329,22 +330,20 @@ export async function forgetFact(
             updatedAt: sql`now()`,
             value: sql`NULLIF(CASE WHEN ${label ?? null}::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('label', ${label ?? null}::text) END || CASE WHEN ${aiMemories.value} ? 'group' THEN jsonb_build_object('group', ${aiMemories.value} -> 'group') ELSE '{}'::jsonb END, '{}'::jsonb)`,
         })
-        .where(and(eq(aiMemories.userId, userId), eq(aiMemories.id, id), eq(aiMemories.status, "active")))
+        .where(and(active(userId), eq(aiMemories.id, id)))
         .returning({
             id: aiMemories.id,
             content: aiMemories.content,
             kind: aiMemories.kind,
             group: sql<string | null>`${aiMemories.value} ->> 'group'`,
         });
-    const row = rows[0];
     if (!row) return null;
-    if (row.kind === "duration" && row.group) await hideGroupReports(tx, userId, row.group);
-    if (row.kind === "pattern" && row.group?.startsWith("slot:")) await hidePlanningGroup(tx, userId, row.group);
+    await toggleDerivedGroup(tx, userId, row.kind, row.group, true);
     return { id: row.id, content: row.content };
 }
 
 export async function restoreFact(tx: Tx, userId: string, id: string): Promise<MemoryFact | null> {
-    const rows = await tx
+    const [row] = await tx
         .update(aiMemories)
         .set({
             status: "active",
@@ -360,42 +359,11 @@ export async function restoreFact(tx: Tx, userId: string, id: string): Promise<M
                 sql`${aiMemories.forgottenAt} > now() - make_interval(mins => ${UNDO_WINDOW_MINUTES})`,
             ),
         )
-        .returning(FACT_COLUMNS);
-    if (!rows[0]) return null;
-    const group = rows[0].kind === "duration" || rows[0].kind === "pattern" ? await groupOf(tx, userId, id) : null;
-    if (group && rows[0].kind === "duration") await showGroupReports(tx, userId, group);
-    if (group?.startsWith("slot:") && rows[0].kind === "pattern") await showPlanningGroup(tx, userId, group);
-    return toFact(rows[0]);
-}
-
-async function groupOf(tx: Tx, userId: string, id: string): Promise<string | null> {
-    const [row] = await tx
-        .select({ group: sql<string | null>`${aiMemories.value} ->> 'group'` })
-        .from(aiMemories)
-        .where(and(eq(aiMemories.userId, userId), eq(aiMemories.id, id)));
-    return row?.group ?? null;
-}
-
-const slotRecords = (userId: string, group: string, extra: SQL) => {
-    const list = group.slice("slot:".length);
-    return and(
-        eq(planningRecords.userId, userId),
-        eq(planningRecords.kind, "slot"),
-        list === "all" ? undefined : eq(planningRecords.projectId, list),
-        extra,
-    );
-};
-async function hidePlanningGroup(tx: Tx, userId: string, group: string): Promise<void> {
-    await tx
-        .update(planningRecords)
-        .set({ forgottenAt: sql`now()` })
-        .where(slotRecords(userId, group, sql`${planningRecords.forgottenAt} IS NULL`));
-}
-async function showPlanningGroup(tx: Tx, userId: string, group: string): Promise<void> {
-    await tx
-        .update(planningRecords)
-        .set({ forgottenAt: null })
-        .where(slotRecords(userId, group, sql`${planningRecords.forgottenAt} IS NOT NULL`));
+        .returning({ ...FACT_COLUMNS, group: sql<string | null>`${aiMemories.value} ->> 'group'` });
+    if (!row) return null;
+    const { group, ...fact } = row;
+    await toggleDerivedGroup(tx, userId, fact.kind, group, false);
+    return fact;
 }
 
 export async function deleteFact(tx: Tx, userId: string, id: string): Promise<boolean> {
@@ -439,11 +407,6 @@ export async function dropOrphanedFacts(tx: Tx, userId: string): Promise<number>
     return rows.length;
 }
 
-export async function clearFacts(tx: Tx, userId: string): Promise<number> {
-    const rows = await tx.delete(aiMemories).where(eq(aiMemories.userId, userId)).returning({ id: aiMemories.id });
-    return rows.length;
-}
-
 const KIND_LABEL: Record<MemoryKind, string> = {
     preference: "a preference",
     quirk: "a quirk",
@@ -455,23 +418,10 @@ const KIND_LABEL: Record<MemoryKind, string> = {
 };
 
 export async function scrubForgotten(tx: Tx, userId: string): Promise<number> {
-    await tx
-        .delete(durationReports)
-        .where(
-            and(
-                eq(durationReports.userId, userId),
-                sql`${durationReports.forgottenAt} <= now() - make_interval(mins => ${UNDO_WINDOW_MINUTES})`,
-            ),
-        );
-    await tx
-        .delete(planningRecords)
-        .where(
-            and(
-                eq(planningRecords.userId, userId),
-                sql`${planningRecords.forgottenAt} <= now() - make_interval(mins => ${UNDO_WINDOW_MINUTES})`,
-            ),
-        );
-    const expired = sql`${aiMemories.forgottenAt} <= now() - make_interval(mins => ${UNDO_WINDOW_MINUTES})`;
+    for (const table of [durationReports, planningRecords] as const) {
+        await tx.delete(table).where(and(eq(table.userId, userId), undoCutoff(table.forgottenAt)));
+    }
+    const expired = undoCutoff(aiMemories.forgottenAt);
     await tx
         .delete(aiMemories)
         .where(
@@ -483,9 +433,16 @@ export async function scrubForgotten(tx: Tx, userId: string): Promise<number> {
                 expired,
             ),
         );
+    const labelCase = sql.join(
+        Object.entries(KIND_LABEL).map(([kind, label]) => sql`WHEN ${kind} THEN ${label}`),
+        sql` `,
+    );
     const rows = await tx
-        .select({ id: aiMemories.id, kind: aiMemories.kind, value: aiMemories.value })
-        .from(aiMemories)
+        .update(aiMemories)
+        .set({
+            content: sql`left(coalesce(${aiMemories.value} ->> 'label', CASE ${aiMemories.kind} ${labelCase} END), ${MEMORY_LABEL_MAX})`,
+            value: { scrubbed: true },
+        })
         .where(
             and(
                 eq(aiMemories.userId, userId),
@@ -493,17 +450,8 @@ export async function scrubForgotten(tx: Tx, userId: string): Promise<number> {
                 expired,
                 sql`${aiMemories.value} ->> 'scrubbed' IS DISTINCT FROM 'true'`,
             ),
-        );
-    for (const row of rows) {
-        const label = String((row.value as { label?: unknown } | null)?.label ?? KIND_LABEL[row.kind]).slice(
-            0,
-            MEMORY_LABEL_MAX,
-        );
-        await tx
-            .update(aiMemories)
-            .set({ content: label, value: { scrubbed: true } })
-            .where(and(eq(aiMemories.userId, userId), eq(aiMemories.id, row.id)));
-    }
+        )
+        .returning({ id: aiMemories.id });
     return rows.length;
 }
 
@@ -674,6 +622,9 @@ export interface NearFact {
     distance: number;
 }
 
+const cosineDistance = (embedding: number[]) =>
+    sql<number>`(${aiMemories.embedding} <=> ${`[${embedding.join(",")}]`}::halfvec)`;
+
 export async function nearestFacts(
     tx: Tx,
     userId: string,
@@ -683,7 +634,7 @@ export async function nearestFacts(
     limit = 8,
     mode?: MemoryMode | null,
 ): Promise<NearFact[]> {
-    const distance = sql<number>`(${aiMemories.embedding} <=> ${`[${embedding.join(",")}]`}::halfvec)`;
+    const distance = cosineDistance(embedding);
     const rows = await tx
         .select({ id: aiMemories.id, kind: aiMemories.kind, content: aiMemories.content, distance })
         .from(aiMemories)
@@ -708,7 +659,7 @@ export async function isForgotten(
     kind: MemoryKind,
 ): Promise<string | null> {
     if (!embedding) return null;
-    const distance = sql<number>`(${aiMemories.embedding} <=> ${`[${embedding.join(",")}]`}::halfvec)`;
+    const distance = cosineDistance(embedding);
     const [row] = await tx
         .select({ id: aiMemories.id, distance })
         .from(aiMemories)
@@ -907,7 +858,7 @@ export interface PastChatHit {
 export async function searchPastChats(
     tx: Tx,
     userId: string,
-    input: { query: string; after?: string; before?: string; excludeConversationId?: string; limit?: number },
+    input: { query: string; after?: string; before?: string; limit?: number },
 ): Promise<PastChatHit[]> {
     const query = sql`websearch_to_tsquery('english', ${input.query})`;
     const document = sql`to_tsvector('english', coalesce(${aiMessages.searchText}, ''))`;

@@ -1,5 +1,4 @@
 import { and, desc, eq, gt, gte, isNull, lt, or, sql } from "drizzle-orm";
-import { textOf } from "./message-text";
 import { todayIn } from "@cadence/domain/time";
 import { aiConversations, aiMemoryNotes, aiMessages, taskNotes, users } from "../../../db/schema";
 import { getDbClient } from "../../../platform/db";
@@ -8,17 +7,32 @@ import { userZone } from "../../../platform/user-zone";
 import { logger, hashIdentifier, issuesFromError } from "../../../platform/log";
 import type { Tx } from "../../../types/db";
 import type { Env } from "../../../types/env";
-import { learnFromReading } from "./learn";
-import { memoryStateOf } from "./memory-mode";
-import { linesOf } from "./note-learn";
-import { contentHash } from "./memory-store";
+import { agoIso, hashNoteLines, learnFromReading, READ_CHAR_BUDGET, textOf } from "./learn";
+import { memoryStateOf, updateAssistantSettings } from "./memory-mode";
 import type { MemoryPage } from "@cadence/contracts/memory";
 
 export const BACKFILL_DAYS = 90;
-const READ_CHAR_BUDGET = 24_000;
 const BATCHES_PER_NIGHT = 4;
 const LIVE_DAYS = 3;
 const STUCK_NIGHTS = 3;
+const DAY_MS = 24 * 60 * 60_000;
+const DONE_SHOWN_DAYS = 7;
+
+async function takeWithinBudget<T, R extends { text: string }>(
+    rows: T[],
+    toItem: (row: T) => Promise<R | null> | R | null,
+): Promise<R[]> {
+    const taken: R[] = [];
+    let used = 0;
+    for (const row of rows) {
+        const item = await toItem(row);
+        if (!item) continue;
+        if (used + item.text.length > READ_CHAR_BUDGET && taken.length > 0) break;
+        used += item.text.length;
+        taken.push({ ...item, text: item.text.slice(0, READ_CHAR_BUDGET) });
+    }
+    return taken;
+}
 
 export interface Backfill {
     since: string;
@@ -39,9 +53,6 @@ export const newBackfill = (now: Date): Backfill => ({
 
 export const isBackfilling = (backfill: Backfill | null | undefined): boolean =>
     !!backfill && (backfill.chats === "pending" || backfill.notes === "pending");
-
-const DAY_MS = 24 * 60 * 60_000;
-const DONE_SHOWN_DAYS = 7;
 
 export function catchUpOf(backfill: Backfill | null | undefined, now: Date): MemoryPage["catchUp"] {
     if (!backfill) return null;
@@ -72,12 +83,12 @@ async function patchBackfill(
     userId: string,
     patch: (b: Backfill) => Partial<Backfill>,
 ): Promise<Backfill | null> {
-    const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).for("update");
-    const current = (row?.settings?.assistant?.memoryBackfill ?? null) as Backfill | null;
-    if (!current) return null;
-    const next = { ...current, ...patch(current) };
-    await saveBackfill(tx, userId, next);
-    return next;
+    return updateAssistantSettings(tx, userId, (assistant) => {
+        const current = (assistant.memoryBackfill ?? null) as Backfill | null;
+        if (!current) return { result: null };
+        const next = { ...current, ...patch(current) };
+        return { patch: { memoryBackfill: next }, result: next };
+    });
 }
 
 export async function backfillForUser(env: Env, userId: string, now: Date = new Date()): Promise<number> {
@@ -96,7 +107,7 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
                 if (state.mode !== "full" || !isBackfilling(backfill)) return null;
                 const zone = await userZone(tx, userId);
                 const today = todayIn(zone, now);
-                const liveFrom = new Date(now.getTime() - LIVE_DAYS * 24 * 60 * 60_000).toISOString();
+                const liveFrom = agoIso(now, LIVE_DAYS * 24 * 60);
 
                 if (backfill!.chats === "pending") {
                     const rows = await tx
@@ -120,15 +131,10 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
                         )
                         .orderBy(desc(aiMessages.createdAt))
                         .limit(300);
-                    const taken: { id: string; text: string; at: string }[] = [];
-                    let used = 0;
-                    for (const r of rows) {
+                    const taken = await takeWithinBudget(rows, (r) => {
                         const text = textOf(r.parts);
-                        if (!text) continue;
-                        if (used + text.length > READ_CHAR_BUDGET && taken.length > 0) break;
-                        used += text.length;
-                        taken.push({ id: r.id, text: text.slice(0, READ_CHAR_BUDGET), at: r.at });
-                    }
+                        return text ? { id: r.id, text, at: r.at } : null;
+                    });
                     if (taken.length === 0) {
                         await saveBackfill(tx, userId, { ...backfill!, chats: "done" });
                         return { kind: "advanced" as const };
@@ -162,16 +168,10 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
                     )
                     .orderBy(desc(taskNotes.updatedAt))
                     .limit(40);
-                const taken: { taskId: string; text: string; hashes: string[] }[] = [];
-                let used = 0;
-                for (const note of notes) {
-                    const lines = linesOf(note.body);
-                    const text = lines.join("\n");
-                    const hashes = await Promise.all(lines.map((l) => contentHash(l)));
-                    if (used + text.length > READ_CHAR_BUDGET && taken.length > 0) break;
-                    used += text.length;
-                    taken.push({ taskId: note.taskId, text: text.slice(0, READ_CHAR_BUDGET), hashes });
-                }
+                const taken = await takeWithinBudget(notes, async (note) => {
+                    const { lines, hashes } = await hashNoteLines(note.body);
+                    return { taskId: note.taskId, text: lines.join("\n"), hashes };
+                });
                 if (taken.length === 0) {
                     await saveBackfill(tx, userId, { ...backfill!, notes: "done", doneAt: now.toISOString() });
                     finished = true;

@@ -1,5 +1,5 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
-import { formatInZone, todayIn } from "@cadence/domain/time";
+import { todayIn } from "@cadence/domain/time";
 import { aiMemories, aiMemorySignals, habits } from "../../../db/schema";
 import type { Tx } from "../../../types/db";
 import { usableBy } from "./memory-store";
@@ -9,7 +9,7 @@ import { userZone } from "../../../platform/user-zone";
 import { logger, issuesFromError } from "../../../platform/log";
 import type { Env } from "../../../types/env";
 import { isLearning, memoryStateOf, readMemoryState } from "./memory-mode";
-import { completionBucket, slotBucket } from "./signals";
+import { completionBucket, slotBucket, weekdayOf } from "./signals";
 
 export function memoryIsOn(settings: unknown): boolean {
     return isLearning(memoryStateOf(settings).mode);
@@ -56,7 +56,7 @@ export async function recordPersonActivity(
                         userId,
                         kind: "routine",
                         on: activity.day,
-                        bucket: `${formatInZone(activity.day, "UTC", { weekday: "long" }, "en-US").toLowerCase()}|day`,
+                        bucket: `${weekdayOf(activity.day)}|day`,
                         subject: habit.title.slice(0, 40),
                     });
                 }

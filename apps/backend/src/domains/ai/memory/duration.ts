@@ -17,7 +17,7 @@ import { AppError } from "../../../platform/errors";
 import { userZone } from "../../../platform/user-zone";
 import type { Tx } from "../../../types/db";
 import { groupOfTask, type ReportRow } from "./signals";
-import { readMemoryState } from "./memory-mode";
+import { memoryStateOf, readMemoryState } from "./memory-mode";
 
 const askStateOf = (settings: unknown): DurationAskState | null => {
     const raw = (settings as { assistant?: { durationAsk?: Partial<DurationAskState> | null } } | null)?.assistant
@@ -69,12 +69,12 @@ export async function askDuration(
     now = new Date(),
 ): Promise<{ token: string; completedAt: string; reference: number | null } | null> {
     const settings = await lockedSettings(tx, userId);
+    if (memoryStateOf(settings).mode !== "full") return null;
     const [task] = await tx
         .select()
         .from(tasks)
         .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)));
     if (!task || task.state !== "COMPLETE" || !task.completedAt) return null;
-    if ((await readMemoryState(tx, userId)).mode !== "full") return null;
 
     const today = todayIn(await userZone(tx, userId), now);
     const history = await historyOf(tx, userId, groupOfTask(task), today);
@@ -101,8 +101,8 @@ export async function askDuration(
 }
 
 export async function spendDuration(tx: Tx, userId: string, token: string): Promise<void> {
-    if ((await readMemoryState(tx, userId)).mode !== "full") return;
     const settings = await lockedSettings(tx, userId);
+    if (memoryStateOf(settings).mode !== "full") return;
     const state = askStateOf(settings);
     if (!state || state.token !== token || state.shownToken === token) return;
     await writeAsk(tx, userId, settings, { ...state, misses: state.misses + 1, shownToken: token });
@@ -127,6 +127,18 @@ const viewOf = (row: {
 const boundsOf = (value: DurationValue): [number, number] =>
     value.kind === "point" ? [value.minutes, value.minutes] : [value.lowMinutes, value.highMinutes];
 
+const reportValues = (
+    title: string,
+    projectId: string | null,
+    groupKey: string,
+    value: DurationValue,
+    anchored: boolean,
+    saidOn: LocalDate,
+) => {
+    const [lowMinutes, highMinutes] = boundsOf(value);
+    return { lowMinutes, highMinutes, anchored, title: title.slice(0, 200), projectId, groupKey, saidOn };
+};
+
 export async function reportDuration(
     tx: Tx,
     userId: string,
@@ -143,17 +155,15 @@ export async function reportDuration(
     }
     if ((await readMemoryState(tx, userId)).mode !== "full") return null;
 
-    const [low, high] = boundsOf(body.value);
     const today = todayIn(await userZone(tx, userId), now);
-    const values = {
-        lowMinutes: low,
-        highMinutes: high,
-        anchored: body.anchored,
-        title: task.title.slice(0, 200),
-        projectId: task.projectId,
-        groupKey: groupOfTask(task),
-        saidOn: today,
-    };
+    const values = reportValues(
+        task.title,
+        task.projectId,
+        groupOfTask(task),
+        body.value,
+        body.anchored ?? false,
+        today,
+    );
     const [row] = await tx
         .insert(durationReports)
         .values({ userId, taskId: task.id, completedAt: task.completedAt, ...values })
@@ -212,49 +222,30 @@ export async function deleteReport(tx: Tx, userId: string, taskId: string, compl
         );
 }
 
-export async function durationEvidence(tx: Tx, userId: string, now = new Date()): Promise<DurationEvidenceRow[]> {
-    if ((await readMemoryState(tx, userId)).mode !== "full") return [];
+export async function durationEvidence(
+    tx: Tx,
+    userId: string,
+    now = new Date(),
+    skipModeCheck = false,
+): Promise<DurationEvidenceRow[]> {
+    if (!skipModeCheck && (await readMemoryState(tx, userId)).mode !== "full") return [];
     const since = addDays(todayIn(await userZone(tx, userId), now), -365);
-    const columns = {
-        title: durationReports.title,
-        projectId: durationReports.projectId,
-        lowMinutes: durationReports.lowMinutes,
-        highMinutes: durationReports.highMinutes,
-        anchored: durationReports.anchored,
-        saidOn: durationReports.saidOn,
-        createdAt: durationReports.createdAt,
-    };
-    const taskRows = await tx
+    return tx
         .select({
-            taskId: sql<string>`${durationReports.taskId}`,
-            series: sql<boolean>`${tasks.recurrenceRule} IS NOT NULL`,
-            ...columns,
+            taskId: sql<string>`coalesce(${durationReports.taskId}, ${durationReports.habitId})`,
+            title: durationReports.title,
+            projectId: durationReports.projectId,
+            series: sql<boolean>`(${durationReports.habitId} IS NOT NULL OR ${tasks.recurrenceRule} IS NOT NULL)`,
+            lowMinutes: durationReports.lowMinutes,
+            highMinutes: durationReports.highMinutes,
+            anchored: durationReports.anchored,
+            saidOn: durationReports.saidOn,
         })
         .from(durationReports)
-        .innerJoin(tasks, eq(tasks.id, durationReports.taskId))
+        .leftJoin(tasks, eq(tasks.id, durationReports.taskId))
         .where(and(visible(userId), gt(durationReports.saidOn, since)))
         .orderBy(desc(durationReports.saidOn), desc(durationReports.createdAt))
         .limit(1000);
-    const routineRows = await tx
-        .select({ taskId: sql<string>`${durationReports.habitId}`, series: sql<boolean>`true`, ...columns })
-        .from(durationReports)
-        .innerJoin(habits, eq(habits.id, durationReports.habitId))
-        .where(and(visible(userId), gt(durationReports.saidOn, since)))
-        .orderBy(desc(durationReports.saidOn), desc(durationReports.createdAt))
-        .limit(1000);
-    return [...taskRows, ...routineRows]
-        .sort((a, b) => b.saidOn.localeCompare(a.saidOn) || b.createdAt.localeCompare(a.createdAt))
-        .slice(0, 1000)
-        .map((row): DurationEvidenceRow => ({
-            taskId: row.taskId,
-            title: row.title,
-            projectId: row.projectId,
-            series: row.series,
-            lowMinutes: row.lowMinutes,
-            highMinutes: row.highMinutes,
-            anchored: row.anchored,
-            saidOn: row.saidOn,
-        }));
 }
 
 const routineViewOf = (row: {
@@ -308,16 +299,14 @@ export async function reportRoutine(
         throw new AppError(409, "CONFLICT", "This routine isn't marked done for that day");
     if ((await readMemoryState(tx, userId)).mode !== "full") return null;
 
-    const [low, high] = boundsOf(body.value);
-    const values = {
-        lowMinutes: low,
-        highMinutes: high,
-        anchored: body.anchored ?? false,
-        title: habit.title.slice(0, 200),
-        projectId: null,
-        groupKey: `series:${habit.id}`,
-        saidOn: todayIn(await userZone(tx, userId), now),
-    };
+    const values = reportValues(
+        habit.title,
+        null,
+        `series:${habit.id}`,
+        body.value,
+        body.anchored ?? false,
+        todayIn(await userZone(tx, userId), now),
+    );
     const [inserted] = await tx
         .insert(durationReports)
         .values({ userId, habitId: habit.id, targetDate: key.day, wallTime: key.time, ...values })
@@ -381,34 +370,17 @@ export async function pruneRoutineReports(
         );
 }
 
-export async function hideGroupReports(tx: Tx, userId: string, group: string): Promise<void> {
+export async function setGroupReportsHidden(tx: Tx, userId: string, group: string, hidden: boolean): Promise<void> {
     await tx
         .update(durationReports)
-        .set({ forgottenAt: sql`now()` })
+        .set({ forgottenAt: hidden ? sql`now()` : null })
         .where(
             and(
                 eq(durationReports.userId, userId),
                 eq(durationReports.groupKey, group),
-                isNull(durationReports.forgottenAt),
+                hidden ? isNull(durationReports.forgottenAt) : isNotNull(durationReports.forgottenAt),
             ),
         );
-}
-
-export async function showGroupReports(tx: Tx, userId: string, group: string): Promise<void> {
-    await tx
-        .update(durationReports)
-        .set({ forgottenAt: null })
-        .where(
-            and(
-                eq(durationReports.userId, userId),
-                eq(durationReports.groupKey, group),
-                isNotNull(durationReports.forgottenAt),
-            ),
-        );
-}
-
-export async function clearReports(tx: Tx, userId: string): Promise<void> {
-    await tx.delete(durationReports).where(eq(durationReports.userId, userId));
 }
 
 export async function readReports(tx: Tx, userId: string, today: LocalDate): Promise<ReportRow[]> {
@@ -488,7 +460,7 @@ export async function durationHints(
     );
     if (open.length) {
         const today = todayIn(await userZone(tx, userId), now);
-        const evidence = (await durationEvidence(tx, userId, now)).map((e) => ({
+        const evidence = (await durationEvidence(tx, userId, now, true)).map((e) => ({
             taskId: e.taskId,
             title: e.title,
             projectId: e.projectId,

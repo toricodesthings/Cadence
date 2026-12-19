@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isLearning, memoryStateOf, planningOn, resolveMode } from "../../../../../src/domains/ai/memory/memory-mode";
-import { textOf } from "../../../../../src/domains/ai/memory/message-text";
+import { textOf } from "../../../../../src/domains/ai/memory/learn";
 
 describe("memoryStateOf: the stored choice, whatever shape the settings blob is in", () => {
     it("reads a chosen mode, epoch and learning cut-off", () => {

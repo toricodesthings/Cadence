@@ -13,7 +13,7 @@ const MIN_SHARE = 0.7;
 export { timeOfDay, type TimeOfDay };
 
 const weekOf = (day: LocalDate) => Math.floor(daysBetween("1970-01-05", day) / 7);
-const weekdayOf = (day: LocalDate) => formatInZone(day, "UTC", { weekday: "long" }, "en-US").toLowerCase();
+export const weekdayOf = (day: LocalDate) => formatInZone(day, "UTC", { weekday: "long" }, "en-US").toLowerCase();
 const hourIn = (instant: string, zone: Zone) =>
     Number(formatInZone(instant, zone, { hour: "numeric", hourCycle: "h23" }, "en-US"));
 
@@ -40,14 +40,14 @@ export interface DerivedFact {
     value: Record<string, unknown>;
 }
 
-const PHRASE: Record<string, string> = {
+export const TIME_OF_DAY_PHRASE: Record<TimeOfDay, string> = {
     early: "early in the morning",
     morning: "in the morning",
     afternoon: "in the afternoon",
     evening: "in the evening",
     late: "late at night",
-    day: "",
 };
+const PHRASE: Record<string, string> = { ...TIME_OF_DAY_PHRASE, day: "" };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function derivePatterns(rows: SignalRow[], today: LocalDate): DerivedFact[] {

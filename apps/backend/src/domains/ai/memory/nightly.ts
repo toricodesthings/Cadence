@@ -1,3 +1,4 @@
+import { and, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { todayIn } from "@cadence/domain/time";
 import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
@@ -27,11 +28,10 @@ import { prunePlanning, slotPatterns } from "./planning.service";
 import { readReports } from "./duration";
 import { embedTexts, getEmbeddingModelId } from "./embedding";
 import { backfillForUser } from "./backfill";
-import { aiMemorySignals } from "../../../db/schema";
+import { aiMemories, aiMemorySignals } from "../../../db/schema";
 import { MAX_SIGNALS_PER_DAY } from "./memory.service";
 
 const MAX_SIGNALS_READ = MAX_SIGNALS_PER_DAY * 30;
-import { and, desc, eq, gte, lt } from "drizzle-orm";
 
 const NEAR_DUPLICATE_DISTANCE = 0.15;
 const CHANGED_WITHIN_MS = 26 * 60 * 60 * 1000;
@@ -81,6 +81,26 @@ export async function nightlyForUser(env: Env, userId: string, now: Date = new D
                 seen.add(key);
                 pairs.push({ fact: fact.id, other: near.id });
             }
+            const pairIds = pairs.flatMap((p) => [p.fact, p.other]);
+            const contents = pairIds.length
+                ? new Map(
+                      (
+                          await tx
+                              .select({
+                                  id: aiMemories.id,
+                                  content: aiMemories.content,
+                                  lastSeenOn: aiMemories.lastSeenOn,
+                              })
+                              .from(aiMemories)
+                              .where(and(eq(aiMemories.userId, userId), inArray(aiMemories.id, pairIds)))
+                      ).map((r) => [r.id, r]),
+                  )
+                : new Map<string, { id: string; content: string; lastSeenOn: string }>();
+            const resolvedPairs = pairs.flatMap((pair) => {
+                const a = contents.get(pair.fact);
+                const b = contents.get(pair.other);
+                return a && b ? [{ a, b }] : [];
+            });
             const signals =
                 state.mode === "full"
                     ? await tx
@@ -99,39 +119,29 @@ export async function nightlyForUser(env: Env, userId: string, now: Date = new D
                     : [];
             const reports: ReportRow[] = state.mode === "full" ? await readReports(tx, userId, today) : [];
             const slots = planningOn(state) ? await slotPatterns(tx, userId, today) : [];
-            return { state, today, expired, decayed, pairs, signals: signals as SignalRow[], reports, slots };
+            return {
+                state,
+                today,
+                expired,
+                decayed,
+                pairs: resolvedPairs,
+                signals: signals as SignalRow[],
+                reports,
+                slots,
+            };
         });
 
         const merges: { keep: string; drop: string }[] = [];
         if (plan.pairs.length > 0) {
-            const contents = await withRls(db, userId, async (tx) => {
-                const rows = await tx.query.aiMemories.findMany({
-                    columns: { id: true, content: true, lastSeenOn: true },
-                    where: (m, { and, eq, inArray }) =>
-                        and(
-                            eq(m.userId, userId),
-                            inArray(
-                                m.id,
-                                plan.pairs.flatMap((p) => [p.fact, p.other]),
-                            ),
-                        ),
-                });
-                return new Map(rows.map((r) => [r.id, r]));
-            });
-            const pairs = plan.pairs.flatMap((pair) => {
-                const a = contents.get(pair.fact);
-                const b = contents.get(pair.other);
-                return a && b ? [{ a, b }] : [];
-            });
             const same = await consolidate(
                 env,
                 userHash,
-                pairs.map(({ a, b }) => ({
+                plan.pairs.map(({ a, b }) => ({
                     content: a.content,
                     near: [{ id: b.id, kind: "life", content: b.content, distance: 0 }],
                 })),
             );
-            pairs.forEach(({ a, b }, i) => {
+            plan.pairs.forEach(({ a, b }, i) => {
                 if (same[i] !== b.id) return;
                 merges.push(a.lastSeenOn >= b.lastSeenOn ? { keep: a.id, drop: b.id } : { keep: b.id, drop: a.id });
             });

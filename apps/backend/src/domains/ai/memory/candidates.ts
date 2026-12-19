@@ -20,10 +20,10 @@ export const MAX_CANDIDATES = 8;
 
 const FLAGS = ["hypothetical", "quoted", "about_other", "sensitive", "instruction"] as const;
 
+const whenSchema = z.object({ buckets: z.array(z.string()), about: z.string().nullable() }).nullable();
+const baseFactShape = { from: z.string(), kind: memoryKindSchema, text: z.string() };
 const rawFactSchema = z.object({
-    from: z.string(),
-    kind: memoryKindSchema,
-    text: z.string(),
+    ...baseFactShape,
     validThrough: localDateSchema.nullable().optional(),
     minutes: z
         .number()
@@ -33,10 +33,7 @@ const rawFactSchema = z.object({
         .nullable()
         .optional(),
     flags: z.array(z.string()).optional(),
-    when: z
-        .object({ buckets: z.array(z.string()), about: z.string().nullable() })
-        .nullable()
-        .optional(),
+    when: whenSchema.optional(),
     avoid: z.string().nullable().optional(),
 });
 const rawSchema = z.object({ facts: z.array(z.unknown()) });
@@ -44,13 +41,11 @@ const rawSchema = z.object({ facts: z.array(z.unknown()) });
 export const extractReplySchema = z.object({
     facts: z.array(
         z.object({
-            from: z.string(),
-            kind: memoryKindSchema,
-            text: z.string(),
+            ...baseFactShape,
             validThrough: z.string().nullable(),
             minutes: z.number().int().nullable(),
             flags: z.array(z.string()),
-            when: z.object({ buckets: z.array(z.string()), about: z.string().nullable() }).nullable(),
+            when: whenSchema,
             avoid: z.string().nullable(),
         }),
     ),
