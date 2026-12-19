@@ -1,12 +1,18 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../../app/components/primitives/Dialog";
 import { Toaster } from "../../../app/components/feedback/Toaster";
 import { ResponsiveOverlayPanel } from "../../../app/components/shared/ResponsiveOverlayPanel";
 
-Element.prototype.setPointerCapture ??= () => {};
+beforeEach(() => {
+    vi.spyOn(Element.prototype, "setPointerCapture").mockImplementation(() => {});
+});
+afterEach(() => {
+    cleanup();
+    toast.dismiss();
+});
 vi.mock("../../../app/hooks/core/use-settings", () => ({
     useSettings: () => ({ data: { appearance: { motion: "reduced" } } }),
 }));
@@ -64,6 +70,7 @@ describe("Toaster over an open dialog", () => {
 
         fireEvent.click(button);
         await waitFor(() => expect(undo).toHaveBeenCalledOnce());
+        await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
     });
 
     it("does the same over a sheet", async () => {
