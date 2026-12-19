@@ -141,7 +141,7 @@
         "AI_EMBEDDING_MODEL": "qwen/qwen3-embedding-8b",
         "AI_DECISION_MODEL": "microsoft/microsoft-decision-1-20261009",
         "AI_DAILY_SPEND_CAP_USD": "10",
-        "MIN_DESKTOP_VERSION": "2.9.0",
+        "MIN_DESKTOP_VERSION": "3.0.0",
     },
 
     "env": {
@@ -180,7 +180,7 @@
                 "AI_EMBEDDING_MODEL": "qwen/qwen3-embedding-8b",
                 "AI_DECISION_MODEL": "microsoft/microsoft-decision-1-20261009",
                 "AI_DAILY_SPEND_CAP_USD": "10",
-                "MIN_DESKTOP_VERSION": "2.4.1",
+                "MIN_DESKTOP_VERSION": "3.0.0",
                 "MCP_ORIGIN": "http://localhost:8787",
                 "APP_ORIGIN": "http://localhost:8788",
             },
