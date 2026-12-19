@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-19
+
 ### Changed
 
 - Routine streaks now calculate live from your check-ins, so un-checking a past day updates your longest streak.
