@@ -10,10 +10,9 @@ import {
     index,
     uniqueIndex,
     check,
-    pgPolicy,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { id, createdAt, timestamptz, rlsUsing } from "./columns";
+import { id, createdAt, updatedAt, nowTimestamp, timestamptz, ownerAccess } from "./columns";
 import { confidenceTierEnum, sourceSurfaceEnum, focusViewSourceEnum, ownerId, tasks } from "./core";
 import type { FocusViewColor, FocusViewIcon } from "@cadence/contracts/settings";
 
@@ -28,12 +27,7 @@ export const usageEvents = pgTable(
     },
     (table) => ({
         userCreatedIdx: index("usage_events_user_created_idx").on(table.userId, table.createdAt),
-        rlsPolicy: pgPolicy("usage_events_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("usage_events"),
     }),
 ).enableRLS();
 
@@ -52,9 +46,7 @@ export const notificationState = pgTable(
         actionTaken: text("action_taken"),
         presentationCount: integer("presentation_count").default(0).notNull(),
         createdAt: createdAt(),
-        updatedAt: timestamptz("updated_at")
-            .default(sql`now()`)
-            .notNull(),
+        updatedAt: updatedAt(),
     },
     (table) => ({
         userObjectTriggerIdx: uniqueIndex("notification_state_user_object_trigger_unique").on(
@@ -62,12 +54,7 @@ export const notificationState = pgTable(
             table.objectId,
             table.triggerId,
         ),
-        rlsPolicy: pgPolicy("notification_state_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("notification_state"),
     }),
 ).enableRLS();
 
@@ -93,12 +80,7 @@ export const devices = pgTable(
         endpointIdx: uniqueIndex("devices_endpoint_unique")
             .on(table.endpoint)
             .where(sql`${table.endpoint} IS NOT NULL`),
-        rlsPolicy: pgPolicy("devices_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("devices"),
     }),
 ).enableRLS();
 
@@ -119,12 +101,7 @@ export const pushDeliveries = pgTable(
     (table) => ({
         occurrenceIdx: uniqueIndex("push_deliveries_device_occurrence_unique").on(table.deviceId, table.occurrenceKey),
         userCreatedIdx: index("push_deliveries_user_created_idx").on(table.userId, table.createdAt),
-        rlsPolicy: pgPolicy("push_deliveries_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("push_deliveries"),
     }),
 ).enableRLS();
 
@@ -140,12 +117,7 @@ export const mutationDedup = pgTable(
     },
     (table) => ({
         dedupIdx: uniqueIndex("mutation_dedup_user_mutation_idx").on(table.userId, table.clientMutationId),
-        rlsPolicy: pgPolicy("mutation_dedup_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("mutation_dedup"),
     }),
 ).enableRLS();
 
@@ -184,12 +156,7 @@ export const taskNlpMetadata = pgTable(
     (table) => ({
         taskIdIdx: uniqueIndex("task_nlp_metadata_task_id_unique").on(table.taskId),
         userIdIdx: index("task_nlp_metadata_user_id_idx").on(table.userId),
-        rlsPolicy: pgPolicy("task_nlp_metadata_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("task_nlp_metadata"),
     }),
 ).enableRLS();
 
@@ -208,19 +175,12 @@ export const savedFocusViews = pgTable(
         color: text("color").$type<FocusViewColor>(),
         isHidden: boolean("is_hidden").default(false).notNull(),
         createdAt: createdAt(),
-        updatedAt: timestamptz("updated_at")
-            .default(sql`now()`)
-            .notNull(),
+        updatedAt: updatedAt(),
     },
     (table) => ({
         userIdIdx: index("saved_focus_views_user_id_idx").on(table.userId),
         presetKeyIdx: uniqueIndex("saved_focus_views_user_preset_key_idx").on(table.userId, table.presetKey),
-        rlsPolicy: pgPolicy("saved_focus_views_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("saved_focus_views"),
     }),
 ).enableRLS();
 
@@ -232,19 +192,12 @@ export const dataExports = pgTable(
         email: text("email").notNull(),
         status: text("status").$type<"pending" | "sent" | "failed">().default("pending").notNull(),
         bytes: integer("bytes"),
-        requestedAt: timestamptz("requested_at")
-            .default(sql`now()`)
-            .notNull(),
+        requestedAt: nowTimestamp("requested_at"),
         completedAt: timestamptz("completed_at"),
     },
     (table) => ({
         userRequestedIdx: index("data_exports_user_requested_idx").on(table.userId, table.requestedAt),
         statusCheck: check("data_exports_status_check", sql`status IN ('pending', 'sent', 'failed')`),
-        rlsPolicy: pgPolicy("data_exports_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("data_exports"),
     }),
 ).enableRLS();

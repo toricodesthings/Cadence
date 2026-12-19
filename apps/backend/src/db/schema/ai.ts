@@ -14,10 +14,9 @@ import {
     unique,
     primaryKey,
     check,
-    pgPolicy,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { id, createdAt, timestamptz, rlsUsing } from "./columns";
+import { id, createdAt, updatedAt, nowTimestamp, timestamptz, ownerAccess } from "./columns";
 import {
     memoryKindEnum,
     memorySourceEnum,
@@ -60,27 +59,18 @@ export const aiMemories = pgTable(
         }),
         sourceMessageId: text("source_message_id"),
         createdAt: createdAt(),
-        updatedAt: timestamptz("updated_at")
-            .default(sql`now()`)
-            .notNull(),
+        updatedAt: updatedAt(),
     },
-    (table) => {
-        return {
-            userStatusIdx: index("ai_memories_user_status_idx").on(table.userId, table.status),
-            hashUnique: uniqueIndex("ai_memories_user_hash_unique")
-                .on(table.userId, table.contentHash)
-                .where(sql`${table.status} = 'active'`),
-            sourceConversationIdx: index("ai_memories_source_conversation_id_idx")
-                .on(table.sourceConversationId)
-                .where(sql`${table.sourceConversationId} IS NOT NULL`),
-            rlsPolicy: pgPolicy("ai_memories_owner_access", {
-                as: "permissive",
-                for: "all",
-                using: rlsUsing,
-                withCheck: rlsUsing,
-            }),
-        };
-    },
+    (table) => ({
+        userStatusIdx: index("ai_memories_user_status_idx").on(table.userId, table.status),
+        hashUnique: uniqueIndex("ai_memories_user_hash_unique")
+            .on(table.userId, table.contentHash)
+            .where(sql`${table.status} = 'active'`),
+        sourceConversationIdx: index("ai_memories_source_conversation_id_idx")
+            .on(table.sourceConversationId)
+            .where(sql`${table.sourceConversationId} IS NOT NULL`),
+        ...ownerAccess("ai_memories"),
+    }),
 ).enableRLS();
 
 export const aiMemorySignals = pgTable(
@@ -99,12 +89,7 @@ export const aiMemorySignals = pgTable(
     },
     (table) => ({
         userKindIdx: index("ai_memory_signals_user_kind_idx").on(table.userId, table.kind, table.on),
-        rlsPolicy: pgPolicy("ai_memory_signals_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("ai_memory_signals"),
     }),
 ).enableRLS();
 
@@ -127,9 +112,7 @@ export const durationReports = pgTable(
         saidOn: date("said_on", { mode: "string" }).notNull(),
         forgottenAt: timestamptz("forgotten_at"),
         createdAt: createdAt(),
-        updatedAt: timestamptz("updated_at")
-            .default(sql`now()`)
-            .notNull(),
+        updatedAt: updatedAt(),
     },
     (table) => ({
         completionUnique: unique("duration_reports_task_completed_unique").on(table.taskId, table.completedAt),
@@ -146,12 +129,7 @@ export const durationReports = pgTable(
             "duration_reports_subject_check",
             sql`(task_id IS NOT NULL AND completed_at IS NOT NULL AND habit_id IS NULL AND target_date IS NULL) OR (habit_id IS NOT NULL AND target_date IS NOT NULL AND task_id IS NULL AND completed_at IS NULL)`,
         ),
-        rlsPolicy: pgPolicy("duration_reports_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("duration_reports"),
     }),
 ).enableRLS();
 
@@ -177,12 +155,7 @@ export const planningRecords = pgTable(
         taskIdx: index("planning_records_task_idx").on(table.taskId),
         kindCheck: check("planning_records_kind_check", sql`kind IN ('slot', 'steps', 'later')`),
         outcomeCheck: check("planning_records_outcome_check", sql`outcome IN ('chosen', 'declined')`),
-        rlsPolicy: pgPolicy("planning_records_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("planning_records"),
     }),
 ).enableRLS();
 
@@ -194,18 +167,11 @@ export const aiMemoryNotes = pgTable(
             .references(() => tasks.id, { onDelete: "cascade" })
             .notNull(),
         lineHashes: text("line_hashes").array().notNull(),
-        readAt: timestamptz("read_at")
-            .default(sql`now()`)
-            .notNull(),
+        readAt: nowTimestamp("read_at"),
     },
     (table) => ({
         pk: primaryKey({ columns: [table.userId, table.taskId] }),
-        rlsPolicy: pgPolicy("ai_memory_notes_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("ai_memory_notes"),
     }),
 ).enableRLS();
 
@@ -223,18 +189,11 @@ export const aiConversations = pgTable(
         lastStreamId: text("last_stream_id"),
         lastStreamStatus: text("last_stream_status"),
         createdAt: createdAt(),
-        updatedAt: timestamptz("updated_at")
-            .default(sql`now()`)
-            .notNull(),
+        updatedAt: updatedAt(),
     },
     (table) => ({
         userRecentIdx: index("ai_conversations_user_recent_idx").on(table.userId, table.lastMessageAt),
-        rlsPolicy: pgPolicy("ai_conversations_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("ai_conversations"),
     }),
 ).enableRLS();
 
@@ -261,12 +220,7 @@ export const aiMessages = pgTable(
             "gin",
             sql`to_tsvector('english', coalesce(${table.searchText}, ''))`,
         ),
-        rlsPolicy: pgPolicy("ai_messages_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("ai_messages"),
     }),
 ).enableRLS();
 
@@ -286,9 +240,7 @@ export const aiImages = pgTable(
         height: integer("height"),
         createdAt: createdAt(),
         sentAt: timestamptz("sent_at"),
-        lastUsedAt: timestamptz("last_used_at")
-            .default(sql`now()`)
-            .notNull(),
+        lastUsedAt: nowTimestamp("last_used_at"),
         diagnosticsSharedAt: timestamptz("diagnostics_shared_at"),
     },
     (table) => ({
@@ -301,12 +253,7 @@ export const aiImages = pgTable(
             table.conversationId,
             table.contentHash,
         ),
-        rlsPolicy: pgPolicy("ai_images_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("ai_images"),
     }),
 ).enableRLS();
 
@@ -325,11 +272,6 @@ export const mcpConnections = pgTable(
     },
     (table) => ({
         userIdIdx: index("mcp_connections_user_id_idx").on(table.userId),
-        rlsPolicy: pgPolicy("mcp_connections_owner_access", {
-            as: "permissive",
-            for: "all",
-            using: rlsUsing,
-            withCheck: rlsUsing,
-        }),
+        ...ownerAccess("mcp_connections"),
     }),
 ).enableRLS();
