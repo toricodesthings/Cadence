@@ -1,5 +1,5 @@
 import type { Task } from "@cadence/contracts/task";
-import { wallTimeOf } from "@cadence/domain/time";
+import { wallTimeMinutes, wallTimeOf } from "@cadence/domain/time";
 import { taskMinutes } from "@cadence/domain/task-length";
 import { getUserZone } from "../user-zone";
 
@@ -10,8 +10,7 @@ const HOURS_IN_DAY = 24;
 export const DAY_GRID_HEIGHT = HOUR_HEIGHT * HOURS_IN_DAY;
 
 export function minutesFromMidnight(instant: string): number {
-    const [h, m] = wallTimeOf(instant, getUserZone()).split(":").map(Number);
-    return h * 60 + m;
+    return wallTimeMinutes(wallTimeOf(instant, getUserZone()));
 }
 
 function taskTop(task: Task): number {

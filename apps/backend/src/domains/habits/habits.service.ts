@@ -1,32 +1,25 @@
 import { and, asc, eq, inArray, max, min, or, sql } from "drizzle-orm";
 import type {
     HabitRow,
-    HabitLog,
     InsertHabit,
     ResolveHabitAction,
-    RoutineDayShare,
     RoutineToday,
     UpdateHabit,
 } from "@cadence/contracts/habit";
 import type { ListMember, ListRole } from "@cadence/contracts/sharing";
+import { habitDays, habitOccurrences, stepDayStatus, timeDayStatus, timeMarksOn } from "@cadence/domain/repeats";
 import {
-    habitDays,
-    habitOccurrences,
-    applyTimeMark,
-    likelyOpenTime,
-    stepDayStatus,
-    timeDayStatus,
-    timeMarksOn,
-} from "@cadence/domain/repeats";
-import {
-    addDays,
-    dayOf,
-    parseRecurrenceRule,
-    todayIn,
-    wallTimeOf,
-    type LocalDate,
-    type Zone,
-} from "@cadence/domain/time";
+    assertStepsOrTimes,
+    computeCurrentStreak,
+    normalizeRoutineTimes as normalizeTimes,
+    projectHabitRange,
+    recomputeStreaks,
+    resolveHabitDay,
+    scanStreak,
+    type ResolvedStatus,
+} from "@cadence/domain/routine-streaks";
+import { reanchoredOrder, turnFor, turnOrderOf } from "@cadence/domain/routine-turns";
+import { addDays, dayOf, parseRecurrenceRule, todayIn, type LocalDate, type Zone } from "@cadence/domain/time";
 import { habits, habitLogs, habitTags, routineCheers, routineMembers } from "../../db/schema";
 import { AppError, assertNoConflict, throwIfNotFound } from "../../platform/errors";
 import { createOnceIn } from "../../platform/idempotency";
@@ -36,9 +29,18 @@ import { userZone } from "../../platform/user-zone";
 import type { Tx } from "../../types/db";
 import { pruneRoutineReports } from "../ai/memory/memory.service";
 import { assertRowRoom } from "../../platform/storage-ceiling";
-import { reanchoredOrder, reorderTurns, turnFor, turnHabitFrom, turnOrderOf } from "./routine-turns";
+import { reorderTurns, turnHabitFrom } from "./routine-turns";
 
-export { reanchoredOrder, reorderTurns, turnFor, turnHabitFrom, turnOrderOf };
+export {
+    computeCurrentStreak,
+    projectHabitRange,
+    reanchoredOrder,
+    reorderTurns,
+    scanStreak,
+    turnFor,
+    turnHabitFrom,
+    turnOrderOf,
+};
 
 function laterDate(a: string | null, b: string | null): string | null {
     if (!a) return b;
@@ -248,156 +250,6 @@ export async function loadHabitsForCaller(
     return { rows: withStreaks, zone, today };
 }
 
-export function projectHabitRange<
-    H extends HabitRow & Partial<Pick<ResolvedHabitRow, "access" | "members" | "today" | "participants">>,
->(
-    {
-        userHabits,
-        logs,
-        allTags,
-        callerId,
-    }: { userHabits: H[]; logs: HabitLog[]; allTags: { habitId: string; tagId: string }[]; callerId?: string },
-    { start, end, timeZone: tz, today: todayStr }: { start: string; end: string; timeZone: string; today: string },
-) {
-    const tagsByHabit = new Map<string, string[]>();
-    for (const t of allTags) {
-        const arr = tagsByHabit.get(t.habitId) || [];
-        arr.push(t.tagId);
-        tagsByHabit.set(t.habitId, arr);
-    }
-
-    const logsByHabit = new Map<string, Map<string, HabitLog[]>>();
-    for (const log of logs) {
-        let byDate = logsByHabit.get(log.habitId);
-        if (!byDate) {
-            byDate = new Map();
-            logsByHabit.set(log.habitId, byDate);
-        }
-        const list = byDate.get(log.targetDate) ?? [];
-        list.push(log);
-        byDate.set(log.targetDate, list);
-    }
-
-    return userHabits.map((habit) => {
-        const access = habit.access ?? "owner";
-        const isSupporter = access === "view";
-        const isTurns = habit.shareMode === "turns";
-        const byDate = logsByHabit.get(habit.id) ?? new Map<string, HabitLog[]>();
-
-        const primaryLogByDate = new Map<string, HabitLog>();
-        for (const [dateKey, dayLogs] of byDate) {
-            if (isSupporter) {
-                const completed = dayLogs.find((l) => l.status === "COMPLETED");
-                if (completed) primaryLogByDate.set(dateKey, completed);
-            } else if (isTurns) {
-                const mine = callerId ? dayLogs.find((l) => l.userId === callerId) : dayLogs[0];
-                const resolved = dayLogs.find((l) => l.status === "COMPLETED" || l.status === "SKIPPED");
-                const chosen = mine ?? resolved;
-                if (chosen) primaryLogByDate.set(dateKey, chosen);
-            } else {
-                const mine = callerId ? dayLogs.find((l) => l.userId === callerId) : dayLogs[0];
-                if (mine) primaryLogByDate.set(dateKey, mine);
-            }
-        }
-
-        const days = habitDays(habit, primaryLogByDate, start, end, tz, todayStr);
-        const dayShares: Record<string, RoutineDayShare> = {};
-        const order = isTurns && habit.participants ? turnOrderOf(habit, habit.participants) : (habit.turnOrder ?? []);
-
-        const logsHydrated = days.map(({ date: dateKey, log: existingLog }) => {
-            const rawDayLogs = byDate.get(dateKey) ?? [];
-            const others = rawDayLogs
-                .filter((l) => l.status === "COMPLETED" && (!callerId || l.userId !== callerId) && l.userId)
-                .map((l) => ({ userId: l.userId!, status: "COMPLETED" as const }));
-            const turn = isTurns && !isSupporter && order.length > 0 ? turnFor(habit, order, dateKey, tz) : null;
-            dayShares[dateKey] = { turn, others };
-
-            if (isSupporter) {
-                const completed = rawDayLogs.find((l) => l.status === "COMPLETED");
-                return {
-                    id: completed?.id || `virt_${dateKey}`,
-                    habitId: habit.id,
-                    status: (completed ? "COMPLETED" : "PENDING") as HabitLog["status"],
-                    targetDate: dateKey,
-                    completedAt: completed?.completedAt || null,
-                    stepStatus: null,
-                    timeMarks: null,
-                };
-            }
-
-            return {
-                id: existingLog?.id || `virt_${dateKey}`,
-                habitId: habit.id,
-                userId: existingLog?.userId,
-                status: existingLog?.status || "PENDING",
-                targetDate: dateKey,
-                completedAt: existingLog?.completedAt || null,
-                stepStatus: existingLog?.stepStatus ?? null,
-                timeMarks: existingLog?.timeMarks ?? null,
-            };
-        });
-
-        const completedInWindow = logsHydrated.filter((l) => l.status === "COMPLETED").length;
-        const pendingInWindow = logsHydrated.filter((l) => l.status === "PENDING").length;
-        const scheduledInWindow = logsHydrated.length;
-        const adherenceInWindow = scheduledInWindow > 0 ? completedInWindow / scheduledInWindow : 0;
-
-        const isDueToday = !isSupporter && days.some((day) => day.date === todayStr);
-        const isOverdue = !isSupporter && logsHydrated.some((l) => l.status === "PENDING" && l.targetDate < todayStr);
-
-        const { participants: _participants, ...rest } = habit;
-        return {
-            ...rest,
-            tagIds: access === "owner" ? tagsByHabit.get(habit.id) || [] : [],
-            logs: logsHydrated,
-            days: dayShares,
-            isDueToday,
-            isOverdue,
-            pendingCountInWindow: isSupporter ? 0 : pendingInWindow,
-            completedCountInWindow: completedInWindow,
-            scheduledCountInWindow: scheduledInWindow,
-            adherenceRateInWindow: isSupporter ? 0 : Math.round(adherenceInWindow * 100) / 100,
-        };
-    });
-}
-
-function recomputeStreaks(
-    logs: Array<{ targetDate: string; status: string }>,
-    occurrenceDates: string[],
-    today: string,
-): { currentStreak: number; longestStreak: number; totalCompletions: number; totalSkips: number } {
-    const logByDate = new Map<string, string>();
-    let totalCompletions = 0;
-    let totalSkips = 0;
-    for (const log of logs) {
-        logByDate.set(log.targetDate, log.status);
-        if (log.status === "COMPLETED") totalCompletions++;
-        if (log.status === "SKIPPED") totalSkips++;
-    }
-
-    const sorted = [...occurrenceDates].sort((a, b) => b.localeCompare(a));
-    let currentStreak: number | null = null;
-    let longestStreak = 0;
-    let streak = 0;
-
-    for (const date of sorted) {
-        const status = logByDate.get(date);
-        if (status === "COMPLETED") {
-            streak++;
-        } else if (status !== "SKIPPED") {
-            if (date >= today) continue;
-
-            if (streak > longestStreak) longestStreak = streak;
-            currentStreak ??= streak;
-            streak = 0;
-        }
-    }
-    if (streak > longestStreak) longestStreak = streak;
-    currentStreak ??= streak;
-
-    return { currentStreak, longestStreak, totalCompletions, totalSkips };
-}
-
 async function loadResolvedOccurrenceDates(
     tx: Tx,
     habitId: string,
@@ -420,58 +272,6 @@ async function loadResolvedOccurrenceDates(
         if (map.get(r.targetDate) !== "COMPLETED") map.set(r.targetDate, r.status as ResolvedStatus);
     }
     return map;
-}
-
-type ResolvedStatus = "COMPLETED" | "SKIPPED";
-
-const STREAK_BATCH = 60;
-
-type StreakScanState = { streak: number; runStarted: boolean };
-
-export function scanStreak(
-    windowNewestFirst: string[],
-    resolved: ReadonlyMap<string, ResolvedStatus>,
-    state: StreakScanState,
-    today: string,
-): StreakScanState & { terminated: boolean } {
-    let { streak, runStarted } = state;
-    for (const date of windowNewestFirst) {
-        const status = resolved.get(date);
-        if (status === "SKIPPED") continue;
-        if (status === "COMPLETED") {
-            streak++;
-            runStarted = true;
-        } else if (date >= today) {
-            continue;
-        } else {
-            return { streak, runStarted, terminated: true };
-        }
-    }
-    return { streak, runStarted, terminated: false };
-}
-
-export async function computeCurrentStreak(
-    recurrenceRule: string,
-    createdAt: string,
-    asOfDateStr: string,
-    loadResolved: (dates: string[]) => Promise<ReadonlyMap<string, ResolvedStatus>>,
-    { timeZone = "UTC", earliest }: { timeZone?: string; earliest?: string | null } = {},
-): Promise<number> {
-    const created = dayOf(createdAt, timeZone);
-    const from = earliest && earliest < created ? earliest : created;
-    const dates = habitOccurrences(recurrenceRule, String(createdAt), from, asOfDateStr, timeZone).reverse();
-
-    const BATCH_SIZE = STREAK_BATCH;
-    let state: StreakScanState = { streak: 0, runStarted: false };
-    for (let cursor = 0; cursor < dates.length; cursor += BATCH_SIZE) {
-        const window = dates.slice(cursor, cursor + BATCH_SIZE);
-
-        const result = scanStreak(window, await loadResolved(window), state, asOfDateStr);
-        if (result.terminated) return result.streak;
-        state = { streak: result.streak, runStarted: result.runStarted };
-    }
-
-    return state.streak;
 }
 
 export async function withLiveStreaks<
@@ -561,50 +361,6 @@ type DayMarks = {
     stepStatus: HabitLogDbRow["stepStatus"];
     timeMarks: HabitLogDbRow["timeMarks"];
 };
-
-function resolveDay(
-    habit: HabitDbRow,
-    existing: HabitLogDbRow | undefined,
-    targetDate: LocalDate,
-    action: Omit<ResolveHabitAction, "targetDate">,
-    zone: Zone,
-): DayMarks {
-    const stepIds = (habit.steps ?? []).map((step) => step.id);
-    const times = habit.times ?? [];
-    if (!times.length) {
-        return stepIds.length && action.stepStatus
-            ? { ...stepDayStatus(stepIds, action.stepStatus), timeMarks: null }
-            : { status: action.status, stepStatus: null, timeMarks: null };
-    }
-    if (action.time && !times.includes(action.time))
-        throw new AppError(400, "VALIDATION_ERROR", "This routine has no such time.");
-    const at = action.at ?? new Date().toISOString();
-    const time =
-        !action.time && action.status === "COMPLETED"
-            ? impliedTime(times, existing, targetDate, at, zone)
-            : action.time;
-    return { ...applyTimeMark(times, existing, { time, status: action.status, at }), stepStatus: null };
-}
-
-function impliedTime(
-    times: string[],
-    existing: HabitLogDbRow | undefined,
-    targetDate: LocalDate,
-    at: string,
-    zone: Zone,
-): string {
-    const marks = timeMarksOn(times, existing);
-    const time = likelyOpenTime(times, marks, targetDate === todayIn(zone, new Date(at)) ? wallTimeOf(at, zone) : null);
-    if (time) return time;
-    const open = times.filter((entry) => !marks[entry]);
-    throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        open.length
-            ? `Which time? Still open: ${open.join(", ")}. Ask the user, then send that time.`
-            : "Every time is already checked off that day.",
-    );
-}
 
 async function writeDayLog(
     tx: Tx,
@@ -758,7 +514,7 @@ export async function resolveHabit(tx: Tx, userId: string, id: string, { targetD
         return { habit, log: otherResolved };
     }
 
-    const day = resolveDay(habit, existing, targetDate, action, zone);
+    const day = resolveHabitDay(habit, existing, targetDate, action, zone, new Date().toISOString());
     const row = await writeDayLog(tx, userId, habit.id, targetDate, existing, day);
     await pruneRoutineReports(tx, userId, habit.id, targetDate, row);
 
@@ -799,18 +555,6 @@ export async function resolveHabit(tx: Tx, userId: string, id: string, { targetD
         habit: { ...habit, currentStreak, longestStreak, totalCompletions, totalSkips },
         log: row,
     };
-}
-
-function normalizeTimes(body: { times?: string[] | null; targetTime?: string | null }) {
-    if (!body.times) return;
-    body.times = [...body.times].sort();
-    if (body.times.length < 2)
-        Object.assign(body, { targetTime: body.times[0] ?? body.targetTime ?? null, times: null });
-}
-
-function assertStepsOrTimes({ steps, times }: { steps?: unknown[] | null; times?: unknown[] | null }) {
-    if (steps?.length && times?.length)
-        throw new AppError(400, "VALIDATION_ERROR", "A routine has steps or set times, not both.");
 }
 
 async function lockStepsAndTimes(tx: Tx, userId: string, id: string, body: Pick<UpdateHabit, "steps" | "times">) {

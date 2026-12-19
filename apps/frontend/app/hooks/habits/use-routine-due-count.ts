@@ -1,7 +1,8 @@
+import { isRoutineActiveForCallerOn } from "@cadence/domain/routine-turns";
 import { useHabitsRange } from "./use-habits";
 import { useAuthState } from "../auth/use-auth-state";
 import { useSettings } from "../core/use-settings";
-import { useToday } from "../../lib/utils/user-zone";
+import { getUserZone, useToday } from "../../lib/utils/user-zone";
 
 export function useRoutineDueCount() {
     const today = useToday();
@@ -11,10 +12,15 @@ export function useRoutineDueCount() {
     const enabled = settings?.notifications?.showHabitNavDueCount !== false;
     const { data: routines = [] } = useHabitsRange({ start: today, end: today, enabled });
     if (!enabled) return 0;
-    return routines.filter((routine) => {
-        if (routine.access === "view") return false;
-        if (routine.pausedUntil && routine.pausedUntil >= today) return false;
-        if (routine.shareMode === "turns" && me && routine.today?.turn && routine.today.turn !== me) return false;
-        return routine.logs?.some((log) => log.targetDate === today && log.status === "PENDING");
-    }).length;
+    const zone = getUserZone();
+    return routines.filter(
+        (routine) =>
+            isRoutineActiveForCallerOn(
+                { ...routine, turnHolder: routine.today?.turn ?? null },
+                today,
+                today,
+                me,
+                zone,
+            ) && routine.logs?.some((log) => log.targetDate === today && log.status === "PENDING"),
+    ).length;
 }

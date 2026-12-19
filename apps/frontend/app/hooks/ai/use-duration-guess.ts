@@ -2,7 +2,8 @@ import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { durationEvidenceRowSchema } from "@cadence/contracts/memory";
 import type { Task } from "@cadence/contracts/task";
-import { estimateDuration, type DurationEvidence, type DurationGuess } from "@cadence/nlp/duration";
+import { toDurationEvidence } from "@cadence/domain/duration-evidence";
+import { estimateDuration, type DurationGuess } from "@cadence/nlp/duration";
 import { useApiClient } from "../auth/use-api-client";
 import { useAuthState } from "../auth/use-auth-state";
 import { useSettings } from "../core/use-settings";
@@ -13,19 +14,7 @@ import { parseVirtualHabitId } from "../habits/use-virtual-habit-tasks";
 
 type Guessable = Pick<Task, "id" | "title" | "projectId">;
 
-export const toDurationEvidence = (
-    rows: readonly ReturnType<typeof durationEvidenceRowSchema.parse>[],
-): DurationEvidence[] =>
-    rows.map((r) => ({
-        taskId: r.taskId,
-        title: r.title,
-        projectId: r.projectId,
-        series: r.series,
-        low: r.lowMinutes,
-        high: r.highMinutes,
-        anchored: r.anchored,
-        day: r.saidOn,
-    }));
+export { toDurationEvidence };
 
 export function useDurationGuesser(): (task: Guessable) => DurationGuess | null {
     const client = useApiClient();

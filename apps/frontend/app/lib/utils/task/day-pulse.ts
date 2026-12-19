@@ -1,6 +1,6 @@
 import { CalendarHeart, Clock, Feather, Hourglass, Sun, Sunrise, Zap, type LucideIcon } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
-import type { LocalDate, WallTime } from "@cadence/domain/time";
+import { wallTimeMinutes, type LocalDate } from "@cadence/domain/time";
 import {
     analyzeDayPulse,
     type DayPulse,
@@ -25,7 +25,7 @@ type PulseTask = Pick<
     | "priority"
 >;
 
-const minutesOf = (time: WallTime) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const minutesOf = wallTimeMinutes;
 
 export interface DayPulseOptions<T extends PulseTask> {
     eventCount: number;

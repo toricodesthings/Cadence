@@ -14,15 +14,17 @@ import type {
 } from "@cadence/contracts/task";
 import {
     hasTaskTemporalMutation,
-    normalizeHiddenUntil,
-    normalizeTaskTemporalFields,
+    isTimedFixedSeries,
+    mergeTemporal,
     rescheduleToDay,
-    type TaskTemporalFields,
+    temporalColumns,
 } from "@cadence/domain/task-temporal";
-import { addDays, daysBetween, type Zone } from "@cadence/domain/time";
+import { type Zone } from "@cadence/domain/time";
 import { validateTaskRecurrenceRule } from "@cadence/domain/task-recurrence";
 import { suggestInteractionMode } from "@cadence/domain/repeats";
-import { ORDER_INDEX_GAP } from "@cadence/domain/ordering";
+import { computePlacementIndices, type TaskPlacement } from "@cadence/domain/ordering";
+
+export { temporalColumns, type TaskPlacement };
 import { aiMemoryNotes, subtasks, taskMetrics, taskNlpMetadata, taskPersonal, tasks, taskTags } from "../../db/schema";
 import { AppError, assertNoConflict, sameVersion, throwIfNotFound } from "../../platform/errors";
 import { insertWithClientId } from "../../platform/idempotency";
@@ -98,11 +100,6 @@ export type TaskDraft = Partial<
     fixed?: boolean;
     note?: string;
 };
-
-export function temporalColumns(fields: TaskTemporalFields & { notBefore?: string | null }, zone: Zone) {
-    const temporal = normalizeTaskTemporalFields(fields, zone);
-    return "notBefore" in fields ? { ...temporal, notBefore: normalizeHiddenUntil(fields.notBefore) } : temporal;
-}
 
 export type TaskSlot = { scheduledStart: string | null; dueDate: string | null };
 
@@ -259,12 +256,6 @@ export async function hydrateTasks(tx: Tx, callerId: string, rows: TaskRow[]): P
     return withTagIds(tx, await overlayPersonalReminders(tx, callerId, rows));
 }
 
-const isTimedFixedSeries = (t: {
-    interactionMode?: string | null;
-    recurrenceRule?: string | null;
-    scheduledStart?: string | null;
-}) => t.interactionMode === "timetable" && Boolean(t.recurrenceRule && t.scheduledStart);
-
 export async function createTask(
     tx: Tx,
     userId: string,
@@ -408,35 +399,6 @@ export async function duplicateTask(tx: Tx, userId: string, id: string, title?: 
         dup,
         originalTags.map((tag) => tag.tagId),
     );
-}
-
-type StoredTemporal = Pick<TaskRow, "dueDate" | "endDate" | "scheduledStart" | "scheduledEnd" | "zone">;
-
-function movedEndDate(existing: StoredTemporal, dueDate: string | null | undefined) {
-    return dueDate && existing.dueDate && existing.endDate
-        ? addDays(existing.endDate, daysBetween(existing.dueDate, dueDate))
-        : existing.endDate;
-}
-
-function mergeTemporal(existing: StoredTemporal, body: TaskPatch): TaskTemporalFields {
-    const has = (key: keyof TaskPatch) => body[key] !== undefined;
-    const startsNull = body.scheduledStart === null;
-    const timeEdit = has("scheduledStart") || has("scheduledEnd");
-    const dueDate = has("dueDate") ? body.dueDate : existing.dueDate;
-    const scheduledStart = has("scheduledStart") ? body.scheduledStart : existing.scheduledStart;
-    const scheduledEnd = has("scheduledEnd") ? body.scheduledEnd : startsNull ? null : existing.scheduledEnd;
-    const endDate = has("endDate")
-        ? body.endDate
-        : scheduledStart && has("scheduledStart")
-          ? null
-          : movedEndDate(existing, body.dueDate);
-    return {
-        dueDate,
-        endDate,
-        scheduledStart,
-        scheduledEnd,
-        zone: body.zone ?? (timeEdit ? undefined : existing.zone),
-    };
 }
 
 async function patchOverStored(
@@ -694,28 +656,6 @@ export async function rescheduleTasks(tx: Tx, userId: string, { taskIds, schedul
     );
 }
 
-export type TaskPlacement = { to: "top" | "bottom" } | { beforeTaskId: string } | { afterTaskId: string };
-
-function placementBounds(
-    siblings: { id: string; orderIndex: number }[],
-    placement: TaskPlacement,
-): [number | undefined, number | undefined] {
-    if ("to" in placement) {
-        return placement.to === "top" ? [undefined, siblings[0]?.orderIndex] : [siblings.at(-1)?.orderIndex, undefined];
-    }
-    const anchorId = "beforeTaskId" in placement ? placement.beforeTaskId : placement.afterTaskId;
-    const at = siblings.findIndex((row) => row.id === anchorId);
-    if (at === -1)
-        throw new AppError(
-            400,
-            "VALIDATION_ERROR",
-            "The task to place next to must be another open task in the same list",
-        );
-    return "beforeTaskId" in placement
-        ? [siblings[at - 1]?.orderIndex, siblings[at].orderIndex]
-        : [siblings[at].orderIndex, siblings[at + 1]?.orderIndex];
-}
-
 export async function reorderTasks(tx: Tx, userId: string, taskIds: string[], placement: TaskPlacement) {
     const moving = await tx
         .select({ id: tasks.id, projectId: tasks.projectId })
@@ -736,25 +676,16 @@ export async function reorderTasks(tx: Tx, userId: string, taskIds: string[], pl
         )
         .orderBy(asc(tasks.orderIndex));
 
-    const [lo, hi] = placementBounds(siblings, placement);
-    const n = taskIds.length;
-    const indexAt = (i: number) =>
-        lo !== undefined && hi !== undefined
-            ? lo + ((hi - lo) * (i + 1)) / (n + 1)
-            : lo !== undefined
-              ? lo + ORDER_INDEX_GAP * (i + 1)
-              : hi !== undefined
-                ? hi - ORDER_INDEX_GAP * (n - i)
-                : ORDER_INDEX_GAP * i;
+    const indices = computePlacementIndices(siblings, taskIds.length, placement);
     await Promise.all(
         taskIds.map((id, i) =>
             tx
                 .update(tasks)
-                .set({ orderIndex: indexAt(i), updatedAt: sql`NOW()` })
+                .set({ orderIndex: indices[i], updatedAt: sql`NOW()` })
                 .where(and(eq(tasks.id, id), eq(tasks.userId, userId))),
         ),
     );
-    return { moved: n };
+    return { moved: taskIds.length };
 }
 
 export async function deleteTasks(tx: Tx, userId: string, taskIds: string[]) {

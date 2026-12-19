@@ -116,3 +116,71 @@ export function rescheduleToDay(row: TaskTemporal, newDay: LocalDate, zone: Zone
 export function normalizeHiddenUntil(value: string | null | undefined): LocalDate | null {
     return assertDay(value, "notBefore");
 }
+
+export function temporalColumns(fields: TaskTemporalFields & { notBefore?: string | null }, zone: Zone) {
+    const temporal = normalizeTaskTemporalFields(fields, zone);
+    return "notBefore" in fields ? { ...temporal, notBefore: normalizeHiddenUntil(fields.notBefore) } : temporal;
+}
+
+export function isTimedFixedSeries(t: {
+    interactionMode?: string | null;
+    recurrenceRule?: string | null;
+    scheduledStart?: string | null;
+}): boolean {
+    return t.interactionMode === "timetable" && Boolean(t.recurrenceRule && t.scheduledStart);
+}
+
+export function movedEndDate(
+    existing: Pick<TaskTemporal, "dueDate" | "endDate">,
+    dueDate: string | null | undefined,
+): LocalDate | null {
+    return dueDate && existing.dueDate && existing.endDate
+        ? addDays(existing.endDate, daysBetween(existing.dueDate, dueDate))
+        : existing.endDate;
+}
+
+export function mergeTemporal(existing: TaskTemporal, body: TaskTemporalFields): TaskTemporalFields {
+    const has = (key: keyof TaskTemporalFields) => body[key] !== undefined;
+    const startsNull = body.scheduledStart === null;
+    const timeEdit = has("scheduledStart") || has("scheduledEnd");
+    const dueDate = has("dueDate") ? body.dueDate : existing.dueDate;
+    const scheduledStart = has("scheduledStart") ? body.scheduledStart : existing.scheduledStart;
+    const scheduledEnd = has("scheduledEnd") ? body.scheduledEnd : startsNull ? null : existing.scheduledEnd;
+    const endDate = has("endDate")
+        ? body.endDate
+        : scheduledStart && has("scheduledStart")
+          ? null
+          : movedEndDate(existing, body.dueDate);
+    return {
+        dueDate,
+        endDate,
+        scheduledStart,
+        scheduledEnd,
+        zone: body.zone ?? (timeEdit ? undefined : existing.zone),
+    };
+}
+
+export function isPassiveTimetableTask(task: { interactionMode?: string | null }): boolean {
+    return task.interactionMode === "timetable";
+}
+
+export function supportsManualTaskCompletion(task: { interactionMode?: string | null }): boolean {
+    return !isPassiveTimetableTask(task);
+}
+
+export type ScheduleKind = "fixed" | "routine" | "task";
+
+export function scheduleKind(task: { isHabit?: boolean | null; interactionMode?: string | null }): ScheduleKind {
+    if (task.isHabit) return "routine";
+    return isPassiveTimetableTask(task) ? "fixed" : "task";
+}
+
+export function temporalOf(task: TaskTemporal): TaskTemporal {
+    return {
+        dueDate: task.dueDate,
+        endDate: task.endDate,
+        scheduledStart: task.scheduledStart,
+        scheduledEnd: task.scheduledEnd,
+        zone: task.zone,
+    };
+}

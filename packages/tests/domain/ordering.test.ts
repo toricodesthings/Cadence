@@ -3,6 +3,8 @@ import {
     ORDER_INDEX_GAP,
     computeNextOrderIndex,
     computeMidpointIndex,
+    computePlacementIndices,
+    placementBounds,
     reorderWrites,
     computeGappedOrderIndex,
 } from "@cadence/domain/ordering";
@@ -52,6 +54,23 @@ describe("ordering math", () => {
             expect(reorderWrites(items(1, 2), "a", 0)).toEqual([]);
             expect(reorderWrites(items(1, 2), "a", 5)).toEqual([]);
             expect(reorderWrites(items(1, 2), "x", 0)).toEqual([]);
+        });
+    });
+
+    describe("batch placement indices", () => {
+        const siblings = [
+            { id: "a", orderIndex: 100 },
+            { id: "b", orderIndex: 400 },
+        ];
+
+        it("interpolates multiple items between neighbours and throws DomainError on missing anchor", () => {
+            expect(placementBounds(siblings, { afterTaskId: "a" })).toEqual([100, 400]);
+            expect(computePlacementIndices(siblings, 2, { afterTaskId: "a" })).toEqual([200, 300]);
+            expect(computePlacementIndices(siblings, 2, { to: "bottom" })).toEqual([
+                400 + ORDER_INDEX_GAP,
+                400 + ORDER_INDEX_GAP * 2,
+            ]);
+            expect(() => placementBounds(siblings, { beforeTaskId: "missing" })).toThrow(/same list/i);
         });
     });
 });

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
     expandScheduleScopedTasks,
+    getTaskSeriesId,
+    getTaskTimelineAnchor,
+    isRecurringTask,
+    isRecurringTaskInstance,
     resolveOccurrenceAnchor,
     validateTaskRecurrenceRule,
 } from "@cadence/domain/task-recurrence";
@@ -161,5 +165,17 @@ describe("task recurrence expansion", () => {
         expect(() => validateTaskRecurrenceRule("FREQ=WEEKLY;UNTIL=20260502", TORONTO)).not.toThrow();
         expect(() => validateTaskRecurrenceRule("NOT A RULE", TORONTO)).toThrow();
         expect(() => validateTaskRecurrenceRule(null)).not.toThrow();
+    });
+
+    it("exposes recurring identity and timeline anchor predicates", () => {
+        expect(isRecurringTask(BASE_TASK)).toBe(true);
+        expect(isRecurringTask({ recurrenceRule: null })).toBe(false);
+        expect(isRecurringTaskInstance({ seriesId: "s1" })).toBe(true);
+        expect(getTaskSeriesId({ id: "occ-1", seriesId: "s1" })).toBe("s1");
+        expect(getTaskSeriesId({ id: "t1", seriesId: null })).toBe("t1");
+        expect(getTaskTimelineAnchor(BASE_TASK as never, "2026-03-11", TORONTO)).toBe("2026-03-10");
+        expect(
+            getTaskTimelineAnchor({ ...BASE_TASK, interactionMode: "timetable" } as never, "2026-03-11", TORONTO),
+        ).toBe("2026-03-12");
     });
 });

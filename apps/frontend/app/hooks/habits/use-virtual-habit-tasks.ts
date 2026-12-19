@@ -2,19 +2,14 @@ import { useMemo } from "react";
 import { useAuthState } from "../auth/use-auth-state";
 import { useHabitsRange } from "./use-habits";
 import type { Task } from "@cadence/contracts/task";
-import { routineTimeOn, timeMarksOn } from "@cadence/domain/repeats";
+import { parseVirtualHabitId, routineTimeOn, timeMarksOn } from "@cadence/domain/repeats";
+import { isRoutineActiveForCallerOn } from "@cadence/domain/routine-turns";
 import type { LocalDate } from "@cadence/domain/time";
 import { fromTimeValue } from "../../lib/utils/date-format";
+import { getUserZone, today } from "../../lib/utils/user-zone";
 
+export { parseVirtualHabitId };
 export type VirtualHabitTask = Task & { habitEmoji?: string | null; habitColor?: string | null };
-import { getUserZone } from "../../lib/utils/user-zone";
-
-export function parseVirtualHabitId(id: string): { habitId: string; day: LocalDate; time: string | null } | null {
-    if (!id.startsWith("habit-")) return null;
-    const [head, day, time] = id.split("--", 3);
-    if (!day) return null;
-    return { habitId: head.slice("habit-".length), day: day as LocalDate, time: time ?? null };
-}
 
 export function useVirtualHabitTasks(options: { start: LocalDate; end: LocalDate; enabled: boolean }): Task[] {
     const { data: rawHabits = [] } = useHabitsRange(options);
@@ -27,10 +22,16 @@ export function useVirtualHabitTasks(options: { start: LocalDate; end: LocalDate
             .flatMap(
                 (h) =>
                     h.logs?.flatMap((l) => {
-                        if (h.shareMode === "turns" && me) {
-                            const turnHolder = h.days?.[l.targetDate]?.turn ?? h.today?.turn;
-                            if (turnHolder && turnHolder !== me) return [];
-                        }
+                        if (
+                            !isRoutineActiveForCallerOn(
+                                { ...h, turnHolder: h.days?.[l.targetDate]?.turn ?? h.today?.turn ?? null },
+                                l.targetDate,
+                                today(),
+                                me,
+                                getUserZone(),
+                            )
+                        )
+                            return [];
                         const marks = h.times?.length ? timeMarksOn(h.times, l) : null;
                         const slots = marks
                             ? h

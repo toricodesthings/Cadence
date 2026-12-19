@@ -146,3 +146,33 @@ export function expandScheduleScopedTasks<T extends TaskRow>(
     const offset = filters.offset ?? 0;
     return items.slice(offset, offset + (filters.limit ?? SCHEDULE_WINDOW_MAX));
 }
+
+export function isRecurringTask(task: { recurrenceRule?: string | null }): boolean {
+    return Boolean(task.recurrenceRule);
+}
+
+export function isRecurringTaskInstance(task: {
+    isRecurringInstance?: boolean | null;
+    seriesId?: string | null;
+}): boolean {
+    return Boolean(task.isRecurringInstance || task.seriesId);
+}
+
+export function getTaskSeriesId(task: { id: string; seriesId?: string | null }): string {
+    return task.seriesId ?? task.id;
+}
+
+export function getPassiveTimetableOccurrenceAnchor(
+    task: TaskRow,
+    referenceDay: LocalDate,
+    userZone: Zone,
+): LocalDate | null {
+    const own = taskDay(task, userZone);
+    if (task.interactionMode !== "timetable" || !task.recurrenceRule || !task.scheduledStart) return own;
+    return resolveOccurrenceAnchor({ ...task, recurrenceRule: task.recurrenceRule }, referenceDay, userZone) ?? own;
+}
+
+export function getTaskTimelineAnchor(task: TaskRow, referenceDay: LocalDate, userZone: Zone): LocalDate | null {
+    if (task.interactionMode === "timetable") return getPassiveTimetableOccurrenceAnchor(task, referenceDay, userZone);
+    return taskDay(task, userZone);
+}

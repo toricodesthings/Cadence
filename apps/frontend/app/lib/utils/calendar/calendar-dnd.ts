@@ -1,4 +1,6 @@
-import { atLocal, type Instant, type LocalDate, type WallTime } from "@cadence/domain/time";
+import { atLocal, minutesToWallTime, type Instant, type LocalDate } from "@cadence/domain/time";
+
+export { minutesToWallTime };
 import { getUserZone } from "../user-zone";
 
 export const CALENDAR_SLOT_MINUTES = 15;
@@ -32,10 +34,6 @@ export function parseCalendarTimedDropId(dropId: string) {
     }
 
     return { dateStr, minutes };
-}
-
-export function minutesToWallTime(minutes: number): WallTime {
-    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
 export function getDateFromTimedDropId(dropId: string): { iso: Instant; date: LocalDate; minutes: number } {

@@ -10,6 +10,7 @@ import type {
 } from "@cadence/contracts/memory";
 import type { UserSettings } from "@cadence/contracts/settings";
 import { shouldAsk, referenceMinutes, type DurationAskState, type GroupHistory } from "@cadence/domain/duration-ask";
+import { toDurationEvidence } from "@cadence/domain/duration-evidence";
 import { addDays, daysBetween, todayIn, type LocalDate } from "@cadence/domain/time";
 import { estimateDuration } from "@cadence/nlp/duration";
 import { durationReports, habitLogs, habits, tasks, users } from "../../../db/schema";
@@ -460,16 +461,7 @@ export async function durationHints(
     );
     if (open.length) {
         const today = todayIn(await userZone(tx, userId), now);
-        const evidence = (await durationEvidence(tx, userId, now, true)).map((e) => ({
-            taskId: e.taskId,
-            title: e.title,
-            projectId: e.projectId,
-            series: e.series,
-            low: e.lowMinutes,
-            high: e.highMinutes,
-            anchored: e.anchored,
-            day: e.saidOn,
-        }));
+        const evidence = toDurationEvidence(await durationEvidence(tx, userId, now, true));
         for (const r of open) {
             const guess = estimateDuration(
                 { taskId: r.recurrenceRule ? r.id : null, title: r.title, projectId: r.projectId },

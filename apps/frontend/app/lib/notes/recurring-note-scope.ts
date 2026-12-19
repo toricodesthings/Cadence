@@ -1,12 +1,12 @@
 import type { Task } from "@cadence/contracts/task";
+import { getTaskSeriesId, isRecurringTask, isRecurringTaskInstance } from "@cadence/domain/task-recurrence";
 
 export function getNoteOwnerTaskId(task: Task): string {
-    if (task.seriesId) return task.seriesId;
-    return task.id;
+    return getTaskSeriesId(task);
 }
 
 export function isSeriesScopedNote(task: Task): boolean {
-    return Boolean(task.recurrenceRule || task.seriesId || task.isRecurringInstance);
+    return isRecurringTask(task) || isRecurringTaskInstance(task);
 }
 
 export function getNoteScopeLabel(task: Task): string | null {

@@ -5,7 +5,10 @@ import type { LocalDate } from "@cadence/domain/time";
 import { getMonthDateRange, getWeekDateRange, getYearDateRange } from "../date-format";
 import { parseYMD } from "./calendar-math";
 import { groupByDate } from "./schedule-day";
+import { temporalOf } from "@cadence/domain/task-temporal";
 import { isPassiveTimetableTask } from "../task/task-scheduling";
+
+export { temporalOf };
 
 export function applyCalendarClutterFilters(tasks: Task[], clutter: UserSettings["calendar"]["clutter"]) {
     return tasks.filter((task) => {
@@ -16,14 +19,6 @@ export function applyCalendarClutterFilters(tasks: Task[], clutter: UserSettings
         return true;
     });
 }
-
-export const temporalOf = (task: Task) => ({
-    dueDate: task.dueDate,
-    endDate: task.endDate,
-    scheduledStart: task.scheduledStart,
-    scheduledEnd: task.scheduledEnd,
-    zone: task.zone,
-});
 
 export const recordByDay = (tasks: Task[]): Record<LocalDate, Task[]> => Object.fromEntries(groupByDate(tasks));
 

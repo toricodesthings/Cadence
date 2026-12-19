@@ -9,6 +9,7 @@ import {
     dayOf,
     expandSeries,
     todayIn,
+    wallTimeMinutes,
     wallTimeOf,
     type Instant,
     type LocalDate,
@@ -130,12 +131,7 @@ export function isInQuietHours(
     end: WallTime | null,
 ): boolean {
     if (!enabled || !start || !end) return false;
-    return inWindow(minutesOf(wallTimeOf(now, zone)), minutesOf(start), minutesOf(end));
-}
-
-function minutesOf(time: string): number {
-    const [h, m] = time.split(":").map(Number);
-    return h * 60 + m;
+    return inWindow(wallTimeMinutes(wallTimeOf(now, zone)), wallTimeMinutes(start), wallTimeMinutes(end));
 }
 
 function inWindow(current: number, from: number, to: number): boolean {

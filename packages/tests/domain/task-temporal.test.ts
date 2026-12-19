@@ -3,9 +3,15 @@ import { DomainError } from "@cadence/domain/errors";
 import {
     classifyTaskReadShape,
     hasTaskTemporalMutation,
+    isPassiveTimetableTask,
+    isTimedFixedSeries,
+    mergeTemporal,
     normalizeHiddenUntil,
     normalizeTaskTemporalFields,
     rescheduleToDay,
+    scheduleKind,
+    supportsManualTaskCompletion,
+    temporalOf,
     type TaskReadShape,
     type TaskTemporal,
 } from "@cadence/domain/task-temporal";
@@ -193,5 +199,44 @@ describe("classifyTaskReadShape golden table", () => {
         const all: TaskReadShape[] = ["unscheduled", "day", "days", "timed"];
         const covered = new Set(CASES.map((c) => c.expected));
         for (const shape of all) expect(covered.has(shape)).toBe(true);
+    });
+});
+
+describe("mergeTemporal and task predicates", () => {
+    it("shifts endDate with dueDate, clears endDate when timed, and clears scheduledEnd when unscheduled", () => {
+        const span: TaskTemporal = {
+            dueDate: "2026-03-10",
+            endDate: "2026-03-12",
+            scheduledStart: null,
+            scheduledEnd: null,
+            zone: null,
+        };
+        expect(mergeTemporal(span, { dueDate: "2026-03-15" }).endDate).toBe("2026-03-17");
+        expect(mergeTemporal(span, { scheduledStart: "2026-03-10T14:00:00.000Z" }).endDate).toBeNull();
+
+        const timed: TaskTemporal = {
+            dueDate: null,
+            endDate: null,
+            scheduledStart: "2026-03-10T14:00:00.000Z",
+            scheduledEnd: "2026-03-10T15:00:00.000Z",
+            zone: TORONTO,
+        };
+        expect(mergeTemporal(timed, { scheduledStart: null }).scheduledEnd).toBeNull();
+        expect(temporalOf(timed)).toEqual(timed);
+    });
+
+    it("classifies fixed, routine, and task kinds", () => {
+        expect(isPassiveTimetableTask({ interactionMode: "timetable" })).toBe(true);
+        expect(supportsManualTaskCompletion({ interactionMode: "timetable" })).toBe(false);
+        expect(
+            isTimedFixedSeries({
+                interactionMode: "timetable",
+                recurrenceRule: "FREQ=WEEKLY",
+                scheduledStart: "2026-03-10T14:00:00.000Z",
+            }),
+        ).toBe(true);
+        expect(scheduleKind({ isHabit: true, interactionMode: "task" })).toBe("routine");
+        expect(scheduleKind({ isHabit: false, interactionMode: "timetable" })).toBe("fixed");
+        expect(scheduleKind({ isHabit: false, interactionMode: "task" })).toBe("task");
     });
 });

@@ -1,20 +1,35 @@
 import { describe, expect, it } from "vitest";
 import {
     addDays,
+    addMinutesToTime,
+    addMonthsToDay,
+    addYearsToDay,
     atLocal,
+    blockEnd,
     dayOf,
+    dayOfMonth,
     daysBetween,
+    daysIn,
     endOfDay,
     expandSeries,
     formatInZone,
+    getDaysInMonth,
+    getFirstDayOfWeek,
+    getYearDateRange,
     isLocalDate,
     isValidRule,
     isZone,
+    isoDay,
+    isoMonthStart,
+    minutesBetweenTimes,
+    minutesToWallTime,
     monthRange,
+    parseYMD,
     startOfDay,
     todayIn,
     toZonedIso,
     untilOf,
+    wallTimeMinutes,
     wallTimeOf,
     weekRange,
     weekdayOf,
@@ -213,5 +228,32 @@ describe("toZonedIso", () => {
         const zoned = toZonedIso(instant, zone);
         expect(zoned).toBe(expected);
         expect(Date.parse(zoned)).toBe(Date.parse(instant));
+    });
+});
+
+describe("wall-time and calendar math helpers", () => {
+    it("converts wall times and wraps across midnight", () => {
+        expect(wallTimeMinutes("09:30")).toBe(570);
+        expect(minutesToWallTime(570)).toBe("09:30");
+        expect(minutesToWallTime(-30)).toBe("23:30");
+        expect(addMinutesToTime("23:45", 30)).toBe("00:15");
+        expect(minutesBetweenTimes("23:00", "01:30")).toBe(150);
+        expect(blockEnd("2026-10-07", atLocal("2026-10-07", "23:00", TORONTO), "01:00", TORONTO)).toBe(
+            atLocal("2026-10-08", "01:00", TORONTO),
+        );
+    });
+
+    it("handles month lengths, leap-year clamping, and calendar ranges", () => {
+        expect(parseYMD("2026-10-07")).toEqual({ y: 2026, m: 9, d: 7 });
+        expect(dayOfMonth("2026-10-07")).toBe(7);
+        expect(isoMonthStart(2026, 0)).toBe("2026-01-01");
+        expect(isoDay(2026, 1, 28)).toBe("2026-02-28");
+        expect(getDaysInMonth(2024, 1)).toBe(29);
+        expect(getDaysInMonth(2026, 1)).toBe(28);
+        expect(getFirstDayOfWeek(2026, 9, 1)).toBe(3); // Oct 1, 2026 is Thursday
+        expect(getYearDateRange(2026)).toEqual({ start: "2026-01-01", end: "2026-12-31" });
+        expect(addMonthsToDay("2024-01-31", 1)).toBe("2024-02-29");
+        expect(addYearsToDay("2024-02-29", 1)).toBe("2025-02-28");
+        expect(daysIn("2026-10-01", "2026-10-03")).toEqual(["2026-10-01", "2026-10-02", "2026-10-03"]);
     });
 });

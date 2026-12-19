@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { rrulestr } from "rrule";
-import { computeCurrentStreak, scanStreak } from "../../../../src/domains/habits/habits.service";
+import { habitOccurrences } from "@cadence/domain/repeats";
+import {
+    assertStepsOrTimes,
+    computeCurrentStreak,
+    normalizeRoutineTimes,
+    resolveHabitDay,
+    scanStreak,
+} from "@cadence/domain/routine-streaks";
 
 function occurrences(recurrenceRule: string, createdAt: string, asOf: string): string[] {
-    const dtstart = new Date(`${createdAt}T00:00:00.000Z`);
-    const rule = rrulestr(recurrenceRule, { dtstart });
-    return rule.between(dtstart, new Date(`${asOf}T23:59:59.999Z`), true).map((d) => d.toISOString().substring(0, 10));
+    return habitOccurrences(recurrenceRule, createdAt, createdAt, asOf, "UTC");
 }
 
 function done(completed: Iterable<string>, skipped: Iterable<string> = []) {
@@ -153,5 +157,28 @@ describe("computeCurrentStreak (cadence-agnostic, bounded)", () => {
                 earliest: "2026-09-20",
             }),
         ).toBe(4);
+    });
+});
+
+describe("resolveHabitDay and time normalization", () => {
+    it("normalizes single-time arrays into targetTime and forbids steps + times together", () => {
+        const single: { times?: string[] | null; targetTime?: string | null } = { times: ["08:00"], targetTime: null };
+        normalizeRoutineTimes(single);
+        expect(single).toEqual({ times: null, targetTime: "08:00" });
+
+        expect(() => assertStepsOrTimes({ steps: [{ id: "s1" }], times: ["08:00", "20:00"] })).toThrow(/not both/i);
+    });
+
+    it("rejects unknown times for multi-time routines with DomainError", () => {
+        expect(() =>
+            resolveHabitDay(
+                { times: ["08:00", "20:00"] },
+                undefined,
+                "2026-10-07",
+                { status: "COMPLETED", time: "12:00" },
+                "UTC",
+                "2026-10-07T12:00:00.000Z",
+            ),
+        ).toThrow(/no such time/i);
     });
 });

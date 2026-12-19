@@ -71,6 +71,71 @@ export function wallTimeOf(instant: Instant | Date, zone: Zone): WallTime {
     return `${pad(p.hour)}:${pad(p.minute)}`;
 }
 
+export function wallTimeMinutes(time: WallTime): number {
+    const [h, m] = time.split(":").map(Number);
+    return h * 60 + m;
+}
+
+export function minutesToWallTime(minutes: number): WallTime {
+    const total = ((minutes % 1440) + 1440) % 1440;
+    return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
+export function addMinutesToTime(time: WallTime, delta: number): WallTime {
+    return minutesToWallTime(wallTimeMinutes(time) + delta);
+}
+
+export function minutesBetweenTimes(start: WallTime, end: WallTime): number {
+    const diff = wallTimeMinutes(end) - wallTimeMinutes(start);
+    return diff > 0 ? diff : diff + 1440;
+}
+
+export function blockEnd(day: LocalDate, start: Instant, time: WallTime, zone: Zone): Instant {
+    const sameDay = atLocal(day, time, zone);
+    return Date.parse(sameDay) > Date.parse(start) ? sameDay : atLocal(addDays(day, 1), time, zone);
+}
+
+export function parseYMD(day: LocalDate): { y: number; m: number; d: number } {
+    const [y, m, d] = day.split("-").map(Number);
+    return { y, m: m - 1, d };
+}
+
+export const dayOfMonth = (day: LocalDate): number => parseYMD(day).d;
+
+export function isoMonthStart(year: number, month: number): LocalDate {
+    return `${pad(year, 4)}-${pad(month + 1)}-01`;
+}
+
+export function isoDay(year: number, month: number, day: number): LocalDate {
+    return `${pad(year, 4)}-${pad(month + 1)}-${pad(day)}`;
+}
+
+export function getDaysInMonth(year: number, month: number): number {
+    return Number(monthRange(isoMonthStart(year, month)).end.slice(8));
+}
+
+export function getFirstDayOfWeek(year: number, month: number, weekStartsOn: 0 | 1 | 6 = 1): number {
+    return (weekdayOf(isoMonthStart(year, month)) - weekStartsOn + 7) % 7;
+}
+
+export const getYearDateRange = (year: number) => ({ start: isoDay(year, 0, 1), end: isoDay(year, 11, 31) });
+
+export function addMonthsToDay(day: LocalDate, delta: number): LocalDate {
+    const { y, m, d } = parseYMD(day);
+    const index = y * 12 + m + delta;
+    const ny = Math.floor(index / 12);
+    const nm = index - ny * 12;
+    return isoDay(ny, nm, Math.min(d, getDaysInMonth(ny, nm)));
+}
+
+export const addYearsToDay = (day: LocalDate, delta: number): LocalDate => addMonthsToDay(day, delta * 12);
+
+export function daysIn(start: LocalDate, end: LocalDate): LocalDate[] {
+    const days: LocalDate[] = [];
+    for (let day = start; day <= end; day = addDays(day, 1)) days.push(day);
+    return days;
+}
+
 function dayParts(day: LocalDate) {
     const [y, m, d] = day.split("-").map(Number);
     return { y, m, d };

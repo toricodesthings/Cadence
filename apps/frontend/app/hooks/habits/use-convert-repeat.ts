@@ -7,7 +7,8 @@ import { useCreateTask } from "../tasks/use-create-task";
 import { useCreateHabit } from "./use-create-habit";
 import { taskCache } from "../tasks/optimistic-helpers";
 import { habitCache } from "./optimistic-helpers";
-import { getTaskSeriesId, isPassiveTimetableTask } from "../../lib/utils/task/task-scheduling";
+import { scheduleKind, type ScheduleKind } from "@cadence/domain/task-temporal";
+import { getTaskSeriesId } from "../../lib/utils/task/task-scheduling";
 import { fromTimeValue, toTimeValue } from "../../lib/utils/date-format";
 import { today as getToday } from "../../lib/utils/user-zone";
 import { linkedAppIdSchema, parseWebsite, type LinkedAppId } from "@cadence/contracts/app-link";
@@ -25,10 +26,10 @@ function appToCarry(
     return { ok: false };
 }
 
-export type RepeatKind = "fixed" | "routine" | "task";
+export type RepeatKind = ScheduleKind;
 
 export function getTaskRepeatKind(task: Pick<Task, "interactionMode">): RepeatKind {
-    return isPassiveTimetableTask(task) ? "fixed" : "task";
+    return scheduleKind(task);
 }
 
 const DEFAULT_BLOCK_MINUTES = 60;

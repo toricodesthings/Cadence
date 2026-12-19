@@ -5,6 +5,7 @@ import {
     daysBetween,
     expandSeries,
     parseRecurrenceRule,
+    wallTimeMinutes,
     weekdayOf,
     type LocalDate,
     type Zone,
@@ -165,8 +166,7 @@ export function likelyOpenTime(
 ): string | null {
     const open = times.filter((time) => !marks[time]);
     if (now === null) return open.length === 1 ? open[0] : null;
-    const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-    const gap = (time: string) => Math.abs(minutes(time) - minutes(now));
+    const gap = (time: string) => Math.abs(wallTimeMinutes(time) - wallTimeMinutes(now));
     const nearest = [...open].sort((a, b) => gap(a) - gap(b))[0];
     return nearest !== undefined && gap(nearest) <= LIKELY_TIME_MINUTES ? nearest : null;
 }
@@ -197,4 +197,11 @@ export function habitDays<L extends { targetDate: string }>(
         .filter((date) => date >= firstDay || logsByDate.has(date))
         .filter((date) => !isPausedOn(habit.pausedUntil, date, today))
         .map((date) => ({ date, log: logsByDate.get(date) }));
+}
+
+export function parseVirtualHabitId(id: string): { habitId: string; day: LocalDate; time: string | null } | null {
+    if (!id.startsWith("habit-")) return null;
+    const [head, day, time] = id.split("--", 3);
+    if (!day) return null;
+    return { habitId: head.slice("habit-".length), day: day as LocalDate, time: time ?? null };
 }

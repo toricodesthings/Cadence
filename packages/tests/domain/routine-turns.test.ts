@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { reanchoredOrder, turnFor, turnOrderOf } from "../../../../src/domains/habits/routine-turns";
+import {
+    isRoutineActiveForCallerOn,
+    reanchoredOrder,
+    routinesDue,
+    turnFor,
+    turnOrderOf,
+} from "@cadence/domain/routine-turns";
 
 const A = "00000000-0000-4000-8000-000000000001";
 const B = "00000000-0000-4000-8000-000000000002";
@@ -48,5 +54,31 @@ describe("routine turn calculation", () => {
         };
         expect(reanchoredOrder(habit, [A, B], [A, B, C], "2026-03-02", "UTC")).toEqual([B, C, A]);
         expect(reanchoredOrder(habit, [A, B, C], [A, C], "2026-03-02", "UTC")).toEqual([A, C]);
+    });
+
+    it("filters active routines by viewer access, pause window, and turn holder", () => {
+        const base = {
+            id: "r1",
+            userId: A,
+            callerId: A,
+            title: "Dishes",
+            recurrenceRule: "FREQ=DAILY",
+            targetTime: null,
+            createdAt: "2026-01-01T00:00:00Z",
+            pausedUntil: null,
+            shareMode: "turns" as const,
+            turnOrder: [A, B],
+            turnsFrom: "2026-03-02",
+            participants: [A, B],
+        };
+        expect(isRoutineActiveForCallerOn({ ...base, access: "view" }, "2026-03-02", "2026-03-02", A, "UTC")).toBe(
+            false,
+        );
+        expect(
+            isRoutineActiveForCallerOn({ ...base, pausedUntil: "2026-03-05" }, "2026-03-02", "2026-03-02", A, "UTC"),
+        ).toBe(false);
+        expect(routinesDue([base], "2026-03-02", "2026-03-04", "2026-03-02", "UTC")).toEqual([
+            { id: "r1", title: "Dishes", days: ["2026-03-02", "2026-03-04"], targetTime: null },
+        ]);
     });
 });

@@ -2,16 +2,12 @@ import type { Task } from "@cadence/contracts/task";
 import { type LocalDate } from "@cadence/domain/time";
 import { taskMinutes } from "@cadence/domain/task-length";
 import { dayOfInstant } from "../date-format";
-import { isPassiveTimetableTask, isRecurringTask, isRecurringTaskInstance } from "../task/task-scheduling";
+import { isRecurringTask, isRecurringTaskInstance } from "../task/task-scheduling";
+import { scheduleKind, type ScheduleKind } from "@cadence/domain/task-temporal";
 import { loadWord } from "../task/day-load";
 import { daysIn } from "./calendar-math";
 
-export type ScheduleKind = "fixed" | "routine" | "task";
-
-export function scheduleKind(task: Pick<Task, "isHabit" | "interactionMode">): ScheduleKind {
-    if (task.isHabit) return "routine";
-    return isPassiveTimetableTask(task) ? "fixed" : "task";
-}
+export { scheduleKind, type ScheduleKind };
 
 export function taskDays(task: Pick<Task, "dueDate" | "endDate" | "scheduledStart">): LocalDate[] {
     if (task.scheduledStart) return [dayOfInstant(task.scheduledStart)];

@@ -1,18 +1,35 @@
 import {
     addDays,
+    addMinutesToTime,
     atLocal,
+    blockEnd as blockEndInZone,
     dayOf,
     formatInZone,
+    getDaysInMonth,
+    getFirstDayOfWeek,
+    getYearDateRange,
     isLocalDate,
+    isoDay,
+    isoMonthStart,
+    minutesBetweenTimes,
     monthRange,
     WEEK_START_INDEX,
     weekRange,
-    weekdayOf,
     wallTimeOf,
     type Instant,
     type LocalDate,
     type WallTime,
 } from "@cadence/domain/time";
+
+export {
+    addMinutesToTime,
+    getDaysInMonth,
+    getFirstDayOfWeek,
+    getYearDateRange,
+    isoDay,
+    isoMonthStart,
+    minutesBetweenTimes,
+};
 import type { SettingsView } from "@cadence/contracts/settings";
 import type { DateStyle, NlpClock } from "@cadence/nlp/core";
 import { getUserZone, today } from "./user-zone";
@@ -55,8 +72,7 @@ export const fromTimeValue = (day: LocalDate | Instant, time: WallTime): Instant
     atLocal(toDay(day), time, getUserZone());
 
 export function blockEnd(day: LocalDate, start: Instant, time: WallTime): Instant {
-    const sameDay = fromTimeValue(day, time);
-    return Date.parse(sameDay) > Date.parse(start) ? sameDay : fromTimeValue(addDays(day, 1), time);
+    return blockEndInZone(day, start, time, getUserZone());
 }
 
 export function formatTime(instant: Instant | Date): string {
@@ -116,19 +132,6 @@ export const formatMonthName = (day: LocalDate): string => format(day, { month: 
 
 export const formatMonthYear = (day: LocalDate): string => format(day, { month: "long", year: "numeric" });
 
-export function addMinutesToTime(time: string, delta: number): string {
-    const [h, m] = time.split(":").map(Number);
-    const total = (((h * 60 + m + delta) % 1440) + 1440) % 1440;
-    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-}
-
-export function minutesBetweenTimes(start: string, end: string): number {
-    const [sh, sm] = start.split(":").map(Number);
-    const [eh, em] = end.split(":").map(Number);
-    const diff = eh * 60 + em - (sh * 60 + sm);
-    return diff > 0 ? diff : diff + 1440;
-}
-
 export function relativeTime(iso: Instant, { suffix = "" }: { suffix?: string } = {}): string {
     const diffSec = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
 
@@ -175,28 +178,10 @@ export function weekdayLabels(length: number, weekStartsOn: 0 | 1 | 6 = 1): stri
     return [...WEEKDAY_NAMES.slice(shift), ...WEEKDAY_NAMES.slice(0, shift)].map((d) => d.slice(0, length));
 }
 
-export function getDaysInMonth(year: number, month: number): number {
-    return Number(monthRange(isoMonthStart(year, month)).end.slice(8));
-}
-
-export function getFirstDayOfWeek(year: number, month: number, weekStartsOn: 0 | 1 | 6 = 1): number {
-    return (weekdayOf(isoMonthStart(year, month)) - weekStartsOn + 7) % 7;
-}
-
-export function isoMonthStart(year: number, month: number): LocalDate {
-    return `${String(year).padStart(4, "0")}-${String(month + 1).padStart(2, "0")}-01`;
-}
-
-export function isoDay(year: number, month: number, day: number): LocalDate {
-    return `${isoMonthStart(year, month).slice(0, 8)}${String(day).padStart(2, "0")}`;
-}
-
 export const getMonthDateRange = (year: number, month: number) => monthRange(isoMonthStart(year, month));
 
 export const getWeekDateRange = (day: LocalDate, weekStartsOn: 0 | 1 | 6 = _config.weekStartsOn) =>
     weekRange(day, WEEK_START_NAME[weekStartsOn]);
-
-export const getYearDateRange = (year: number) => ({ start: isoDay(year, 0, 1), end: isoDay(year, 11, 31) });
 
 export function placementLabel(value: Instant | LocalDate): string {
     const day = toDay(value);

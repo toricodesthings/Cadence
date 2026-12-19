@@ -1,9 +1,29 @@
 import { formatDateSpan, formatShortDate, formatShortDateTime, formatTime, dayOfInstant } from "../date-format";
 import { getUserZone, today } from "../user-zone";
-import { classifyTaskReadShape, type TaskReadShape } from "@cadence/domain/task-temporal";
-import { resolveOccurrenceAnchor } from "@cadence/domain/task-recurrence";
+import {
+    classifyTaskReadShape,
+    isPassiveTimetableTask,
+    supportsManualTaskCompletion,
+    type TaskReadShape,
+} from "@cadence/domain/task-temporal";
+import {
+    getPassiveTimetableOccurrenceAnchor as getPassiveTimetableOccurrenceAnchorInZone,
+    getTaskSeriesId,
+    getTaskTimelineAnchor as getTaskTimelineAnchorInZone,
+    isRecurringTask,
+    isRecurringTaskInstance,
+    taskDay,
+} from "@cadence/domain/task-recurrence";
 import { untilOf, type LocalDate } from "@cadence/domain/time";
 import type { Task, TaskListQueryInput } from "@cadence/contracts/task";
+
+export {
+    getTaskSeriesId,
+    isPassiveTimetableTask,
+    isRecurringTask,
+    isRecurringTaskInstance,
+    supportsManualTaskCompletion,
+};
 
 export interface TaskScheduleSummary {
     kind: TaskReadShape;
@@ -56,26 +76,6 @@ function formatWeekdayLabel(byDay: string | null | undefined) {
     if (labels.length === 1) return labels[0];
     if (labels.length === 2) return `${labels[0]} & ${labels[1]}`;
     return `${labels.slice(0, -1).join(", ")} & ${labels.at(-1)}`;
-}
-
-export function isRecurringTask(task: Pick<Task, "recurrenceRule">) {
-    return Boolean(task.recurrenceRule);
-}
-
-export function isRecurringTaskInstance(task: Pick<Task, "isRecurringInstance" | "seriesId">) {
-    return Boolean(task.isRecurringInstance || task.seriesId);
-}
-
-export function isPassiveTimetableTask(task: Pick<Task, "interactionMode">) {
-    return task.interactionMode === "timetable";
-}
-
-export function supportsManualTaskCompletion(task: Pick<Task, "interactionMode">) {
-    return !isPassiveTimetableTask(task);
-}
-
-export function getTaskSeriesId(task: Pick<Task, "id" | "seriesId">) {
-    return task.seriesId ?? task.id;
 }
 
 export function getTaskRecurrenceSummary(
@@ -138,13 +138,7 @@ export function getPassiveTimetableOccurrenceAnchor(
     >,
     referenceDay: LocalDate = today(),
 ): LocalDate | null {
-    const own = task.dueDate ?? (task.scheduledStart ? dayOfInstant(task.scheduledStart) : null);
-
-    if (!isPassiveTimetableTask(task) || !task.recurrenceRule || !task.scheduledStart) return own;
-
-    return (
-        resolveOccurrenceAnchor({ ...task, recurrenceRule: task.recurrenceRule }, referenceDay, getUserZone()) ?? own
-    );
+    return getPassiveTimetableOccurrenceAnchorInZone(task, referenceDay, getUserZone());
 }
 
 function timedSummary(task: Pick<Task, "scheduledStart" | "scheduledEnd" | "interactionMode">): TaskScheduleSummary {
@@ -210,15 +204,14 @@ export function getTaskScheduleSummary(
 export function getTaskEffectiveAnchor(
     task: Pick<Task, "dueDate" | "endDate" | "scheduledStart" | "scheduledEnd" | "interactionMode">,
 ): LocalDate | null {
-    return getTaskScheduleSummary(task).anchorDate;
+    return taskDay(task, getUserZone());
 }
 
 export function getTaskTimelineAnchor(
     task: Parameters<typeof getPassiveTimetableOccurrenceAnchor>[0],
     referenceDay: LocalDate = today(),
 ): LocalDate | null {
-    if (isPassiveTimetableTask(task)) return getPassiveTimetableOccurrenceAnchor(task, referenceDay);
-    return getTaskEffectiveAnchor(task);
+    return getTaskTimelineAnchorInZone(task, referenceDay, getUserZone());
 }
 
 export type UseTasksFilterInput = Pick<TaskListQueryInput, "state" | "projectId" | "effectiveOnOrBeforeDate"> & {

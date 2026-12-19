@@ -1,4 +1,45 @@
+import { DomainError } from "./errors";
+
 export const ORDER_INDEX_GAP = 1024;
+
+export type TaskPlacement = { to: "top" | "bottom" } | { beforeTaskId: string } | { afterTaskId: string };
+
+export function placementBounds(
+    siblings: readonly { id: string; orderIndex: number }[],
+    placement: TaskPlacement,
+): [number | undefined, number | undefined] {
+    if ("to" in placement) {
+        return placement.to === "top" ? [undefined, siblings[0]?.orderIndex] : [siblings.at(-1)?.orderIndex, undefined];
+    }
+    const anchorId = "beforeTaskId" in placement ? placement.beforeTaskId : placement.afterTaskId;
+    const at = siblings.findIndex((row) => row.id === anchorId);
+    if (at === -1)
+        throw new DomainError(
+            "VALIDATION_ERROR",
+            "The task to place next to must be another open task in the same list",
+            400,
+        );
+    return "beforeTaskId" in placement
+        ? [siblings[at - 1]?.orderIndex, siblings[at].orderIndex]
+        : [siblings[at].orderIndex, siblings[at + 1]?.orderIndex];
+}
+
+export function computePlacementIndices(
+    siblings: readonly { id: string; orderIndex: number }[],
+    count: number,
+    placement: TaskPlacement,
+): number[] {
+    const [lo, hi] = placementBounds(siblings, placement);
+    return Array.from({ length: count }, (_, i) =>
+        lo !== undefined && hi !== undefined
+            ? lo + ((hi - lo) * (i + 1)) / (count + 1)
+            : lo !== undefined
+              ? lo + ORDER_INDEX_GAP * (i + 1)
+              : hi !== undefined
+                ? hi - ORDER_INDEX_GAP * (count - i)
+                : ORDER_INDEX_GAP * i,
+    );
+}
 
 export function computeNextOrderIndex(indices: number[]): number {
     if (indices.length === 0) return 1;
