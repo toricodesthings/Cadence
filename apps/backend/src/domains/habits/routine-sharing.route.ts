@@ -12,10 +12,10 @@ import { noteAudience, noteChange, requireOwner, routineAccess, ownerChange } fr
 import { userZone } from "../../platform/user-zone";
 import { apiValidator } from "../../platform/validation";
 import {
-    assertCanRemoveMember,
     createInvite,
     inviteCreated,
     peopleResponse,
+    removeMemberResponse,
     removeRoutineMember,
     resetInvitesResponse,
     routinePeople,
@@ -146,20 +146,21 @@ export const routineSharingRoutes = new Hono<AppEnv>()
     })
     .delete("/:id/members/:userId", apiValidator("param", listMemberParamSchema), async (c) => {
         const { id, userId: memberId } = c.req.valid("param");
-        const access = await withCallerRls(c, async (tx, userId) => {
-            const access = await routineAccess(tx, userId, id);
-            assertCanRemoveMember(access, userId, memberId, "routine");
-            if (access.shareMode === "turns" && access.participants.includes(memberId)) {
-                const zone = await userZone(tx, access.ownerId);
-                const remaining = access.participants.filter((uid) => uid !== memberId);
-                await reorderTurns(tx, turnHabitFrom(access), access.participants, remaining, todayIn(zone), zone);
-            }
-            await removeRoutineMember(tx, access, memberId);
-            return access;
-        });
-        noteAudience(c, access);
-        noteChange(c, { type: "routine" });
-        return c.json({ data: { success: true } });
+        return removeMemberResponse(
+            c,
+            memberId,
+            (tx, userId) => routineAccess(tx, userId, id),
+            async (tx, access) => {
+                if (access.shareMode === "turns" && access.participants.includes(memberId)) {
+                    const zone = await userZone(tx, access.ownerId);
+                    const remaining = access.participants.filter((uid) => uid !== memberId);
+                    await reorderTurns(tx, turnHabitFrom(access), access.participants, remaining, todayIn(zone), zone);
+                }
+                await removeRoutineMember(tx, access, memberId);
+            },
+            { type: "routine" },
+            "routine",
+        );
     })
     .delete("/:id/members", apiValidator("param", uuidParamSchema), async (c) => {
         const { id } = c.req.valid("param");

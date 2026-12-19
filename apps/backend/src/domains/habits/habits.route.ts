@@ -62,16 +62,15 @@ export const habitRoutes = new Hono<AppEnv>()
     )
     .post("/", apiValidator("json", insertHabitSchema), async (c) => {
         const idempotencyKey = getIdempotencyKey(c);
-
-        const habit = await withCallerRls(c, (tx, userId) =>
-            createHabit(tx, userId, c.req.valid("json"), idempotencyKey),
-        );
-
-        const tags = await withCallerRls(c, async (tx) => {
-            return tx.select({ tagId: habitTags.tagId }).from(habitTags).where(eq(habitTags.habitId, habit.id));
+        const data = await withCallerRls(c, async (tx, userId) => {
+            const habit = await createHabit(tx, userId, c.req.valid("json"), idempotencyKey);
+            const rows = await tx
+                .select({ tagId: habitTags.tagId })
+                .from(habitTags)
+                .where(eq(habitTags.habitId, habit.id));
+            return { ...habit, tagIds: rows.map((t) => t.tagId) };
         });
-
-        return c.json({ data: { ...habit, tagIds: tags.map((t) => t.tagId) } }, 201);
+        return c.json({ data }, 201);
     })
     .patch("/:id", apiValidator("param", uuidParamSchema), apiValidator("json", updateHabitSchema), async (c) => {
         const { id } = c.req.valid("param");

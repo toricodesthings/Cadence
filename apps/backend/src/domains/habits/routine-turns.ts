@@ -19,15 +19,7 @@ export function turnOrderOf(
     participants: readonly string[],
 ): string[] {
     const allowed = new Set(participants);
-    const base = (habit.turnOrder ?? []).filter((id) => allowed.has(id));
-    const seen = new Set(base);
-    for (const id of participants) {
-        if (!seen.has(id)) {
-            base.push(id);
-            seen.add(id);
-        }
-    }
-    return base;
+    return [...new Set([...(habit.turnOrder ?? []).filter((id) => allowed.has(id)), ...participants])];
 }
 
 export function turnFor(

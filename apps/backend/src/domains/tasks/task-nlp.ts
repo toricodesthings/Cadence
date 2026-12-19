@@ -1,4 +1,4 @@
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { type CanonicalNlpSnapshot, type DateValue, type ParsedEntity, type ResolvedRefValue } from "@cadence/nlp";
 import { atLocal, isZone, todayIn, wallTimeOf, type Zone } from "@cadence/domain/time";
 import { users, projects, tags, taskNlpMetadata } from "../../db/schema";
@@ -132,33 +132,22 @@ function given<T, P>(explicit: T | undefined, parsed: P): T | P {
 }
 
 export async function persistNlpSnapshot(tx: Tx, snapshot: CanonicalNlpSnapshot, taskId: string, userId: string) {
-    const [existing] = await tx
-        .select()
-        .from(taskNlpMetadata)
-        .where(and(eq(taskNlpMetadata.taskId, taskId), eq(taskNlpMetadata.userId, userId)))
-        .limit(1);
-
-    const snapshotRecord = snapshot as unknown as Record<string, unknown>;
     const updateValues = {
         parserVersion: snapshot.parserVersion,
         sourceSurface: snapshot.sourceSurface,
         rawInput: snapshot.rawInput,
         cleanedTitle: snapshot.cleanedTitle,
-        parseResult: snapshotRecord,
+        parseResult: snapshot as unknown as Record<string, unknown>,
         confidenceTier: snapshot.overallConfidence ?? "medium",
         isCurrent: true,
     };
-    const currentValues = { taskId, userId, ...updateValues };
-
-    if (existing) {
-        const [row] = await tx
-            .update(taskNlpMetadata)
-            .set(updateValues)
-            .where(and(eq(taskNlpMetadata.taskId, taskId), eq(taskNlpMetadata.userId, userId)))
-            .returning();
-        return row;
-    }
-
-    const [row] = await tx.insert(taskNlpMetadata).values(currentValues).returning();
+    const [row] = await tx
+        .insert(taskNlpMetadata)
+        .values({ taskId, userId, ...updateValues })
+        .onConflictDoUpdate({
+            target: taskNlpMetadata.taskId,
+            set: updateValues,
+        })
+        .returning();
     return row;
 }

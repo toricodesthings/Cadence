@@ -283,7 +283,7 @@ export async function updateCapture(
     tx: Tx,
     userId: string,
     id: string,
-    change: { rawText?: string; captureStatus?: "kept" | "discarded" },
+    change: Partial<typeof inboxItems.$inferInsert>,
 ) {
     const [row] = await tx
         .update(inboxItems)

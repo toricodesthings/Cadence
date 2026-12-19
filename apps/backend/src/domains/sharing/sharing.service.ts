@@ -1,9 +1,25 @@
 import { and, count, eq, gt, inArray, isNotNull, lte, sql } from "drizzle-orm";
+import type { LiveChange } from "@cadence/contracts/live";
 import type { InvitePreview, Joined, ListPerson, RoutineShareWay, ShareRole } from "@cadence/contracts/sharing";
 import { eventMembers, habits, listMembers, routineMembers, shareInvites, tasks } from "../../db/schema";
+import { toBase64Url } from "../../platform/auth";
 import { AppError } from "../../platform/errors";
-import { SHARE_CEILINGS, type EventAccess, type ListAccess, type RoutineAccess } from "../../platform/list-access";
+import {
+    noteAudience,
+    noteChange,
+    ownerChange,
+    requireOwner,
+    SHARE_CEILINGS,
+    type EventAccess,
+    type ListAccess,
+    type ListRole,
+    type RoutineAccess,
+    type ShareWhat,
+} from "../../platform/list-access";
+import { withCallerRls } from "../../platform/rls";
+import type { AppContext } from "../../platform/types";
 import type { Tx } from "../../types/db";
+import { appOrigin } from "../../types/env";
 
 export type InviteTarget = { listId: string } | { eventId: string } | { routineId: string };
 
@@ -14,15 +30,10 @@ const targetWhere = (target: InviteTarget) => {
 };
 
 const expired = () => new AppError(410, "LINK_EXPIRED", "This link has expired or was reset. Ask for a new one.");
-
 const full = (message: string) => new AppError(413, "SHARE_LIMIT", message);
 
 export function newInviteToken(): string {
-    const bytes = crypto.getRandomValues(new Uint8Array(32));
-    return btoa(String.fromCharCode(...bytes))
-        .replaceAll("+", "-")
-        .replaceAll("/", "_")
-        .replace(/=+$/, "");
+    return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
 export async function hashToken(token: string): Promise<string> {
@@ -148,76 +159,64 @@ async function assertJoinCapacity(
     if (joined >= maxJoined) throw full(joinedMessage);
 }
 
-export async function joinInvite(tx: Tx, userId: string, token: string): Promise<Joined> {
-    const preview = await previewInvite(tx, token);
-    const hash = await hashToken(token);
-
-    if (preview.kind === "list") {
-        if (preview.ownerId !== userId) {
-            const [already] = await tx
+const JOIN_SPEC = {
+    list: {
+        maxJoined: SHARE_CEILINGS.listsJoined,
+        peopleMsg: "This list has as many people as it can hold.",
+        joinedMsg: "You have joined as many lists as an account can hold.",
+        idOf: (p: InvitePreview) => (p as { listId: string }).listId,
+        already: (tx: Tx, id: string, userId: string) =>
+            tx
                 .select({ role: listMembers.role })
                 .from(listMembers)
-                .where(and(eq(listMembers.listId, preview.listId), eq(listMembers.userId, userId)));
-            if (!already) {
-                await assertJoinCapacity(
-                    tx,
-                    sql`cadence_join_counts(${preview.listId}::uuid) AS r`,
-                    SHARE_CEILINGS.listsJoined,
-                    "This list has as many people as it can hold.",
-                    "You have joined as many lists as an account can hold.",
-                );
-            }
-        }
-        const [row] = await tx
-            .select({ listId: sql<string | null>`r.id` })
-            .from(sql`cadence_join_list(${hash}) AS r(id)`);
-        if (!row?.listId) throw expired();
-        return { kind: "list", listId: row.listId };
-    }
-
-    if (preview.kind === "event") {
-        if (preview.ownerId !== userId) {
-            const [already] = await tx
+                .where(and(eq(listMembers.listId, id), eq(listMembers.userId, userId))),
+        counts: (id: string) => sql`cadence_join_counts(${id}::uuid) AS r`,
+        join: (hash: string) => sql`cadence_join_list(${hash}) AS r(id)`,
+        out: (id: string): Joined => ({ kind: "list", listId: id }),
+    },
+    event: {
+        maxJoined: SHARE_CEILINGS.eventsJoined,
+        peopleMsg: "This date is shared with as many people as it can hold.",
+        joinedMsg: "You've added as many shared dates as an account can hold.",
+        idOf: (p: InvitePreview) => (p as { eventId: string }).eventId,
+        already: (tx: Tx, id: string, userId: string) =>
+            tx
                 .select({ role: eventMembers.role })
                 .from(eventMembers)
-                .where(and(eq(eventMembers.eventId, preview.eventId), eq(eventMembers.userId, userId)));
-            if (!already) {
-                await assertJoinCapacity(
-                    tx,
-                    sql`cadence_event_join_counts(${preview.eventId}::uuid) AS r`,
-                    SHARE_CEILINGS.eventsJoined,
-                    "This date is shared with as many people as it can hold.",
-                    "You've added as many shared dates as an account can hold.",
-                );
-            }
-        }
-        const [row] = await tx
-            .select({ eventId: sql<string | null>`r.id` })
-            .from(sql`cadence_join_event(${hash}) AS r(id)`);
-        if (!row?.eventId) throw expired();
-        return { kind: "event", eventId: row.eventId };
-    }
+                .where(and(eq(eventMembers.eventId, id), eq(eventMembers.userId, userId))),
+        counts: (id: string) => sql`cadence_event_join_counts(${id}::uuid) AS r`,
+        join: (hash: string) => sql`cadence_join_event(${hash}) AS r(id)`,
+        out: (id: string): Joined => ({ kind: "event", eventId: id }),
+    },
+    routine: {
+        maxJoined: SHARE_CEILINGS.routinesJoined,
+        peopleMsg: "This routine is shared with as many people as it can hold.",
+        joinedMsg: "You've joined as many shared routines as an account can hold.",
+        idOf: (p: InvitePreview) => (p as { routineId: string }).routineId,
+        already: (tx: Tx, id: string, userId: string) =>
+            tx
+                .select({ role: routineMembers.role })
+                .from(routineMembers)
+                .where(and(eq(routineMembers.habitId, id), eq(routineMembers.userId, userId))),
+        counts: (id: string) => sql`cadence_routine_join_counts(${id}::uuid) AS r`,
+        join: (hash: string) => sql`cadence_join_routine(${hash}) AS r(id)`,
+        out: (id: string): Joined => ({ kind: "routine", routineId: id }),
+    },
+} as const;
 
+export async function joinInvite(tx: Tx, userId: string, token: string): Promise<Joined> {
+    const preview = await previewInvite(tx, token);
+    const spec = JOIN_SPEC[preview.kind];
+    const targetId = spec.idOf(preview);
     if (preview.ownerId !== userId) {
-        const [already] = await tx
-            .select({ role: routineMembers.role })
-            .from(routineMembers)
-            .where(and(eq(routineMembers.habitId, preview.routineId), eq(routineMembers.userId, userId)));
+        const [already] = await spec.already(tx, targetId, userId);
         if (!already) {
-            await assertJoinCapacity(
-                tx,
-                sql`cadence_routine_join_counts(${preview.routineId}::uuid) AS r`,
-                SHARE_CEILINGS.routinesJoined,
-                "This routine is shared with as many people as it can hold.",
-                "You've joined as many shared routines as an account can hold.",
-            );
+            await assertJoinCapacity(tx, spec.counts(targetId), spec.maxJoined, spec.peopleMsg, spec.joinedMsg);
         }
     }
-    const [row] = await tx
-        .select({ routineId: sql<string | null>`r.id` })
-        .from(sql`cadence_join_routine(${hash}) AS r(id)`);
-    if (!row?.routineId) throw expired();
-    return { kind: "routine", routineId: row.routineId };
+    const [row] = await tx.select({ id: sql<string | null>`r.id` }).from(spec.join(await hashToken(token)));
+    if (!row?.id) throw expired();
+    return spec.out(row.id);
 }
 
 async function clearTakes(tx: Tx, ownerId: string, listId: string, userIds?: string[]) {
@@ -304,25 +303,14 @@ const peopleColumns = {
     role: sql<ListPerson["role"]>`r.role`,
 };
 
-export {
-    assertCanRemoveMember,
-    inviteCreated,
-    peopleResponse,
-    resetInvitesResponse,
-    stopSharingResponse,
-} from "./sharing-route-helpers";
+export const listPeople = (tx: Tx, listId: string): Promise<ListPerson[]> =>
+    tx.select(peopleColumns).from(sql`cadence_list_people(${listId}::uuid) AS r`);
 
-export async function listPeople(tx: Tx, listId: string): Promise<ListPerson[]> {
-    return tx.select(peopleColumns).from(sql`cadence_list_people(${listId}::uuid) AS r`);
-}
+export const eventPeople = (tx: Tx, eventId: string): Promise<ListPerson[]> =>
+    tx.select(peopleColumns).from(sql`cadence_event_people(${eventId}::uuid) AS r`);
 
-export async function eventPeople(tx: Tx, eventId: string): Promise<ListPerson[]> {
-    return tx.select(peopleColumns).from(sql`cadence_event_people(${eventId}::uuid) AS r`);
-}
-
-export async function routinePeople(tx: Tx, habitId: string): Promise<ListPerson[]> {
-    return tx.select(peopleColumns).from(sql`cadence_routine_people(${habitId}::uuid) AS r`);
-}
+export const routinePeople = (tx: Tx, habitId: string): Promise<ListPerson[]> =>
+    tx.select(peopleColumns).from(sql`cadence_routine_people(${habitId}::uuid) AS r`);
 
 const uuidArray = (ids: string[]) =>
     sql.join(
@@ -347,4 +335,62 @@ export async function routinePersonNames(tx: Tx, userIds: string[]): Promise<Map
         .select({ id: sql<string>`r.user_id`, name: sql<string | null>`r.name` })
         .from(sql`cadence_routine_person_names(ARRAY[${uuidArray(userIds)}]) AS r`);
     return nameMap(rows);
+}
+
+export function inviteCreated(c: AppContext, token: string, expiresAt: string) {
+    return c.json({ data: { url: `${appOrigin(c.env)}/join/${token}`, expiresAt } }, 201);
+}
+
+export function assertCanRemoveMember(access: { role: ListRole }, callerId: string, memberId: string, what: ShareWhat) {
+    if (memberId !== callerId) requireOwner(access, what);
+    else if (access.role === "owner") throw new AppError(403, "OWNER_ONLY", "The owner can stop sharing, not leave.");
+}
+
+export async function peopleResponse<T>(c: AppContext, load: (tx: Tx, userId: string) => Promise<T>) {
+    const people = await withCallerRls(c, load);
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ data: people });
+}
+
+export async function removeMemberResponse<A extends { role: ListRole; audience: string[] }>(
+    c: AppContext,
+    memberId: string,
+    loadAccess: (tx: Tx, userId: string) => Promise<A>,
+    remove: (tx: Tx, access: A) => Promise<unknown>,
+    change: LiveChange,
+    what: ShareWhat,
+) {
+    const access = await withCallerRls(c, async (tx, userId) => {
+        const access = await loadAccess(tx, userId);
+        assertCanRemoveMember(access, userId, memberId, what);
+        await remove(tx, access);
+        return access;
+    });
+    noteAudience(c, access);
+    noteChange(c, change);
+    return c.json({ data: { success: true } });
+}
+
+export async function stopSharingResponse<A extends { role: ListRole; audience: string[] }>(
+    c: AppContext,
+    loadAccess: (tx: Tx, userId: string) => Promise<A>,
+    stop: (tx: Tx, userId: string, access: A) => Promise<unknown>,
+    change: LiveChange,
+    what: ShareWhat,
+) {
+    await ownerChange(c, loadAccess, stop, change, what);
+    return c.json({ data: { success: true } });
+}
+
+export async function resetInvitesResponse(
+    c: AppContext,
+    loadAccess: (tx: Tx, userId: string) => Promise<{ role: ListRole }>,
+    target: InviteTarget,
+    what: ShareWhat,
+) {
+    await withCallerRls(c, async (tx, userId) => {
+        requireOwner(await loadAccess(tx, userId), what);
+        await resetInvites(tx, userId, target);
+    });
+    return c.json({ data: { success: true } });
 }

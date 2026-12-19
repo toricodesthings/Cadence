@@ -1,14 +1,30 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { tracing } from "cloudflare:workers";
 import type { EffortEvidenceRow, Task, TaskBatch, TaskBatchFilters, TaskFilters } from "@cadence/contracts/task";
-import type { Zone } from "@cadence/domain/time";
+import { addDays, startOfDay, type LocalDate, type Zone } from "@cadence/domain/time";
 import { expandScheduleScopedTasks, isScheduleScopedTaskQuery } from "@cadence/domain/task-recurrence";
 import { tasks } from "../../db/schema";
 import { memberView } from "../../db/schema/columns";
 import type { Tx } from "../../types/db";
 import { userZone } from "../../platform/user-zone";
-import { hasNoDay, inDayWindow, onOrBefore } from "./task-filters";
 import { overlayPersonalReminders, toTask } from "./tasks.service";
+
+export const inDayWindow = (from: LocalDate, to: LocalDate, zone: Zone): SQL => {
+    const end = startOfDay(addDays(to, 1), zone);
+    return or(
+        and(isNull(tasks.scheduledStart), gte(tasks.dueDate, from), lte(tasks.dueDate, to)),
+        and(gte(tasks.scheduledStart, startOfDay(from, zone)), lt(tasks.scheduledStart, end)),
+        and(isNotNull(tasks.recurrenceRule), or(lte(tasks.dueDate, to), lt(tasks.scheduledStart, end))),
+    )!;
+};
+
+export const onOrBefore = (day: LocalDate, zone: Zone): SQL =>
+    or(
+        and(isNull(tasks.scheduledStart), lte(tasks.dueDate, day)),
+        lt(tasks.scheduledStart, startOfDay(addDays(day, 1), zone)),
+    )!;
+
+export const hasNoDay = () => and(isNull(tasks.scheduledStart), isNull(tasks.dueDate))!;
 
 type ReadFilters = TaskFilters & { limit?: number; offset?: number };
 

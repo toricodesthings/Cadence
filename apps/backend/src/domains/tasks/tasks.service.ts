@@ -44,8 +44,7 @@ const WHEN_COLUMNS = {
     zone: tasks.zone,
 };
 
-export { hasNoDay, inDayWindow, onOrBefore } from "./task-filters";
-export { buildTaskWhereClause, readTasks } from "./tasks.read";
+export { buildTaskWhereClause, hasNoDay, inDayWindow, onOrBefore, readTasks } from "./tasks.read";
 
 type NewTask = Omit<typeof tasks.$inferInsert, "userId"> & { effortOrigin?: "manual" | "accepted" | null };
 type TaskPatch = Omit<UpdateTask, "expectedUpdatedAt" | "findTime">;
@@ -207,21 +206,22 @@ export async function upsertPersonalReminder(
     taskId: string,
     fields: { reminderAt?: string | null; reminderSilenced?: boolean },
 ): Promise<{ reminderAt: string | null; reminderSilenced: boolean }> {
-    if (fields.reminderAt === null) {
-        await tx.delete(taskPersonal).where(and(eq(taskPersonal.taskId, taskId), eq(taskPersonal.userId, userId)));
-        return { reminderAt: null, reminderSilenced: false };
-    }
-    const [existing] = await tx
-        .select({ reminderAt: taskPersonal.reminderAt, reminderSilenced: taskPersonal.reminderSilenced })
-        .from(taskPersonal)
-        .where(and(eq(taskPersonal.taskId, taskId), eq(taskPersonal.userId, userId)));
+    const existing =
+        fields.reminderAt === null
+            ? undefined
+            : (
+                  await tx
+                      .select({ reminderAt: taskPersonal.reminderAt, reminderSilenced: taskPersonal.reminderSilenced })
+                      .from(taskPersonal)
+                      .where(and(eq(taskPersonal.taskId, taskId), eq(taskPersonal.userId, userId)))
+              )[0];
     const reminderAt = fields.reminderAt !== undefined ? fields.reminderAt : (existing?.reminderAt ?? null);
-    const reminderSilenced =
-        fields.reminderSilenced !== undefined ? fields.reminderSilenced : (existing?.reminderSilenced ?? false);
     if (reminderAt === null) {
         await tx.delete(taskPersonal).where(and(eq(taskPersonal.taskId, taskId), eq(taskPersonal.userId, userId)));
         return { reminderAt: null, reminderSilenced: false };
     }
+    const reminderSilenced =
+        fields.reminderSilenced !== undefined ? fields.reminderSilenced : (existing?.reminderSilenced ?? false);
     const [row] = await tx
         .insert(taskPersonal)
         .values({ taskId, userId, reminderAt, reminderSilenced })
@@ -253,6 +253,10 @@ export async function withTagIds(tx: Tx, rows: TaskRow[]): Promise<Task[]> {
             links.filter((link) => link.taskId === row.id).map((link) => link.tagId),
         ),
     );
+}
+
+export async function hydrateTasks(tx: Tx, callerId: string, rows: TaskRow[]): Promise<Task[]> {
+    return withTagIds(tx, await overlayPersonalReminders(tx, callerId, rows));
 }
 
 const isTimedFixedSeries = (t: {

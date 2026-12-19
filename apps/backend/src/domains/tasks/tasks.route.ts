@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../../platform/types";
-import { assertTaskOwnership } from "../../platform/ownership";
 import {
     assertListRoom,
     listAccess,
@@ -51,6 +50,7 @@ import {
     duplicateTask,
     justCompleted,
     moveTaskToSharedList,
+    hydrateTasks,
     overlayPersonalReminders,
     placeTasks,
     rescheduleTasks,
@@ -201,7 +201,6 @@ export const taskRoutes = new Hono<AppEnv>()
             }
 
             requireOwner(await taskAccess(tx, userId, id));
-            await assertTaskOwnership(tx, userId, id);
 
             const nlpRuntime = await loadNlpRuntime(tx, userId);
             const fallbackEnvelope = {
@@ -228,36 +227,7 @@ export const taskRoutes = new Hono<AppEnv>()
                 clock: nlpRuntime.clock,
             });
 
-            const values = {
-                rawInput: parsed.rawInput,
-                sourceSurface: parsed.sourceSurface,
-                parseResult: parsed as unknown as Record<string, unknown>,
-                cleanedTitle: parsed.cleanedTitle,
-                confidenceTier: parsed.overallConfidence ?? "medium",
-                parserVersion: parsed.parserVersion,
-                isCurrent: true,
-            } as const;
-            const [row] = await (async () => {
-                const existing = await tx
-                    .select()
-                    .from(taskNlpMetadata)
-                    .where(and(eq(taskNlpMetadata.taskId, id), eq(taskNlpMetadata.userId, userId)))
-                    .limit(1);
-
-                if (existing[0]) {
-                    const [updated] = await tx
-                        .update(taskNlpMetadata)
-                        .set(values)
-                        .where(and(eq(taskNlpMetadata.taskId, id), eq(taskNlpMetadata.userId, userId)))
-                        .returning();
-                    return [updated];
-                }
-
-                return tx
-                    .insert(taskNlpMetadata)
-                    .values({ taskId: id, userId, ...values })
-                    .returning();
-            })();
+            const row = await persistNlpSnapshot(tx, parsed, id, userId);
             await recordMutation(tx, userId, idempotencyKey, row.id);
             return row;
         });
@@ -628,17 +598,13 @@ export const taskRoutes = new Hono<AppEnv>()
         return c.json({ data: items });
     })
     .get("/batch", apiValidator("query", taskBatchQuerySchema), async (c) => {
-        const userId = c.get("userId");
         const { queries } = c.req.valid("query");
-        const items = await withRls(getDbClient(c.env), userId, (tx) =>
-            readTaskBatch(tx, userId, queries, { shared: true }),
-        );
+        const items = await withCallerRls(c, (tx, userId) => readTaskBatch(tx, userId, queries, { shared: true }));
         c.header("Cache-Control", "private, no-store");
         return c.json({ data: items });
     })
     .get("/effort-evidence", async (c) => {
-        const userId = c.get("userId");
-        const items = await withRls(getDbClient(c.env), userId, (tx) => readEffortEvidence(tx, userId));
+        const items = await withCallerRls(c, (tx, userId) => readEffortEvidence(tx, userId));
         c.header("Cache-Control", "private, no-store");
         return c.json({ data: items });
     })
@@ -646,10 +612,7 @@ export const taskRoutes = new Hono<AppEnv>()
         const { id } = c.req.valid("param");
 
         const [task] = await withCallerRls(c, async (tx, userId) =>
-            withTagIds(
-                tx,
-                await overlayPersonalReminders(tx, userId, await tx.select().from(tasks).where(eq(tasks.id, id))),
-            ),
+            hydrateTasks(tx, userId, await tx.select().from(tasks).where(eq(tasks.id, id))),
         );
 
         throwIfNotFound(task, "Task");

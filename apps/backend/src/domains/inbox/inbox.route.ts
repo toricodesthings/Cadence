@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
-import { eq, and, desc, isNull } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { getIdempotencyKey, createOnceIn } from "../../platform/idempotency";
 import { assertOwnership } from "../../platform/ownership";
 import { noteAudience, noteChange } from "../../platform/list-access";
@@ -15,9 +15,9 @@ import {
     processInboxItemSchema,
 } from "@cadence/contracts/inbox";
 import { uuidParamSchema } from "@cadence/contracts/common";
-import { AppError, throwIfNotFound } from "../../platform/errors";
+import { throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
-import { processCapture, unprocessCapture } from "./inbox.service";
+import { processCapture, unprocessCapture, updateCapture } from "./inbox.service";
 import { suggestPlacement } from "../decisions/placement";
 import { assertRowRoom, assertStorageRoom } from "../../platform/storage-ceiling";
 
@@ -89,28 +89,8 @@ export const inboxRoutes = new Hono<AppEnv>()
 
         const updated = await withCallerRls(c, async (tx, userId) => {
             await assertOwnership(tx, userId, { inboxSectionId: body.sectionId });
-            const [row] = await tx
-                .update(inboxItems)
-                .set(body)
-                .where(
-                    and(
-                        eq(inboxItems.id, id),
-                        eq(inboxItems.userId, userId),
-                        body.captureStatus ? isNull(inboxItems.placedTaskId) : undefined,
-                    ),
-                )
-                .returning();
-            if (!row && body.captureStatus) {
-                const [exists] = await tx
-                    .select({ id: inboxItems.id })
-                    .from(inboxItems)
-                    .where(and(eq(inboxItems.id, id), eq(inboxItems.userId, userId)));
-                if (exists) throw new AppError(409, "CONFLICT", "This capture was already placed");
-            }
-            return row;
+            return updateCapture(tx, userId, id, body);
         });
-
-        throwIfNotFound(updated, "Inbox item");
 
         return c.json({ data: updated });
     })

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
-import { count, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import {
     createInviteSchema,
@@ -29,21 +29,31 @@ import { todayIn } from "@cadence/domain/time";
 import { reorderTurns, turnHabitFrom } from "../habits/habits.service";
 import { AppError } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
-import { appOrigin } from "../../types/env";
 import { replanReminders } from "../push/reminder-clock";
 import { evictFromPresence } from "./list-presence";
 import { evictFromNoteCollab } from "../notes/note-collab";
-import { assertCanRemoveMember, peopleResponse, resetInvitesResponse } from "./sharing-route-helpers";
 import {
+    assertCanRemoveMember,
     createInvite,
+    inviteCreated,
     joinInvite,
     listPeople,
+    peopleResponse,
     previewInvite,
     removeMember,
+    resetInvitesResponse,
     setMemberRole,
     stopSharing,
     transferList,
 } from "./sharing.service";
+import type { Tx } from "../../types/db";
+
+const listTaskIds = (tx: Tx, listId: string) =>
+    tx
+        .select({ id: tasks.id })
+        .from(tasks)
+        .where(eq(tasks.projectId, listId))
+        .then((rows) => rows.map((r) => r.id));
 
 export const sharingRoutes = new Hono<AppEnv>()
     .post("/join", apiValidator("json", joinListSchema), async (c) => {
@@ -93,7 +103,7 @@ export const sharingRoutes = new Hono<AppEnv>()
                 requireOwner(await listAccess(tx, userId, id));
                 return createInvite(tx, userId, { listId: id }, role);
             });
-            return c.json({ data: { url: `${appOrigin(c.env)}/join/${token}`, expiresAt } }, 201);
+            return inviteCreated(c, token, expiresAt);
         },
     )
     .post(
@@ -106,20 +116,19 @@ export const sharingRoutes = new Hono<AppEnv>()
             const callerId = c.get("userId");
             const db = getDbClient(c.env);
 
-            const { taskCount } = await withRls(db, callerId, async (tx) => {
+            const { transferTaskIds } = await withRls(db, callerId, async (tx) => {
                 const access = await listAccess(tx, callerId, id);
                 requireOwner(access);
                 if (toUserId === callerId || !access.audience.includes(toUserId)) {
                     throw new AppError(404, "NOT_FOUND", "Person not found in this list");
                 }
                 await assertListRoom(tx, id, 0);
-                const [{ n }] = await tx.select({ n: count() }).from(tasks).where(eq(tasks.projectId, id));
-                return { taskCount: n };
+                return { transferTaskIds: await listTaskIds(tx, id) };
             });
 
             await withRls(db, toUserId, async (tx) => {
                 await assertRowRoom(tx, toUserId, "lists", 1);
-                if (taskCount > 0) await assertRowRoom(tx, toUserId, "tasks", taskCount);
+                if (transferTaskIds.length > 0) await assertRowRoom(tx, toUserId, "tasks", transferTaskIds.length);
             });
 
             await ownerChange(
@@ -127,13 +136,6 @@ export const sharingRoutes = new Hono<AppEnv>()
                 (tx, userId) => listAccess(tx, userId, id),
                 (tx) => transferList(tx, id, toUserId),
                 { type: "list", listId: id },
-            );
-            const transferTaskIds = await withCallerRls(c, (tx) =>
-                tx
-                    .select({ id: tasks.id })
-                    .from(tasks)
-                    .where(eq(tasks.projectId, id))
-                    .then((rows) => rows.map((r) => r.id)),
             );
             c.executionCtx.waitUntil(replanReminders(c.env, toUserId));
             c.executionCtx.waitUntil(evictFromNoteCollab(c.env, transferTaskIds));
@@ -154,8 +156,7 @@ export const sharingRoutes = new Hono<AppEnv>()
                 (tx, userId) => listAccess(tx, userId, id),
                 async (tx, userId) => {
                     const updated = await setMemberRole(tx, userId, id, memberId, role);
-                    const rows = await tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.projectId, id));
-                    return { member: updated, taskIds: rows.map((r) => r.id) };
+                    return { member: updated, taskIds: await listTaskIds(tx, id) };
                 },
                 { type: "list", listId: id },
             );
@@ -185,9 +186,9 @@ export const sharingRoutes = new Hono<AppEnv>()
         const { access, taskIds } = await withCallerRls(c, async (tx, userId) => {
             const access = await listAccess(tx, userId, id);
             assertCanRemoveMember(access, userId, memberId, "list");
-            const rows = await tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.projectId, id));
+            const taskIds = await listTaskIds(tx, id);
             await removeMember(tx, access, memberId);
-            return { access, taskIds: rows.map((r) => r.id) };
+            return { access, taskIds };
         });
         noteAudience(c, access);
         noteChange(c, { type: "list", listId: id });
@@ -201,9 +202,9 @@ export const sharingRoutes = new Hono<AppEnv>()
             c,
             (tx, userId) => listAccess(tx, userId, id),
             async (tx, userId, access) => {
-                const rows = await tx.select({ id: tasks.id }).from(tasks).where(eq(tasks.projectId, id));
+                const taskIds = await listTaskIds(tx, id);
                 await stopSharing(tx, userId, access);
-                return rows.map((r) => r.id);
+                return taskIds;
             },
             { type: "list", listId: id },
         );
