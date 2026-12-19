@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { apiAs } from "../../../../support/app";
 import { asOwner, createUser, startTestDb } from "../../../../support/db";
 
-vi.mock("../../../../../src/platform/db", async () => ({
+vi.mock("../../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../../src/platform/db")>()),
     getDbClient: (await import("../../../../support/db")).getTestDb,
 }));
 

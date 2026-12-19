@@ -1,6 +1,5 @@
 import { Hono } from "hono";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
+import type { AppEnv } from "../../platform/types";
 import { apiValidator } from "../../platform/validation";
 import { AppError, createErrorBody } from "../../platform/errors";
 import { logger, shorten, issuesFromError } from "../../platform/log";
@@ -168,7 +167,7 @@ function fromNagerHoliday(h: NagerHoliday, subCode: string | null): HolidayRecor
     };
 }
 
-export const proxyRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const proxyRoutes = new Hono<AppEnv>()
     .get("/weather", apiValidator("query", coordsQuerySchema), async (c) => {
         const { latitude, longitude } = c.req.valid("query");
         const url = `${OPEN_METEO_BASE}/v1/forecast?latitude=${roundCoordinate(latitude)}&longitude=${roundCoordinate(longitude)}&current_weather=true&temperature_unit=celsius`;

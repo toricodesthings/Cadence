@@ -3,7 +3,10 @@ import { SETTINGS_DEFAULTS } from "@cadence/contracts/settings";
 import { apiAs } from "../../support/app";
 import { asOwner, createUser, startTestDb } from "../../support/db";
 
-vi.mock("../../../src/platform/db", async () => ({ getDbClient: (await import("../../support/db")).getTestDb }));
+vi.mock("../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../src/platform/db")>()),
+    getDbClient: (await import("../../support/db")).getTestDb,
+}));
 
 import { meRoutes } from "../../../src/domains/account/me.route";
 import { inboxRoutes } from "../../../src/domains/inbox/inbox.route";

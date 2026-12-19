@@ -4,7 +4,10 @@ import { formatErrorResponse } from "../../../src/platform/errors";
 import { asOwner, createUser, startTestDb } from "../../support/db";
 import { seedSharedList } from "../../support/sharing";
 
-vi.mock("../../../src/platform/db", async () => ({ getDbClient: (await import("../../support/db")).getTestDb }));
+vi.mock("../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../src/platform/db")>()),
+    getDbClient: (await import("../../support/db")).getTestDb,
+}));
 vi.mock("../../../src/platform/redis", () => ({
     getRedis: () => null,
     getRateLimitRedis: () => null,

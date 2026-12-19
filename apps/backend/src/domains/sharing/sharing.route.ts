@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { count, eq } from "drizzle-orm";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import {
@@ -11,8 +12,7 @@ import {
 } from "@cadence/contracts/sharing";
 import { tasks } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
-import { withRls } from "../../platform/rls";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withRls, withCallerRls } from "../../platform/rls";
 import {
     assertListRoom,
     eventAccess,
@@ -21,16 +21,15 @@ import {
     noteChange,
     requireOwner,
     routineAccess,
+    ownerChange,
 } from "../../platform/list-access";
-import { ownerChange } from "../../platform/owner-change";
 import { assertRowRoom } from "../../platform/storage-ceiling";
 import { userZone } from "../../platform/user-zone";
 import { todayIn } from "@cadence/domain/time";
 import { reorderTurns, turnHabitFrom } from "../habits/habits.service";
 import { AppError } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
-import type { AuthVariables } from "../../platform/auth";
-import { appOrigin, type Env } from "../../types/env";
+import { appOrigin } from "../../types/env";
 import { replanReminders } from "../push/reminder-clock";
 import { evictFromPresence } from "./list-presence";
 import { evictFromNoteCollab } from "../notes/note-collab";
@@ -46,7 +45,7 @@ import {
     transferList,
 } from "./sharing.service";
 
-export const sharingRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const sharingRoutes = new Hono<AppEnv>()
     .post("/join", apiValidator("json", joinListSchema), async (c) => {
         const { token } = c.req.valid("json");
         const { joined, access } = await withCallerRls(c, async (tx, userId) => {

@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { getDbClient, type DbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
@@ -74,7 +75,7 @@ async function clearUserData(db: RlsClient, userId: string) {
     await db.delete(projects).where(eq(projects.userId, userId));
 }
 
-export const debugRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const debugRoutes = new Hono<AppEnv>()
     .post("/clear", async (c) => {
         const { userId } = requireAdmin(c);
         const db = getDbClient(c.env);

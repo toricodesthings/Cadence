@@ -2,9 +2,9 @@ import { WS_CLOSE } from "@cadence/contracts/live";
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../../types/env";
 import { getDbClient } from "../../platform/db";
+import { withRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
 import { listAccess } from "../../platform/list-access";
-import { withRls } from "../../platform/rls";
 import { logger, issuesFromError } from "../../platform/log";
 import { authenticateWsRequest, refuseWs } from "../../platform/ws-auth";
 

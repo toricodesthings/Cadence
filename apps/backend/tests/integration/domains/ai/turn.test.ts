@@ -4,7 +4,10 @@ import { addDays } from "@cadence/domain/time";
 import { apiAs } from "../../../support/app";
 import { asOwner, createUser, startTestDb } from "../../../support/db";
 
-vi.mock("../../../../src/platform/db", async () => ({ getDbClient: (await import("../../../support/db")).getTestDb }));
+vi.mock("../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../src/platform/db")>()),
+    getDbClient: (await import("../../../support/db")).getTestDb,
+}));
 
 import { loadSnapshot, userClock } from "../../../../src/domains/ai/turn";
 import { serveMcp } from "../../../../src/domains/mcp/server";

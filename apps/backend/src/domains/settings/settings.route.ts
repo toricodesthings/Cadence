@@ -1,10 +1,9 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { checkIdempotency, getIdempotencyKey, recordMutation } from "../../platform/idempotency";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { inboxItems, notificationState, savedFocusViews, taskNlpMetadata, users } from "../../db/schema";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import { apiValidator } from "../../platform/validation";
 import { throwIfNotFound } from "../../platform/errors";
 import { ensureFocusPresets, hideOrDeleteFocusView } from "./focus-presets";
@@ -34,7 +33,7 @@ const toNotificationState = (row: NotificationStateRow): NotificationState => ({
     objectType: row.objectType as NotificationState["objectType"],
 });
 
-export const settingsRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const settingsRoutes = new Hono<AppEnv>()
     .post("/intelligence-history/clear", async (c) => {
         await withCallerRls(c, async (tx, userId) => {
             await tx.delete(taskNlpMetadata).where(eq(taskNlpMetadata.userId, userId));

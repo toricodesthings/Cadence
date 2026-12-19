@@ -3,12 +3,14 @@ import { Hono } from "hono";
 import { createTestApp } from "../../../support/app";
 import { asOwner, createUser, getTestDb, startTestDb } from "../../../support/db";
 
-vi.mock("../../../../src/platform/db", async () => ({ getDbClient: (await import("../../../support/db")).getTestDb }));
+vi.mock("../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../src/platform/db")>()),
+    getDbClient: (await import("../../../support/db")).getTestDb,
+}));
 
 import { accountRoutes } from "../../../../src/domains/account/account.route";
 import { aiMemories, tags, taskTags, tasks, mutationDedup } from "../../../../src/db/schema";
 import { withRls } from "../../../../src/platform/rls";
-
 beforeAll(startTestDb);
 afterEach(() => vi.restoreAllMocks());
 

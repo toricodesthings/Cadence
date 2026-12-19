@@ -1,4 +1,5 @@
 import { eq, and, sql } from "drizzle-orm";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { mutationDedup } from "../db/schema";
 import type { Tx } from "../types/db";
 import type { Context } from "hono";
@@ -76,4 +77,27 @@ export async function createOnce<R extends { id: string }>(
     const [row] = await insertWithClientId(insert);
     await recordMutation(tx, userId, idempotencyKey, row.id);
     return row;
+}
+
+export function createOnceIn<T extends PgTable & { id: PgColumn; userId: PgColumn }>(
+    tx: Tx,
+    table: T,
+    callerId: string,
+    idempotencyKey: string | undefined,
+    insert: () => Promise<(T["$inferSelect"] & { id: string })[]>,
+    rowOwnerId = callerId,
+): Promise<T["$inferSelect"] & { id: string }> {
+    return createOnce(
+        tx,
+        callerId,
+        idempotencyKey,
+        async (id) =>
+            (await tx
+                .select()
+                .from(table as PgTable)
+                .where(and(eq(table.id, id), eq(table.userId, rowOwnerId)))) as (T["$inferSelect"] & {
+                id: string;
+            })[],
+        insert,
+    );
 }

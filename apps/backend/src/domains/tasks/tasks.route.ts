@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { AppContext, AppEnv } from "../../platform/types";
 import { assertTaskOwnership } from "../../platform/ownership";
 import {
     assertListRoom,
@@ -17,15 +18,13 @@ import { z } from "zod";
 import { parseCanonicalNlpEnvelope, type CanonicalNlpEnvelope } from "@cadence/nlp";
 import { tasks, tags, taskTags, taskNlpMetadata } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
+import { withRls, withCallerRls } from "../../platform/rls";
 import { checkIdempotency, getIdempotencyKey, recordMutation, storedResult } from "../../platform/idempotency";
-import { withRls } from "../../platform/rls";
-import { withCallerRls } from "../../platform/caller-rls";
 import { readEffortEvidence, readTaskBatch, readTasks } from "./tasks.read";
 import { CONFIDENCE_TIERS } from "@cadence/nlp/core";
 import { hasTaskTemporalMutation } from "@cadence/domain/task-temporal";
 import { computeGappedOrderIndex } from "@cadence/domain/ordering";
 import { apiValidator } from "../../platform/validation";
-import type { AuthVariables } from "../../platform/auth";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import { taskTagSchema } from "@cadence/contracts/tag";
 import {
@@ -41,7 +40,6 @@ import {
     updateTaskSchema,
 } from "@cadence/contracts/task";
 import type { Tx } from "../../types/db";
-import type { Env } from "../../types/env";
 import { loadNlpRuntime, inferTaskFieldsFromParse, persistNlpSnapshot } from "./task-nlp";
 import { recordSlot } from "../ai/memory/planning.service";
 import { suggestEffortGuess } from "../decisions/effort-guess";
@@ -67,7 +65,6 @@ import {
     type TaskSlot,
 } from "./tasks.service";
 import { userZone } from "../../platform/user-zone";
-import type { Context } from "hono";
 import type { Zone } from "@cadence/domain/time";
 import type { Task, TaskRow } from "@cadence/contracts/task";
 
@@ -102,24 +99,21 @@ async function replayedTask(tx: Tx, userId: string, idempotencyKey: string | und
     return existing;
 }
 
-type RouteContext = Context<{ Bindings: Env; Variables: AuthVariables }>;
-
 function actingAs(access: ListAccess | null, userId: string) {
     requireEdit(access);
     const ownerId = access?.ownerId ?? userId;
     return { ownerId, guest: ownerId !== userId };
 }
 
-function announce(c: RouteContext, accesses: (ListAccess | null)[], rows: Task[]) {
+function announce(c: AppContext, accesses: (ListAccess | null)[], rows: Task[]) {
     noteAudience(c, ...accesses);
     for (const task of rows) noteChange(c, { type: "task", task });
 }
 
 type Group = { access: ListAccess | null; ids: string[]; ownerId: string; guest: boolean };
 
-async function batchWrite(c: RouteContext, taskIds: string[], write: (tx: Tx, group: Group) => Promise<TaskRow[]>) {
-    const userId = c.get("userId");
-    const done = await withRls(getDbClient(c.env), userId, async (tx) => {
+async function batchWrite(c: AppContext, taskIds: string[], write: (tx: Tx, group: Group) => Promise<TaskRow[]>) {
+    const done = await withCallerRls(c, async (tx, userId) => {
         const groups = await tasksByOwner(tx, userId, taskIds, { skipMissing: true });
         const rows: Task[] = [];
         const own: Task[] = [];
@@ -171,7 +165,7 @@ function withInferred(body: CreateTaskBody, inferred: ReturnType<typeof inferTas
     };
 }
 
-export const taskRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const taskRoutes = new Hono<AppEnv>()
     .post("/:id/duplicate", apiValidator("param", uuidParamSchema), async (c) => {
         const { id } = c.req.valid("param");
         const idempotencyKey = getIdempotencyKey(c);

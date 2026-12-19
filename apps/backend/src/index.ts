@@ -8,7 +8,7 @@ import { PRODUCTION_ORIGIN, appOrigin, getDeploymentStage, isAllowedOrigin } fro
 import { authMiddleware } from "./platform/auth";
 import { createErrorBody, formatErrorResponse } from "./platform/errors";
 import { createRequestContext, getRequestId, logErrorResponse, setRequestErrorCode } from "./platform/request-log";
-import type { AppContext } from "./platform/types";
+import type { AppContext, AppEnv } from "./platform/types";
 import { taskRoutes } from "./domains/tasks/tasks.route";
 import { projectRoutes } from "./domains/projects/projects.route";
 import { sharingRoutes } from "./domains/sharing/sharing.route";
@@ -44,7 +44,7 @@ import { LIVE_PATH, ORIGIN_HEADER, connectLive, replanAfterWrites } from "./doma
 import { PRESENCE_PATH_RE, connectPresence } from "./domains/sharing/list-presence";
 import { NOTE_COLLAB_PATH_RE, connectNoteCollab } from "./domains/notes/note-collab";
 
-export const app = new Hono<{ Bindings: Env; Variables: import("./platform/auth").AuthVariables }>();
+export const app = new Hono<AppEnv>();
 
 function areDebugRoutesEnabled(env: Env): boolean {
     const stage = getDeploymentStage(env);
@@ -105,6 +105,17 @@ function rateLimitResponse(c: AppContext) {
     );
 }
 
+function rateLimit(
+    pick: (c: AppContext) => { limiter: RateLimit | undefined; key: string },
+): (c: AppContext, next: () => Promise<void>) => Promise<Response | void> {
+    return async (c, next) => {
+        if (c.req.method === "OPTIONS") return next();
+        const { limiter, key } = pick(c);
+        if (limiter && !(await limiter.limit({ key })).success) return rateLimitResponse(c);
+        await next();
+    };
+}
+
 app.use("/api/v1/debug/*", async (c, next) => {
     if (!areDebugRoutesEnabled(c.env)) {
         return c.notFound();
@@ -112,15 +123,10 @@ app.use("/api/v1/debug/*", async (c, next) => {
     await next();
 });
 
-app.use("/api/v1/*", async (c, next) => {
-    if (c.req.method === "OPTIONS") return next();
-    const ip = c.req.header("cf-connecting-ip") || "unknown";
-    if (c.env.RATE_LIMITER) {
-        const { success } = await c.env.RATE_LIMITER.limit({ key: ip });
-        if (!success) return rateLimitResponse(c);
-    }
-    await next();
-});
+app.use(
+    "/api/v1/*",
+    rateLimit((c) => ({ limiter: c.env.RATE_LIMITER, key: c.req.header("cf-connecting-ip") || "unknown" })),
+);
 
 app.route("/api/v1/session", sessionRoutes);
 app.route("/api/v1/mistwood/erase", eraseRoutes);
@@ -129,24 +135,20 @@ app.route("/api/v1/avatars", avatarFileRoutes);
 
 app.use("/api/v1/*", authMiddleware);
 
-app.use("/api/v1/*", async (c, next) => {
-    if (c.req.method === "OPTIONS") return next();
-    const limiter = c.req.method === "GET" ? c.env.RATE_LIMITER_READ : c.env.RATE_LIMITER_WRITE;
-    if (limiter && !(await limiter.limit({ key: c.get("userId") })).success) return rateLimitResponse(c);
-    await next();
-});
+app.use(
+    "/api/v1/*",
+    rateLimit((c) => ({
+        limiter: c.req.method === "GET" ? c.env.RATE_LIMITER_READ : c.env.RATE_LIMITER_WRITE,
+        key: c.get("userId"),
+    })),
+);
 
 app.use("/api/v1/*", replanAfterWrites);
 
-app.use("/api/v1/debug/*", async (c, next) => {
-    if (c.req.method === "OPTIONS") return next();
-    const userId = c.get("userId");
-    if (c.env.RATE_LIMITER_ADMIN) {
-        const { success } = await c.env.RATE_LIMITER_ADMIN.limit({ key: userId });
-        if (!success) return rateLimitResponse(c);
-    }
-    await next();
-});
+app.use(
+    "/api/v1/debug/*",
+    rateLimit((c) => ({ limiter: c.env.RATE_LIMITER_ADMIN, key: c.get("userId") })),
+);
 const apiApp = app
     .route("/api/v1/tasks", taskRoutes)
     .route("/api/v1/projects", projectRoutes)

@@ -1,7 +1,7 @@
 import { eq, and, or, ne, lt, lte, isNull, sql, gte, count, avg, inArray } from "drizzle-orm";
 import { type DbClient } from "./db";
-import type { Tx } from "../types/db";
 import { withRls } from "./rls";
+import type { Tx } from "../types/db";
 import { tasks, taskMetrics, usageEvents, userMetrics, habitLogs, habits } from "../db/schema";
 import { habitDays } from "@cadence/domain/repeats";
 import { addDays, dayOf, expandSeries, startOfDay, todayIn, type LocalDate, type Zone } from "@cadence/domain/time";

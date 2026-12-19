@@ -1,13 +1,12 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm";
-import type { Context } from "hono";
 import type { LiveChange } from "@cadence/contracts/live";
 import type { RoutineShareMode } from "@cadence/contracts/habit";
 import type { ListRole, ShareRole } from "@cadence/contracts/sharing";
 import { eventMembers, habits, listMembers, personalEvents, projects, routineMembers, tasks } from "../db/schema";
+import { withCallerRls } from "./rls";
 import { AppError } from "./errors";
-import type { AuthVariables } from "./auth";
+import type { AppContext } from "./types";
 import type { Tx } from "../types/db";
-import type { Env } from "../types/env";
 
 export type { ListRole };
 export type ListAccess = { listId: string; ownerId: string; role: ListRole; audience: string[] };
@@ -175,16 +174,31 @@ export function requireOwner(access: { role: ListRole } | null, what: ShareWhat 
     }
 }
 
-type RouteContext = Context<{ Bindings: Env; Variables: AuthVariables }>;
-
-export function noteAudience(c: RouteContext, ...accesses: ({ audience: string[] } | null)[]): void {
+export function noteAudience(c: AppContext, ...accesses: ({ audience: string[] } | null)[]): void {
     const ids = new Set(c.get("liveAudience") ?? []);
     for (const access of accesses) for (const id of access?.audience ?? []) ids.add(id);
     c.set("liveAudience", [...ids]);
 }
 
-export function noteChange(c: RouteContext, change: LiveChange): void {
+export function noteChange(c: AppContext, change: LiveChange): void {
     c.set("liveChanges", [...(c.get("liveChanges") ?? []), change]);
+}
+
+export async function ownerChange<A extends { audience: string[]; role: ListRole }, T>(
+    c: AppContext,
+    resolve: (tx: Tx, userId: string) => Promise<A>,
+    change: (tx: Tx, userId: string, access: A) => Promise<T>,
+    liveChange: LiveChange,
+    what: ShareWhat = "list",
+) {
+    const { result, access } = await withCallerRls(c, async (tx, userId) => {
+        const access = await resolve(tx, userId);
+        requireOwner(access, what);
+        return { result: await change(tx, userId, access), access };
+    });
+    noteAudience(c, access);
+    noteChange(c, liveChange);
+    return { result, access };
 }
 
 export function shapeFor(change: LiveChange, recipientId: string): LiveChange {

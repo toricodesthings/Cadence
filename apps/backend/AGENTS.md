@@ -35,7 +35,7 @@ Within each group, the primary resource comes before sub-resources.
 - RLS policies compare against `rlsUserId`. Never inline `current_setting`.
 - Never trust a `userId` sent by the client.
 - Another user's row is a 404 under RLS, except rows in a list shared with the caller (`cadence_member_lists`).
-- A route touching a shared list, event or routine resolves `listAccess`/`tasksByOwner`/`eventAccess`/`routineAccess` (`platform/list-access.ts`, plus `platform/owner-change.ts`), enforces the role and passes `ownerId` to services. Never relax a service's `user_id` filter. Check referenced ids with the `platform/ownership.ts` asserts.
+- A route touching a shared list, event or routine resolves `listAccess`/`tasksByOwner`/`eventAccess`/`routineAccess`/`ownerChange` (`platform/list-access.ts`), enforces the role and passes `ownerId` to services. Never relax a service's `user_id` filter. Check referenced ids with the `platform/ownership.ts` asserts.
 - Shared writes call `noteAudience`; writes that return a row (or refetch hint) call `noteChange`.
 - Personal data on a shared row goes in a `(row_id, user_id)` table, never a column on the row.
 - `task_personal` holds members' reminders; tags are per person via `task_tags` RLS; `cadence_transfer_list` and `cadence_move_task_to_list` are the only paths that re-own rows.

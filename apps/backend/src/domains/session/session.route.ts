@@ -1,4 +1,5 @@
 import { eq, sql } from "drizzle-orm";
+import type { AppEnv } from "../../platform/types";
 import { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import type { Context } from "hono";
@@ -12,8 +13,8 @@ import {
     type AuthVariables,
 } from "../../platform/auth";
 import { getDbClient } from "../../platform/db";
-import { AppError, createErrorBody } from "../../platform/errors";
 import { withRls } from "../../platform/rls";
+import { AppError, createErrorBody } from "../../platform/errors";
 import { users } from "../../db/schema";
 
 const SESSION_PATH = "/api/v1/session";
@@ -329,7 +330,7 @@ async function rejectCrossOriginCookiePost(
     c.header("Cache-Control", "no-store");
 }
 
-export const sessionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const sessionRoutes = new Hono<AppEnv>()
     .use(rejectCrossOriginCookiePost)
     .post("/token", async (c) => {
         const { issuer, clientId, clientSecret } = requireOAuthConfig(c.env, true);

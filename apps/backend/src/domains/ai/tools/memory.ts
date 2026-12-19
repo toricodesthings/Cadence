@@ -11,8 +11,8 @@ import {
 import { localDateSchema } from "@cadence/contracts/common";
 import { PLANNING_OFFERS, timeOfDaySchema } from "@cadence/contracts/planning";
 import { getDbClient, type DbClient } from "../../../platform/db";
-import type { Tx } from "../../../types/db";
 import { withRls } from "../../../platform/rls";
+import type { Tx } from "../../../types/db";
 import { withinDailyBudget } from "../../../platform/daily-budget";
 import { logger, hashIdentifier, issuesFromError } from "../../../platform/log";
 import { aiMemories } from "../../../db/schema";

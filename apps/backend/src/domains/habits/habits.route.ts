@@ -1,8 +1,9 @@
 import { tracing } from "cloudflare:workers";
+import type { AppEnv } from "../../platform/types";
 import { Hono } from "hono";
 import { eq, and, inArray, gte, lte } from "drizzle-orm";
 import { getIdempotencyKey } from "../../platform/idempotency";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { daysBetween, todayIn } from "@cadence/domain/time";
 import { habitLogs, habitTags } from "../../db/schema";
 import {
@@ -13,8 +14,6 @@ import {
     habitListQuerySchema,
 } from "@cadence/contracts/habit";
 import { uuidParamSchema } from "@cadence/contracts/common";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { noteAudience, noteChange, requireOwner, routineAccess, type RoutineAccess } from "../../platform/list-access";
 import { apiValidator } from "../../platform/validation";
@@ -36,7 +35,7 @@ const noteSharedRoutine = (c: Parameters<typeof noteAudience>[0], access: Routin
     }
 };
 
-export const habitRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const habitRoutes = new Hono<AppEnv>()
     .post(
         "/:id/resolve",
         apiValidator("param", uuidParamSchema),

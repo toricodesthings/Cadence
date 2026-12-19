@@ -402,16 +402,14 @@ describe("resolving occurrences", () => {
 describe("views", () => {
     it("weekly: commits the SQL snapshot before projecting non-empty routines", async () => {
         await create();
-        const originalRls = rls.withRls;
+        const originalCallerRls = rls.withCallerRls;
         const originalProjection = service.projectHabitRange;
         let committed = false;
-        vi.spyOn(rls, "withRls").mockImplementation(
-            async <T>(db: DbClient, userId: string, fn: (tx: Tx) => Promise<T>) => {
-                const result = await originalRls(db, userId, fn);
-                committed = true;
-                return result;
-            },
-        );
+        vi.spyOn(rls, "withCallerRls").mockImplementation(async (c, fn) => {
+            const result = await originalCallerRls(c, fn);
+            committed = true;
+            return result;
+        });
         const projection = vi.spyOn(service, "projectHabitRange").mockImplementation((...args) => {
             expect(committed).toBe(true);
             return originalProjection(...args);

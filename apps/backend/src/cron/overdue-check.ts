@@ -1,10 +1,10 @@
 import { eq, and, lt, sql, inArray, isNull, or } from "drizzle-orm";
 import { getDbClient, type DbClient } from "../platform/db";
+import { withRls } from "../platform/rls";
 import { mutationDedup, aiImages, usageEvents } from "../db/schema";
 import { nightlyForUser } from "../domains/ai/memory/nightly";
 import { sendMemoryMessages } from "../domains/ai/memory/queue";
 import { aiImageKey, deleteImageObjects, IMAGE_RETENTION_DAYS, ORPHAN_HOURS } from "../domains/ai/images/chat-images";
-import { withRls } from "../platform/rls";
 import { logger, hashIdentifier, issuesFromError } from "../platform/log";
 import { runMemoryJob } from "../domains/ai/memory/memory-job";
 import type { Env } from "../types/env";
@@ -23,37 +23,37 @@ async function forEachUser(db: DbClient, userIds: string[], fn: (tx: Tx, userId:
     return total;
 }
 
-export async function pruneStaleMutations(env: Env, now: Date = new Date()) {
+async function pruneOlderThan(
+    env: Env,
+    table: typeof mutationDedup | typeof usageEvents,
+    days: number,
+    now: Date,
+    userIds?: string[],
+) {
     const db = getDbClient(env);
-    const cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-
-    return forEachUser(db, await cronUserIds(db, now), async (tx, userId) => {
+    const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+    return forEachUser(db, userIds ?? (await cronUserIds(db, now)), async (tx, userId) => {
         const deleted = await tx
-            .delete(mutationDedup)
-            .where(and(eq(mutationDedup.userId, userId), lt(mutationDedup.createdAt, cutoff)))
-            .returning({ id: mutationDedup.id });
+            .delete(table)
+            .where(and(eq(table.userId, userId), lt(table.createdAt, cutoff)))
+            .returning({ id: table.id });
         return deleted.length;
     });
+}
+
+export function pruneStaleMutations(env: Env, now: Date = new Date(), userIds?: string[]) {
+    return pruneOlderThan(env, mutationDedup, 7, now, userIds);
 }
 
 export const USAGE_EVENT_RETENTION_DAYS = 90;
 
-export async function pruneUsageEvents(env: Env, now: Date = new Date()) {
-    const db = getDbClient(env);
-    const cutoff = new Date(now.getTime() - USAGE_EVENT_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
-
-    return forEachUser(db, await cronUserIds(db, now), async (tx, userId) => {
-        const deleted = await tx
-            .delete(usageEvents)
-            .where(and(eq(usageEvents.userId, userId), lt(usageEvents.createdAt, cutoff)))
-            .returning({ id: usageEvents.id });
-        return deleted.length;
-    });
+export function pruneUsageEvents(env: Env, now: Date = new Date(), userIds?: string[]) {
+    return pruneOlderThan(env, usageEvents, USAGE_EVENT_RETENTION_DAYS, now, userIds);
 }
 
-export async function runMemoryNightly(env: Env, now: Date = new Date()) {
+export async function runMemoryNightly(env: Env, now: Date = new Date(), preloadedUserIds?: string[]) {
     const db = getDbClient(env);
-    const userIds = await cronUserIds(db, now);
+    const userIds = preloadedUserIds ?? (await cronUserIds(db, now));
     if (env.MEMORY_QUEUE) {
         for (let i = 0; i * NIGHTLY_CHUNK < userIds.length; i++) {
             const chunk = userIds
@@ -80,14 +80,14 @@ export async function runMemoryNightly(env: Env, now: Date = new Date()) {
 const NIGHTLY_CHUNK = 25;
 const NIGHTLY_BUDGET_MS = 8 * 60_000;
 
-export async function pruneAiImages(env: Env, now: Date = new Date()) {
+export async function pruneAiImages(env: Env, now: Date = new Date(), userIds?: string[]) {
     const bucket = env.USER_ASSETS;
     if (!bucket) return 0;
     const db = getDbClient(env);
     const orphanCutoff = new Date(now.getTime() - ORPHAN_HOURS * 60 * 60 * 1000).toISOString();
     const idleCutoff = new Date(now.getTime() - IMAGE_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
-    return forEachUser(db, await cronUserIds(db, now), async (tx, userId) => {
+    return forEachUser(db, userIds ?? (await cronUserIds(db, now)), async (tx, userId) => {
         const rows = await tx
             .select({ id: aiImages.id, mediaType: aiImages.mediaType })
             .from(aiImages)
@@ -123,12 +123,13 @@ const DAILY_HOUR_UTC = 6;
 
 export async function runHourlyCron(env: Env, now: Date = new Date()) {
     if (now.getUTCHours() !== DAILY_HOUR_UTC) return;
+    const userIds = await cronUserIds(getDbClient(env), now);
     const [mutations, memories, backstop, images, usage] = await Promise.allSettled([
-        pruneStaleMutations(env, now),
-        runMemoryNightly(env, now),
+        pruneStaleMutations(env, now, userIds),
+        runMemoryNightly(env, now, userIds),
         runMemoryJob(env, now),
-        pruneAiImages(env, now),
-        pruneUsageEvents(env, now),
+        pruneAiImages(env, now, userIds),
+        pruneUsageEvents(env, now, userIds),
     ]);
     const ok = <T>(result: PromiseSettledResult<T>) => (result.status === "fulfilled" ? result.value : undefined);
     const failed = Object.entries({ mutations, memories, backstop, images, usage }).filter(

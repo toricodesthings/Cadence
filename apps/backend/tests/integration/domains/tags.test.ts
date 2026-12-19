@@ -5,7 +5,10 @@ import { createUser, getTestDb, startTestDb } from "../../support/db";
 import { withRls } from "../../../src/platform/rls";
 import { findOrCreateTags } from "../../../src/domains/tags/tags.service";
 
-vi.mock("../../../src/platform/db", async () => ({ getDbClient: (await import("../../support/db")).getTestDb }));
+vi.mock("../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../src/platform/db")>()),
+    getDbClient: (await import("../../support/db")).getTestDb,
+}));
 
 import { tagRoutes } from "../../../src/domains/tags/tags.route";
 

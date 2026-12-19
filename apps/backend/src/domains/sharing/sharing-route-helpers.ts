@@ -1,9 +1,8 @@
 import type { Context } from "hono";
 import type { LiveChange } from "@cadence/contracts/live";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
-import { requireOwner, type ListRole, type ShareWhat } from "../../platform/list-access";
-import { ownerChange } from "../../platform/owner-change";
+import { requireOwner, type ListRole, type ShareWhat, ownerChange } from "../../platform/list-access";
 import type { AuthVariables } from "../../platform/auth";
 import type { Tx } from "../../types/db";
 import { appOrigin, type Env } from "../../types/env";

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { z } from "zod";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { approveMcpConnectSchema, mcpScopeSchema, type McpConnection } from "@cadence/contracts/connections";
@@ -9,8 +10,6 @@ import { AppError, throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
 import { isZone } from "@cadence/domain/time";
 import { syncUserZone } from "../../platform/user-zone";
-import type { AuthVariables } from "../../platform/auth";
-import type { Env } from "../../types/env";
 import {
     approveConnectRequest,
     declineConnectUrl,
@@ -24,7 +23,7 @@ const FRESH_MS = 10 * 60_000;
 const requestParam = z.object({ request: z.string().min(16).max(512) });
 const idParam = z.object({ id: z.uuid() });
 
-export const connectionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const connectionRoutes = new Hono<AppEnv>()
     .post(
         "/requests/:request/approve",
         apiValidator("param", requestParam),

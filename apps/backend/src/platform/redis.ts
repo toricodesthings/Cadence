@@ -32,6 +32,4 @@ export function getRedis(env: Env): Redis | null {
     return buildRedisClient(env);
 }
 
-export function getRateLimitRedis(env: Env): Redis | null {
-    return buildRedisClient(env);
-}
+export const getRateLimitRedis = getRedis;

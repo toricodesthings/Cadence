@@ -1,12 +1,11 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { insertPersonalEventSchema, updatePersonalEventSchema } from "@cadence/contracts/personal-event";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import { getIdempotencyKey } from "../../platform/idempotency";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { eventAccess, noteAudience, noteChange, requireOwner } from "../../platform/list-access";
 import { apiValidator } from "../../platform/validation";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import {
     createEvent,
     deleteEvent,
@@ -16,7 +15,7 @@ import {
     updateEvent,
 } from "./personal-events.service";
 
-export const personalEventRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const personalEventRoutes = new Hono<AppEnv>()
 
     .post("/", apiValidator("json", insertPersonalEventSchema), async (c) => {
         const body = c.req.valid("json");

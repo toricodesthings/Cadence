@@ -2,7 +2,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiAs, createTestApp } from "../../../support/app";
 import { asOwner, createUser, getTestDb, startTestDb } from "../../../support/db";
 
-vi.mock("../../../../src/platform/db", async () => ({ getDbClient: (await import("../../../support/db")).getTestDb }));
+vi.mock("../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../src/platform/db")>()),
+    getDbClient: (await import("../../../support/db")).getTestDb,
+}));
 
 import { aiImageRoutes } from "../../../../src/domains/ai/images/images.route";
 import { aiRoutes } from "../../../../src/domains/ai/ai.route";
@@ -11,7 +14,6 @@ import { resolveOrCreateConversation } from "../../../../src/domains/ai/persiste
 import { pruneAiImages } from "../../../../src/cron/overdue-check";
 import { hashIdentifier } from "../../../../src/platform/log";
 import { withRls } from "../../../../src/platform/rls";
-
 beforeAll(startTestDb);
 
 function webp(width = 2, height = 2): Uint8Array {

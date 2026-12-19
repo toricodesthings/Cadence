@@ -3,7 +3,10 @@ import { apiAs } from "../support/app";
 import { asOwner, createUser, startTestDb } from "../support/db";
 import { tokenOf } from "../support/sharing";
 
-vi.mock("../../src/platform/db", async () => ({ getDbClient: (await import("../support/db")).getTestDb }));
+vi.mock("../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../src/platform/db")>()),
+    getDbClient: (await import("../support/db")).getTestDb,
+}));
 
 import { personalEvents } from "../../src/db/schema";
 import { personalEventRoutes } from "../../src/domains/personal-events/personal-events.route";

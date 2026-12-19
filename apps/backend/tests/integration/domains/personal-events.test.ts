@@ -4,7 +4,10 @@ import { createUser, getTestDb, startTestDb } from "../../support/db";
 import { withRls } from "../../../src/platform/rls";
 import { assertRowRoom } from "../../../src/platform/storage-ceiling";
 
-vi.mock("../../../src/platform/db", async () => ({ getDbClient: (await import("../../support/db")).getTestDb }));
+vi.mock("../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../src/platform/db")>()),
+    getDbClient: (await import("../../support/db")).getTestDb,
+}));
 
 import { personalEventRoutes } from "../../../src/domains/personal-events/personal-events.route";
 

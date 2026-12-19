@@ -1,11 +1,10 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import { listMemberParamSchema } from "@cadence/contracts/sharing";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { eventAccess, noteAudience, noteChange, requireOwner } from "../../platform/list-access";
 import { apiValidator } from "../../platform/validation";
-import type { AuthVariables } from "../../platform/auth";
-import type { Env } from "../../types/env";
 import {
     assertCanRemoveMember,
     createInvite,
@@ -18,7 +17,7 @@ import {
     stopSharingResponse,
 } from "../sharing/sharing.service";
 
-export const personalEventSharingRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const personalEventSharingRoutes = new Hono<AppEnv>()
     .post("/:id/invites", apiValidator("param", uuidParamSchema), async (c) => {
         const { id } = c.req.valid("param");
         const { token, expiresAt } = await withCallerRls(c, async (tx, userId) => {

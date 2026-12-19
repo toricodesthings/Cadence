@@ -1,8 +1,9 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { z } from "zod";
 import { AVATAR_LIMITS, type SettingsView } from "@cadence/contracts/settings";
-import { fetchMistwoodUserinfo, type AuthVariables } from "../../platform/auth";
-import { withCallerRls } from "../../platform/caller-rls";
+import { fetchMistwoodUserinfo } from "../../platform/auth";
+import { withCallerRls } from "../../platform/rls";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
 import { requireBucket, sanitizeStillWebp, webpResponse } from "../../platform/webp";
@@ -26,7 +27,7 @@ async function setPicture(
     );
 }
 
-export const avatarRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const avatarRoutes = new Hono<AppEnv>()
     .put("/", apiValidator("form", z.object({ file: z.instanceof(File) })), async (c) => {
         const userId = c.get("userId");
         const { file } = c.req.valid("form");

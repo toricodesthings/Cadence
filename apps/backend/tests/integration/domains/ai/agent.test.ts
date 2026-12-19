@@ -9,7 +9,10 @@ import type { UserSettings } from "@cadence/contracts/settings";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-vi.mock("../../../../src/platform/db", async () => ({ getDbClient: (await import("../../../support/db")).getTestDb }));
+vi.mock("../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../src/platform/db")>()),
+    getDbClient: (await import("../../../support/db")).getTestDb,
+}));
 vi.mock("../../../../src/domains/ai/memory/embedding", () => ({
     embedText: vi.fn(),
     getEmbeddingModelId: () => "fixture",

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../../platform/types";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import {
@@ -23,7 +24,6 @@ import { withinDailyBudget } from "../../../platform/daily-budget";
 import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { hashIdentifier } from "../../../platform/log";
 import { apiValidator } from "../../../platform/validation";
-import type { AuthVariables } from "../../../platform/auth";
 import type { Tx } from "../../../types/db";
 import type { Env } from "../../../types/env";
 import { isLearning, memoryStateOf, type MemoryState } from "./memory-mode";
@@ -138,7 +138,7 @@ async function withinReportBudget(env: Env, userId: string) {
     }
 }
 
-export const memoryRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const memoryRoutes = new Hono<AppEnv>()
     .get("/", apiValidator("query", memoryPageQuerySchema), async (c) => {
         const userId = c.get("userId");
         const { cursor } = c.req.valid("query");

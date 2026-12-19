@@ -1,9 +1,10 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { eq, and, desc, isNull } from "drizzle-orm";
-import { getIdempotencyKey, createOnce } from "../../platform/idempotency";
+import { getIdempotencyKey, createOnceIn } from "../../platform/idempotency";
 import { assertOwnership } from "../../platform/ownership";
 import { noteAudience, noteChange } from "../../platform/list-access";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { inboxItems, inboxSections } from "../../db/schema";
 import {
     inboxQuerySchema,
@@ -14,15 +15,13 @@ import {
     processInboxItemSchema,
 } from "@cadence/contracts/inbox";
 import { uuidParamSchema } from "@cadence/contracts/common";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
 import { processCapture, unprocessCapture } from "./inbox.service";
 import { suggestPlacement } from "../decisions/placement";
 import { assertRowRoom, assertStorageRoom } from "../../platform/storage-ceiling";
 
-export const inboxRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const inboxRoutes = new Hono<AppEnv>()
     .post(
         "/:id/process",
         apiValidator("param", uuidParamSchema),
@@ -55,25 +54,15 @@ export const inboxRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>
         const idempotencyKey = getIdempotencyKey(c);
 
         const item = await withCallerRls(c, (tx) =>
-            createOnce(
-                tx,
-                userId,
-                idempotencyKey,
-                (id) =>
-                    tx
-                        .select()
-                        .from(inboxItems)
-                        .where(and(eq(inboxItems.id, id), eq(inboxItems.userId, userId))),
-                async () => {
-                    await assertOwnership(tx, userId, { inboxSectionId: body.sectionId });
-                    await assertRowRoom(tx, userId, "captures");
-                    await assertStorageRoom(tx, userId, [body.rawText]);
-                    return tx
-                        .insert(inboxItems)
-                        .values({ ...body, userId })
-                        .returning();
-                },
-            ),
+            createOnceIn(tx, inboxItems, userId, idempotencyKey, async () => {
+                await assertOwnership(tx, userId, { inboxSectionId: body.sectionId });
+                await assertRowRoom(tx, userId, "captures");
+                await assertStorageRoom(tx, userId, [body.rawText]);
+                return tx
+                    .insert(inboxItems)
+                    .values({ ...body, userId })
+                    .returning();
+            }),
         );
 
         if (!item.analysis) c.executionCtx.waitUntil(suggestPlacement(c.env, userId, item.id));
@@ -83,23 +72,14 @@ export const inboxRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>
         const body = c.req.valid("json");
         const idempotencyKey = getIdempotencyKey(c);
 
-        const section = await withCallerRls(c, async (tx, userId) => {
-            return createOnce(
-                tx,
-                userId,
-                idempotencyKey,
-                (id) =>
-                    tx
-                        .select()
-                        .from(inboxSections)
-                        .where(and(eq(inboxSections.id, id), eq(inboxSections.userId, userId))),
-                () =>
-                    tx
-                        .insert(inboxSections)
-                        .values({ ...body, userId })
-                        .returning(),
-            );
-        });
+        const section = await withCallerRls(c, (tx, userId) =>
+            createOnceIn(tx, inboxSections, userId, idempotencyKey, () =>
+                tx
+                    .insert(inboxSections)
+                    .values({ ...body, userId })
+                    .returning(),
+            ),
+        );
 
         return c.json({ data: section }, 201);
     })

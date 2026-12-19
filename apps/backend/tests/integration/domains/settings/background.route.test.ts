@@ -2,7 +2,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiAs, createTestApp } from "../../../support/app";
 import { createUser, startTestDb } from "../../../support/db";
 
-vi.mock("../../../../src/platform/db", async () => ({ getDbClient: (await import("../../../support/db")).getTestDb }));
+vi.mock("../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../src/platform/db")>()),
+    getDbClient: (await import("../../../support/db")).getTestDb,
+}));
 
 import { backgroundRoutes } from "../../../../src/domains/settings/background.route";
 import { settingsRoutes } from "../../../../src/domains/settings/settings.route";

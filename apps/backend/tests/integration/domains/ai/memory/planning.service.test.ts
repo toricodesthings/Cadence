@@ -3,7 +3,8 @@ import { addDays, atLocal, todayIn } from "@cadence/domain/time";
 import { apiAs } from "../../../../support/app";
 import { asOwner, createUser, startTestDb } from "../../../../support/db";
 
-vi.mock("../../../../../src/platform/db", async () => ({
+vi.mock("../../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../../src/platform/db")>()),
     getDbClient: (await import("../../../../support/db")).getTestDb,
 }));
 vi.mock("../../../../../src/platform/daily-budget", () => ({ withinDailyBudget: vi.fn(async () => true) }));

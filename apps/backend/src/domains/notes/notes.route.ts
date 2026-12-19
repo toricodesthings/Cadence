@@ -1,13 +1,12 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { assertTaskOwnership } from "../../platform/ownership";
 import { noteAudience, requireEdit, taskAccess } from "../../platform/list-access";
 import { eq, and } from "drizzle-orm";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { taskNotes } from "../../db/schema";
 import { upsertNoteSchema } from "@cadence/contracts/note";
 import { taskIdParamSchema } from "@cadence/contracts/common";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import { apiValidator } from "../../platform/validation";
 import { writeNote } from "./notes.service";
 import { resetNoteCollab } from "./note-collab";
@@ -15,7 +14,7 @@ import { AppError } from "../../platform/errors";
 import { checkIdempotency, getIdempotencyKey, recordMutation, storedResult } from "../../platform/idempotency";
 import { readMemoryState, scheduleLearn } from "../ai/memory/memory.service";
 
-export const noteRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const noteRoutes = new Hono<AppEnv>()
     .patch(
         "/tasks/:taskId/note",
         apiValidator("param", taskIdParamSchema),

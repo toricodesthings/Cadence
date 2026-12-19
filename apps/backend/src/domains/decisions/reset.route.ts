@@ -1,11 +1,10 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { resetSuggestionsRequestSchema } from "@cadence/contracts/planning";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import { apiValidator } from "../../platform/validation";
 import { resetSuggestions } from "./reset";
 
-export const decisionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>().post(
+export const decisionRoutes = new Hono<AppEnv>().post(
     "/reset",
     apiValidator("json", resetSuggestionsRequestSchema),
     async (c) => {

@@ -2,8 +2,8 @@ import { ToolLoopAgent, asSchema, isStepCount, type StopCondition, type SystemMo
 import { createOpenRouter, type OpenRouterChatSettings } from "@openrouter/ai-sdk-provider";
 import { eq } from "drizzle-orm";
 import { getDbClient } from "../../platform/db";
-import { users, userMetrics } from "../../db/schema";
 import { withRls } from "../../platform/rls";
+import { users, userMetrics } from "../../db/schema";
 import { SIGNALS_MAX_AGE_MS, computeWorkloadSignals, signalsStale } from "../../platform/metrics";
 import { logger, hashIdentifier, issuesFromError } from "../../platform/log";
 import { SETTINGS_DEFAULTS, type UserSettings } from "@cadence/contracts/settings";

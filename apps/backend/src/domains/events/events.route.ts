@@ -4,8 +4,7 @@ import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { usageEvents, users } from "../../db/schema";
 import { eq } from "drizzle-orm";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
+import type { AppEnv } from "../../platform/types";
 import { apiValidator } from "../../platform/validation";
 import type { DbClient } from "../../platform/db";
 import {
@@ -51,10 +50,7 @@ async function recordUsage<P extends string, I extends Input>(
     return c.json({ data: { tracked: true } }, 201);
 }
 
-export const eventRoutes = new Hono<{
-    Bindings: Env;
-    Variables: AuthVariables;
-}>()
+export const eventRoutes = new Hono<AppEnv>()
     .post("/errors", apiValidator("json", clientErrorBatchSchema), async (c) => {
         if (!(await isTrackingAllowed(getDbClient(c.env), c.get("userId"), "crashReports"))) {
             return c.json({ data: { tracked: false } }, 200);

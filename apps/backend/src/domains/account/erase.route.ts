@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { z } from "zod";
 import type { Env } from "../../types/env";
 import { markSessionRevoked, type AuthVariables } from "../../platform/auth";
@@ -52,7 +53,7 @@ async function assertMistwoodSecret(c: Context<{ Bindings: Env; Variables: AuthV
     }
 }
 
-export const eraseRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>().post("/", async (c) => {
+export const eraseRoutes = new Hono<AppEnv>().post("/", async (c) => {
     await assertMistwoodSecret(c);
     const raw = await c.req.json().catch(() => null);
     const parsed = eraseBodySchema.safeParse(raw);
@@ -64,7 +65,7 @@ export const eraseRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>
     return c.body(null, 204);
 });
 
-export const revokeRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>().post("/", async (c) => {
+export const revokeRoutes = new Hono<AppEnv>().post("/", async (c) => {
     await assertMistwoodSecret(c);
     const raw = await c.req.json().catch(() => null);
     const parsed = revokeBodySchema.safeParse(raw);

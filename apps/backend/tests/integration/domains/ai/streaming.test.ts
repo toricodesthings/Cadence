@@ -18,6 +18,8 @@ const { getDbClientMock, withRlsMock, getRedisMock } = vi.hoisted(() => ({
 vi.mock("../../../../src/platform/db", () => ({ getDbClient: getDbClientMock }));
 vi.mock("../../../../src/platform/rls", () => ({
     withRls: (_db: unknown, userId: string, fn: (tx: unknown) => unknown) => withRlsMock(userId, fn),
+    withCallerRls: (c: { get: (k: string) => string }, fn: (tx: unknown, userId: string) => unknown) =>
+        withRlsMock(c.get("userId"), (tx: unknown) => fn(tx, c.get("userId"))),
 }));
 vi.mock("../../../../src/platform/redis", () => ({ getRedis: getRedisMock }));
 vi.mock("../../../../src/domains/ai/persistence/conversation-repo");

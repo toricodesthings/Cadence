@@ -1,7 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiAs } from "../../../support/app";
 import { createUser, getTestDb, startTestDb } from "../../../support/db";
-vi.mock("../../../../src/platform/db", async () => ({ getDbClient: (await import("../../../support/db")).getTestDb }));
+vi.mock("../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../src/platform/db")>()),
+    getDbClient: (await import("../../../support/db")).getTestDb,
+}));
 import { taskRoutes } from "../../../../src/domains/tasks/tasks.route";
 import { subtaskRoutes } from "../../../../src/domains/subtasks/subtasks.route";
 import { habitRoutes } from "../../../../src/domains/habits/habits.route";

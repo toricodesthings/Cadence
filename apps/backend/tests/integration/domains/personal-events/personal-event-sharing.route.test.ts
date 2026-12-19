@@ -2,11 +2,13 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { asOwner, createUser, getTestDb, startTestDb } from "../../../support/db";
 
-vi.mock("../../../../src/platform/db", async () => ({ getDbClient: (await import("../../../support/db")).getTestDb }));
+vi.mock("../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../src/platform/db")>()),
+    getDbClient: (await import("../../../support/db")).getTestDb,
+}));
 
 import { eventMembers, personalEvents, shareInvites } from "../../../../src/db/schema";
 import { withRls } from "../../../../src/platform/rls";
-
 beforeAll(startTestDb);
 
 const as = <T>(userId: string, fn: Parameters<typeof withRls<T>>[2]) => withRls(getTestDb(), userId, fn);

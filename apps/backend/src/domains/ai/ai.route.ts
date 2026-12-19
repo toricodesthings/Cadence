@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import type { AppEnv } from "../../platform/types";
 import {
     createAgentUIStream,
     createUIMessageStream,
@@ -12,8 +13,7 @@ import { CONVERSATION_TITLE_DATA_TYPE } from "@cadence/contracts/ai";
 import { TOOL_CATALOG } from "@cadence/contracts/ai-tools";
 import { apiValidator } from "../../platform/validation";
 import { getDbClient } from "../../platform/db";
-import { withRls } from "../../platform/rls";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withRls, withCallerRls } from "../../platform/rls";
 import { syncUserZoneWithSettings } from "../../platform/user-zone";
 import { getRequestId } from "../../platform/request-log";
 import { logger, hashIdentifier, issuesFromError } from "../../platform/log";
@@ -325,7 +325,7 @@ async function deleteStoredImages(
     );
 }
 
-export const aiRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const aiRoutes = new Hono<AppEnv>()
     .post("/chat", apiValidator("json", chatRequestSchema), async (c) => {
         const userId = c.get("userId");
         const requestId = getRequestId(c);

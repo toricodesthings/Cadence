@@ -15,10 +15,7 @@ vi.mock("jose", async (importOriginal) => ({
             keys.resolve!(...args),
 }));
 
-vi.mock("../../../src/platform/db", () => ({
-    getDbClient: () => ({}),
-}));
-
+vi.mock("../../../src/platform/db", () => ({ getDbClient: () => ({}) }));
 vi.mock("../../../src/platform/rls", () => ({
     withRls: async (_db: unknown, _userId: string, fn: (tx: any) => Promise<any>) =>
         fn({

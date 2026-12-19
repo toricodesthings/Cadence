@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../../platform/types";
 import { bodyLimit } from "hono/body-limit";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -12,17 +13,15 @@ import {
     type ChatImageUpload,
 } from "@cadence/contracts/ai";
 import { aiImages } from "../../../db/schema";
-import type { AuthVariables } from "../../../platform/auth";
 import { getDbClient } from "../../../platform/db";
+import { withRls } from "../../../platform/rls";
 import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { hashIdentifier, logger } from "../../../platform/log";
 import { getRateLimitRedis } from "../../../platform/redis";
 import { getRequestId } from "../../../platform/request-log";
-import { withRls } from "../../../platform/rls";
 import { apiValidator } from "../../../platform/validation";
 import { checkPdf } from "../../../platform/pdf";
 import { requireBucket, sanitizeStillWebp, webpResponse } from "../../../platform/webp";
-import type { Env } from "../../../types/env";
 import { readImageUsage, resolveLimits } from "../safety/rate-limit";
 import { AI_IMAGE_CACHE_CONTROL, aiImageKey, contentHash, countPending, REPORT_KEEP_DAYS } from "./chat-images";
 
@@ -34,7 +33,7 @@ function tooLarge(kind = "file"): AppError {
     return new AppError(413, "IMAGE_TOO_LARGE", `That ${kind} is too large`);
 }
 
-export const aiImageRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const aiImageRoutes = new Hono<AppEnv>()
     .post(
         "/",
         bodyLimit({

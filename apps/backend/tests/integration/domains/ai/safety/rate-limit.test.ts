@@ -12,6 +12,8 @@ const { getRateLimitRedisMock } = vi.hoisted(() => ({ getRateLimitRedisMock: vi.
 vi.mock("../../../../../src/platform/db", () => ({ getDbClient: () => ({}) }));
 vi.mock("../../../../../src/platform/rls", () => ({
     withRls: (_db: unknown, _userId: string, fn: (tx: unknown) => unknown) => fn({}),
+    withCallerRls: async (c: { get: (k: string) => string }, fn: (tx: unknown, userId: string) => unknown) =>
+        fn({}, c.get("userId")),
 }));
 vi.mock("../../../../../src/platform/user-zone", () => ({
     syncUserZoneWithSettings: async (_tx: unknown, _userId: string, zone: string) => ({ timezone: zone, settings: {} }),

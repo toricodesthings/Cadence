@@ -1,18 +1,16 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { and, eq } from "drizzle-orm";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import { cheerSchema, setShareModeSchema, setTurnOrderSchema } from "@cadence/contracts/habit";
 import { createRoutineInviteSchema, listMemberParamSchema } from "@cadence/contracts/sharing";
 import { todayIn } from "@cadence/domain/time";
 import { habits, routineCheers } from "../../db/schema";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
-import { noteAudience, noteChange, requireOwner, routineAccess } from "../../platform/list-access";
-import { ownerChange } from "../../platform/owner-change";
+import { noteAudience, noteChange, requireOwner, routineAccess, ownerChange } from "../../platform/list-access";
 import { userZone } from "../../platform/user-zone";
 import { apiValidator } from "../../platform/validation";
-import type { AuthVariables } from "../../platform/auth";
-import type { Env } from "../../types/env";
 import {
     assertCanRemoveMember,
     createInvite,
@@ -26,7 +24,7 @@ import {
 } from "../sharing/sharing.service";
 import { reorderTurns, turnHabitFrom } from "./routine-turns";
 
-export const routineSharingRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const routineSharingRoutes = new Hono<AppEnv>()
     .post(
         "/:id/invites",
         apiValidator("param", uuidParamSchema),

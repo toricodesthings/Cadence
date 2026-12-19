@@ -5,7 +5,7 @@ import type { Project } from "@cadence/contracts/project";
 import { listMembers, projects, tasks } from "../../db/schema";
 import { memberView } from "../../db/schema/columns";
 import { throwIfNotFound } from "../../platform/errors";
-import { createOnce } from "../../platform/idempotency";
+import { createOnceIn } from "../../platform/idempotency";
 import type { Tx } from "../../types/db";
 import { assertRowRoom } from "../../platform/storage-ceiling";
 
@@ -51,23 +51,13 @@ export async function readProjects(tx: Tx, userId: string, id?: string): Promise
 }
 
 export async function createProject(tx: Tx, userId: string, body: InsertProject, idempotencyKey?: string) {
-    return createOnce(
-        tx,
-        userId,
-        idempotencyKey,
-        (id) =>
-            tx
-                .select()
-                .from(projects)
-                .where(and(eq(projects.id, id), eq(projects.userId, userId))),
-        async () => {
-            await assertRowRoom(tx, userId, "lists");
-            return tx
-                .insert(projects)
-                .values({ ...body, userId })
-                .returning();
-        },
-    );
+    return createOnceIn(tx, projects, userId, idempotencyKey, async () => {
+        await assertRowRoom(tx, userId, "lists");
+        return tx
+            .insert(projects)
+            .values({ ...body, userId })
+            .returning();
+    });
 }
 
 export async function updateProject(tx: Tx, userId: string, id: string, body: UpdateProject) {

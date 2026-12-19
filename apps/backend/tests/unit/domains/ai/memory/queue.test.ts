@@ -5,7 +5,10 @@ const learnFromConversation = vi.fn();
 vi.mock("../../../../../src/domains/ai/memory/nightly", () => ({ nightlyForUser }));
 vi.mock("../../../../../src/domains/ai/memory/learn", () => ({ learnFromConversation }));
 vi.mock("../../../../../src/domains/ai/memory/note-learn", () => ({ learnFromNote: vi.fn(), pendingNotes: vi.fn() }));
-vi.mock("../../../../../src/platform/db", () => ({ getDbClient: () => ({}) }));
+vi.mock("../../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../../src/platform/db")>()),
+    getDbClient: () => ({}),
+}));
 
 const { handleMemoryBatch } = await import("../../../../../src/domains/ai/memory/memory-job");
 const { sendMemoryMessages, scheduleLearn, learnPendingKey } =

@@ -3,7 +3,7 @@ import { TAG_PALETTE } from "@cadence/contracts/constants";
 import type { InsertTag, UpdateTag } from "@cadence/contracts/tag";
 import { tags } from "../../db/schema";
 import { AppError, throwIfNotFound, violatedUnique } from "../../platform/errors";
-import { createOnce } from "../../platform/idempotency";
+import { createOnceIn } from "../../platform/idempotency";
 import type { Tx } from "../../types/db";
 import { assertRowRoom } from "../../platform/storage-ceiling";
 
@@ -28,26 +28,16 @@ async function oneTagPerName<T>(write: () => Promise<T>): Promise<T> {
 }
 
 export async function createTag(tx: Tx, userId: string, body: InsertTag, idempotencyKey?: string) {
-    return createOnce(
-        tx,
-        userId,
-        idempotencyKey,
-        (id) =>
+    return createOnceIn(tx, tags, userId, idempotencyKey, async () => {
+        await assertRowRoom(tx, userId, "tags");
+        const sortOrder = body.sortOrder ?? (await nextSortOrder(tx, userId));
+        return oneTagPerName(() =>
             tx
-                .select()
-                .from(tags)
-                .where(and(eq(tags.id, id), eq(tags.userId, userId))),
-        async () => {
-            await assertRowRoom(tx, userId, "tags");
-            const sortOrder = body.sortOrder ?? (await nextSortOrder(tx, userId));
-            return oneTagPerName(() =>
-                tx
-                    .insert(tags)
-                    .values({ ...body, color: body.color ?? randomTagColor(), sortOrder, userId })
-                    .returning(),
-            );
-        },
-    );
+                .insert(tags)
+                .values({ ...body, color: body.color ?? randomTagColor(), sortOrder, userId })
+                .returning(),
+        );
+    });
 }
 
 export async function findOrCreateTags(tx: Tx, userId: string, names: string[]) {

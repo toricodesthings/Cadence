@@ -1,10 +1,9 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { eq, and, asc, sql } from "drizzle-orm";
-import { getIdempotencyKey, createOnce } from "../../platform/idempotency";
-import { withCallerRls } from "../../platform/caller-rls";
+import { getIdempotencyKey, createOnceIn } from "../../platform/idempotency";
+import { withCallerRls } from "../../platform/rls";
 import { projects, taskSections } from "../../db/schema";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { assertProjectOwnership } from "../../platform/ownership";
 import { listAccess, noteAudience, noteChange, requireEdit, requireOwner } from "../../platform/list-access";
@@ -12,7 +11,7 @@ import { apiValidator } from "../../platform/validation";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import { createSectionSchema, updateSectionSchema, sectionQuerySchema } from "@cadence/contracts/section";
 
-export const sectionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const sectionRoutes = new Hono<AppEnv>()
     .post("/", apiValidator("json", createSectionSchema), async (c) => {
         const body = c.req.valid("json");
         const idempotencyKey = getIdempotencyKey(c);
@@ -25,20 +24,17 @@ export const sectionRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables 
                 await assertProjectOwnership(tx, userId, body.projectId);
             }
 
-            const section = await createOnce(
+            const section = await createOnceIn(
                 tx,
+                taskSections,
                 callerId,
                 idempotencyKey,
-                (id) =>
-                    tx
-                        .select()
-                        .from(taskSections)
-                        .where(and(eq(taskSections.id, id), eq(taskSections.userId, userId))),
                 () =>
                     tx
                         .insert(taskSections)
                         .values({ ...body, userId })
                         .returning(),
+                userId,
             );
             return { section, access };
         });

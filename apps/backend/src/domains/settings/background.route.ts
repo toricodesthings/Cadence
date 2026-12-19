@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { uuidParamSchema } from "@cadence/contracts/common";
@@ -7,12 +8,10 @@ import {
     BACKGROUND_IMAGE_LIMITS,
     backgroundUploadMetaSchema,
 } from "@cadence/contracts/settings";
-import type { AuthVariables } from "../../platform/auth";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { checkIdempotency, getIdempotencyKey, recordMutation } from "../../platform/idempotency";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { apiValidator } from "../../platform/validation";
-import type { Env } from "../../types/env";
 import { requireBucket, sanitizeStillWebp, webpResponse } from "../../platform/webp";
 import {
     BACKGROUND_CACHE_CONTROL,
@@ -27,7 +26,7 @@ const UPLOAD_BODY_SLACK = 64 * 1024;
 
 const uploadFormSchema = backgroundUploadMetaSchema.extend({ file: z.instanceof(File) });
 
-export const backgroundRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const backgroundRoutes = new Hono<AppEnv>()
     .post(
         "/",
         bodyLimit({

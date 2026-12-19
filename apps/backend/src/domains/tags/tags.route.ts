@@ -1,18 +1,17 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { asc, eq, and } from "drizzle-orm";
 import { getIdempotencyKey } from "../../platform/idempotency";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { tags } from "../../db/schema";
 import { insertTagSchema, tagTasksSchema, updateTagSchema } from "@cadence/contracts/tag";
 import { uuidParamSchema } from "@cadence/contracts/common";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import { throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
 import { linkTag, placeMatches } from "./auto-tag";
 import { createTag, deleteTag, updateTag } from "./tags.service";
 
-export const tagRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const tagRoutes = new Hono<AppEnv>()
 
     .post("/", apiValidator("json", insertTagSchema), async (c) => {
         const body = c.req.valid("json");

@@ -4,9 +4,8 @@ import { noteAudience, requireEdit, taskAccess, type ListAccess } from "../../pl
 import type { Tx } from "../../types/db";
 import { eq, and, asc, inArray } from "drizzle-orm";
 import { getDbClient } from "../../platform/db";
-import { getIdempotencyKey, createOnce } from "../../platform/idempotency";
-import { withRls } from "../../platform/rls";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withRls, withCallerRls } from "../../platform/rls";
+import { getIdempotencyKey, createOnceIn } from "../../platform/idempotency";
 import { subtasks } from "../../db/schema";
 import {
     insertSubtaskSchema,
@@ -17,9 +16,7 @@ import {
 } from "@cadence/contracts/subtask";
 import { uuidParamSchema, taskIdParamSchema } from "@cadence/contracts/common";
 import type { Input } from "hono";
-import type { AppContext } from "../../platform/types";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
+import type { AppContext, AppEnv } from "../../platform/types";
 import { throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
 
@@ -77,7 +74,7 @@ async function subtaskAccess(
     return { access, ownerId: found.userId };
 }
 
-export const subtaskRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const subtaskRoutes = new Hono<AppEnv>()
     .post(
         "/tasks/:taskId/subtasks",
         apiValidator("param", taskIdParamSchema),
@@ -94,20 +91,17 @@ export const subtaskRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables 
                 await assertTaskOwnership(tx, userId, taskId);
                 noteAudience(c, access);
 
-                return createOnce(
+                return createOnceIn(
                     tx,
+                    subtasks,
                     callerId,
                     idempotencyKey,
-                    (id) =>
-                        tx
-                            .select()
-                            .from(subtasks)
-                            .where(and(eq(subtasks.id, id), eq(subtasks.userId, userId))),
                     () =>
                         tx
                             .insert(subtasks)
                             .values({ id: body.id, taskId, userId, title: body.title, orderIndex: body.orderIndex })
                             .returning(),
+                    userId,
                 );
             });
 

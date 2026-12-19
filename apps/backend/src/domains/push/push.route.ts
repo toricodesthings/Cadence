@@ -1,13 +1,11 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { getDbClient } from "../../platform/db";
-import { withRls } from "../../platform/rls";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withRls, withCallerRls } from "../../platform/rls";
 import { devices } from "../../db/schema";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { apiValidator } from "../../platform/validation";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import {
     deviceRegistrationSchema,
     devicePatchSchema,
@@ -41,7 +39,7 @@ const listDevices = (tx: Parameters<Parameters<typeof withRls>[2]>[0], userId: s
         .where(eq(devices.userId, userId))
         .orderBy(desc(devices.lastSeenAt), desc(devices.createdAt));
 
-export const pushRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const pushRoutes = new Hono<AppEnv>()
     .get("/config", (c) => {
         const config: PushConfig = { publicKey: vapidConfigured(c.env) ? c.env.VAPID_PUBLIC_KEY! : null };
         return c.json({ data: config }, 200);

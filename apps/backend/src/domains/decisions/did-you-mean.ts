@@ -4,8 +4,8 @@ import { taskSearch, taskPlaceColumns, taskSearchColumns } from "../tasks/task-s
 import { and, desc, eq, inArray, ne, sql, type SQL } from "drizzle-orm";
 import { tasks } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
-import { hashIdentifier } from "../../platform/log";
 import { withRls } from "../../platform/rls";
+import { hashIdentifier } from "../../platform/log";
 import type { Env } from "../../types/env";
 import { decideChoice, decisionModel, smartPlacementOn, type DecisionKind } from "./decision";
 import instructions from "../../prompts/decisions/did-you-mean.md";

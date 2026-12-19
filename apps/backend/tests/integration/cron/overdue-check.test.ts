@@ -2,10 +2,10 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { asOwner, createUser, getTestDb, startTestDb } from "../../support/db";
 
 const getDbClient = vi.hoisted(() => vi.fn());
-vi.mock("../../../src/platform/db", async () => {
+vi.mock("../../../src/platform/db", async (orig) => {
     const { getTestDb } = await import("../../support/db");
     getDbClient.mockImplementation(getTestDb);
-    return { getDbClient };
+    return { ...(await orig<typeof import("../../../src/platform/db")>()), getDbClient };
 });
 
 import { computeWorkloadSignals, signalsStale } from "../../../src/platform/metrics";

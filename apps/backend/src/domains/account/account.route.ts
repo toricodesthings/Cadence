@@ -1,12 +1,13 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { and, desc, eq, gt, inArray, or } from "drizzle-orm";
 import type { DataExport } from "@cadence/contracts/account";
 import { dataExports, listMembers, projects, tasks, users } from "../../db/schema";
-import { fetchMistwoodUserinfo, markAccountDeleted, markSessionRevoked, type AuthVariables } from "../../platform/auth";
+import { fetchMistwoodUserinfo, markAccountDeleted, markSessionRevoked } from "../../platform/auth";
 import { getDbClient } from "../../platform/db";
+import { withRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
 import { hashIdentifier, logger } from "../../platform/log";
-import { withRls } from "../../platform/rls";
 import { evictFromNoteCollab } from "../notes/note-collab";
 import { forgetReminders } from "../push/reminder-clock";
 import { evictFromPresence } from "../sharing/list-presence";
@@ -96,7 +97,7 @@ export async function eraseUser(env: Env, userId: string): Promise<void> {
     logger.info("auth", "account_deleted", { userHash });
 }
 
-export const accountRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const accountRoutes = new Hono<AppEnv>()
     .post("/export", async (c) => {
         const userId = c.get("userId");
         if (!c.env.EMAIL) throw new AppError(503, "DATA_EXPORT_UNAVAILABLE", "Data export is not available right now");

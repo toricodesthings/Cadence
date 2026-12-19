@@ -3,7 +3,10 @@ import type { Task, TaskBatch } from "@cadence/contracts/task";
 import { apiAs } from "../../../support/app";
 import { createUser, getTestDb, startTestDb } from "../../../support/db";
 
-vi.mock("../../../../src/platform/db", async () => ({ getDbClient: (await import("../../../support/db")).getTestDb }));
+vi.mock("../../../../src/platform/db", async (orig) => ({
+    ...(await orig<typeof import("../../../../src/platform/db")>()),
+    getDbClient: (await import("../../../support/db")).getTestDb,
+}));
 import { taskRoutes } from "../../../../src/domains/tasks/tasks.route";
 import { tagRoutes } from "../../../../src/domains/tags/tags.route";
 import { projectRoutes } from "../../../../src/domains/projects/projects.route";

@@ -58,3 +58,19 @@ export const logger = {
     warn: (source: LogSource, event: string, fields: LogFields = {}) => emit("warn", source, event, fields),
     info: (source: LogSource, event: string, fields: LogFields = {}) => emit("info", source, event, fields),
 };
+
+export async function callDo<T extends Rpc.DurableObjectBranded | undefined>(
+    ns: DurableObjectNamespace<T> | undefined,
+    id: string,
+    source: LogSource,
+    event: string,
+    fn: (stub: DurableObjectStub<T>) => Promise<unknown>,
+    fields: LogFields = {},
+): Promise<void> {
+    if (!ns) return;
+    try {
+        await fn(ns.get(ns.idFromName(id)));
+    } catch (error) {
+        logger.warn(source, event, { ...fields, issues: issuesFromError(error) });
+    }
+}

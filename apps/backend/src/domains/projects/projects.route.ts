@@ -1,17 +1,16 @@
 import { Hono } from "hono";
+import type { AppEnv } from "../../platform/types";
 import { getIdempotencyKey } from "../../platform/idempotency";
-import { withCallerRls } from "../../platform/caller-rls";
+import { withCallerRls } from "../../platform/rls";
 import { insertProjectSchema, updateProjectSchema } from "@cadence/contracts/project";
 import { uuidParamSchema } from "@cadence/contracts/common";
-import type { Env } from "../../types/env";
-import type { AuthVariables } from "../../platform/auth";
 import { throwIfNotFound } from "../../platform/errors";
 import { listAccess, noteAudience, noteChange, requireOwner } from "../../platform/list-access";
 import { apiValidator } from "../../platform/validation";
 import { evictFromPresence } from "../sharing/list-presence";
 import { createProject, deleteProject, readProjects, updateProject } from "./projects.service";
 
-export const projectRoutes = new Hono<{ Bindings: Env; Variables: AuthVariables }>()
+export const projectRoutes = new Hono<AppEnv>()
     .post("/", apiValidator("json", insertProjectSchema), async (c) => {
         const body = c.req.valid("json");
         const idempotencyKey = getIdempotencyKey(c);

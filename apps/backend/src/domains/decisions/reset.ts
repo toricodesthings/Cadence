@@ -5,9 +5,9 @@ import { addDays, daysBetween, dayOf, formatInZone, todayIn, type Zone } from "@
 import { weekRoom } from "@cadence/domain/fit-day";
 import { inboxItems, projects, taskMetrics, tasks } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
+import { withRls } from "../../platform/rls";
 import { hashIdentifier } from "../../platform/log";
 import { withLoadShares } from "../../platform/load-share";
-import { withRls } from "../../platform/rls";
 import { userZone } from "../../platform/user-zone";
 import { readTasks } from "../tasks/tasks.service";
 import { dayHours } from "../ai/tools/calendar";
