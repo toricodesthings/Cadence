@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-20
+
 ### Fixed
 
 - Dialogs, menus, and sheets open smoothly again instead of stuttering, especially in the desktop app.
