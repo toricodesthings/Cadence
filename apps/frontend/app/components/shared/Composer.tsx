@@ -173,7 +173,7 @@ export function Composer({
                 >
                     <DialogContent
                         style={toneStyle}
-                        className="dialog-glow flex w-[min(calc(100vw-1.5rem),40rem)] flex-col gap-0 overflow-hidden rounded-[30px] p-0 sm:max-h-[90dvh] sm:max-w-2xl"
+                        className="dialog-glow flex w-[min(calc(100vw-1.5rem),40rem)] flex-col gap-0 overflow-hidden rounded-[calc(30px*var(--squircle-fit,1))] p-0 sm:max-h-[90dvh] sm:max-w-2xl"
                         hideCloseButton
                     >
                         {frame}

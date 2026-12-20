@@ -70,7 +70,7 @@ function shapeClass(isMobile: boolean, isFocus: boolean | undefined, fit: boolea
     const pad = fill ? "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" : "safe-bottom safe-top";
     if (!isMobile) return `${pad} inset-y-0 right-0 border-l border-twilight-border`;
     if (isFocus) return "safe-bottom safe-top inset-0 border-none";
-    return `glass-edge safe-bottom fixed inset-x-0 bottom-0 top-auto ${fit ? "" : "h-[min(92dvh,48rem)]"} rounded-t-[2rem] border-t border-twilight-border`;
+    return `glass-edge safe-bottom fixed inset-x-0 bottom-0 top-auto ${fit ? "" : "h-[min(92dvh,48rem)]"} rounded-t-4xl border-t border-twilight-border`;
 }
 
 function SheetHeader({ title, onClose }: { title: string; onClose: () => void }) {
