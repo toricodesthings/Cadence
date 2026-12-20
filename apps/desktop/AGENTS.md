@@ -49,6 +49,12 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 - `pnpm dev:desktop:full` adds the backend.
 - Clippy checks the host OS only. `#[cfg(windows)]` code is checked on Windows CI, or locally with `--target x86_64-pc-windows-gnu` plus MinGW and `windres`.
 - `e2e:smoke` needs `tauri-driver` (`cargo install tauri-driver --locked`) and `VITE_DESKTOP_E2E=true`; without it the test bridge is missing.
+- Playwright MCP can't reach the desktop WebView. Drive it with `tauri-driver` and `selenium-webdriver` as `tests/e2e/smoke.test.mjs` does, with a `timeout` on every run.
+- A plain `cargo build` binary loads `devUrl` (8790) and shows a blank page unless that dev server runs; `pnpm build:debug` embeds the current frontend instead.
+- Check a binary's date before testing it: `src-tauri/target/*/cadence-desktop` can be weeks old and embed an old frontend.
+- `build` and `build:debug` rewrite `apps/frontend/build/client` in desktop mode, the folder `preview:dev` serves, so stop the web preview first and rebuild it after.
+- The desktop app can't sign in under `tauri-driver`, because sign-in goes through Mistwood in the system browser. Test signed-in screens in the browser, and use the WebView only for what differs: rendering and native APIs.
+- Under WSL the WebView renders through WSLg (`/dev/dxg`), so its frame times aren't native Linux; `libEGL warning` lines there are noise.
 - `cargo test` covers the launch-flag allowlist.
 
 ## New native behaviour
