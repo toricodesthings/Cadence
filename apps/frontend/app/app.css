@@ -127,7 +127,7 @@
     /* Chromium rasterizes a non-round corner-shape as a path, which stalls an overlay's first frames,
        so overlays that pop in use round corners at 0.855x radius (within 0.2px of superellipse(1.3)). */
     :is(
-        [role="dialog"],
+        [role="dialog"]:not([data-assistant-panel]),
         [role="alertdialog"],
         [role="menu"],
         [role="listbox"],
