@@ -421,7 +421,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 // WebKitGTK's DMABUF renderer drops to ~35fps on NVIDIA and WSLg GPUs (tauri-apps/tauri#9394).
-// It must be set before the webview or any thread starts; a value the user already set wins.
+// It must be set before the webview or any thread starts; WebKit treats any value, even 0, as disabled.
 #[cfg(target_os = "linux")]
 fn disable_dmabuf_on_affected_gpus() {
     let affected = ["/proc/driver/nvidia", "/dev/dxg"]
