@@ -1,6 +1,10 @@
 #[cfg(windows)]
 mod win32_ffi;
 
+#[cfg(feature = "dhat")]
+#[global_allocator]
+static ALLOC: dhat::Alloc = dhat::Alloc;
+
 #[cfg(desktop)]
 use tauri::{
     menu::{MenuBuilder, SubmenuBuilder},
@@ -437,6 +441,10 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     disable_dmabuf_on_affected_gpus();
 
+    // Tauri exits via process::exit, so the profiler is dropped on RunEvent::Exit to write dhat-heap.json.
+    #[cfg(feature = "dhat")]
+    let mut profiler = Some(dhat::Profiler::new_heap());
+
     let builder = tauri::Builder::default();
 
     // single-instance must stay the first plugin registered.
@@ -494,8 +502,14 @@ pub fn run() {
         ])
         .on_window_event(on_window_event)
         .setup(setup)
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(move |_app, _event| {
+            #[cfg(feature = "dhat")]
+            if matches!(_event, tauri::RunEvent::Exit) {
+                profiler.take();
+            }
+        });
 }
 
 #[cfg(test)]

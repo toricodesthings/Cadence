@@ -56,6 +56,14 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 - Under WSL the WebView renders through WSLg (`/dev/dxg`), so its frame times aren't native Linux; `libEGL warning` lines there are noise.
 - `cargo test` covers the launch-flag allowlist.
 
+## Profiling memory
+
+- The Rust side has two profiling-only paths; neither is in shipped builds.
+- `cargo build --profile profiling` is release plus symbols, for heaptrack or Instruments.
+- `--features devtools` opens the WebView inspector for heap snapshots; the default release build has none.
+- `--features dhat` swaps in the dhat allocator and writes `dhat-heap.json` on exit.
+- Profile the WebView separately (WebView2 on Windows, WebKitGTK on Linux); the Rust shell is thin.
+
 ## New native behaviour
 
 1. Can it stay web code behind `app/platform/`? Prefer that.
