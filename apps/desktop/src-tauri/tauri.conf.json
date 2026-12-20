@@ -4,10 +4,9 @@
   "version": "3.0.0",
   "identifier": "com.cadence.desktop",
   "build": {
-    "frontendDist": "../../frontend/build/client",
+    "frontendDist": "../../frontend/build-desktop/client",
     "devUrl": "http://localhost:8790",
-    "beforeDevCommand": "pnpm run dev:frontend",
-    "beforeBuildCommand": "pnpm --dir ../.. --filter @cadence/frontend build:desktop",
+    "beforeBuildCommand": "pnpm --dir ../.. exec turbo run build:desktop --filter=@cadence/frontend",
     "additionalWatchFolders": [
       "../../frontend",
       "../../../packages"

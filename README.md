@@ -78,9 +78,9 @@ pnpm dev
 <summary><strong>Other workspace commands</strong></summary>
 
 ```bash
-pnpm dev:frontend       # Web app only
 pnpm dev:backend        # API only
-pnpm dev:desktop:full   # API and Tauri desktop app; requires the Rust/Tauri toolchain
+pnpm dev:desktop        # API, web app and Tauri desktop app; requires the Rust/Tauri toolchain
+pnpm preview            # API and web app on a production build
 pnpm dev:landing        # Website
 
 pnpm typecheck          # Check workspace types

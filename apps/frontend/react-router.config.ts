@@ -5,6 +5,8 @@ import { hardenCsp } from "./build-csp";
 
 export default {
     ssr: false,
+    // React Router loads the mode's .env files before this config, so the desktop build lands beside the web build, not on it.
+    buildDirectory: process.env.VITE_RUNTIME_TARGET === "desktop" ? "build-desktop" : "build",
     async buildEnd({ reactRouterConfig, viteConfig }) {
         if (viteConfig.mode === "desktop") return;
         const client = path.join(reactRouterConfig.buildDirectory, "client");

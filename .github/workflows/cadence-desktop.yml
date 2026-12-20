@@ -99,9 +99,9 @@ jobs:
               timeout-minutes: 20
               env:
                   TAURI_WEBVIEW_AUTOMATION: "true"
-              run: dbus-run-session -- xvfb-run -a pnpm --filter @cadence/desktop e2e:smoke
+              run: dbus-run-session -- xvfb-run -a pnpm turbo run e2e:smoke --filter=@cadence/desktop
 
             - name: Build + smoke test
               if: runner.os == 'Windows'
               timeout-minutes: 20
-              run: pnpm --filter @cadence/desktop e2e:smoke
+              run: pnpm turbo run e2e:smoke --filter=@cadence/desktop

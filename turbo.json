@@ -4,8 +4,29 @@
         "build": {
             "dependsOn": ["^build"],
             "env": ["VITE_*"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/CHANGELOG.md"],
+            "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/CHANGELOG.md"],
             "outputs": ["build/**", "dist/**"]
+        },
+        "@cadence/frontend#build:desktop": {
+            "dependsOn": ["^build"],
+            "env": ["VITE_*"],
+            "inputs": ["$TURBO_DEFAULT$", ".env*", "$TURBO_ROOT$/CHANGELOG.md"],
+            "outputs": ["build-desktop/**"]
+        },
+        "@cadence/desktop#build": {
+            "env": ["VITE_*"],
+            "passThroughEnv": ["CARGO_*", "RUSTUP_*", "TAURI_*"],
+            "cache": false
+        },
+        "@cadence/desktop#build:debug": {
+            "env": ["VITE_*"],
+            "passThroughEnv": ["CARGO_*", "RUSTUP_*", "TAURI_*"],
+            "cache": false
+        },
+        "@cadence/desktop#e2e:smoke": {
+            "dependsOn": ["build:debug"],
+            "passThroughEnv": ["DISPLAY", "WAYLAND_DISPLAY", "XDG_*", "DBUS_*", "TAURI_*"],
+            "cache": false
         },
         "typecheck": {
             "dependsOn": ["^typecheck"],
@@ -38,6 +59,37 @@
             "cache": false
         },
         "dev": {
+            "cache": false,
+            "persistent": true
+        },
+        "dev:ready": {
+            "cache": false
+        },
+        "@cadence/frontend#dev": {
+            "with": ["@cadence/backend#dev"],
+            "dependsOn": ["@cadence/backend#dev:ready"],
+            "cache": false,
+            "persistent": true
+        },
+        "@cadence/frontend#dev:desktop": {
+            "with": ["@cadence/backend#dev"],
+            "dependsOn": ["@cadence/backend#dev:ready"],
+            "cache": false,
+            "persistent": true
+        },
+        "@cadence/frontend#dev:desktop:ready": {
+            "cache": false
+        },
+        "@cadence/frontend#preview": {
+            "with": ["@cadence/backend#dev"],
+            "dependsOn": ["build", "@cadence/backend#dev:ready"],
+            "cache": false,
+            "persistent": true
+        },
+        "@cadence/desktop#dev": {
+            "with": ["@cadence/frontend#dev:desktop", "@cadence/frontend#dev"],
+            "dependsOn": ["@cadence/frontend#dev:desktop:ready", "@cadence/frontend#dev:ready"],
+            "passThroughEnv": ["CARGO_*", "RUSTUP_*", "TAURI_*", "DISPLAY", "WAYLAND_DISPLAY", "XDG_*", "DBUS_*"],
             "cache": false,
             "persistent": true
         }

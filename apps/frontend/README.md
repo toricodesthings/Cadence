@@ -16,7 +16,7 @@ The Cadence web app: Capture, Today, Lists, Schedule, Routines and the assistant
 From the repo root:
 
 ```bash
-pnpm dev:frontend       # web app on http://localhost:8788
+pnpm dev                # web app on http://localhost:8788, with the API
 pnpm --filter @cadence/frontend test
 pnpm --filter @cadence/frontend build
 pnpm deploy:frontend

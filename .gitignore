@@ -13,6 +13,7 @@ node_modules
 
 # Builds and local outputs
 build
+build-desktop
 dist
 .expo
 .react-router

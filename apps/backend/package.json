@@ -8,6 +8,7 @@
     },
     "scripts": {
         "dev": "dotenvx run -f .dev.vars -- wrangler dev --env dev --local-upstream localhost:8787",
+        "dev:ready": "node ../../scripts/wait-for.mjs http://localhost:8787/health",
         "deploy": "wrangler deploy --minify",
         "cf-typegen": "wrangler types --env-interface CloudflareBindings",
         "check": "tsc --noEmit && vitest run",

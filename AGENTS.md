@@ -32,7 +32,10 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
 
 ## Commands and gates
 
-- Dev: `pnpm dev` (see area `AGENTS.md` for app-specific dev commands).
+- **Run to test:** start one root command as one background task, then run `pnpm ready` in the foreground. It returns once every server answers, or names the one that didn't within 120 s. Turbo starts each piece after the one it needs is ready and stops them together.
+  - `pnpm dev`: web app (8788) and API (8787). `pnpm preview`: the same on a production build, cached by turbo.
+  - `pnpm dev:desktop`: Tauri window, desktop frontend (8790), web app (8788, for the sign-in hand-off) and API. `pnpm test:desktop`: builds the debug app and runs its WebView smoke suite; no `ready` needed.
+- Never start the pieces one by one or call an app's own `dev` script, because nothing then waits for the API. Ports are strict, so a leftover server fails the run: stop the old task by id, because `pkill` misses wrangler's `workerd` children. Give `curl` a `--max-time`; a wedged Worker hangs it.
 - Gates: `pnpm format`, `pnpm typecheck`, `pnpm lint` (time guard, `oxfmt --check`, `jscpd`), `pnpm test`. On duplication failure, extract to the nearest shared home (`@cadence/geometry` for app/landing scene math). Lower `.jscpd.json` `threshold` when duplication drops; never raise it.
 - Version lives in root `package.json`; release via `pnpm release`.
 

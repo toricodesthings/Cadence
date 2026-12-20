@@ -22,7 +22,6 @@ React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static 
 - Creation uses `shared/Composer` + a `use…Composer` hook. Typed words go through `useNlpParse` during render; writes carrying `nlp.resolved` store as sent.
 - Per-device view state uses `useDeviceValue` / `useDeviceFlag` (never settings). Sorts and focus views also sync to URL via `useUrlState` (priority: URL → device → default).
 - Register every shortcut once in `lib/constants/shortcuts.ts`.
-- UI copy says Routines and Lists (never Habits or Projects); code keeps `habit` / `project`.
 - Never show `err.message` (use `toastError(err, "Couldn't …")`). Never log tokens, OAuth URLs, or callback query strings.
 - Sign-in delegates to Mistwood (`/api/v1/session/*` on web, PKCE + `/api/v1/session/desktop` on desktop). Cadence edits only username (`settings.profile.name`) and picture (`settings.profile.picture`, preferred by `useMyPicture`); email, sign-in methods, and deletion live in Mistwood. Leave for MCP origin only via the consent hook's URL (`location.assign`).
 
@@ -67,14 +66,12 @@ A toast answers "where did it go?":
 
 ## Browser E2E
 
-- Drive the browser with Playwright MCP (`mcp__plugin_playwright_playwright__*`), never a CLI or Node script, against the dev Neon branch on `localhost:8788`.
-- Start `pnpm dev:backend` and `pnpm dev:frontend` as separate background tasks, because turbo's `pnpm dev` stops both when one exits. Navigate once both logs say ready; 8788 answers before 8787.
-- Sign-in redirects to Mistwood, which the owner runs. If redirected: `browser_close`, `pnpm e2e:login` (it reads the root `e2e_credentials.md`), navigate again. If the redirect or script fails, stop and ask the owner; never read the file or type credentials.
+- Drive the browser with Playwright MCP, never a CLI or Node script, against the dev Neon branch on `localhost:8788`.
+- Sign-in redirects to Mistwood, which the owner runs. Then `browser_close`, run `pnpm e2e:login` (it reads the root `e2e_credentials.md`) and navigate again. If either fails, stop and ask; never read the file or type credentials.
 - Profile is pinned by `PLAYWRIGHT_MCP_USER_DATA_DIR` in `.claude/settings.local.json`. After a branch reset, sign up via Mistwood (dev branch) and add the user id to `ADMIN_USER_IDS` in `apps/backend/.dev.vars`.
-- Stop servers by background task id, because `pkill` misses wrangler's `workerd` children, which keep the port. Give `curl` a `--max-time`; a wedged Worker hangs it.
 - `browser_run_code_unsafe` runs `filename` only from inside the repo (`.playwright-mcp/`, git-ignored) and has no `require` or `import()`; return a small JSON summary.
 - Pass `{ timeout: 5000 }` to locator actions and close leftover dialogs between steps, or the next click waits 30s.
-- Measure motion on `preview:dev` (production build), because Vite dev reloads mid-run. Stop it before a rebuild, which 404s it, then unregister `sw.js`, which serves the old bundle.
+- Measure motion on `pnpm preview`, because Vite dev reloads mid-run. Restart it to rebuild, then unregister `sw.js`, which serves the old bundle.
 
 ## Checklist
 

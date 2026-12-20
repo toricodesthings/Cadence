@@ -15,8 +15,8 @@ Cadence as a native app for Windows and Linux (Ubuntu). It is the web app inside
 From the repo root (needs the Rust and Tauri toolchain):
 
 ```bash
-pnpm dev:desktop        # desktop shell against the local web app
-pnpm dev:desktop:full   # same, plus the local API
+pnpm dev:desktop        # desktop shell, with the local web app and API
+pnpm test:desktop       # build a debug app and run the WebView smoke tests
 pnpm build:desktop      # build an installer
 ```
 
