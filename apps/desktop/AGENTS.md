@@ -19,6 +19,7 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 - `tauri_plugin_single_instance` registers first. A second launch focuses the running window.
 - Use `#[cfg(desktop)]` only for desktop-only code: single instance, global shortcuts, menu, keyring, OAuth loopback, window state. Keep the other plugins cross-platform; Tauri mobile is a future target.
 - `#[cfg(windows)]` code: Efficiency mode, the tray, the Jump List, autostart.
+- `#[cfg(target_os = "linux")]` code: `WEBKIT_DISABLE_DMABUF_RENDERER=1` on NVIDIA and WSLg GPUs, set first in `run()` (the DMABUF renderer drops dialogs to ~35fps there); a value the user set wins.
 - Rust never changes app state. It calls `emit_desktop_command(app, "<command>", value)`, and the frontend handles the command.
 - A new menu item or shortcut needs both the Rust emit and the frontend handler. One without the other is a dead button.
 - Keep app commands (`store_*`, `take_launch_command`, `save_text_as`) narrow: validated names, never a path from the webview.

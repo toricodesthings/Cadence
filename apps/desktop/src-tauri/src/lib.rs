@@ -420,8 +420,23 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+// WebKitGTK's DMABUF renderer drops to ~35fps on NVIDIA and WSLg GPUs (tauri-apps/tauri#9394).
+// It must be set before the webview or any thread starts; a value the user already set wins.
+#[cfg(target_os = "linux")]
+fn disable_dmabuf_on_affected_gpus() {
+    let affected = ["/proc/driver/nvidia", "/dev/dxg"]
+        .iter()
+        .any(|path| std::path::Path::new(path).exists());
+    if affected && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    disable_dmabuf_on_affected_gpus();
+
     let builder = tauri::Builder::default();
 
     // single-instance must stay the first plugin registered.
