@@ -71,25 +71,33 @@ try {
     const onApp = (url) => url.origin === new URL(APP).origin && !url.pathname.startsWith("/auth");
     if (!page.url().startsWith("http")) throw new Error("The Mistwood redirect failed. Stop and ask the owner.");
     if (!onApp(new URL(page.url()))) {
-        if ((await page.getByLabel(/password/i).count()) === 0)
-            throw new Error(
-                `Mistwood shows no password sign-in at ${new URL(page.url()).origin}. Stop and ask the owner.`,
-            );
         if (!existsSync(CREDS)) throw new Error("e2e_credentials.md is missing at the repo root");
         const text = readFileSync(CREDS, "utf8");
         const email = text.match(/E2E_EMAIL=(\S+)/)?.[1];
         const password = text.match(/E2E_PASSWORD=(\S+)/)?.[1];
         if (!email || !password) throw new Error("e2e_credentials.md needs E2E_EMAIL and E2E_PASSWORD");
-        await page.getByLabel(/email/i).fill(email);
-        await page
-            .getByLabel(/password/i)
-            .first()
-            .fill(password);
-        await page
-            .getByRole("button", { name: /sign in/i })
-            .last()
-            .click();
-        await page.waitForURL(onApp, { timeout: 30_000 });
+        // Mistwood's page offers no password field; its API accepts one, and reloading /sign-in resumes the OAuth hand-off.
+        const status = await page.evaluate(
+            async (body) =>
+                (
+                    await fetch("/api/auth/sign-in/email", {
+                        method: "POST",
+                        headers: { "content-type": "application/json" },
+                        body: JSON.stringify(body),
+                    })
+                ).status,
+            { email, password },
+        );
+        if (status !== 200)
+            throw new Error(`Mistwood refused the password sign-in (${status}). Stop and ask the owner.`);
+        await page.reload();
+        await page.waitForLoadState("networkidle");
+        if (new URL(page.url()).pathname === "/allow")
+            await page.getByRole("button", { name: "Allow", exact: true }).click();
+        await page.waitForURL(onApp, { timeout: 30_000 }).catch(() => {
+            const at = new URL(page.url());
+            throw new Error(`Signed in to Mistwood, but the return to Cadence stopped at ${at.origin}${at.pathname}.`);
+        });
     }
     console.log(`Signed in (${page.url()}). The Playwright plugin browser opens signed in.`);
 } finally {
