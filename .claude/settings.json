@@ -6,7 +6,7 @@
       "Read(**/.env)",
       "Read(**/.env.*)",
       "Read(**/.dev.vars)",
-      "Read(apps/frontend/e2e_credentials.md)",
+      "Read(**/e2e_credentials.md)",
       "Bash(git * --hard*)",
       "Bash(git checkout -- *)",
       "Bash(git checkout .*)",

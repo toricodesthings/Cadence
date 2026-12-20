@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 
 const APP = process.env.E2E_APP_URL ?? "http://localhost:8788";
 const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
-const CREDS = join(ROOT, "apps/frontend/e2e_credentials.md");
+const CREDS = join(ROOT, "e2e_credentials.md");
 const PIN = "PLAYWRIGHT_MCP_USER_DATA_DIR";
 
 function pinnedProfile() {
@@ -68,8 +68,14 @@ try {
     const page = context.pages()[0] ?? (await context.newPage());
     await page.goto(`${APP}/auth/sign-in`);
     await page.waitForLoadState("networkidle");
-    if (new URL(page.url()).pathname.startsWith("/auth")) {
-        if (!existsSync(CREDS)) throw new Error("apps/frontend/e2e_credentials.md is missing");
+    const onApp = (url) => url.origin === new URL(APP).origin && !url.pathname.startsWith("/auth");
+    if (!page.url().startsWith("http")) throw new Error("The Mistwood redirect failed. Stop and ask the owner.");
+    if (!onApp(new URL(page.url()))) {
+        if ((await page.getByLabel(/password/i).count()) === 0)
+            throw new Error(
+                `Mistwood shows no password sign-in at ${new URL(page.url()).origin}. Stop and ask the owner.`,
+            );
+        if (!existsSync(CREDS)) throw new Error("e2e_credentials.md is missing at the repo root");
         const text = readFileSync(CREDS, "utf8");
         const email = text.match(/E2E_EMAIL=(\S+)/)?.[1];
         const password = text.match(/E2E_PASSWORD=(\S+)/)?.[1];
@@ -83,7 +89,7 @@ try {
             .getByRole("button", { name: /sign in/i })
             .last()
             .click();
-        await page.waitForURL((url) => !url.pathname.startsWith("/auth"), { timeout: 30_000 });
+        await page.waitForURL(onApp, { timeout: 30_000 });
     }
     console.log(`Signed in (${page.url()}). The Playwright plugin browser opens signed in.`);
 } finally {
