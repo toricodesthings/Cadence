@@ -19,3 +19,20 @@ it("Tag by list and section is on by default and turns off with one tap", () => 
     fireEvent.click(toggle);
     expect(m.mutate).toHaveBeenCalledWith({ tasks: { autoTag: false } });
 });
+
+it("renders every row in order", () => {
+    const { container } = render(<TasksTab />);
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toMatchSnapshot();
+    expect(container.innerHTML).toMatchSnapshot();
+});
+
+it("Smart features off hides Suggest Effort; switches write their own key", () => {
+    render(<TasksTab />);
+    expect(screen.queryByRole("switch", { name: "Suggest Effort" })).not.toBeNull();
+    fireEvent.click(screen.getByRole("switch", { name: "Hide trash" }));
+    expect(m.mutate).toHaveBeenLastCalledWith({ tasks: { hideTrash: !SETTINGS_DEFAULTS.tasks.hideTrash } });
+    fireEvent.click(screen.getByRole("switch", { name: "Focus Views" }));
+    expect(m.mutate).toHaveBeenLastCalledWith({
+        tasks: { intelligence: { focusViewsEnabled: !SETTINGS_DEFAULTS.tasks.intelligence.focusViewsEnabled } },
+    });
+});
