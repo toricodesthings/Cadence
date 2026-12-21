@@ -6,10 +6,6 @@ export function personAttributionLabel(verb: "Created" | "Edited", name: string 
     return former ? `${verb} by a former member` : name ? `${verb} by ${name}` : `${verb} by someone in this list`;
 }
 
-export function createdByLabel(name: string | null | undefined, former: boolean) {
-    return personAttributionLabel("Created", name, former);
-}
-
 export function CreatedBy({
     task,
     verb = "Created",

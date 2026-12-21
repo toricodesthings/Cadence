@@ -48,23 +48,6 @@ async function encodeWebp(file: Blob, maxDimension: number, qualities: number[],
     }
 }
 
-export async function compressImageToBase64(file: File): Promise<string> {
-    const compressed = await encodeWebp(file, 256, [0.8]);
-
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(compressed);
-        reader.onloadend = () => {
-            if (typeof reader.result === "string") {
-                resolve(reader.result);
-            } else {
-                reject(new Error("Failed to convert compressed image to base64."));
-            }
-        };
-        reader.onerror = reject;
-    });
-}
-
 export async function compressBackgroundImage(file: File): Promise<File> {
     const blob = await encodeWebp(
         file,
