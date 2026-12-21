@@ -61,7 +61,7 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 - The Rust side has two profiling-only paths; neither is in shipped builds.
 - `cargo build --profile profiling` is release plus symbols, for heaptrack or Instruments.
 - `--features devtools` opens the WebView inspector for heap snapshots; the default release build has none.
-- `--features dhat` swaps in the dhat allocator and writes `dhat-heap.json` on exit.
+- `--features dhat` swaps in the dhat allocator and writes a dhat heap profile (dhat-heap.json) on exit, for future RAM instrumentation.
 - Profile the WebView separately (WebView2 on Windows, WebKitGTK on Linux); the Rust shell is thin.
 
 ## New native behaviour
