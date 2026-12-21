@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import * as Popover from "../primitives/Popover";
 import { Tip } from "../primitives/Tooltip";
 import { weekdayName } from "../../lib/utils/calendar/calendar-math";
-import { addDays, weekdayOf, type LocalDate } from "@cadence/domain/time";
+import { addDays, weekdayOf, type LocalDate, isoMonthStart } from "@cadence/domain/time";
 import {
     Archive,
     ArchiveRestore,
@@ -71,7 +71,6 @@ import {
     fromTimeValue,
     getMonthDateRange,
     getWeekDays,
-    isoMonthStart,
     weekdayLabels,
     WEEK_START_INDEX,
 } from "../../lib/utils/date-format";

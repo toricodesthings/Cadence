@@ -1,7 +1,8 @@
+import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
 import { useEffect, useMemo, useRef } from "react";
 import type { Task } from "@cadence/contracts/task";
 import type { LocalDate } from "@cadence/domain/time";
-import { getDaysInMonth, getFirstDayOfWeek, isoDay, MONTH_NAMES, weekdayLabels } from "../../lib/utils/date-format";
+import { MONTH_NAMES, weekdayLabels } from "../../lib/utils/date-format";
 import { taskDays } from "../../lib/utils/calendar/schedule-day";
 import { parseYMD } from "../../lib/utils/calendar/calendar-math";
 import { useToday } from "../../lib/utils/user-zone";

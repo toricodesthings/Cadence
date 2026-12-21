@@ -3,9 +3,9 @@ import type { MaybeSharedEvent, PersonalEvent } from "@cadence/contracts/persona
 
 export type { MaybeSharedEvent };
 import { PROJECT_ACCENT_OPTIONS } from "../constants/colors";
-import { daysBetween, type LocalDate } from "@cadence/domain/time";
+import { daysBetween, type LocalDate, isoDay } from "@cadence/domain/time";
 import { nextPersonalEventDay, personalEventDay } from "@cadence/domain/reminders";
-import { formatMonthName, formatMonthYear, formatShortDate, isoDay } from "./date-format";
+import { formatMonthName, formatMonthYear, formatShortDate } from "./date-format";
 import { today as todayDay } from "./user-zone";
 
 const EVENT_DEFAULT_TONE = "var(--accent-nav-schedule)";

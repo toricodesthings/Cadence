@@ -1,8 +1,9 @@
+import { getYearDateRange } from "@cadence/domain/time";
 import type { UserSettings } from "../../../types/settings";
 import type { Task } from "@cadence/contracts/task";
 import type { CalendarViewMode } from "../../../components/calendar/ScheduleHeader";
 import type { LocalDate } from "@cadence/domain/time";
-import { getMonthDateRange, getWeekDateRange, getYearDateRange } from "../date-format";
+import { getMonthDateRange, getWeekDateRange } from "../date-format";
 import { parseYMD } from "./calendar-math";
 import { groupByDate } from "./schedule-day";
 import { temporalOf } from "@cadence/domain/task-temporal";

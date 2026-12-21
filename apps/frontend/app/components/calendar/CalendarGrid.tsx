@@ -1,6 +1,7 @@
+import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
 import { useMemo } from "react";
 import type { LocalDate } from "@cadence/domain/time";
-import { getDaysInMonth, getFirstDayOfWeek, isoDay, weekdayLabels } from "../../lib/utils/date-format";
+import { weekdayLabels } from "../../lib/utils/date-format";
 import { useToday } from "../../lib/utils/user-zone";
 import { CalendarDayCell } from "./CalendarDayCell";
 import type { CalendarEventInfo } from "./CalendarEventPopover";

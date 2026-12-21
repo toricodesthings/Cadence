@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import type { Task } from "@cadence/contracts/task";
 import type { LocalDate } from "@cadence/domain/time";
-import { isLocalDate } from "@cadence/domain/time";
+import { isLocalDate, getDaysInMonth, isoDay } from "@cadence/domain/time";
 import { useTasks } from "../tasks/use-tasks";
 import { useSettings } from "../core/use-settings";
 import { useHolidayOverlay } from "../environment/use-holiday-overlay";
@@ -14,7 +14,7 @@ import { applyCalendarClutterFilters, recordByDay, scheduleRanges } from "../../
 import { canDragScheduleTask } from "../../lib/utils/calendar/schedule-drop";
 import { dayLoad, groupByDate, scheduleKind, taskDays } from "../../lib/utils/calendar/schedule-day";
 import { useLoadShare } from "../sharing/use-load-share";
-import { getDaysInMonth, getWeekDays, isoDay, WEEK_START_INDEX } from "../../lib/utils/date-format";
+import { getWeekDays, WEEK_START_INDEX } from "../../lib/utils/date-format";
 import { parseYMD } from "../../lib/utils/calendar/calendar-math";
 import { isPassiveTimetableTask } from "../../lib/utils/task/task-scheduling";
 

@@ -4,11 +4,10 @@ import { useSearchParams } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 export { RouteErrorBoundary as ErrorBoundary } from "../components/shared/RouteErrorBoundary";
 import { MainLayout } from "../components/layout/MainLayout";
-import { addDays, weekdayOf, type LocalDate } from "@cadence/domain/time";
+import { addDays, weekdayOf, type LocalDate, isoMonthStart } from "@cadence/domain/time";
 import {
     getWeekDays,
     getMonthDateRange,
-    isoMonthStart,
     formatMonthYear,
     formatMonthName,
     formatShortDate,

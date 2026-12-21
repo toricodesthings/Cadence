@@ -1,9 +1,10 @@
+import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import type { LocalDate } from "@cadence/domain/time";
-import { getDaysInMonth, getFirstDayOfWeek, isoDay, MONTH_NAMES, weekdayLabels } from "../../../lib/utils/date-format";
+import { MONTH_NAMES, weekdayLabels } from "../../../lib/utils/date-format";
 import { dayHeading, dayOfMonth, dayShortHeading, weekdayName } from "../../../lib/utils/calendar/calendar-math";
 import { useToday } from "../../../lib/utils/user-zone";
 import { dayLoad, scheduleKind, splitDay } from "../../../lib/utils/calendar/schedule-day";
