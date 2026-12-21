@@ -24,6 +24,7 @@ export const queryKeys = {
     tags: {
         all: ["tags"] as const,
     },
+    sections: (projectId?: string | null) => ["sections", projectId ?? "__none__"] as const,
     personalEvents: {
         all: ["personal-events"] as const,
     },

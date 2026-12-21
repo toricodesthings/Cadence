@@ -1,64 +1,31 @@
-import { useQuery, useQueries, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { isLastWrite, refetchAfterWrites } from "../../lib/api/write-gate";
+import { queryOptions, useQueries, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useApiClient } from "../auth/use-api-client";
+import { useAuthedQuery } from "../auth/use-authed-query";
 import { unwrapResponse } from "../../lib/api/helpers";
 import type { TaskSection } from "@cadence/contracts/section";
 import { queryKeys } from "../../lib/api/query-keys";
 import { useAuthState } from "../auth/use-auth-state";
 import { transformListCache } from "../../lib/api/cache-guards";
 import { clientIdFor } from "../../lib/api/optimistic-id";
-import { wasQueued, withOfflineSupport } from "../../lib/api/offline-mutation";
+import { withOfflineSupport } from "../../lib/api/offline-mutation";
 import { isUndone, undoWindow } from "../../lib/utils/undo-toast";
 import { toastError } from "../../lib/utils/error-toast";
+import { createOptimisticHelpers } from "../../lib/api/optimistic-factory";
 import { taskCache } from "../tasks/optimistic-helpers";
 
-function sectionsKey(projectId?: string | null) {
-    return ["sections", projectId ?? "__none__"] as const;
-}
+const sectionCache = (projectId?: string | null) =>
+    createOptimisticHelpers<TaskSection>([queryKeys.sections(projectId)]);
 
-async function beginEdit(
-    queryClient: QueryClient,
-    key: ReturnType<typeof sectionsKey>,
-    edit: (items: TaskSection[]) => TaskSection[],
-    initialize = false,
-) {
-    await queryClient.cancelQueries({ queryKey: key });
-    const previous = queryClient.getQueryData<TaskSection[]>(key);
-    queryClient.setQueryData<TaskSection[]>(key, (old) =>
-        transformListCache(old, (items) => edit(items).sort((a, b) => a.orderIndex - b.orderIndex), { initialize }),
-    );
-    return { previous };
-}
-
-function revertEdit(
-    queryClient: QueryClient,
-    key: ReturnType<typeof sectionsKey>,
-    context: { previous?: TaskSection[] } | undefined,
-) {
-    if (context?.previous && isLastWrite(queryClient)) queryClient.setQueryData(key, context.previous);
-}
-
-const editEnds = (queryClient: QueryClient, key: ReturnType<typeof sectionsKey>) => ({
-    onError: (_err: unknown, _vars: unknown, context: { previous?: TaskSection[] } | undefined) =>
-        revertEdit(queryClient, key, context),
-    onSettled: (data: unknown, error: unknown) => {
-        if (!wasQueued(data, error)) void refetchAfterWrites(queryClient, key);
-    },
-});
+const byOrder = (items: TaskSection[]) => items.sort((a, b) => a.orderIndex - b.orderIndex);
 
 export function useSections(projectId?: string | null) {
-    const client = useApiClient();
-    const { authReady, isAuthenticated } = useAuthState();
-
-    return useQuery({
-        queryKey: sectionsKey(projectId),
-        enabled: authReady && isAuthenticated,
-        queryFn: async () => {
-            const query = projectId ? { projectId } : {};
-            const res = await client.api.sections.$get({ query });
-            return unwrapResponse(res);
-        },
-    });
+    return useAuthedQuery((client) =>
+        queryOptions({
+            queryKey: queryKeys.sections(projectId),
+            queryFn: async () =>
+                unwrapResponse(await client.api.sections.$get({ query: projectId ? { projectId } : {} })),
+        }),
+    );
 }
 
 export function useAllSections(projectIds: string[], enabled = true): TaskSection[] {
@@ -66,7 +33,7 @@ export function useAllSections(projectIds: string[], enabled = true): TaskSectio
     const { authReady, isAuthenticated } = useAuthState();
     return useQueries({
         queries: projectIds.map((projectId) => ({
-            queryKey: sectionsKey(projectId),
+            queryKey: queryKeys.sections(projectId),
             enabled: enabled && authReady && isAuthenticated,
             queryFn: async () => unwrapResponse(await client.api.sections.$get({ query: { projectId } })),
         })),
@@ -77,7 +44,7 @@ export function useAllSections(projectIds: string[], enabled = true): TaskSectio
 export function useCreateSection(projectId?: string | null) {
     const client = useApiClient();
     const queryClient = useQueryClient();
-    const key = sectionsKey(projectId);
+    const cache = sectionCache(projectId);
 
     return useMutation({
         mutationFn: withOfflineSupport<{ name: string; orderIndex: number }, TaskSection>(
@@ -94,7 +61,7 @@ export function useCreateSection(projectId?: string | null) {
                 return unwrapResponse(res);
             },
         ),
-        onMutate: (newSection) => {
+        onMutate: async (newSection) => {
             const optimistic: TaskSection = {
                 id: clientIdFor(newSection),
                 userId: "",
@@ -104,16 +71,22 @@ export function useCreateSection(projectId?: string | null) {
                 createdBy: null,
                 createdAt: new Date().toISOString(),
             };
-            return beginEdit(queryClient, key, (items) => [...items, optimistic], true);
+            await cache.cancel(queryClient);
+            const snapshot = cache.snapshot(queryClient);
+            queryClient.setQueryData<TaskSection[]>(queryKeys.sections(projectId), (old) =>
+                transformListCache(old, (items) => byOrder([...items, optimistic]), { initialize: true }),
+            );
+            return { snapshot };
         },
-        ...editEnds(queryClient, key),
+        onError: (_err, _input, context) => context && cache.rollback(queryClient, context.snapshot),
+        onSettled: (data, error) => cache.settle(queryClient, data, error),
     });
 }
 
 export function useUpdateSection(projectId?: string | null) {
     const client = useApiClient();
     const queryClient = useQueryClient();
-    const key = sectionsKey(projectId);
+    const cache = sectionCache(projectId);
 
     return useMutation({
         mutationFn: withOfflineSupport<{ id: string; name?: string; orderIndex?: number }, TaskSection>(
@@ -122,17 +95,18 @@ export function useUpdateSection(projectId?: string | null) {
                 unwrapResponse(await client.api.sections[":id"].$patch({ param: { id }, json: updates })),
         ),
         onMutate: (variables) =>
-            beginEdit(queryClient, key, (items) =>
-                items.map((s) => (s.id === variables.id ? { ...s, ...variables } : s)),
+            cache.edit(queryClient, (items) =>
+                byOrder(items.map((s) => (s.id === variables.id ? { ...s, ...variables } : s))),
             ),
-        ...editEnds(queryClient, key),
+        onError: (_err, _input, context) => context && cache.rollback(queryClient, context.snapshot),
+        onSettled: (data, error) => cache.settle(queryClient, data, error),
     });
 }
 
 export function useDeleteSection(projectId?: string | null) {
     const client = useApiClient();
     const queryClient = useQueryClient();
-    const key = sectionsKey(projectId);
+    const cache = sectionCache(projectId);
 
     return useMutation({
         mutationFn: async ({ id, name }: { id: string; name: string }) => {
@@ -143,20 +117,20 @@ export function useDeleteSection(projectId?: string | null) {
             if (!res.ok) throw new Error("Failed to delete section");
         },
         onMutate: async ({ id }) => {
-            const { previous } = await beginEdit(queryClient, key, (items) => items.filter((s) => s.id !== id));
+            const sections = await cache.edit(queryClient, (items) => byOrder(items.filter((s) => s.id !== id)));
             const tasks = await taskCache.edit(queryClient, (items) =>
                 items.map((t) => (t.sectionId === id ? { ...t, sectionId: null } : t)),
             );
-            return { previous, previousTasks: tasks.snapshot };
+            return { previous: sections.snapshot, previousTasks: tasks.snapshot };
         },
         onError: (err, _input, context) => {
-            revertEdit(queryClient, key, context);
+            if (context) cache.rollback(queryClient, context.previous);
             if (context) taskCache.rollback(queryClient, context.previousTasks);
             if (!isUndone(err)) toastError(err, "Couldn't delete section");
         },
         onSettled: () => {
-            void refetchAfterWrites(queryClient, key);
-            void refetchAfterWrites(queryClient, queryKeys.tasks.all);
+            void cache.invalidate(queryClient);
+            void taskCache.invalidate(queryClient);
         },
     });
 }
