@@ -240,6 +240,7 @@ function CaptureOrderPicker({ value, onChange }: CaptureOrderPickerProps) {
 }
 
 type FocusTriggerProps = {
+    compact: boolean;
     label: string;
     orderLabel: string | null;
     active: boolean;
@@ -247,38 +248,27 @@ type FocusTriggerProps = {
     setOpen: (open: boolean) => void;
 };
 
-function CompactFocusTrigger({ label, orderLabel, active, open, setOpen }: FocusTriggerProps) {
+function FocusTrigger({ compact, label, orderLabel, active, open, setOpen }: FocusTriggerProps) {
     const name = label === "Focus" ? "Focus" : `Focus: ${label}`;
     return (
-        <Tip label={name}>
+        <Tip label={compact ? name : "Show only what matters now"} side={compact ? undefined : "bottom"}>
             <button
                 type="button"
-                aria-label={name}
+                aria-label={compact ? name : undefined}
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => setOpen(true)}
-                className={`mobile-icon-button relative ${orderLabel ? "!w-auto gap-1 px-2" : ""} ${active || orderLabel ? "bg-accent-primary/15 text-accent-primary" : ""}`}
+                className={
+                    compact
+                        ? `mobile-icon-button relative ${orderLabel ? "!w-auto gap-1 px-2" : ""} ${active || orderLabel ? "bg-accent-primary/15 text-accent-primary" : ""}`
+                        : `${HEADER_LABEL_BUTTON} ${active ? "surface-control-accent border-accent-primary/25 text-accent-primary" : ""}`
+                }
             >
-                <Zap size={20} aria-hidden="true" />
-                {orderLabel && <span className="text-xs">{orderLabel}</span>}
-                {active && <span className="absolute right-2 top-2 size-1.5 rounded-full bg-accent-primary" />}
-            </button>
-        </Tip>
-    );
-}
-
-function FocusTrigger({ label, active, open, setOpen }: FocusTriggerProps) {
-    return (
-        <Tip label="Show only what matters now" side="bottom">
-            <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                onClick={() => setOpen(true)}
-                className={`${HEADER_LABEL_BUTTON} ${active ? "surface-control-accent border-accent-primary/25 text-accent-primary" : ""}`}
-            >
-                <Zap size={16} aria-hidden="true" />
-                {label}
+                <Zap size={compact ? 20 : 16} aria-hidden="true" />
+                {compact ? orderLabel && <span className="text-xs">{orderLabel}</span> : label}
+                {compact && active && (
+                    <span className="absolute right-2 top-2 size-1.5 rounded-full bg-accent-primary" />
+                )}
             </button>
         </Tip>
     );
@@ -521,10 +511,16 @@ export function FocusViewBar({ capture = false }: { capture?: boolean }) {
 
     const { orderLabel, triggerLabel } = triggerLabels(capture, captureOrder, activeLabel);
 
-    const triggerProps = { label: triggerLabel, orderLabel, active: Boolean(activeDefinition), open, setOpen };
     return (
         <>
-            {shell.isCompact ? <CompactFocusTrigger {...triggerProps} /> : <FocusTrigger {...triggerProps} />}
+            <FocusTrigger
+                compact={shell.isCompact}
+                label={triggerLabel}
+                orderLabel={orderLabel}
+                active={Boolean(activeDefinition)}
+                open={open}
+                setOpen={setOpen}
+            />
             <FocusSurface open={open} setOpen={setOpen}>
                 {content}
             </FocusSurface>
