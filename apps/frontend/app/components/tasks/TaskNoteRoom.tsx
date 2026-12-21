@@ -422,6 +422,21 @@ function NoteRoomInner({ taskId, taskTitle, onClose }: { taskId: string; taskTit
         />
     );
 
+    const statusChip = collab ? (
+        <CollabNoteStatus status={collabStatus} peers={peers} self={collabUser} projectId={task?.projectId} />
+    ) : (
+        <NoteStatus status={status} onAct={onStatusAct} />
+    );
+    const findBar = (className: string, barClass?: string) =>
+        findOpen &&
+        editor &&
+        !sourceMode && (
+            <div className={className}>
+                <NoteFindBar editor={editor} onClose={() => setFindOpen(false)} className={barClass} />
+            </div>
+        );
+    const linkPopover = editor && <NoteLinkPopover editor={editor} open={linkOpen} onOpenChange={setLinkOpen} />;
+
     const sheets = (
         <>
             {reviewSheet}
@@ -534,19 +549,7 @@ function NoteRoomInner({ taskId, taskTitle, onClose }: { taskId: string; taskTit
                                     )}
                                 </AnimatePresence>
                             </div>
-                            <div className="flex min-w-0 flex-1 justify-center">
-                                {!editing &&
-                                    (collab ? (
-                                        <CollabNoteStatus
-                                            status={collabStatus}
-                                            peers={peers}
-                                            self={collabUser}
-                                            projectId={task?.projectId}
-                                        />
-                                    ) : (
-                                        <NoteStatus status={status} onAct={onStatusAct} />
-                                    ))}
-                            </div>
+                            <div className="flex min-w-0 flex-1 justify-center">{!editing && statusChip}</div>
                             <div className="flex shrink-0 items-center gap-1">
                                 {editing && (
                                     <>
@@ -594,11 +597,7 @@ function NoteRoomInner({ taskId, taskTitle, onClose }: { taskId: string; taskTit
                     style={{ ["--keyboard-inset" as string]: `${effectiveInset}px` }}
                 >
                     {attentionChip && <div className="px-4 pb-2">{attentionChip}</div>}
-                    {findOpen && editor && !sourceMode && (
-                        <div className="px-3 pb-2">
-                            <NoteFindBar editor={editor} onClose={() => setFindOpen(false)} />
-                        </div>
-                    )}
+                    {findBar("px-3 pb-2")}
                     <div
                         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2"
                         style={{
@@ -657,7 +656,7 @@ function NoteRoomInner({ taskId, taskTitle, onClose }: { taskId: string; taskTit
                             }}
                         />
                     )}
-                    {editor && <NoteLinkPopover editor={editor} open={linkOpen} onOpenChange={setLinkOpen} />}
+                    {linkPopover}
                 </div>
                 {sheets}
             </ImmersiveDetailLayout>
@@ -687,16 +686,7 @@ function NoteRoomInner({ taskId, taskTitle, onClose }: { taskId: string; taskTit
                                     Done
                                 </Button>
                             )}
-                            {collab ? (
-                                <CollabNoteStatus
-                                    status={collabStatus}
-                                    peers={peers}
-                                    self={collabUser}
-                                    projectId={task?.projectId}
-                                />
-                            ) : (
-                                <NoteStatus status={status} onAct={onStatusAct} />
-                            )}
+                            {statusChip}
                             <ToolButton
                                 label={shell.isDesktop ? (outlineRail ? "Hide outline" : "Show outline") : "Outline"}
                                 pressed={shell.isDesktop ? outlineRail : undefined}
@@ -722,11 +712,7 @@ function NoteRoomInner({ taskId, taskTitle, onClose }: { taskId: string; taskTit
                         )}
                     </div>
                     {attentionChip && <div className="shrink-0 px-4 pb-2 sm:px-8">{attentionChip}</div>}
-                    {findOpen && editor && !sourceMode && (
-                        <div className="shrink-0 px-4 pb-2 sm:px-8">
-                            <NoteFindBar editor={editor} onClose={() => setFindOpen(false)} className="max-w-xl" />
-                        </div>
-                    )}
+                    {findBar("shrink-0 px-4 pb-2 sm:px-8", "max-w-xl")}
                     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth [scroll-padding-top:1rem] motion-reduce:scroll-auto">
                         <div className="note-surface mx-auto w-full max-w-[44rem] px-6 py-8 sm:px-10">
                             {editorSurface}
@@ -748,7 +734,7 @@ function NoteRoomInner({ taskId, taskTitle, onClose }: { taskId: string; taskTit
                     </aside>
                 </Reveal>
             </div>
-            {editor && <NoteLinkPopover editor={editor} open={linkOpen} onOpenChange={setLinkOpen} />}
+            {linkPopover}
             {sheets}
         </ImmersiveDetailLayout>
     );
