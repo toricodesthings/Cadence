@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Provider } from "../../../app/components/primitives/Tooltip";
-import { PriorityPicker } from "../../../app/components/tasks/PriorityPicker";
-import { EffortPicker } from "../../../app/components/tasks/EffortPicker";
+import { ChoiceGrid, EFFORT_CHOICES, PRIORITY_CHOICES } from "../../../app/components/tasks/ChoiceGrid";
 
 const labels = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
 
@@ -11,7 +10,7 @@ describe("Priority and effort pickers", () => {
         const onSelect = vi.fn();
         render(
             <Provider>
-                <PriorityPicker currentPriority={3} onSelect={onSelect} />
+                <ChoiceGrid title="Priority" choices={PRIORITY_CHOICES} current={3} onSelect={onSelect} />
             </Provider>,
         );
         expect(screen.getByText("Priority")).toBeTruthy();
@@ -25,7 +24,7 @@ describe("Priority and effort pickers", () => {
         const onSelect = vi.fn();
         render(
             <Provider>
-                <EffortPicker currentEffort={null} onSelect={onSelect} />
+                <ChoiceGrid title="Effort" choices={EFFORT_CHOICES} current={null} onSelect={onSelect} />
             </Provider>,
         );
         expect(screen.getByText("Effort")).toBeTruthy();

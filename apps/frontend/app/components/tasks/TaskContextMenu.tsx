@@ -31,8 +31,7 @@ import { canFindTime, FindTimeDayContext, useFindTime } from "../../hooks/tasks/
 import { OFFER_LABEL, useShownOffer } from "../../hooks/ai/use-planning-offers";
 import { useDuplicateTask } from "../../hooks/tasks/use-duplicate-task";
 import { useAddTaskTag, useRemoveTaskTag } from "../../hooks/tags/use-task-tags";
-import { PriorityPicker } from "./PriorityPicker";
-import { EffortPicker } from "./EffortPicker";
+import { ChoiceGrid, EFFORT_CHOICES, PRIORITY_CHOICES } from "./ChoiceGrid";
 import { QuickScheduleSurface } from "./QuickScheduleSurface";
 import { MoveToSubmenu } from "./MoveToSubmenu";
 import { MoveToSectionSubmenu } from "./MoveToSectionSubmenu";
@@ -508,10 +507,16 @@ function OrganizeItems({ Menu, task, isOwner, onUpdate, onAddTag, onRemoveTag }:
     const { isShared } = useTaskAccess(task);
     return (
         <>
-            <PriorityPicker currentPriority={task.priority} onSelect={(p) => onUpdate({ priority: p })} />
-
-            <EffortPicker
-                currentEffort={task.effort}
+            <ChoiceGrid
+                title="Priority"
+                choices={PRIORITY_CHOICES}
+                current={task.priority}
+                onSelect={(priority) => onUpdate({ priority })}
+            />
+            <ChoiceGrid
+                title="Effort"
+                choices={EFFORT_CHOICES}
+                current={task.effort}
                 onSelect={(e) => onUpdate({ effort: e, ...(e && { effortOrigin: "manual" as const }) })}
             />
 
