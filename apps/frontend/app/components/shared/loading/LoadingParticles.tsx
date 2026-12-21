@@ -160,26 +160,18 @@ export function LoadingParticles() {
                     </span>
                 ))}
             </div>
-            <div className="ls-set">
-                {PETALS.map((style, i) => (
-                    <span key={i} className="ls-petal" style={style} />
-                ))}
-            </div>
-            <div className="ls-set ls-spring">
-                {DROPS.map((style, i) => (
-                    <span key={i} className="ls-drop" style={style} />
-                ))}
-            </div>
-            <div className="ls-set ls-summer">
-                {WISPS.map((style, i) => (
-                    <span key={i} className="ls-wisp" style={style} />
-                ))}
-            </div>
-            <div className="ls-set ls-winter">
-                {FLAKES.map((style, i) => (
-                    <span key={i} className="ls-flake" style={style} />
-                ))}
-            </div>
+            {[
+                { set: "ls-set", particle: "ls-petal", styles: PETALS },
+                { set: "ls-set ls-spring", particle: "ls-drop", styles: DROPS },
+                { set: "ls-set ls-summer", particle: "ls-wisp", styles: WISPS },
+                { set: "ls-set ls-winter", particle: "ls-flake", styles: FLAKES },
+            ].map(({ set, particle, styles }) => (
+                <div key={particle} className={set}>
+                    {styles.map((style, i) => (
+                        <span key={i} className={particle} style={style} />
+                    ))}
+                </div>
+            ))}
         </div>
     );
 }
