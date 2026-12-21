@@ -214,63 +214,66 @@ function RoutinesHeader({
 }: RoutinesHeaderProps) {
     if (shell.isPhone) {
         return (
-            <RoutinesPhoneHeader
+            <PhonePageHeader
+                pageName="Routines"
                 title={titles.phoneTitle}
-                periodWord={titles.periodWord}
-                onNavigate={onNavigate}
-                menu={menu(true)}
+                actions={
+                    <div className="flex shrink-0 items-center gap-2">
+                        {[-1, 1].map((delta) => (
+                            <button
+                                key={delta}
+                                type="button"
+                                onClick={() => onNavigate(delta)}
+                                className={`${NAV_BUTTON} touch-target rounded-full`}
+                                aria-label={`${delta < 0 ? "Previous" : "Next"} ${titles.periodWord}`}
+                            >
+                                {delta < 0 ? (
+                                    <ChevronLeft size={15} aria-hidden="true" />
+                                ) : (
+                                    <ChevronRight size={15} aria-hidden="true" />
+                                )}
+                            </button>
+                        ))}
+                        {menu(true)}
+                    </div>
+                }
             />
         );
     }
     return (
-        <RoutinesDesktopHeader
-            heading={titles.heading}
+        <PageHeader
+            icon={<Flame size={18} aria-hidden="true" />}
+            accentColor={HABITS_ACCENT}
+            pageName="Routines"
+            title={titles.heading}
             meta={meta}
-            periodNav={
-                shell.isLaptop ? null : (
-                    <PeriodNav
-                        unit={titles.periodWord}
-                        isCurrent={isCurrentPeriod}
-                        onNavigate={onNavigate}
-                        onToday={onToday}
-                    />
-                )
+            actions={
+                <>
+                    {shell.isLaptop ? null : (
+                        <PeriodNav
+                            unit={titles.periodWord}
+                            isCurrent={isCurrentPeriod}
+                            onNavigate={onNavigate}
+                            onToday={onToday}
+                        />
+                    )}
+                    <Select value={displayMode} onValueChange={(value) => onDisplayMode(value as DisplayMode)}>
+                        <SelectTrigger
+                            aria-label="Routine view"
+                            className={`${HEADER_SELECT_TRIGGER} focus:ring-accent-nav-habits/40`}
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent align="end">
+                            <SelectItem value="week">Week</SelectItem>
+                            <SelectItem value="month">Month</SelectItem>
+                        </SelectContent>
+                    </Select>
+                    {shell.isCompact ? null : <HeaderAddButton label="Add routine" onClick={onAdd} />}
+                    {menu(false)}
+                </>
             }
-            displayMode={displayMode}
-            onDisplayMode={onDisplayMode}
-            onAdd={shell.isCompact ? null : onAdd}
-            menu={menu(false)}
         />
-    );
-}
-
-type RoutinesFloatingProps = {
-    shell: Shell;
-    periodWord: string;
-    isCurrentPeriod: boolean;
-    reducedMotion: boolean;
-    onNavigate: (delta: number) => void;
-    onToday: () => void;
-    onAdd: () => void;
-};
-
-function RoutinesFloating({
-    shell,
-    periodWord,
-    isCurrentPeriod,
-    reducedMotion,
-    onNavigate,
-    onToday,
-    onAdd,
-}: RoutinesFloatingProps) {
-    return (
-        <>
-            {shell.isLaptop ? (
-                <PeriodDock unit={periodWord} isCurrent={isCurrentPeriod} onNavigate={onNavigate} onToday={onToday} />
-            ) : null}
-            <PeriodTodayPill show={shell.isPhone && !isCurrentPeriod} reducedMotion={reducedMotion} onToday={onToday} />
-            {shell.isCompact ? <ContextualAddOrb directCapture directLabel="Add routine" onOpen={onAdd} /> : null}
-        </>
     );
 }
 
@@ -279,88 +282,6 @@ const parseRoutineSort = (raw: string | null): RoutineSort | null =>
 
 const showsTodayBand = (viewMode: ViewMode, displayMode: DisplayMode, compact: boolean) =>
     viewMode === "active" && (displayMode === "month" || compact);
-
-type RoutinesPeriodProps = {
-    shared: Omit<React.ComponentProps<typeof HabitsCanvas>, "days" | "stacked" | "showWeekCount">;
-    displayMode: DisplayMode;
-    rangeStart: LocalDate;
-    direction: number;
-    bloom: boolean;
-    days: RoutineDay[];
-    phone: boolean;
-    wide: boolean;
-    year: number;
-    month: number;
-    weekStartsOn: (typeof WEEK_START_INDEX)[keyof typeof WEEK_START_INDEX];
-};
-
-function RoutinesPeriod({
-    shared,
-    displayMode,
-    rangeStart,
-    direction,
-    bloom,
-    days,
-    phone,
-    wide,
-    year,
-    month,
-    weekStartsOn,
-}: RoutinesPeriodProps) {
-    return (
-        <AnimatePresence initial={false} custom={{ direction, distance: bloom ? 28 : 0 }} mode="wait">
-            <motion.div
-                key={`${displayMode}-${rangeStart}`}
-                custom={{ direction, distance: direction && bloom ? 28 : 0 }}
-                variants={slideVariants}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={bloom ? { x: SPRINGS.GLIDE, opacity: { duration: 0.18 } } : { duration: 0 }}
-                className="flex min-h-0 flex-1"
-            >
-                {displayMode === "week" ? (
-                    <HabitsCanvas {...shared} days={days} stacked={phone} showWeekCount={wide} />
-                ) : (
-                    <HabitsMonthView
-                        {...shared}
-                        trimEarlyWeeks={phone}
-                        year={year}
-                        month={month}
-                        weekStartsOn={weekStartsOn}
-                    />
-                )}
-            </motion.div>
-        </AnimatePresence>
-    );
-}
-
-type RoutineDetailOverlayProps = {
-    habit: NonNullable<ReturnType<typeof useHabitsRange>["data"]>[number];
-    mode: "peek" | "focus";
-    onModeChange: (mode: "peek" | "focus") => void;
-    onClose: () => void;
-};
-
-function RoutineDetailOverlay({ habit, mode, onModeChange, onClose }: RoutineDetailOverlayProps) {
-    return (
-        <ResponsiveOverlayPanel
-            ariaLabel={`Routine details for ${habit.title}`}
-            open
-            onClose={onClose}
-            mode={mode}
-            fill
-        >
-            <EditSidePanel
-                kind="habit"
-                habit={habit}
-                detailMode={mode}
-                onDetailModeChange={onModeChange}
-                onClose={onClose}
-            />
-        </ResponsiveOverlayPanel>
-    );
-}
 
 function ownsArrows(target: EventTarget | null) {
     if (
@@ -398,92 +319,6 @@ function periodTitles(displayMode: DisplayMode, weekDates: LocalDate[], currentD
     const weekTitle = inThisYear ? weekRange(weekDates) : `${weekRange(weekDates)}, ${headingDate.slice(0, 4)}`;
     const monthTitle = inThisYear ? formatMonthName(headingDate) : heading;
     return { heading, periodWord: week ? "week" : "month", phoneTitle: week ? weekTitle : monthTitle };
-}
-
-type RoutinesPhoneHeaderProps = {
-    title: string;
-    periodWord: string;
-    onNavigate: (delta: number) => void;
-    menu: React.ReactNode;
-};
-
-function RoutinesPhoneHeader({ title, periodWord, onNavigate, menu }: RoutinesPhoneHeaderProps) {
-    return (
-        <PhonePageHeader
-            pageName="Routines"
-            title={title}
-            actions={
-                <div className="flex shrink-0 items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => onNavigate(-1)}
-                        className={`${NAV_BUTTON} touch-target rounded-full`}
-                        aria-label={`Previous ${periodWord}`}
-                    >
-                        <ChevronLeft size={15} aria-hidden="true" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => onNavigate(1)}
-                        className={`${NAV_BUTTON} touch-target rounded-full`}
-                        aria-label={`Next ${periodWord}`}
-                    >
-                        <ChevronRight size={15} aria-hidden="true" />
-                    </button>
-                    {menu}
-                </div>
-            }
-        />
-    );
-}
-
-type RoutinesDesktopHeaderProps = {
-    heading: string;
-    meta: string | undefined;
-    periodNav: React.ReactNode;
-    displayMode: DisplayMode;
-    onDisplayMode: (mode: DisplayMode) => void;
-    onAdd: (() => void) | null;
-    menu: React.ReactNode;
-};
-
-function RoutinesDesktopHeader({
-    heading,
-    meta,
-    periodNav,
-    displayMode,
-    onDisplayMode,
-    onAdd,
-    menu,
-}: RoutinesDesktopHeaderProps) {
-    return (
-        <PageHeader
-            icon={<Flame size={18} aria-hidden="true" />}
-            accentColor={HABITS_ACCENT}
-            pageName="Routines"
-            title={heading}
-            meta={meta}
-            actions={
-                <>
-                    {periodNav}
-                    <Select value={displayMode} onValueChange={(value) => onDisplayMode(value as DisplayMode)}>
-                        <SelectTrigger
-                            aria-label="Routine view"
-                            className={`${HEADER_SELECT_TRIGGER} focus:ring-accent-nav-habits/40`}
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent align="end">
-                            <SelectItem value="week">Week</SelectItem>
-                            <SelectItem value="month">Month</SelectItem>
-                        </SelectContent>
-                    </Select>
-                    {onAdd ? <HeaderAddButton label="Add routine" onClick={onAdd} /> : null}
-                    {menu}
-                </>
-            }
-        />
-    );
 }
 
 export default function Routines() {
@@ -692,19 +527,41 @@ export default function Routines() {
                                 />
                             )
                         ) : (
-                            <RoutinesPeriod
-                                shared={shared}
-                                displayMode={displayMode}
-                                rangeStart={range.start}
-                                direction={direction}
-                                bloom={bloom}
-                                days={days}
-                                phone={shell.isPhone}
-                                wide={shell.isWide}
-                                year={periodYear}
-                                month={periodMonth}
-                                weekStartsOn={weekStartsOn}
-                            />
+                            <AnimatePresence
+                                initial={false}
+                                custom={{ direction, distance: bloom ? 28 : 0 }}
+                                mode="wait"
+                            >
+                                <motion.div
+                                    key={`${displayMode}-${range.start}`}
+                                    custom={{ direction, distance: direction && bloom ? 28 : 0 }}
+                                    variants={slideVariants}
+                                    initial="enter"
+                                    animate="center"
+                                    exit="exit"
+                                    transition={
+                                        bloom ? { x: SPRINGS.GLIDE, opacity: { duration: 0.18 } } : { duration: 0 }
+                                    }
+                                    className="flex min-h-0 flex-1"
+                                >
+                                    {displayMode === "week" ? (
+                                        <HabitsCanvas
+                                            {...shared}
+                                            days={days}
+                                            stacked={shell.isPhone}
+                                            showWeekCount={shell.isWide}
+                                        />
+                                    ) : (
+                                        <HabitsMonthView
+                                            {...shared}
+                                            trimEarlyWeeks={shell.isPhone}
+                                            year={periodYear}
+                                            month={periodMonth}
+                                            weekStartsOn={weekStartsOn}
+                                        />
+                                    )}
+                                </motion.div>
+                            </AnimatePresence>
                         )}
                     </div>
                 </div>
@@ -712,23 +569,39 @@ export default function Routines() {
                 <CreateHabitDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
 
                 {!shell.isWide && selectedHabit ? (
-                    <RoutineDetailOverlay
-                        habit={selectedHabit}
-                        mode={mobileDetailMode}
-                        onModeChange={setMobileDetailMode}
+                    <ResponsiveOverlayPanel
+                        ariaLabel={`Routine details for ${selectedHabit.title}`}
+                        open
                         onClose={() => setSelectedHabitId(null)}
-                    />
+                        mode={mobileDetailMode}
+                        fill
+                    >
+                        <EditSidePanel
+                            kind="habit"
+                            habit={selectedHabit}
+                            detailMode={mobileDetailMode}
+                            onDetailModeChange={setMobileDetailMode}
+                            onClose={() => setSelectedHabitId(null)}
+                        />
+                    </ResponsiveOverlayPanel>
                 ) : null}
 
-                <RoutinesFloating
-                    shell={shell}
-                    periodWord={periodWord}
-                    isCurrentPeriod={isCurrentPeriod}
+                {shell.isLaptop ? (
+                    <PeriodDock
+                        unit={periodWord}
+                        isCurrent={isCurrentPeriod}
+                        onNavigate={handleNavigate}
+                        onToday={handleToday}
+                    />
+                ) : null}
+                <PeriodTodayPill
+                    show={shell.isPhone && !isCurrentPeriod}
                     reducedMotion={reducedMotion}
-                    onNavigate={handleNavigate}
                     onToday={handleToday}
-                    onAdd={() => setIsCreateOpen(true)}
                 />
+                {shell.isCompact ? (
+                    <ContextualAddOrb directCapture directLabel="Add routine" onOpen={() => setIsCreateOpen(true)} />
+                ) : null}
             </div>
         </MainLayout>
     );
