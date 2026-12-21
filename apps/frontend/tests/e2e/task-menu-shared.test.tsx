@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeTask } from "../support/helpers";
+import { Provider } from "../../app/components/primitives/Tooltip";
 
 const state = vi.hoisted(() => ({
     access: { role: "owner", isShared: false, canEdit: true, isOwner: true } as Record<string, unknown>,
@@ -33,8 +34,6 @@ vi.mock("../../app/hooks/tags/use-task-tags", () => ({
 }));
 vi.mock("../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: {} }) }));
 vi.mock("../../app/hooks/ui/use-shell-mode", () => ({ useShellMode: () => ({ isCompact: false }) }));
-vi.mock("../../app/components/tasks/PriorityPicker", () => ({ PriorityPicker: () => <div>Priority</div> }));
-vi.mock("../../app/components/tasks/EffortPicker", () => ({ EffortPicker: () => <div>Effort</div> }));
 vi.mock("../../app/components/tasks/TagPickerSubmenu", () => ({ TagPickerSubmenu: () => <div>Tags</div> }));
 vi.mock("../../app/components/tasks/MoveToSubmenu", () => ({ MoveToSubmenu: () => <div>Move to list</div> }));
 vi.mock("../../app/components/tasks/MoveToSectionSubmenu", () => ({
@@ -47,7 +46,7 @@ import { TaskContextMenu } from "../../app/components/tasks/TaskContextMenu";
 const task = makeTask({ title: "Buy milk", projectId: "11111111-1111-4111-8111-111111111111" });
 
 function openMenu(onOpen?: () => void) {
-    render(<TaskContextMenu task={task} onOpen={onOpen} />);
+    render(<TaskContextMenu task={task} onOpen={onOpen} />, { wrapper: Provider });
     fireEvent.pointerDown(screen.getByRole("button", { name: "Open actions for Buy milk" }), {
         button: 0,
         ctrlKey: false,
@@ -94,7 +93,7 @@ describe("a task menu in a shared list", () => {
             projectId: "11111111-1111-4111-8111-111111111111",
             takenBy: "me-1",
         });
-        const { unmount } = render(<TaskContextMenu task={mine} />);
+        const { unmount } = render(<TaskContextMenu task={mine} />, { wrapper: Provider });
         fireEvent.pointerDown(screen.getByRole("button", { name: "Open actions for Buy milk" }), {
             button: 0,
             ctrlKey: false,
@@ -108,7 +107,7 @@ describe("a task menu in a shared list", () => {
             projectId: "11111111-1111-4111-8111-111111111111",
             takenBy: "ben-1",
         });
-        render(<TaskContextMenu task={bens} />);
+        render(<TaskContextMenu task={bens} />, { wrapper: Provider });
         fireEvent.pointerDown(screen.getByRole("button", { name: "Open actions for Buy milk" }), {
             button: 0,
             ctrlKey: false,

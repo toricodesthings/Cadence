@@ -76,6 +76,27 @@ describe("TaskMenuItems", () => {
         expect(items()).toEqual(["Rescheduler", "Pin to top", "Rename", "Move to list", "Move to Trash"]);
     });
 
+    it("picks priority and effort from their grids", () => {
+        renderMenu();
+        const labels = () => screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+        expect(labels()).toEqual([
+            "None",
+            "Low",
+            "Medium",
+            "High",
+            "Urgent",
+            "None",
+            "Low effort",
+            "Medium effort",
+            "High effort",
+        ]);
+        expect(screen.getAllByRole("button", { name: "None" })[0].className).toContain("border-accent-primary");
+        fireEvent.click(screen.getByRole("button", { name: "Urgent" }));
+        expect(mutate).toHaveBeenLastCalledWith({ id: "task-1", priority: 4 });
+        fireEvent.click(screen.getByRole("button", { name: "Medium effort" }));
+        expect(mutate).toHaveBeenLastCalledWith({ id: "task-1", effort: 2, effortOrigin: "manual" });
+    });
+
     it("pins with its analytics outcome", () => {
         renderMenu();
         fireEvent.click(screen.getByRole("menuitem", { name: /Pin to top/ }));
