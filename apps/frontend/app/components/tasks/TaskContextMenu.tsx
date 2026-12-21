@@ -45,7 +45,7 @@ import { useAuthState } from "../../hooks/auth/use-auth-state";
 import { CreatedBy } from "../sharing/CreatedBy";
 import type { Task, UpdateTaskInput } from "@cadence/contracts/task";
 import { trackUsageEvent } from "../../lib/api/track-event";
-import { addDays, atLocal, formatInZone, weekdayOf } from "@cadence/domain/time";
+import { addDays, atLocal, formatInZone, weekdayOf, type LocalDate } from "@cadence/domain/time";
 import { rescheduleToDay } from "@cadence/domain/task-temporal";
 import { getUserZone, today } from "../../lib/utils/user-zone";
 import { useSettings } from "../../hooks/core/use-settings";
@@ -174,26 +174,9 @@ export function TaskMenuItems({
         setMenuView("reminder");
     };
 
-    const handleQuickSchedule = (daysToAdd: number, startOfWeekend = false, nextWeek = false) => {
-        trackMenuAction(
-            nextWeek
-                ? "reschedule_next_week"
-                : startOfWeekend
-                  ? "reschedule_weekend"
-                  : daysToAdd === 0
-                    ? "reschedule_today"
-                    : daysToAdd === 1
-                      ? "reschedule_tomorrow"
-                      : `reschedule_${daysToAdd}_days`,
-        );
-        const now = today();
-        const weekday = weekdayOf(now);
-        const day = nextWeek
-            ? addDays(now, (1 + 7 - weekday) % 7 || 7)
-            : startOfWeekend
-              ? addDays(now, (6 - weekday + 7) % 7 || 7)
-              : addDays(now, daysToAdd);
-
+    const handleQuickSchedule = ({ outcome, day: dayFrom }: Preset) => {
+        trackMenuAction(outcome);
+        const day = dayFrom(today());
         const moved = rescheduleToDay(task, day, getUserZone());
         updateTask.mutate({
             id: task.id,
@@ -276,7 +259,24 @@ export function TaskMenuItems({
         handleOpenReminder,
     );
 
-    const takeItem = <TakeTaskMenuItems Menu={Menu} task={task} />;
+    const pinItem = (hint?: string) =>
+        menuRow(Menu, Pin, task.isPinned ? "Unpin task" : "Pin to top", handleTogglePin, {
+            hint,
+            iconClass: task.isPinned ? "fill-accent-primary text-accent-primary" : "",
+        });
+    const moveItem = (
+        <MoveToSubmenu
+            MenuComponents={Menu}
+            currentProjectId={task.projectId}
+            currentSectionId={task.sectionId ?? null}
+            onSelect={(projectId, sectionId) => {
+                const dest = editableProjects.find((p) => p.id === projectId);
+                guardMoveToShared(dest, access.isShared, () =>
+                    updateTask.mutate({ id: task.id, projectId, sectionId }),
+                );
+            }}
+        />
+    );
 
     const madeBy = access.isShared ? (
         <>
@@ -302,84 +302,44 @@ export function TaskMenuItems({
             </>
         );
 
+    if (holdingContext)
+        return (
+            <>
+                {rescheduleItem}
+                {findTimeItem}
+                {pinItem()}
+                {menuRow(Menu, Pencil, "Rename", () => onRename?.())}
+                {moveItem}
+                <Menu.Separator />
+                {menuRow(Menu, Trash2, "Move to Trash", () => archiveTask.mutate(task.id), { danger: true })}
+                {suggestedItem}
+            </>
+        );
+
     return (
         <>
-            {holdingContext ? (
-                <>
-                    {rescheduleItem}
-
-                    {findTimeItem}
-
-                    {menuRow(Menu, Pin, task.isPinned ? "Unpin task" : "Pin to top", handleTogglePin, {
-                        iconClass: task.isPinned ? "fill-accent-primary text-accent-primary" : "",
-                    })}
-
-                    {menuRow(Menu, Pencil, "Rename", () => onRename?.())}
-
-                    <MoveToSubmenu
-                        MenuComponents={Menu}
-                        currentProjectId={task.projectId}
-                        currentSectionId={task.sectionId ?? null}
-                        onSelect={(projectId, sectionId) => {
-                            const dest = editableProjects.find((p) => p.id === projectId);
-                            guardMoveToShared(dest, access.isShared, () =>
-                                updateTask.mutate({ id: task.id, projectId, sectionId }),
-                            );
-                        }}
-                    />
-
-                    <Menu.Separator />
-
-                    {menuRow(Menu, Trash2, "Move to Trash", () => archiveTask.mutate(task.id), { danger: true })}
-
-                    {suggestedItem}
-                </>
-            ) : (
-                <>
-                    {rescheduleItem}
-
-                    {findTimeItem}
-
-                    {reminderItem}
-
-                    {takeItem}
-
-                    <Menu.Separator />
-
-                    <OrganizeItems
-                        Menu={Menu}
-                        task={task}
-                        isOwner={access.isOwner}
-                        onUpdate={(patch) => updateTask.mutate({ id: task.id, ...patch })}
-                        onAddTag={(tagId) => addTaskTag.mutate({ taskId: task.id, tagId })}
-                        onRemoveTag={(tagId) => removeTaskTag.mutate({ taskId: task.id, tagId })}
-                    />
-
-                    <Menu.Separator />
-
-                    {menuRow(Menu, Pin, task.isPinned ? "Unpin task" : "Pin to top", handleTogglePin, {
-                        hint: "p",
-                        iconClass: task.isPinned ? "fill-accent-primary text-accent-primary" : "",
-                    })}
-
-                    {menuRow(Menu, Pencil, "Rename", () => onRename?.(), { hint: "e" })}
-
-                    {menuRow(Menu, Copy, "Duplicate", () => duplicateTask.mutate(task.id))}
-
-                    {onAddSubtask && menuRow(Menu, ListChecks, "Add subtask", onAddSubtask)}
-
-                    <Menu.Separator />
-
-                    {menuRow(Menu, Trash2, "Move to Trash", () => archiveTask.mutate(task.id), {
-                        hint: "Del",
-                        danger: true,
-                    })}
-
-                    {suggestedItem}
-
-                    {madeBy}
-                </>
-            )}
+            {rescheduleItem}
+            {findTimeItem}
+            {reminderItem}
+            <TakeTaskMenuItems Menu={Menu} task={task} />
+            <Menu.Separator />
+            <OrganizeItems
+                Menu={Menu}
+                task={task}
+                moveItem={access.isOwner && moveItem}
+                onUpdate={(patch) => updateTask.mutate({ id: task.id, ...patch })}
+                onAddTag={(tagId) => addTaskTag.mutate({ taskId: task.id, tagId })}
+                onRemoveTag={(tagId) => removeTaskTag.mutate({ taskId: task.id, tagId })}
+            />
+            <Menu.Separator />
+            {pinItem("p")}
+            {menuRow(Menu, Pencil, "Rename", () => onRename?.(), { hint: "e" })}
+            {menuRow(Menu, Copy, "Duplicate", () => duplicateTask.mutate(task.id))}
+            {onAddSubtask && menuRow(Menu, ListChecks, "Add subtask", onAddSubtask)}
+            <Menu.Separator />
+            {menuRow(Menu, Trash2, "Move to Trash", () => archiveTask.mutate(task.id), { hint: "Del", danger: true })}
+            {suggestedItem}
+            {madeBy}
         </>
     );
 }
@@ -421,31 +381,27 @@ function SubviewHeader({ title, onBack, onClose }: SubviewHeaderProps) {
 const PRESET_BUTTON =
     "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-twilight-border/35 bg-white/[0.02] px-3 py-3 text-xs font-medium text-twilight-text-soft transition-colors hover:bg-white/[0.05] hover:text-twilight-text";
 
-type QuickSchedule = (daysToAdd: number, startOfWeekend?: boolean, nextWeek?: boolean) => void;
+type Preset = { label: string; icon: LucideIcon; outcome: string; day: (now: LocalDate) => LocalDate };
 
-const PRESETS: {
-    label: string;
-    icon: LucideIcon;
-    iconClass: string;
-    days: number;
-    weekend?: boolean;
-    nextWeek?: boolean;
-}[] = [
-    { label: "Today", icon: Sun, iconClass: "text-accent-primary", days: 0 },
-    { label: "Tomorrow", icon: Sunrise, iconClass: "text-twilight-text-muted", days: 1 },
+const PRESETS: Preset[] = [
+    { label: "Today", icon: Sun, outcome: "reschedule_today", day: (now) => now },
+    { label: "Tomorrow", icon: Sunrise, outcome: "reschedule_tomorrow", day: (now) => addDays(now, 1) },
     {
         label: "Next week",
         icon: ArrowRight,
-        iconClass: "text-twilight-text-muted",
-        days: 0,
-        weekend: false,
-        nextWeek: true,
+        outcome: "reschedule_next_week",
+        day: (now) => addDays(now, (8 - weekdayOf(now)) % 7 || 7),
     },
-    { label: "Weekend", icon: CalendarDays, iconClass: "text-twilight-text-muted", days: 0, weekend: true },
-    { label: "3 days", icon: CalendarClock, iconClass: "text-twilight-text-muted", days: 3 },
+    {
+        label: "Weekend",
+        icon: CalendarDays,
+        outcome: "reschedule_weekend",
+        day: (now) => addDays(now, (13 - weekdayOf(now)) % 7 || 7),
+    },
+    { label: "3 days", icon: CalendarClock, outcome: "reschedule_3_days", day: (now) => addDays(now, 3) },
 ];
 
-type ReschedulePresetsProps = { onPick: QuickSchedule; onCustom: () => void; onClear: () => void };
+type ReschedulePresetsProps = { onPick: (preset: Preset) => void; onCustom: () => void; onClear: () => void };
 
 function ReschedulePresets({ onPick, onCustom, onClear }: ReschedulePresetsProps) {
     return (
@@ -458,15 +414,14 @@ function ReschedulePresets({ onPick, onCustom, onClear }: ReschedulePresetsProps
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-                {PRESETS.map(({ label, icon: Icon, iconClass, days, weekend, nextWeek }) => (
-                    <button
-                        key={label}
-                        type="button"
-                        onClick={() => onPick(days, weekend, nextWeek)}
-                        className={PRESET_BUTTON}
-                    >
-                        <Icon aria-hidden="true" size={16} className={iconClass} />
-                        <span>{label}</span>
+                {PRESETS.map((preset) => (
+                    <button key={preset.label} type="button" onClick={() => onPick(preset)} className={PRESET_BUTTON}>
+                        <preset.icon
+                            aria-hidden="true"
+                            size={16}
+                            className={preset === PRESETS[0] ? "text-accent-primary" : "text-twilight-text-muted"}
+                        />
+                        <span>{preset.label}</span>
                     </button>
                 ))}
                 <button
@@ -496,15 +451,13 @@ function ReschedulePresets({ onPick, onCustom, onClear }: ReschedulePresetsProps
 type OrganizeItemsProps = {
     Menu: GenericMenu;
     task: Task;
-    isOwner: boolean;
+    moveItem: ReactNode;
     onUpdate: (patch: UpdateTaskInput) => void;
     onAddTag: (tagId: string) => void;
     onRemoveTag: (tagId: string) => void;
 };
 
-function OrganizeItems({ Menu, task, isOwner, onUpdate, onAddTag, onRemoveTag }: OrganizeItemsProps) {
-    const { data: editableProjects = [] } = useEditableProjects();
-    const { isShared } = useTaskAccess(task);
+function OrganizeItems({ Menu, task, moveItem, onUpdate, onAddTag, onRemoveTag }: OrganizeItemsProps) {
     return (
         <>
             <ChoiceGrid
@@ -529,17 +482,7 @@ function OrganizeItems({ Menu, task, isOwner, onUpdate, onAddTag, onRemoveTag }:
                 onRemove={onRemoveTag}
             />
 
-            {isOwner && (
-                <MoveToSubmenu
-                    MenuComponents={Menu}
-                    currentProjectId={task.projectId}
-                    currentSectionId={task.sectionId ?? null}
-                    onSelect={(projectId, sectionId) => {
-                        const dest = editableProjects.find((p) => p.id === projectId);
-                        guardMoveToShared(dest, isShared, () => onUpdate({ projectId, sectionId }));
-                    }}
-                />
-            )}
+            {moveItem}
 
             <MoveToSectionSubmenu
                 MenuComponents={Menu}
