@@ -1,0 +1,526 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`simple approval cards > create_habit {"title":"Gym","emoji":"💪","times":["08:00"],"steps":["a",{"title":"b"}],"reminderEnabled":true,"tagIds":["t1"],"description":"Lift","projectId":"p1","pausedUntil":null,"dayTimes":{"MO":"07:00","SU":""},"colorAccent":"red","position":2} 1`] = `
+{
+  "aria": "New routine: Gym",
+  "body": "💪 Gym8:00 AM · a → b · Reminder on · Resumed · Mon 7:00 AM, Sun any time · Colour: red · #tag-t1 · Moved to place 2dest:p1Lift",
+  "buttons": [
+    "Create",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Added “Gym” to Routines.",
+  "eyebrow": "NEW ROUTINE",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > create_project {"name":"Home","emoji":"🏠","sections":["A","B"]} 1`] = `
+{
+  "aria": "New list: Home",
+  "body": "🏠 HomeSections: A · B",
+  "buttons": [
+    "Create",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Created “Home”.",
+  "eyebrow": "NEW LIST",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > create_project {} 1`] = `
+{
+  "aria": "New list: this list",
+  "body": "this list",
+  "buttons": [
+    "Create",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Created “this list”.",
+  "eyebrow": "NEW LIST",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > create_sections {"names":["A","B"],"projectId":"p1"} 1`] = `
+{
+  "aria": "New sections: A, B",
+  "body": "A · Bdest:p1",
+  "buttons": [
+    "Create",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Added 2 sections.",
+  "eyebrow": "NEW SECTIONS · 2",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > create_sections {"names":["A"]} 1`] = `
+{
+  "aria": "New sections: A",
+  "body": "A",
+  "buttons": [
+    "Create",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Added “A”.",
+  "eyebrow": "NEW SECTION",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > create_tag {"name":"x"} 1`] = `
+{
+  "aria": "New tag: x",
+  "body": "#x",
+  "buttons": [
+    "Create",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Created #x.",
+  "eyebrow": "NEW TAG",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > delete_event {"eventId":"e1"} 1`] = `
+{
+  "aria": "Delete event: Bday",
+  "body": "Bday",
+  "buttons": [
+    "Delete it",
+    "Keep it",
+  ],
+  "declined": "Kept it.",
+  "done": "Deleted “Bday”.",
+  "eyebrow": "DELETE EVENT",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > delete_event {"eventId":"e9"} 1`] = `
+{
+  "aria": "Delete event: this event",
+  "body": "this event",
+  "buttons": [
+    "Delete it",
+    "Keep it",
+  ],
+  "declined": "Kept it.",
+  "done": "Deleted “Gone”.",
+  "eyebrow": "DELETE EVENT",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > delete_focus_view {"name":"V"} 1`] = `
+{
+  "aria": "Delete focus view: V",
+  "body": "V",
+  "buttons": [
+    "Delete it",
+    "Keep it",
+  ],
+  "declined": "Kept it.",
+  "done": "Deleted the “V” view.",
+  "eyebrow": "DELETE FOCUS VIEW",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > delete_habit {"title":"Gym"} 1`] = `
+{
+  "aria": "Delete routine: Gym",
+  "body": "GymIts history and streaks go too. Archive keeps them.",
+  "buttons": [
+    "Delete it",
+    "Keep it",
+  ],
+  "declined": "Kept it.",
+  "done": "Deleted “Gym” and its history.",
+  "eyebrow": "DELETE ROUTINE",
+  "terse": "Gym",
+}
+`;
+
+exports[`simple approval cards > delete_habit {} 1`] = `
+{
+  "aria": "Delete routine: this routine",
+  "body": "this routineIts history and streaks go too. Archive keeps them.",
+  "buttons": [
+    "Delete it",
+    "Keep it",
+  ],
+  "declined": "Kept it.",
+  "done": "Deleted “Old routine” and its history.",
+  "eyebrow": "DELETE ROUTINE",
+  "terse": "this routine",
+}
+`;
+
+exports[`simple approval cards > delete_project {"name":"Home","tasks":"keep"} 1`] = `
+{
+  "aria": "Delete list: Home",
+  "body": "HomeIts sections go too; its tasks stay, with no list.",
+  "buttons": [
+    "Delete list",
+    "Keep it",
+  ],
+  "declined": "Kept it.",
+  "done": "Deleted “Home”.",
+  "eyebrow": "DELETE LIST",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > delete_project {"name":"Home","tasks":"trash"} 1`] = `
+{
+  "aria": "Delete list: Home",
+  "body": "HomeIts sections go too; its open tasks move to Trash (restorable).",
+  "buttons": [
+    "Delete list",
+    "Keep it",
+  ],
+  "declined": "Kept it.",
+  "done": "Deleted “Home”. 2 open tasks moved to Trash. 1 tasks kept with no list.",
+  "eyebrow": "DELETE LIST",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > delete_section {"sectionId":"s1"} 1`] = `
+{
+  "aria": "Delete section: Old",
+  "body": "OldIts tasks stay in the list, with no section.",
+  "buttons": [
+    "Delete it",
+    "Keep it",
+  ],
+  "declined": "Kept it.",
+  "done": "Deleted “Old”; 2 tasks now have no section.",
+  "eyebrow": "DELETE SECTION",
+  "terse": "Old",
+}
+`;
+
+exports[`simple approval cards > delete_tag {"name":"x"} 1`] = `
+{
+  "aria": "Delete tag: x",
+  "body": "#xIt comes off every task and routine; they stay.",
+  "buttons": [
+    "Delete it",
+    "Keep it",
+  ],
+  "declined": "Kept it.",
+  "done": "Deleted #x.",
+  "eyebrow": "DELETE TAG",
+  "terse": "#x",
+}
+`;
+
+exports[`simple approval cards > reorder_tasks {"taskIds":["a","b"],"to":"top"} 1`] = `
+{
+  "aria": "To the top of the list: T-a, T-b",
+  "body": "To the top of the list1. T-a2. T-b",
+  "buttons": [
+    "Move",
+    "Not now",
+  ],
+  "declined": "Left the order as it was.",
+  "done": "Moved 2 tasks.",
+  "eyebrow": "REORDER",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > reorder_tasks {"taskIds":["a"],"afterTaskId":"c"} 1`] = `
+{
+  "aria": "After “T-c”: T-a",
+  "body": "After “T-c”1. T-a",
+  "buttons": [
+    "Move",
+    "Not now",
+  ],
+  "declined": "Left the order as it was.",
+  "done": "Moved “T-a”.",
+  "eyebrow": "REORDER",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > reorder_tasks {"taskIds":["a"],"beforeTaskId":"b"} 1`] = `
+{
+  "aria": "Before “T-b”: T-a",
+  "body": "Before “T-b”1. T-a",
+  "buttons": [
+    "Move",
+    "Not now",
+  ],
+  "declined": "Left the order as it was.",
+  "done": "Moved “T-a”.",
+  "eyebrow": "REORDER",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > save_event {"eventId":"e1","patch":{"emoji":"🎉"}} 1`] = `
+{
+  "aria": "Change event: Bday",
+  "body": "🎉 BdayNew emoji",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “Bday”.",
+  "eyebrow": "CHANGE EVENT",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > save_event {"eventId":"e1","patch":{"emoji":null}} 1`] = `
+{
+  "aria": "Change event: Bday",
+  "body": "BdayNo emoji",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “Bday”.",
+  "eyebrow": "CHANGE EVENT",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > save_event {"eventId":"e9","patch":{"label":"New","color":"red"}} 1`] = `
+{
+  "aria": "Change event: New",
+  "body": "Newcolour: red",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “New”.",
+  "eyebrow": "CHANGE EVENT",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > save_event {"label":"Bday","monthDay":"03-04","emoji":"🎂","notify":false,"startedOn":"1990-03-04","color":null} 1`] = `
+{
+  "aria": "New event: 🎂 Bday",
+  "body": "🎂 BdayEvery Mar 4 · since 1990 · no reminder · no colour",
+  "buttons": [
+    "Add it",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Added “Bday” to Events.",
+  "eyebrow": "NEW EVENT",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > save_focus_view {"focusViewId":"f1","name":"W","pinned":false,"filters":{"waitingOnly":true}} 1`] = `
+{
+  "aria": "Change focus view: W",
+  "body": "WRenamed from “Old view” · Unpin · Waiting only",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated the “W” view.",
+  "eyebrow": "CHANGE FOCUS VIEW",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > save_focus_view {"focusViewId":"f1"} 1`] = `
+{
+  "aria": "Change focus view: Old view",
+  "body": "Old view",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated the “Old view” view.",
+  "eyebrow": "CHANGE FOCUS VIEW",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > save_focus_view {"name":"V","pinned":true,"filters":{"states":["ACTIVE","WAITING"],"projectIds":["p1","p9"],"tagIds":["t1"],"needsDate":true,"priorityMin":2,"effortMax":1,"durationMaxMinutes":30,"dueWindow":"today","sortMode":"due"}} 1`] = `
+{
+  "aria": "New focus view: V",
+  "body": "VOpen + Waiting · Work · a list · #tag-t1 · No date · Medium+ priority · Low effort or less · 30 min or less · Due by today · Sort: due",
+  "buttons": [
+    "Save view",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Saved the “V” view.",
+  "eyebrow": "NEW FOCUS VIEW · PINNED",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_habit {"habitId":"h1","patch":{"archived":false,"emoji":null,"projectId":null,"tagIds":[]}} 1`] = `
+{
+  "aria": "Change routine: Gym",
+  "body": "GymRestored · No tags · No list · No emoji",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “Gym”.",
+  "eyebrow": "CHANGE ROUTINE",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_habit {"habitId":"h1","patch":{"title":"Run"}} 1`] = `
+{
+  "aria": "Change routine: Run",
+  "body": "💪 RunRenamed from “Gym”",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “Run”.",
+  "eyebrow": "CHANGE ROUTINE",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_habit {"habitId":"h9","patch":{"emoji":"🏃"}} 1`] = `
+{
+  "aria": "Change routine: this routine",
+  "body": "🏃 this routineNew emoji",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “Saved”.",
+  "eyebrow": "CHANGE ROUTINE",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_project {"projectId":"p1","patch":{"emoji":"🎯"}} 1`] = `
+{
+  "aria": "Change list: Work",
+  "body": "🎯 WorkNew emoji",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “Work”.",
+  "eyebrow": "CHANGE LIST",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_project {"projectId":"p1","patch":{"name":"X","emoji":null,"colorAccent":"red"}} 1`] = `
+{
+  "aria": "Change list: X",
+  "body": "XRenamed from “Work” · No emoji · Colour: red",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “X”.",
+  "eyebrow": "CHANGE LIST",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_project {"projectId":"p9","patch":{}} 1`] = `
+{
+  "aria": "Change list: this list",
+  "body": "this list",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “Saved list”.",
+  "eyebrow": "CHANGE LIST",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_section {"sectionId":"s1","name":"New","position":1} 1`] = `
+{
+  "aria": "Change section: New",
+  "body": "NewRenamed from “Old” · Moved to the top",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “New”.",
+  "eyebrow": "CHANGE SECTION",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_section {"sectionId":"s1","position":3} 1`] = `
+{
+  "aria": "Change section: Old",
+  "body": "OldMoved to position 3",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated “Old”.",
+  "eyebrow": "CHANGE SECTION",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_tag {"patch":{}} 1`] = `
+{
+  "aria": "Change tag: this tag",
+  "body": "#this tag",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated #saved.",
+  "eyebrow": "CHANGE TAG",
+  "terse": "same",
+}
+`;
+
+exports[`simple approval cards > update_tag {"tagId":"t1","patch":{"name":"y","color":"red"}} 1`] = `
+{
+  "aria": "Change tag: y",
+  "body": "#yRenamed from #tag-t1 · Colour: redy",
+  "buttons": [
+    "Save",
+    "Not now",
+  ],
+  "declined": "Left as is.",
+  "done": "Updated #y.",
+  "eyebrow": "CHANGE TAG",
+  "terse": "same",
+}
+`;
