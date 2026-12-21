@@ -1,8 +1,7 @@
-import { Check, Filter, FolderPen, Tag as TagIcon } from "lucide-react";
-import { IdentityBlock, TagPill } from "./ProposalCard";
-import { ApprovalCard, DeleteApprovalCard, type ToolRenderContext } from "./ApprovalCard";
+import { Filter, FolderPen, Tag as TagIcon } from "lucide-react";
+import { TagPill } from "./ProposalCard";
+import { changeRows, emojiRow, renamedRow, simpleCard } from "./ApprovalCard";
 import { useTagsLookup } from "./card-lookups";
-import { useAssistantPersona } from "../../../hooks/ai/use-assistant-persona";
 import { useEditableProjects } from "../../../hooks/projects/use-own-projects";
 import { useFocusViews } from "../../../hooks/core/use-focus-views";
 import { PRIORITY_OPTIONS, EFFORT_OPTIONS } from "../../tasks/task-choice-options";
@@ -14,48 +13,32 @@ function useProjectName() {
 
 type ProjectPatch = { name?: string; emoji?: string | null; colorAccent?: string };
 
-function projectChanges(patch: ProjectPatch, current: string) {
-    const emoji = patch.emoji === null ? "No emoji" : patch.emoji ? "New emoji" : null;
-    return [
-        patch.name && patch.name !== current ? `Renamed from “${current}”` : null,
-        emoji,
-        patch.colorAccent ? `Colour: ${patch.colorAccent}` : null,
-    ]
-        .filter(Boolean)
-        .join(" · ");
-}
+const PROJECT_ROWS = [
+    renamedRow(),
+    emojiRow,
+    ({ colorAccent }: ProjectPatch) => (colorAccent ? `Colour: ${colorAccent}` : null),
+];
 
-function projectCardText(patch: ProjectPatch, current: string) {
-    const name = patch.name ?? current;
-    const emoji = patch.emoji ? `${patch.emoji} ` : "";
-    return { name, title: `${emoji}${name}`, changes: projectChanges(patch, current) || undefined };
-}
-
-export function UpdateProjectCard({ ctx }: { ctx: ToolRenderContext<"update_project"> }) {
+export const UpdateProjectCard = simpleCard<"update_project">((ctx) => {
     const projectName = useProjectName();
     const input = ctx.part?.input ?? {};
     const current = projectName(input.projectId) ?? ctx.part?.output?.name ?? "this list";
-    const { name, title, changes } = projectCardText(input.patch ?? {}, current);
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="CHANGE LIST"
-            eyebrowGlyph={FolderPen}
-            ariaLabel={`Change list: ${name}`}
-            primaryLabel="Save"
-            primaryGlyph={Check}
-            doneText={`Updated “${name}”.`}
-        >
-            <IdentityBlock title={title} subtitle={changes} />
-        </ApprovalCard>
-    );
-}
+    const patch: ProjectPatch = input.patch ?? {};
+    const name = patch.name ?? current;
+    return {
+        eyebrow: "CHANGE LIST",
+        glyph: FolderPen,
+        aria: `Change list: ${name}`,
+        done: `Updated “${name}”.`,
+        title: `${patch.emoji ? `${patch.emoji} ` : ""}${name}`,
+        subtitle: changeRows(patch, current, PROJECT_ROWS),
+    };
+});
 
-export function DeleteProjectCard({ ctx }: { ctx: ToolRenderContext<"delete_project"> }) {
+export const DeleteProjectCard = simpleCard<"delete_project">((ctx) => {
     const input = ctx.part?.input ?? {};
     const output = ctx.part?.output;
     const name: string = input.name ?? output?.deleted ?? "this list";
-    const trash = input.tasks === "trash";
     const done = [
         `Deleted “${name}”.`,
         output?.tasksTrashed ? `${output.tasksTrashed} open tasks moved to Trash.` : null,
@@ -63,84 +46,59 @@ export function DeleteProjectCard({ ctx }: { ctx: ToolRenderContext<"delete_proj
     ]
         .filter(Boolean)
         .join(" ");
-    return (
-        <DeleteApprovalCard
-            ctx={ctx}
-            eyebrow="DELETE LIST"
-            ariaLabel={`Delete list: ${name}`}
-            primaryLabel="Delete list"
-            doneText={done}
-        >
-            <IdentityBlock title={name} tone="danger" />
+    return {
+        danger: true,
+        eyebrow: "DELETE LIST",
+        aria: `Delete list: ${name}`,
+        primary: "Delete list",
+        done,
+        title: name,
+        children: (
             <p className="text-xs text-twilight-text-soft">
-                {trash
+                {input.tasks === "trash"
                     ? "Its sections go too; its open tasks move to Trash (restorable)."
                     : "Its sections go too; its tasks stay, with no list."}
             </p>
-        </DeleteApprovalCard>
-    );
-}
+        ),
+    };
+});
 
 type TagPatch = { name?: string; color?: string };
 
-function tagChanges(patch: TagPatch, current: { name: string } | undefined) {
-    return (
-        [
-            patch.name && current && patch.name !== current.name ? `Renamed from #${current.name}` : null,
-            patch.color ? `Colour: ${patch.color}` : null,
-        ]
-            .filter(Boolean)
-            .join(" · ") || undefined
-    );
-}
+const TAG_ROWS = [renamedRow((name) => `#${name}`), ({ color }: TagPatch) => (color ? `Colour: ${color}` : null)];
 
-function tagCardName(patch: TagPatch, current: { name: string } | undefined, saved: string | undefined) {
-    return patch.name ?? current?.name ?? saved ?? "this tag";
-}
-
-export function UpdateTagCard({ ctx }: { ctx: ToolRenderContext<"update_tag"> }) {
+export const UpdateTagCard = simpleCard<"update_tag">((ctx) => {
     const lookupTags = useTagsLookup();
     const input = ctx.part?.input ?? {};
     const [current] = lookupTags(input.tagId ? [input.tagId] : []);
     const patch: TagPatch = input.patch ?? {};
-    const name = tagCardName(patch, current, ctx.part?.output?.name);
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="CHANGE TAG"
-            eyebrowGlyph={TagIcon}
-            ariaLabel={`Change tag: ${name}`}
-            primaryLabel="Save"
-            primaryGlyph={Check}
-            doneText={`Updated #${name}.`}
-        >
-            <IdentityBlock title={`#${name}`} subtitle={tagChanges(patch, current)} />
-            {current ? (
-                <div className="flex">
-                    <TagPill tag={{ ...current, name, color: patch.color ?? current.color }} />
-                </div>
-            ) : null}
-        </ApprovalCard>
-    );
-}
+    const name = patch.name ?? current?.name ?? ctx.part?.output?.name ?? "this tag";
+    return {
+        eyebrow: "CHANGE TAG",
+        glyph: TagIcon,
+        aria: `Change tag: ${name}`,
+        done: `Updated #${name}.`,
+        title: `#${name}`,
+        subtitle: changeRows(patch, current?.name, TAG_ROWS),
+        children: current ? (
+            <div className="flex">
+                <TagPill tag={{ ...current, name, color: patch.color ?? current.color }} />
+            </div>
+        ) : null,
+    };
+});
 
-export function DeleteTagCard({ ctx }: { ctx: ToolRenderContext<"delete_tag"> }) {
-    const persona = useAssistantPersona();
+export const DeleteTagCard = simpleCard<"delete_tag">((ctx) => {
     const name: string = ctx.part?.input?.name ?? ctx.part?.output?.deleted ?? "this tag";
-    return (
-        <DeleteApprovalCard
-            ctx={ctx}
-            eyebrow="DELETE TAG"
-            ariaLabel={`Delete tag: ${name}`}
-            doneText={`Deleted #${name}.`}
-        >
-            <IdentityBlock title={`#${name}`} tone="danger" />
-            {persona.terse ? null : (
-                <p className="text-xs text-twilight-text-soft">It comes off every task and routine; they stay.</p>
-            )}
-        </DeleteApprovalCard>
-    );
-}
+    return {
+        danger: true,
+        eyebrow: "DELETE TAG",
+        aria: `Delete tag: ${name}`,
+        done: `Deleted #${name}.`,
+        title: `#${name}`,
+        terseNote: "It comes off every task and routine; they stay.",
+    };
+});
 
 type ViewFilters = {
     states?: string[];
@@ -199,72 +157,47 @@ function useFilterSummary(filters: ViewFilters = {}) {
     );
 }
 
-export function CreateFocusViewCard({ ctx }: { ctx: ToolRenderContext<"save_focus_view"> }) {
+export const CreateFocusViewCard = simpleCard<"save_focus_view">((ctx) => {
     const input = ctx.part?.input ?? {};
     const name: string = input.name ?? "this view";
-    const summary = useFilterSummary(input.filters);
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow={input.pinned ? "NEW FOCUS VIEW · PINNED" : "NEW FOCUS VIEW"}
-            eyebrowGlyph={Filter}
-            ariaLabel={`New focus view: ${name}`}
-            primaryLabel="Save view"
-            primaryGlyph={Check}
-            doneText={`Saved the “${name}” view.`}
-        >
-            <IdentityBlock title={name} subtitle={summary} />
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: input.pinned ? "NEW FOCUS VIEW · PINNED" : "NEW FOCUS VIEW",
+        glyph: Filter,
+        aria: `New focus view: ${name}`,
+        primary: "Save view",
+        done: `Saved the “${name}” view.`,
+        title: name,
+        subtitle: useFilterSummary(input.filters),
+    };
+});
 
 const PIN_COPY: Record<string, string> = { true: "Pin", false: "Unpin" };
 
-function focusViewChanges(
-    input: { name?: string; pinned?: boolean },
-    current: string | undefined,
-    summary: string | undefined,
-) {
-    return [
-        input.name && current && input.name !== current ? `Renamed from “${current}”` : null,
-        PIN_COPY[String(input.pinned)],
-        summary,
-    ]
-        .filter(Boolean)
-        .join(" · ");
-}
+const FOCUS_VIEW_ROWS = [renamedRow(), ({ pinned }: { pinned?: boolean }) => PIN_COPY[String(pinned)]];
 
-export function UpdateFocusViewCard({ ctx }: { ctx: ToolRenderContext<"save_focus_view"> }) {
+export const UpdateFocusViewCard = simpleCard<"save_focus_view">((ctx) => {
     const { data: views } = useFocusViews();
     const input = ctx.part?.input ?? {};
     const current = views?.find((view) => view.id === input.focusViewId)?.name;
     const name: string = input.name ?? current ?? ctx.part?.output?.name ?? "this view";
-    const changes = focusViewChanges(input, current, useFilterSummary(input.filters));
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="CHANGE FOCUS VIEW"
-            eyebrowGlyph={Filter}
-            ariaLabel={`Change focus view: ${name}`}
-            primaryLabel="Save"
-            primaryGlyph={Check}
-            doneText={`Updated the “${name}” view.`}
-        >
-            <IdentityBlock title={name} subtitle={changes || undefined} />
-        </ApprovalCard>
-    );
-}
+    const summary = useFilterSummary(input.filters);
+    return {
+        eyebrow: "CHANGE FOCUS VIEW",
+        glyph: Filter,
+        aria: `Change focus view: ${name}`,
+        done: `Updated the “${name}” view.`,
+        title: name,
+        subtitle: changeRows(input, current, [...FOCUS_VIEW_ROWS, () => summary]),
+    };
+});
 
-export function DeleteFocusViewCard({ ctx }: { ctx: ToolRenderContext<"delete_focus_view"> }) {
+export const DeleteFocusViewCard = simpleCard<"delete_focus_view">((ctx) => {
     const name: string = ctx.part?.input?.name ?? ctx.part?.output?.deleted ?? "this view";
-    return (
-        <DeleteApprovalCard
-            ctx={ctx}
-            eyebrow="DELETE FOCUS VIEW"
-            ariaLabel={`Delete focus view: ${name}`}
-            doneText={`Deleted the “${name}” view.`}
-        >
-            <IdentityBlock title={name} tone="danger" />
-        </DeleteApprovalCard>
-    );
-}
+    return {
+        danger: true,
+        eyebrow: "DELETE FOCUS VIEW",
+        aria: `Delete focus view: ${name}`,
+        done: `Deleted the “${name}” view.`,
+        title: name,
+    };
+});

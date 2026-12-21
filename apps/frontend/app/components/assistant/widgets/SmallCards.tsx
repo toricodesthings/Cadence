@@ -1,9 +1,8 @@
 import { FolderPlus, TagIcon, Flame, Check, CalendarHeart, Columns3 } from "lucide-react";
 import { IdentityBlock } from "./ProposalCard";
-import { ApprovalCard, DeleteApprovalCard, type ToolRenderContext } from "./ApprovalCard";
+import { ApprovalCard, changeRows, renamedRow, simpleCard, type ToolRenderContext } from "./ApprovalCard";
 import { useHabitLookup, useSectionLookup, useTagsLookup } from "./card-lookups";
 import { TaskDestination } from "./TaskDestination";
-import { useAssistantPersona } from "../../../hooks/ai/use-assistant-persona";
 import { usePersonalEvents } from "../../../hooks/calendar/use-personal-events";
 import { formatShortDate, formatTime } from "../../../lib/utils/date-format";
 import { getTaskRecurrenceSummary } from "../../../lib/utils/task/task-scheduling";
@@ -14,44 +13,32 @@ const wallClock = (time: string) => formatTime(`2000-01-01T${time}:00`);
 const switchCopy = (value: boolean | undefined, on: string, off: string) =>
     value === undefined ? null : value ? on : off;
 
-export function CreateProjectCard({ ctx }: { ctx: ToolRenderContext<"create_project"> }) {
+export const CreateProjectCard = simpleCard<"create_project">((ctx) => {
     const input = ctx.part?.input ?? {};
     const name: string = input.name ?? "this list";
     const sections: string[] = input.sections ?? [];
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="NEW LIST"
-            eyebrowGlyph={FolderPlus}
-            ariaLabel={`New list: ${name}`}
-            primaryLabel="Create"
-            primaryGlyph={Check}
-            doneText={`Created “${name}”.`}
-        >
-            <IdentityBlock
-                title={withEmoji(input.emoji, name)}
-                subtitle={sections.length ? `Sections: ${sections.join(" · ")}` : undefined}
-            />
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: "NEW LIST",
+        glyph: FolderPlus,
+        aria: `New list: ${name}`,
+        primary: "Create",
+        done: `Created “${name}”.`,
+        title: withEmoji(input.emoji, name),
+        subtitle: sections.length ? `Sections: ${sections.join(" · ")}` : undefined,
+    };
+});
 
-export function CreateTagCard({ ctx }: { ctx: ToolRenderContext<"create_tag"> }) {
+export const CreateTagCard = simpleCard<"create_tag">((ctx) => {
     const name: string = ctx.part?.input?.name ?? "this tag";
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="NEW TAG"
-            eyebrowGlyph={TagIcon}
-            ariaLabel={`New tag: ${name}`}
-            primaryLabel="Create"
-            primaryGlyph={Check}
-            doneText={`Created #${name}.`}
-        >
-            <IdentityBlock title={`#${name}`} />
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: "NEW TAG",
+        glyph: TagIcon,
+        aria: `New tag: ${name}`,
+        primary: "Create",
+        done: `Created #${name}.`,
+        title: `#${name}`,
+    };
+});
 
 const LOG_COPY: Record<string, { done: string; ask: string }> = {
     COMPLETED: { done: "Done", ask: "Mark complete" },
@@ -180,36 +167,33 @@ function routineSummary(draft: RoutineDraft, tagNames: string[] = []) {
     );
 }
 
-export function CreateHabitCard({ ctx }: { ctx: ToolRenderContext<"create_habit"> }) {
+export const CreateHabitCard = simpleCard<"create_habit">((ctx) => {
     const lookupTags = useTagsLookup();
     const draft: RoutineDraft = ctx.part?.input ?? {};
     const name = draft.title ?? "this routine";
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="NEW ROUTINE"
-            eyebrowGlyph={Flame}
-            ariaLabel={`New routine: ${name}`}
-            primaryLabel="Create"
-            primaryGlyph={Check}
-            doneText={`Added “${name}” to Routines.`}
-        >
-            <IdentityBlock
-                title={withEmoji(draft.emoji, name)}
-                subtitle={routineSummary(
-                    draft,
-                    lookupTags(draft.tagIds ?? []).map((tag) => tag.name),
-                )}
-            />
-            {draft.projectId ? (
-                <div className="flex flex-wrap gap-1.5">
-                    <TaskDestination projectId={draft.projectId} />
-                </div>
-            ) : null}
-            {draft.description ? <p className="text-xs text-twilight-text-soft">{draft.description}</p> : null}
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: "NEW ROUTINE",
+        glyph: Flame,
+        aria: `New routine: ${name}`,
+        primary: "Create",
+        done: `Added “${name}” to Routines.`,
+        title: withEmoji(draft.emoji, name),
+        subtitle: routineSummary(
+            draft,
+            lookupTags(draft.tagIds ?? []).map((tag) => tag.name),
+        ),
+        children: (
+            <>
+                {draft.projectId ? (
+                    <div className="flex flex-wrap gap-1.5">
+                        <TaskDestination projectId={draft.projectId} />
+                    </div>
+                ) : null}
+                {draft.description ? <p className="text-xs text-twilight-text-soft">{draft.description}</p> : null}
+            </>
+        ),
+    };
+});
 
 function habitChanges(patch: RoutineDraft, habit: { title: string } | undefined, tagNames: string[]) {
     const summary = routineSummary(patch, tagNames);
@@ -228,58 +212,48 @@ function habitCardTitle(
     return { name, title: withEmoji(emoji, name) };
 }
 
-export function UpdateHabitCard({ ctx }: { ctx: ToolRenderContext<"update_habit"> }) {
+export const UpdateHabitCard = simpleCard<"update_habit">((ctx) => {
     const lookupHabit = useHabitLookup();
     const lookupTags = useTagsLookup();
     const input = ctx.part?.input ?? {};
     const habit = lookupHabit(input.habitId ?? "");
     const patch: RoutineDraft = input.patch ?? {};
     const { name, title } = habitCardTitle(patch, habit, ctx.part?.output?.title);
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="CHANGE ROUTINE"
-            eyebrowGlyph={Flame}
-            ariaLabel={`Change routine: ${name}`}
-            primaryLabel="Save"
-            primaryGlyph={Check}
-            doneText={`Updated “${name}”.`}
-        >
-            <IdentityBlock
-                title={title}
-                subtitle={habitChanges(
-                    patch,
-                    habit,
-                    lookupTags(patch.tagIds ?? []).map((tag) => tag.name),
-                )}
-            />
-            {patch.description ? <p className="text-xs text-twilight-text-soft">{patch.description}</p> : null}
-            {patch.projectId ? (
-                <div className="flex flex-wrap gap-1.5">
-                    <TaskDestination projectId={patch.projectId} />
-                </div>
-            ) : null}
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: "CHANGE ROUTINE",
+        glyph: Flame,
+        aria: `Change routine: ${name}`,
+        done: `Updated “${name}”.`,
+        title,
+        subtitle: habitChanges(
+            patch,
+            habit,
+            lookupTags(patch.tagIds ?? []).map((tag) => tag.name),
+        ),
+        children: (
+            <>
+                {patch.description ? <p className="text-xs text-twilight-text-soft">{patch.description}</p> : null}
+                {patch.projectId ? (
+                    <div className="flex flex-wrap gap-1.5">
+                        <TaskDestination projectId={patch.projectId} />
+                    </div>
+                ) : null}
+            </>
+        ),
+    };
+});
 
-export function DeleteHabitCard({ ctx }: { ctx: ToolRenderContext<"delete_habit"> }) {
-    const persona = useAssistantPersona();
+export const DeleteHabitCard = simpleCard<"delete_habit">((ctx) => {
     const name: string = ctx.part?.input?.title ?? ctx.part?.output?.deleted ?? "this routine";
-    return (
-        <DeleteApprovalCard
-            ctx={ctx}
-            eyebrow="DELETE ROUTINE"
-            ariaLabel={`Delete routine: ${name}`}
-            doneText={`Deleted “${name}” and its history.`}
-        >
-            <IdentityBlock title={name} tone="danger" />
-            {persona.terse ? null : (
-                <p className="text-xs text-twilight-text-soft">Its history and streaks go too. Archive keeps them.</p>
-            )}
-        </DeleteApprovalCard>
-    );
-}
+    return {
+        danger: true,
+        eyebrow: "DELETE ROUTINE",
+        aria: `Delete routine: ${name}`,
+        done: `Deleted “${name}” and its history.`,
+        title: name,
+        terseNote: "Its history and streaks go too. Archive keeps them.",
+    };
+});
 
 type EventDraft = {
     label?: string;
@@ -319,24 +293,20 @@ function isEventDraft(input: CreateEventContext["part"]["input"]): input is Even
     return !!input && !("patch" in input) && !("eventId" in input);
 }
 
-export function CreateEventCard({ ctx }: { ctx: CreateEventContext }) {
+export const CreateEventCard = simpleCard<"save_event">((ctx: CreateEventContext) => {
     const input = ctx.part?.input;
     const draft: EventDraft = input && "patch" in input ? (input.patch ?? {}) : isEventDraft(input) ? input : {};
     const title = eventTitle(draft, "this event");
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="NEW EVENT"
-            eyebrowGlyph={CalendarHeart}
-            ariaLabel={`New event: ${title}`}
-            primaryLabel="Add it"
-            primaryGlyph={Check}
-            doneText={`Added “${draft.label ?? "the event"}” to Events.`}
-        >
-            <IdentityBlock title={title} subtitle={eventSubtitle(draft)} />
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: "NEW EVENT",
+        glyph: CalendarHeart,
+        aria: `New event: ${title}`,
+        primary: "Add it",
+        done: `Added “${draft.label ?? "the event"}” to Events.`,
+        title,
+        subtitle: eventSubtitle(draft),
+    };
+});
 
 function eventName(patch: EventDraft, current: string | undefined, saved: string | undefined) {
     return patch.label ?? current ?? saved ?? "this event";
@@ -348,111 +318,81 @@ function eventChanges(patch: EventDraft) {
     return patch.emoji ? "New emoji" : "No emoji";
 }
 
-export function UpdateEventCard({ ctx }: { ctx: ToolRenderContext<"save_event"> }) {
+export const UpdateEventCard = simpleCard<"save_event">((ctx) => {
     const lookupEvent = useEventLookup();
     const input = ctx.part?.input ?? {};
     const current = lookupEvent(input.eventId ?? "");
     const patch: EventDraft = input.patch ?? {};
     const name = eventName(patch, current?.label, ctx.part?.output?.label);
     const emoji = "emoji" in patch ? patch.emoji : current?.emoji;
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="CHANGE EVENT"
-            eyebrowGlyph={CalendarHeart}
-            ariaLabel={`Change event: ${name}`}
-            primaryLabel="Save"
-            primaryGlyph={Check}
-            doneText={`Updated “${name}”.`}
-        >
-            <IdentityBlock title={eventTitle({ label: name, emoji }, name)} subtitle={eventChanges(patch)} />
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: "CHANGE EVENT",
+        glyph: CalendarHeart,
+        aria: `Change event: ${name}`,
+        done: `Updated “${name}”.`,
+        title: eventTitle({ label: name, emoji }, name),
+        subtitle: eventChanges(patch),
+    };
+});
 
-export function DeleteEventCard({ ctx }: { ctx: ToolRenderContext<"delete_event"> }) {
+export const DeleteEventCard = simpleCard<"delete_event">((ctx) => {
     const lookupEvent = useEventLookup();
     const name = lookupEvent(ctx.part?.input?.eventId ?? "")?.label ?? ctx.part?.output?.deleted ?? "this event";
-    return (
-        <DeleteApprovalCard
-            ctx={ctx}
-            eyebrow="DELETE EVENT"
-            ariaLabel={`Delete event: ${name}`}
-            doneText={`Deleted “${name}”.`}
-        >
-            <IdentityBlock title={name} tone="danger" />
-        </DeleteApprovalCard>
-    );
-}
+    return {
+        danger: true,
+        eyebrow: "DELETE EVENT",
+        aria: `Delete event: ${name}`,
+        done: `Deleted “${name}”.`,
+        title: name,
+    };
+});
 
-export function CreateSectionsCard({ ctx }: { ctx: ToolRenderContext<"create_sections"> }) {
+export const CreateSectionsCard = simpleCard<"create_sections">((ctx) => {
     const input = ctx.part?.input ?? {};
     const names: string[] = input.names ?? [];
     const label = names.length > 1 ? `${names.length} sections` : `“${names[0] ?? "a section"}”`;
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow={names.length > 1 ? `NEW SECTIONS · ${names.length}` : "NEW SECTION"}
-            eyebrowGlyph={Columns3}
-            ariaLabel={`New sections: ${names.join(", ")}`}
-            primaryLabel="Create"
-            primaryGlyph={Check}
-            doneText={`Added ${label}.`}
-        >
-            <IdentityBlock
-                title={names.join(" · ")}
-                subtitle={input.projectId ? <TaskDestination projectId={input.projectId} /> : undefined}
-            />
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: names.length > 1 ? `NEW SECTIONS · ${names.length}` : "NEW SECTION",
+        glyph: Columns3,
+        aria: `New sections: ${names.join(", ")}`,
+        primary: "Create",
+        done: `Added ${label}.`,
+        title: names.join(" · "),
+        subtitle: input.projectId ? <TaskDestination projectId={input.projectId} /> : undefined,
+    };
+});
 
-function sectionChanges(input: { name?: string; position?: number }, current: string) {
-    return [
-        input.name && input.name !== current ? `Renamed from “${current}”` : null,
-        input.position ? (input.position === 1 ? "Moved to the top" : `Moved to position ${input.position}`) : null,
-    ]
-        .filter(Boolean)
-        .join(" · ");
-}
+const SECTION_ROWS = [
+    renamedRow(),
+    ({ position }: { position?: number }) =>
+        position ? (position === 1 ? "Moved to the top" : `Moved to position ${position}`) : null,
+];
 
-export function UpdateSectionCard({ ctx }: { ctx: ToolRenderContext<"update_section"> }) {
+export const UpdateSectionCard = simpleCard<"update_section">((ctx) => {
     const lookupSection = useSectionLookup();
     const input = ctx.part?.input ?? {};
     const current = lookupSection(input.sectionId ?? "")?.name ?? "this section";
     const name: string = input.name ?? current;
-    const changes = sectionChanges(input, current);
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="CHANGE SECTION"
-            eyebrowGlyph={Columns3}
-            ariaLabel={`Change section: ${name}`}
-            primaryLabel="Save"
-            primaryGlyph={Check}
-            doneText={`Updated “${name}”.`}
-        >
-            <IdentityBlock title={name} subtitle={changes || undefined} />
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: "CHANGE SECTION",
+        glyph: Columns3,
+        aria: `Change section: ${name}`,
+        done: `Updated “${name}”.`,
+        title: name,
+        subtitle: changeRows(input, current, SECTION_ROWS),
+    };
+});
 
-export function DeleteSectionCard({ ctx }: { ctx: ToolRenderContext<"delete_section"> }) {
-    const persona = useAssistantPersona();
+export const DeleteSectionCard = simpleCard<"delete_section">((ctx) => {
     const lookupSection = useSectionLookup();
     const output = ctx.part?.output;
     const name = lookupSection(ctx.part?.input?.sectionId ?? "")?.name ?? output?.deleted ?? "this section";
-    return (
-        <DeleteApprovalCard
-            ctx={ctx}
-            eyebrow="DELETE SECTION"
-            ariaLabel={`Delete section: ${name}`}
-            doneText={`Deleted “${name}”${output?.tasksUnsectioned ? `; ${output.tasksUnsectioned} tasks now have no section` : ""}.`}
-        >
-            <IdentityBlock title={name} tone="danger" />
-            {persona.terse ? null : (
-                <p className="text-xs text-twilight-text-soft">Its tasks stay in the list, with no section.</p>
-            )}
-        </DeleteApprovalCard>
-    );
-}
+    return {
+        danger: true,
+        eyebrow: "DELETE SECTION",
+        aria: `Delete section: ${name}`,
+        done: `Deleted “${name}”${output?.tasksUnsectioned ? `; ${output.tasksUnsectioned} tasks now have no section` : ""}.`,
+        title: name,
+        terseNote: "Its tasks stay in the list, with no section.",
+    };
+});

@@ -1,8 +1,9 @@
 import { useState, type ComponentProps, type ReactNode } from "react";
-import { CircleAlert, Check, Trash2 } from "lucide-react";
+import { CircleAlert, Check, Trash2, type LucideIcon } from "lucide-react";
 import type { ToolIO } from "@cadence/backend";
 import type { ToolName } from "@cadence/contracts/ai-tools";
-import { ProposalCard } from "./ProposalCard";
+import { IdentityBlock, ProposalCard } from "./ProposalCard";
+import { useAssistantPersona } from "../../../hooks/ai/use-assistant-persona";
 
 type ToolResult<N extends ToolName> = Exclude<ToolIO[N]["output"], { ok: false } | { deduped: true }>;
 
@@ -119,6 +120,77 @@ export function DeleteApprovalCard({
         />
     );
 }
+
+export type SimpleCardSpec = {
+    eyebrow: string;
+    glyph?: LucideIcon;
+    aria: string;
+    primary?: string;
+    done: string;
+    declined?: string;
+    title?: string;
+    subtitle?: ReactNode;
+    terseNote?: string;
+    danger?: boolean;
+    children?: ReactNode;
+};
+
+export function simpleCard<N extends ToolName>(useSpec: (ctx: ToolRenderContext<N>) => SimpleCardSpec) {
+    return function SimpleCard({ ctx }: { ctx: ToolRenderContext<N> }) {
+        const persona = useAssistantPersona();
+        const spec = useSpec(ctx);
+        const shell = { ctx, eyebrow: spec.eyebrow, ariaLabel: spec.aria, doneText: spec.done };
+        const body = (
+            <>
+                {spec.title === undefined ? null : (
+                    <IdentityBlock
+                        title={spec.title}
+                        subtitle={spec.subtitle}
+                        tone={spec.danger ? "danger" : "accent"}
+                    />
+                )}
+                {spec.children}
+                {spec.terseNote && !persona.terse ? (
+                    <p className="text-xs text-twilight-text-soft">{spec.terseNote}</p>
+                ) : null}
+            </>
+        );
+        return spec.danger ? (
+            <DeleteApprovalCard {...shell} primaryLabel={spec.primary}>
+                {body}
+            </DeleteApprovalCard>
+        ) : (
+            <ApprovalCard
+                {...shell}
+                eyebrowGlyph={spec.glyph ?? Check}
+                primaryLabel={spec.primary ?? "Save"}
+                primaryGlyph={Check}
+                declinedText={spec.declined}
+            >
+                {body}
+            </ApprovalCard>
+        );
+    };
+}
+
+type ChangeRow<P> = (patch: P, current: string | undefined) => string | null | undefined;
+
+export function changeRows<P>(patch: P, current: string | undefined, rows: ChangeRow<P>[]) {
+    return (
+        rows
+            .map((row) => row(patch, current))
+            .filter(Boolean)
+            .join(" · ") || undefined
+    );
+}
+
+export const renamedRow =
+    (mark = (name: string) => `“${name}”`): ChangeRow<{ name?: string }> =>
+    (patch, current) =>
+        patch.name && current && patch.name !== current ? `Renamed from ${mark(current)}` : null;
+
+export const emojiRow: ChangeRow<{ emoji?: string | null }> = ({ emoji }) =>
+    emoji === null ? "No emoji" : emoji ? "New emoji" : null;
 
 export function useUnticked(ctx: ToolRenderContext) {
     const [off, setOff] = useState<ReadonlySet<number>>(new Set());

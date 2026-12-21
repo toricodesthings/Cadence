@@ -10,7 +10,14 @@ import {
     type LucideIcon,
     UserCheck,
 } from "lucide-react";
-import { ApprovalCard, DeleteApprovalCard, TickRow, useUnticked, type ToolRenderContext } from "./ApprovalCard";
+import {
+    ApprovalCard,
+    DeleteApprovalCard,
+    TickRow,
+    simpleCard,
+    useUnticked,
+    type ToolRenderContext,
+} from "./ApprovalCard";
 import { formatWhen, useTaskTitleLookup } from "./card-lookups";
 import { useAssistantPersona } from "../../../hooks/ai/use-assistant-persona";
 import { formatInZone } from "@cadence/domain/time";
@@ -220,7 +227,7 @@ export function DuplicateTasksCard({ ctx }: { ctx: ToolRenderContext<"duplicate_
     );
 }
 
-export function ReorderTasksCard({ ctx }: { ctx: ToolRenderContext<"reorder_tasks"> }) {
+export const ReorderTasksCard = simpleCard<"reorder_tasks">((ctx) => {
     const lookupTitle = useTaskTitleLookup();
     const input = ctx.part?.input ?? {};
     const titles = ((input.taskIds ?? []) as string[]).map(lookupTitle);
@@ -234,25 +241,24 @@ export function ReorderTasksCard({ ctx }: { ctx: ToolRenderContext<"reorder_task
                 : input.afterTaskId
                   ? `After “${lookupTitle(input.afterTaskId)}”`
                   : "New order";
-    return (
-        <ApprovalCard
-            ctx={ctx}
-            eyebrow="REORDER"
-            eyebrowGlyph={ArrowUpDown}
-            ariaLabel={`${where}: ${titles.join(", ")}`}
-            primaryLabel="Move"
-            primaryGlyph={Check}
-            doneText={`Moved ${titles.length === 1 ? `“${titles[0]}”` : `${titles.length} tasks`}.`}
-            declinedText="Left the order as it was."
-        >
-            <p className="text-xs text-twilight-text-soft">{where}</p>
-            <div className="rounded-lg bg-twilight-deep/40 px-2.5 py-1.5 text-[11px] text-twilight-text-soft">
-                {titles.map((title, i) => (
-                    <p key={i} className="text-truncate-safe py-0.5">
-                        {i + 1}. {title}
-                    </p>
-                ))}
-            </div>
-        </ApprovalCard>
-    );
-}
+    return {
+        eyebrow: "REORDER",
+        glyph: ArrowUpDown,
+        aria: `${where}: ${titles.join(", ")}`,
+        primary: "Move",
+        done: `Moved ${titles.length === 1 ? `“${titles[0]}”` : `${titles.length} tasks`}.`,
+        declined: "Left the order as it was.",
+        children: (
+            <>
+                <p className="text-xs text-twilight-text-soft">{where}</p>
+                <div className="rounded-lg bg-twilight-deep/40 px-2.5 py-1.5 text-[11px] text-twilight-text-soft">
+                    {titles.map((title, i) => (
+                        <p key={i} className="text-truncate-safe py-0.5">
+                            {i + 1}. {title}
+                        </p>
+                    ))}
+                </div>
+            </>
+        ),
+    };
+});
