@@ -146,28 +146,6 @@ function SideDayPill({ detected, lightest, offerLightest, disabled, onPlace }: S
     );
 }
 
-type TickOffProps = { disabled: boolean; onTick: () => void };
-
-function TickOff({ disabled, onTick }: TickOffProps) {
-    return (
-        <Tip label="Tick off thought">
-            <Button
-                variant="ghost"
-                size="none"
-                aria-label="Tick off thought"
-                disabled={disabled}
-                onClick={onTick}
-                className="h-8 w-8 shrink-0 rounded-full hover:bg-transparent press-none"
-            >
-                <span
-                    aria-hidden
-                    className="h-6 w-6 rounded-full border-[1.5px] border-twilight-text-muted/70 transition-colors duration-200 group-hover:border-accent-primary/50"
-                />
-            </Button>
-        </Tip>
-    );
-}
-
 type RowMenuProps = {
     item?: InboxItem;
     task?: Task;
@@ -619,7 +597,21 @@ export function CaptureRow({
                             {task ? (
                                 <TaskCheckbox task={task} compact />
                             ) : (
-                                <TickOff disabled={disabled} onTick={() => place(undefined, true)} />
+                                <Tip label="Tick off thought">
+                                    <Button
+                                        variant="ghost"
+                                        size="none"
+                                        aria-label="Tick off thought"
+                                        disabled={disabled}
+                                        onClick={() => place(undefined, true)}
+                                        className="h-8 w-8 shrink-0 rounded-full hover:bg-transparent press-none"
+                                    >
+                                        <span
+                                            aria-hidden
+                                            className="h-6 w-6 rounded-full border-[1.5px] border-twilight-text-muted/70 transition-colors duration-200 group-hover:border-accent-primary/50"
+                                        />
+                                    </Button>
+                                </Tip>
                             )}
                         </div>
                         {task?.origin === "thought" && (
