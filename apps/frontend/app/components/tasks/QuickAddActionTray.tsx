@@ -84,14 +84,12 @@ function PriorityAction({ priority, onPriorityChange, iconOnly }: PriorityAction
             <Popover.Content className="w-44 p-1">
                 <div className="space-y-1">
                     {PRIORITY_CHOICES.map((option) => (
-                        <button
+                        <PickerChoice
                             key={option.label}
-                            type="button"
+                            item={{ name: option.label }}
+                            active={priority === option.value}
                             onClick={() => onPriorityChange(option.value)}
-                            className={`flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm transition-colors ${choiceTone(priority === option.value)}`}
-                        >
-                            {option.label}
-                        </button>
+                        />
                     ))}
                 </div>
             </Popover.Content>
@@ -114,13 +112,11 @@ function ProjectAction({ projectId, onProjectChange, iconOnly }: ProjectActionPr
             </Popover.Trigger>
             <Popover.Content className="w-56 p-1">
                 <div className="space-y-1">
-                    <button
-                        type="button"
+                    <PickerChoice
+                        item={{ name: "No list" }}
+                        active={!selectedProject}
                         onClick={() => onProjectChange(null)}
-                        className={`flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm transition-colors ${choiceTone(!selectedProject)}`}
-                    >
-                        No list
-                    </button>
+                    />
                     {projects.map((project) => (
                         <PickerChoice
                             key={project.id}
