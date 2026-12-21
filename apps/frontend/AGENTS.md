@@ -11,7 +11,7 @@ React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static 
 - Server data uses TanStack Query and `useApiClient()`. No `as any` on the client; no `useEffect` fetching into local state. Only transports sit below the client (WAL replay, `sw.js`, `chat-transport.ts`).
 - `unwrapResponse(res)` infers its type from the route; never pass a generic (a mismatch means the route drifted).
 - Query keys and `STALE_TIMES` live in `lib/api/query-keys.ts` (no per-hook cache windows). Read one task with `useTask(id)`.
-- Mutations are optimistic via `createOptimisticHelpers`; simple ones go through `useCacheMutation` (`hooks/core`). Only the last write in flight refetches (`lib/api/write-gate.ts`: `xCache.invalidate` / `refetchAfterWrites`, rollback behind `isLastWrite`, show row only if `isOnlyWriteTo(id)`).
+- Mutations are optimistic via `createOptimisticHelpers`, simple ones through `useCacheMutation`. Only the last write in flight refetches (`lib/api/write-gate.ts`: `xCache.invalidate` / `refetchAfterWrites`, rollback behind `isLastWrite`, show row only if `isOnlyWriteTo(id)`).
 - Creates pick their id with `clientIdFor(input)` and send it as both `id` and `Idempotency-Key`. Order with fractional indexes (`lib/utils/order-index.ts`), never renumbering a list.
 - Shared access: check list/task roles with `useListAccess` / `useTaskAccess` (never `project.access` inline). Task/capture pickers use `useEditableProjects` (confirming unshared → shared via `MoveToSharedConfirm`); routine pickers use `useOwnProjects`. Shared events never show roles (`SharedEventMark`, `EventPeopleLine`, `ShareEventSheet`).
   - Live presence uses `useListPresence`; live socket pushes go through `reconcileTaskInCaches`.
