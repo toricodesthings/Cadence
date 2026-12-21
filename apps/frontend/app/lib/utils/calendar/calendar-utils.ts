@@ -2,6 +2,7 @@ import type { Task } from "@cadence/contracts/task";
 import { wallTimeMinutes, wallTimeOf } from "@cadence/domain/time";
 import { taskMinutes } from "@cadence/domain/task-length";
 import { getUserZone } from "../user-zone";
+import { CALENDAR_SLOT_MINUTES } from "./calendar-dnd";
 
 export const HOUR_HEIGHT = 72;
 
@@ -9,22 +10,23 @@ const HOURS_IN_DAY = 24;
 
 export const DAY_GRID_HEIGHT = HOUR_HEIGHT * HOURS_IN_DAY;
 
+export const minuteToPx = (minute: number) => (minute / 60) * HOUR_HEIGHT;
+
+export const SLOT_PX = minuteToPx(CALENDAR_SLOT_MINUTES);
+
+export const pxToSlot = (px: number) => Math.round(px / SLOT_PX);
+
 export function minutesFromMidnight(instant: string): number {
     return wallTimeMinutes(wallTimeOf(instant, getUserZone()));
 }
 
-function taskTop(task: Task): number {
-    if (!task.scheduledStart) return 0;
-    return (minutesFromMidnight(task.scheduledStart) / 60) * HOUR_HEIGHT;
-}
+const taskTop = (task: Task) => (task.scheduledStart ? minuteToPx(minutesFromMidnight(task.scheduledStart)) : 0);
 
 export const MARKER_HEIGHT = 24;
 
 export const MIN_BLOCK_HEIGHT = HOUR_HEIGHT / 4;
 
-function taskHeight(task: Task): number {
-    return Math.max(MIN_BLOCK_HEIGHT, (taskMinutes(task) / 60) * HOUR_HEIGHT);
-}
+const taskHeight = (task: Task) => Math.max(MIN_BLOCK_HEIGHT, minuteToPx(taskMinutes(task)));
 
 interface TimedLayoutBase {
     task: Task;

@@ -6,7 +6,7 @@ import { RoutineBadge, RoutineRow } from "./RoutineChips";
 import { CurrentTimeIndicator } from "./CurrentTimeIndicator";
 import { TimeSlotDropLayer, TimedDropPreview } from "./CalendarDropTargets";
 import * as ContextMenu from "../primitives/ContextMenu";
-import { HOUR_HEIGHT, DAY_GRID_HEIGHT, buildTimedTaskLayouts } from "../../lib/utils/calendar/calendar-utils";
+import { DAY_GRID_HEIGHT, buildTimedTaskLayouts, minuteToPx, pxToSlot } from "../../lib/utils/calendar/calendar-utils";
 import {
     CALENDAR_SLOT_MINUTES,
     minutesToWallTime,
@@ -14,6 +14,9 @@ import {
 } from "../../lib/utils/calendar/calendar-dnd";
 import { trackUsageEvent } from "../../lib/api/track-event";
 import type { CalendarEventInfo } from "./CalendarEventPopover";
+
+const snapMinute = (px: number) =>
+    Math.max(0, Math.min(24 * 60 - CALENDAR_SLOT_MINUTES, pxToSlot(px) * CALENDAR_SLOT_MINUTES));
 
 export interface TimelineProps {
     activeDropPreview?: CalendarDropPreview | null;
@@ -26,7 +29,7 @@ export interface TimelineProps {
 export function useOpenAtHour(startHour: number, day?: string) {
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        if (ref.current) ref.current.scrollTop = startHour * HOUR_HEIGHT;
+        if (ref.current) ref.current.scrollTop = minuteToPx(startHour * 60);
     }, [startHour, day]);
     return ref;
 }
@@ -57,8 +60,7 @@ export function TimedCalendarColumn({
     const minuteAt = (e: { clientY: number }) => {
         const rect = ref.current?.getBoundingClientRect();
         if (!rect) return 9 * 60;
-        const slot = Math.round((e.clientY - rect.top) / ((CALENDAR_SLOT_MINUTES / 60) * HOUR_HEIGHT));
-        return Math.max(0, Math.min(24 * 60 - CALENDAR_SLOT_MINUTES, slot * CALENDAR_SLOT_MINUTES));
+        return snapMinute(e.clientY - rect.top);
     };
     const create = (minute: number, tab: "task" | "event", anchorX = 0, anchorY = 0) =>
         onGridClick?.({
@@ -76,9 +78,7 @@ export function TimedCalendarColumn({
         if (!node) return;
         const onClick = (e: MouseEvent) => {
             if ((e.target as HTMLElement).closest("button, [data-task-chip]")) return;
-            const rect = node.getBoundingClientRect();
-            const slot = Math.round((e.clientY - rect.top) / ((CALENDAR_SLOT_MINUTES / 60) * HOUR_HEIGHT));
-            const minute = Math.max(0, Math.min(24 * 60 - CALENDAR_SLOT_MINUTES, slot * CALENDAR_SLOT_MINUTES));
+            const minute = snapMinute(e.clientY - node.getBoundingClientRect().top);
             onGridClickRef.current?.({
                 date: dateStr,
                 startHour: Math.floor(minute / 60),
@@ -131,7 +131,7 @@ export function TimedCalendarColumn({
                             key={i}
                             aria-hidden="true"
                             className={`pointer-events-none absolute inset-x-0 border-t ${i % 2 ? "border-twilight-border/10" : "border-twilight-border/20"}`}
-                            style={{ top: (i / 2) * HOUR_HEIGHT }}
+                            style={{ top: minuteToPx(i * 30) }}
                         />
                     ))}
                     {activeDropPreview?.kind === "timed" && activeDropPreview.dateStr === dateStr ? (
@@ -176,8 +176,8 @@ export function TimedCalendarColumn({
                             aria-hidden="true"
                             className="pointer-events-none absolute left-1 right-1 z-15 flex items-center rounded-xl border border-dashed border-accent-primary/30 bg-accent-primary/10 px-3"
                             style={{
-                                top: (draftPlacement.startMinute / 60) * HOUR_HEIGHT,
-                                height: ((draftPlacement.endMinute - draftPlacement.startMinute) / 60) * HOUR_HEIGHT,
+                                top: minuteToPx(draftPlacement.startMinute),
+                                height: minuteToPx(draftPlacement.endMinute - draftPlacement.startMinute),
                             }}
                         >
                             <span className="text-[12px] font-medium text-accent-primary/70">

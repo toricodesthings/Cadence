@@ -8,7 +8,7 @@ import {
     buildCalendarTimedDropId,
     getDropMinutesLabel,
 } from "../../lib/utils/calendar/calendar-dnd";
-import { DAY_GRID_HEIGHT, HOUR_HEIGHT } from "../../lib/utils/calendar/calendar-utils";
+import { DAY_GRID_HEIGHT, SLOT_PX, minuteToPx } from "../../lib/utils/calendar/calendar-utils";
 
 function TimeSlotDropZone({
     dropId,
@@ -20,12 +20,11 @@ function TimeSlotDropZone({
     isActive?: boolean;
 }) {
     const { setNodeRef, isOver } = useDroppable({ id: dropId });
-    const top = (minutes / 60) * HOUR_HEIGHT;
-    const height = (CALENDAR_SLOT_MINUTES / 60) * HOUR_HEIGHT;
+    const top = minuteToPx(minutes);
     const isHighlighted = isOver || isActive;
 
     return (
-        <div ref={setNodeRef} className="absolute inset-x-0 z-30" style={{ top, height }} aria-hidden="true">
+        <div ref={setNodeRef} className="absolute inset-x-0 z-30" style={{ top, height: SLOT_PX }} aria-hidden="true">
             <div
                 className={`
                     absolute inset-x-1.5 top-1/2 -translate-y-1/2 rounded-full border transition-[opacity,transform,box-shadow,background-color] duration-150
@@ -35,7 +34,7 @@ function TimeSlotDropZone({
                             : "opacity-0 scale-95 border-transparent bg-transparent"
                     }
                 `}
-                style={{ height: Math.max(12, height - 8) }}
+                style={{ height: Math.max(12, SLOT_PX - 8) }}
             />
             {isHighlighted && (
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-moonlit/35 bg-panel/90 px-2 py-0.5 text-[10px] font-medium tracking-[0.08em] text-moonlit shadow-[0_8px_20px_rgba(0,0,0,0.22)]">
@@ -129,8 +128,8 @@ export function TimedDropPreview({ preview }: { preview: CalendarDropPreview }) 
         return null;
     }
 
-    const top = (preview.startMinutes / 60) * HOUR_HEIGHT;
-    const height = Math.max(((preview.endMinutes - preview.startMinutes) / 60) * HOUR_HEIGHT, 36);
+    const top = minuteToPx(preview.startMinutes);
+    const height = Math.max(minuteToPx(preview.endMinutes - preview.startMinutes), 36);
 
     return (
         <div

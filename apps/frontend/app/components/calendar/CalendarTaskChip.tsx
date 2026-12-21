@@ -9,7 +9,7 @@ import { TaskCheckbox } from "../tasks/TaskCheckbox";
 import { SharedMark } from "../sharing/SharedMark";
 import { isRecurringTask, isRecurringTaskInstance } from "../../lib/utils/task/task-scheduling";
 import { formatChipTime } from "../../lib/utils/date-format";
-import { HOUR_HEIGHT } from "../../lib/utils/calendar/calendar-utils";
+import { SLOT_PX, pxToSlot } from "../../lib/utils/calendar/calendar-utils";
 import { CALENDAR_SLOT_MINUTES } from "../../lib/utils/calendar/calendar-dnd";
 import { syncNowSheen, useIsUnderNowLine } from "./CurrentTimeIndicator";
 
@@ -84,13 +84,13 @@ function useChipResize(task: Task, onResize: CalendarTaskChipProps["onResize"]) 
 
     const onPointerMove = useCallback((e: React.PointerEvent) => {
         if (resizeStartY.current === null) return;
-        setResizeDeltaPx(snappedSlots(e.clientY - resizeStartY.current) * SLOT_PX);
+        setResizeDeltaPx(pxToSlot(e.clientY - resizeStartY.current) * SLOT_PX);
     }, []);
 
     const onPointerUp = useCallback(
         (e: React.PointerEvent) => {
             if (resizeStartY.current === null) return;
-            const slots = snappedSlots(e.clientY - resizeStartY.current);
+            const slots = pxToSlot(e.clientY - resizeStartY.current);
             resizeStartY.current = null;
             setResizeDeltaPx(0);
 
@@ -106,9 +106,6 @@ function useChipResize(task: Task, onResize: CalendarTaskChipProps["onResize"]) 
 
     return { resizeDeltaPx, handlers: { onPointerDown, onPointerMove, onPointerUp } };
 }
-
-const SLOT_PX = (CALENDAR_SLOT_MINUTES / 60) * HOUR_HEIGHT;
-const snappedSlots = (deltaPx: number) => Math.round(deltaPx / SLOT_PX);
 
 function resizedHeight(style: CSSProperties | undefined, deltaPx: number): CSSProperties {
     const baseHeight = style?.height != null ? parseFloat(String(style.height)) : undefined;

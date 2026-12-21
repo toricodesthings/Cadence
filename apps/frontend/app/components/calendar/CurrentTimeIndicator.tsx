@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { wallTimeOf } from "@cadence/domain/time";
-import { HOUR_HEIGHT } from "../../lib/utils/calendar/calendar-utils";
+import { minuteToPx } from "../../lib/utils/calendar/calendar-utils";
 import { getUserZone } from "../../lib/utils/user-zone";
 
 function getNowTop() {
     const [h, m] = wallTimeOf(new Date(), getUserZone()).split(":").map(Number);
     const seconds = Math.floor(Date.now() / 1000) % 60;
-    return ((h * 60 + m + seconds / 60) / 60) * HOUR_HEIGHT;
+    return minuteToPx(h * 60 + m + seconds / 60);
 }
 
 const NOW_STEP_MS = 15_000;
