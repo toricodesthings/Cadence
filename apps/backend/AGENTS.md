@@ -20,6 +20,7 @@ One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web,
 - Never pass a raw `tx` into pure logic. Pass data or a loader.
 
 **UCURD order** in every route or DB file:
+
 1. Utility helpers and types
 2. Create (POST, including action routes)
 3. Update (PATCH, PUT)
@@ -46,7 +47,8 @@ Within each group, the primary resource comes before sub-resources.
 - A replayed key returns the first result whatever the new body says; keys are per queued mutation, so a mismatch is a client bug.
 - Creates that accept a client `id` insert through `insertWithClientId`.
 
-**Migrations**
+### Migrations
+
 1. Edit the schema.
 2. `pnpm db:generate` → `db:check` → `db:migrate`.
 3. `pnpm db:migrate:prod` before pushing. The `pre-push` hook blocks a push while prod is behind.
