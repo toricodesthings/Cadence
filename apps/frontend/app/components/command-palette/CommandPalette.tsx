@@ -1,15 +1,13 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Dialog, DialogCloseButton, DialogContent } from "../primitives/Dialog";
 import { SearchField } from "../primitives/SearchField";
-import { useNavigate } from "react-router";
 import { Search } from "lucide-react";
 import { useUniversalSearch, type SearchResult } from "../../hooks/search/use-universal-search";
-import { buildFocusSearchParams } from "../../hooks/search/use-route-focus";
+import { useSearchNavigation } from "../../hooks/search/use-search-navigation";
 import { useNoteRoomStore } from "../../stores/note-room-store";
-import { useFocusViewStore } from "../../stores/focus-view-store";
 import { trackUsageEvent } from "../../lib/api/track-event";
 import { DidYouMean } from "./DidYouMean";
-import { GROUP_LABELS, GROUP_ORDER, SearchResultIcon } from "./search-groups";
+import { groupSearchResults, SearchResultIcon } from "./search-groups";
 import { SharedMark } from "../sharing/SharedMark";
 
 interface CommandPaletteProps {
@@ -20,10 +18,8 @@ interface CommandPaletteProps {
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     const [rawQuery, setRawQuery] = useState("");
     const [selectedIndex, setSelectedIndex] = useState(0);
-    const navigate = useNavigate();
     const listRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
-    const applySavedView = useFocusViewStore((s) => s.applySavedView);
 
     const { results, query } = useUniversalSearch(rawQuery, open);
     const openNoteRoom = useNoteRoomStore((s) => s.open);
@@ -37,56 +33,15 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         }
     }, [open]);
 
-    const flatResults = useMemo(() => {
-        const flat: { group: string; item: SearchResult }[] = [];
-        for (const group of GROUP_ORDER) {
-            const items = results[group] as SearchResult[] | undefined;
-            if (items && items.length > 0) {
-                for (const item of items) {
-                    flat.push({ group, item });
-                }
-            }
-        }
-        return flat;
-    }, [results]);
+    const groups = useMemo(() => groupSearchResults(results), [results]);
+    const flatResults = groups.flatMap((group) => group.items);
 
     useEffect(() => {
         setSelectedIndex(0);
     }, [flatResults.length, query]);
 
-    const navigateToResult = useCallback(
-        (result: SearchResult) => {
-            onOpenChange(false);
-            trackUsageEvent("command_palette.result_opened", { object_type: result.kind as never });
-
-            if (result.noteAction) {
-                openNoteRoom(result.noteAction.taskId, result.noteAction.taskTitle, result.noteAction.scrollToHeading);
-                return;
-            }
-
-            if (result.kind === "focus-view") {
-                const realId = result.id.replace(/^focus-view-/, "");
-                applySavedView(realId);
-                navigate("/today");
-                return;
-            }
-
-            if (result.kind === "page") {
-                navigate(result.route);
-                return;
-            }
-
-            const realId = result.id.replace(/^(task|habit|inbox|project)-/, "");
-            const focusParams = buildFocusSearchParams({
-                focusKind: result.focusKind,
-                focusId: realId,
-                focusScope: result.focusScope,
-                focusSource: "search",
-            });
-            navigate(`${result.route}?${focusParams}`);
-        },
-        [applySavedView, navigate, onOpenChange, openNoteRoom],
-    );
+    const searchNavigate = useSearchNavigation();
+    const navigateToResult = (result: SearchResult) => searchNavigate(result, () => onOpenChange(false));
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === "ArrowDown") {
@@ -97,7 +52,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             setSelectedIndex((i) => Math.max(i - 1, 0));
         } else if (e.key === "Enter" && flatResults[selectedIndex]) {
             e.preventDefault();
-            navigateToResult(flatResults[selectedIndex].item);
+            navigateToResult(flatResults[selectedIndex]);
         }
     };
 
@@ -105,19 +60,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         const el = listRef.current?.querySelector(`[data-index="${selectedIndex}"]`);
         el?.scrollIntoView({ block: "nearest" });
     }, [selectedIndex]);
-
-    const groupedForRender = useMemo(() => {
-        const groups: { key: string; label: string; items: { item: SearchResult; flatIndex: number }[] }[] = [];
-        let idx = 0;
-        for (const group of GROUP_ORDER) {
-            const items = results[group] as SearchResult[] | undefined;
-            if (items && items.length > 0) {
-                const groupItems = items.map((item) => ({ item, flatIndex: idx++ }));
-                groups.push({ key: group, label: GROUP_LABELS[group], items: groupItems });
-            }
-        }
-        return groups;
-    }, [results]);
 
     const hasQuery = query.length > 0;
     const hasResults = flatResults.length > 0;
@@ -174,38 +116,41 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                             )}
                         </div>
                     ) : (
-                        groupedForRender.map(({ key, label, items }) => (
+                        groups.map(({ key, label, items }) => (
                             <div key={key} role="group" aria-label={label}>
                                 <div className="px-3 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-twilight-text-muted">
                                     {label}
                                 </div>
-                                {items.map(({ item, flatIndex }) => (
-                                    <button
-                                        key={item.id}
-                                        data-index={flatIndex}
-                                        role="option"
-                                        aria-selected={flatIndex === selectedIndex}
-                                        onClick={() => navigateToResult(item)}
-                                        className={`flex min-h-14 w-full cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-2.5 text-[15px] text-twilight-text transition-colors
+                                {items.map((item) => {
+                                    const flatIndex = flatResults.indexOf(item);
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            data-index={flatIndex}
+                                            role="option"
+                                            aria-selected={flatIndex === selectedIndex}
+                                            onClick={() => navigateToResult(item)}
+                                            className={`flex min-h-14 w-full cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-2.5 text-[15px] text-twilight-text transition-colors
                                             ${flatIndex === selectedIndex ? "bg-accent-primary/10" : "hover:bg-white/[0.04]"}
                                         `}
-                                    >
-                                        <div
-                                            className={`flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.03] ${flatIndex === selectedIndex ? "text-accent-primary" : "text-twilight-text-muted"}`}
                                         >
-                                            <SearchResultIcon result={item} size={16} />
-                                        </div>
-                                        <div className="flex-1 min-w-0 text-left">
-                                            <span className="truncate block">{item.title}</span>
-                                            {item.context && (
-                                                <span className="mt-0.5 block truncate text-[13px] text-twilight-text-muted">
-                                                    {item.context}
-                                                </span>
-                                            )}
-                                        </div>
-                                        {item.task && <SharedMark task={item.task} interactive={false} size={16} />}
-                                    </button>
-                                ))}
+                                            <div
+                                                className={`flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.03] ${flatIndex === selectedIndex ? "text-accent-primary" : "text-twilight-text-muted"}`}
+                                            >
+                                                <SearchResultIcon result={item} size={16} />
+                                            </div>
+                                            <div className="flex-1 min-w-0 text-left">
+                                                <span className="truncate block">{item.title}</span>
+                                                {item.context && (
+                                                    <span className="mt-0.5 block truncate text-[13px] text-twilight-text-muted">
+                                                        {item.context}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {item.task && <SharedMark task={item.task} interactive={false} size={16} />}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         ))
                     )}

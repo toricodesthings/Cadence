@@ -7,7 +7,7 @@ import { DidYouMean } from "./DidYouMean";
 import { useNoteRoomStore } from "../../stores/note-room-store";
 import { useSearchNavigation } from "../../hooks/search/use-search-navigation";
 import { trackUsageEvent } from "../../lib/api/track-event";
-import { GROUP_LABELS, GROUP_ORDER, SearchResultIcon } from "./search-groups";
+import { groupSearchResults, SearchResultIcon } from "./search-groups";
 import { SharedMark } from "../sharing/SharedMark";
 import { useSettings } from "../../hooks/core/use-settings";
 import { pushRecentSearch, readRecentSearches } from "../../lib/utils/recent-searches";
@@ -38,16 +38,7 @@ export function MobileSearchSheet({ open, onOpenChange }: MobileSearchSheetProps
         }
     }, [open, keepRecent]);
 
-    const groups = useMemo(() => {
-        const built: { key: string; label: string; items: SearchResult[] }[] = [];
-        for (const group of GROUP_ORDER) {
-            const items = results[group] as SearchResult[] | undefined;
-            if (items && items.length > 0) {
-                built.push({ key: group, label: GROUP_LABELS[group], items });
-            }
-        }
-        return built;
-    }, [results]);
+    const groups = useMemo(() => groupSearchResults(results), [results]);
 
     const topResult = groups[0]?.items[0];
     const hasQuery = query.length > 0;
