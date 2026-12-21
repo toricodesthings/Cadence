@@ -1,49 +1,26 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import { taskCache } from "./optimistic-helpers";
-import type { Task } from "@cadence/contracts/task";
 import { removeTaskFromCaches } from "../../lib/api/cache-sync";
-import { wasQueued, withOfflineSupport } from "../../lib/api/offline-mutation";
-import { toastError } from "../../lib/utils/error-toast";
+import { useCacheMutation } from "../core/use-cache-mutation";
 
 export function useDeleteTask() {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: withOfflineSupport<string, Task>(
-            (id) => ({ type: "delete_task", id }),
-            async (id) => {
-                const res = await client.api.tasks[":id"].$delete({ param: { id } });
-                return unwrapResponse(res);
-            },
-        ),
-
-        onMutate: (id) => taskCache.edit(queryClient, (items) => items.filter((t) => t.id !== id)),
-
-        onSuccess: (_task, id) => {
-            removeTaskFromCaches(queryClient, id);
-        },
-
-        onError: (err, _input, context) => taskCache.fail(queryClient, err, context, "Couldn't delete task"),
+    return useCacheMutation({
+        cache: taskCache,
+        queue: (id: string) => ({ type: "delete_task", id }),
+        send: async (client, id) => unwrapResponse(await client.api.tasks[":id"].$delete({ param: { id } })),
+        edit: (id, queryClient) => taskCache.edit(queryClient, (items) => items.filter((t) => t.id !== id)),
+        onSuccess: (_task, id, queryClient) => removeTaskFromCaches(queryClient, id),
+        failure: "Couldn't delete task",
+        refetch: "failed",
     });
 }
 
 export function useEmptyTrash() {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: async () => unwrapResponse(await client.api.tasks.trash.$delete()),
-
-        onMutate: () => taskCache.edit(queryClient, (items) => items.filter((t) => t.state !== "ARCHIVED")),
-
-        onError: (err, _input, context) => {
-            if (context?.snapshot) taskCache.rollback(queryClient, context.snapshot);
-            toastError(err, "Couldn't empty Trash");
-        },
-
-        onSettled: (data, error) => !wasQueued(data, error) && taskCache.invalidate(queryClient),
+    return useCacheMutation({
+        cache: taskCache,
+        send: async (client, _input: void) => unwrapResponse(await client.api.tasks.trash.$delete()),
+        edit: (_input, queryClient) =>
+            taskCache.edit(queryClient, (items) => items.filter((t) => t.state !== "ARCHIVED")),
+        failure: "Couldn't empty Trash",
     });
 }

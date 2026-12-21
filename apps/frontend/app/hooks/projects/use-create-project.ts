@@ -1,31 +1,26 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import { queryKeys } from "../../lib/api/query-keys";
 import type { Project, CreateProjectInput } from "@cadence/contracts/project";
 import { reconcileProjectInCaches } from "../../lib/api/cache-sync";
 import { clientIdFor } from "../../lib/api/optimistic-id";
-import { wasQueued, withOfflineSupport } from "../../lib/api/offline-mutation";
 import { transformListCache } from "../../lib/api/cache-guards";
 import { projectCache } from "./optimistic-helpers";
-import { toastError } from "../../lib/utils/error-toast";
+import { useCacheMutation } from "../core/use-cache-mutation";
 
 export function useCreateProject() {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: withOfflineSupport<CreateProjectInput, Project>(
-            (input) => ({ type: "create_project", payload: { ...input, id: clientIdFor(input) } }),
-            async (input) => {
-                const id = clientIdFor(input);
-                return unwrapResponse(
-                    await client.api.projects.$post({ json: { ...input, id } }, { headers: { "Idempotency-Key": id } }),
-                );
-            },
-        ),
-
-        onMutate: async (input) => {
+    return useCacheMutation({
+        cache: projectCache,
+        queue: (input: CreateProjectInput) => ({
+            type: "create_project",
+            payload: { ...input, id: clientIdFor(input) },
+        }),
+        send: async (client, input) => {
+            const id = clientIdFor(input);
+            return unwrapResponse(
+                await client.api.projects.$post({ json: { ...input, id } }, { headers: { "Idempotency-Key": id } }),
+            );
+        },
+        edit: async (input, queryClient) => {
             await projectCache.cancel(queryClient);
             const snapshot = projectCache.snapshot(queryClient);
 
@@ -47,15 +42,9 @@ export function useCreateProject() {
             return { snapshot, optimisticId: optimisticProject.id };
         },
 
-        onSuccess: (project, _input, context) => {
+        onSuccess: (project, _input, queryClient, context) => {
             if (project) reconcileProjectInCaches(queryClient, project, context?.optimisticId);
         },
-
-        onError: (err, _input, context) => {
-            if (context) projectCache.rollback(queryClient, context.snapshot);
-            toastError(err, "Couldn't create list");
-        },
-
-        onSettled: (data, error) => !wasQueued(data, error) && projectCache.invalidate(queryClient),
+        failure: "Couldn't create list",
     });
 }

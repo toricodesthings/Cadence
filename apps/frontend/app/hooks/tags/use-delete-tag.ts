@@ -1,30 +1,22 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import { removeTagFromCaches } from "../../lib/api/cache-sync";
 import { tagCache } from "./optimistic-helpers";
 import { undoWindow } from "../../lib/utils/undo-toast";
+import { useCacheMutation } from "../core/use-cache-mutation";
 
 export function useDeleteTag() {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: async ({ id, name }: { id: string; name: string }) => {
+    return useCacheMutation({
+        cache: tagCache,
+        send: async (client, { id, name }: { id: string; name: string }) => {
             await undoWindow(`Deleted tag ${name}`, { description: "It came off every task. The tasks stay." });
-            const res = await client.api.tags[":id"].$delete({ param: { id } });
-            return unwrapResponse(res);
+            return unwrapResponse(await client.api.tags[":id"].$delete({ param: { id } }));
         },
-
-        onMutate: async ({ id }) => {
+        edit: async ({ id }, queryClient) => {
             await tagCache.cancel(queryClient);
             const snapshot = tagCache.snapshot(queryClient);
             removeTagFromCaches(queryClient, id);
             return { snapshot };
         },
-
-        onError: (err, _input, context) => tagCache.undo(queryClient, err, context, "Couldn't delete tag"),
-
-        onSettled: () => tagCache.invalidate(queryClient),
+        failure: "Couldn't delete tag",
     });
 }

@@ -1,19 +1,16 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import { queryKeys } from "../../lib/api/query-keys";
 import type { Tag, CreateTagInput } from "@cadence/contracts/tag";
 import { reconcileTagInCaches } from "../../lib/api/cache-sync";
 import { clientIdFor } from "../../lib/api/optimistic-id";
-import { wasQueued, withOfflineSupport } from "../../lib/api/offline-mutation";
 import { tagCache } from "./optimistic-helpers";
-import { toastError } from "../../lib/utils/error-toast";
+import { useCacheMutation } from "../core/use-cache-mutation";
 import { useSettings } from "../core/use-settings";
 import { useAutoTagOfferStore } from "../../stores/auto-tag-offer-store";
 
 export function useCreateTag() {
     const client = useApiClient();
-    const queryClient = useQueryClient();
     const { data: settings } = useSettings();
 
     async function offerTagging(tag: Tag) {
@@ -28,18 +25,16 @@ export function useCreateTag() {
         } catch {}
     }
 
-    return useMutation({
-        mutationFn: withOfflineSupport<CreateTagInput, Tag>(
-            (input) => ({ type: "create_tag", payload: { ...input, id: clientIdFor(input) } }),
-            async (input) => {
-                const id = clientIdFor(input);
-                return unwrapResponse(
-                    await client.api.tags.$post({ json: { ...input, id } }, { headers: { "Idempotency-Key": id } }),
-                );
-            },
-        ),
-
-        onMutate: async (input) => {
+    return useCacheMutation({
+        cache: tagCache,
+        queue: (input: CreateTagInput) => ({ type: "create_tag", payload: { ...input, id: clientIdFor(input) } }),
+        send: async (apiClient, input) => {
+            const id = clientIdFor(input);
+            return unwrapResponse(
+                await apiClient.api.tags.$post({ json: { ...input, id } }, { headers: { "Idempotency-Key": id } }),
+            );
+        },
+        edit: async (input, queryClient) => {
             await tagCache.cancel(queryClient);
             const snapshot = tagCache.snapshot(queryClient);
 
@@ -64,17 +59,11 @@ export function useCreateTag() {
             return { snapshot, optimisticId: optimisticTag.id };
         },
 
-        onSuccess: (tag, _input, context) => {
+        onSuccess: (tag, _input, queryClient, context) => {
             if (!tag) return;
             reconcileTagInCaches(queryClient, tag, context?.optimisticId);
             if (settings?.tasks?.autoTag !== false) void offerTagging(tag);
         },
-
-        onError: (err, _input, context) => {
-            if (context) tagCache.rollback(queryClient, context.snapshot);
-            toastError(err, "Couldn't create tag");
-        },
-
-        onSettled: (data, error) => !wasQueued(data, error) && tagCache.invalidate(queryClient),
+        failure: "Couldn't create tag",
     });
 }

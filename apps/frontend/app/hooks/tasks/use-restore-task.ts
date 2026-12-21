@@ -1,5 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import { taskCache } from "./optimistic-helpers";
 import type { Task } from "@cadence/contracts/task";
@@ -8,21 +6,17 @@ import { transformListCache } from "../../lib/api/cache-guards";
 import { queryKeys } from "../../lib/api/query-keys";
 import { openTaskDetails } from "../../lib/actions/task-details";
 import { reconcileTaskInCaches } from "../../lib/api/cache-sync";
-import { withOfflineSupport } from "../../lib/api/offline-mutation";
+import { useCacheMutation } from "../core/use-cache-mutation";
 
 export function useRestoreTask(options?: { showSuccessToast?: boolean; openDetailsOnSuccess?: boolean }) {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
     const showSuccessToast = options?.showSuccessToast ?? true;
 
-    return useMutation({
-        mutationFn: withOfflineSupport<string, Task>(
-            (id) => ({ type: "update_task", id, payload: { state: "ACTIVE" } }),
-            async (id) =>
-                unwrapResponse(await client.api.tasks[":id"].$patch({ param: { id }, json: { state: "ACTIVE" } })),
-        ),
-
-        onMutate: async (id) => {
+    return useCacheMutation({
+        cache: taskCache,
+        queue: (id: string) => ({ type: "update_task", id, payload: { state: "ACTIVE" } }),
+        send: async (client, id) =>
+            unwrapResponse(await client.api.tasks[":id"].$patch({ param: { id }, json: { state: "ACTIVE" } })),
+        edit: async (id, queryClient) => {
             await taskCache.cancel(queryClient);
             const snapshot = taskCache.snapshot(queryClient);
             const trashed = snapshot
@@ -35,16 +29,13 @@ export function useRestoreTask(options?: { showSuccessToast?: boolean; openDetai
 
             return { snapshot, trashed };
         },
-
-        onSuccess: (task, id, context) => {
+        onSuccess: (task, id, queryClient, context) => {
             const restored = task ?? (context?.trashed && { ...context.trashed, state: "ACTIVE" as const });
             if (restored) reconcileTaskInCaches(queryClient, restored);
             if (options?.openDetailsOnSuccess) openTaskDetails(id);
-            if (showSuccessToast) {
-                toast.success("Task restored");
-            }
+            if (showSuccessToast) toast.success("Task restored");
         },
-
-        onError: (err, _input, context) => taskCache.fail(queryClient, err, context, "Couldn't restore task"),
+        failure: "Couldn't restore task",
+        refetch: "failed",
     });
 }

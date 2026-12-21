@@ -1,5 +1,3 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import { habitCache } from "./optimistic-helpers";
 import { isLastWrite } from "../../lib/api/write-gate";
@@ -7,27 +5,16 @@ import type { Habit, UpdateHabit } from "@cadence/contracts/habit";
 import { reconcileHabitInCaches } from "../../lib/api/cache-sync";
 import { transformListCache } from "../../lib/api/cache-guards";
 import { queryKeys } from "../../lib/api/query-keys";
-import { withOfflineSupport } from "../../lib/api/offline-mutation";
-import { toastError } from "../../lib/utils/error-toast";
+import { useCacheMutation } from "../core/use-cache-mutation";
 
 export function useUpdateHabit() {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-
-    return useMutation({
+    return useCacheMutation({
+        cache: habitCache,
         scope: { id: "habit-updates" },
-        mutationFn: withOfflineSupport<UpdateHabit & { id: string }, Habit>(
-            ({ id, ...patch }) => ({ type: "update_habit", id, payload: patch }),
-            async ({ id, ...patch }) => {
-                const res = await client.api.habits[":id"].$patch({
-                    param: { id },
-                    json: patch,
-                });
-                return unwrapResponse(res);
-            },
-        ),
-
-        onMutate: async ({ id, ...patch }) => {
+        queue: ({ id, ...patch }: UpdateHabit & { id: string }) => ({ type: "update_habit", id, payload: patch }),
+        send: async (client, { id, ...patch }) =>
+            unwrapResponse(await client.api.habits[":id"].$patch({ param: { id }, json: patch })),
+        edit: async ({ id, ...patch }, queryClient) => {
             await habitCache.cancel(queryClient);
             const snapshot = habitCache.snapshot(queryClient);
 
@@ -78,16 +65,10 @@ export function useUpdateHabit() {
             return { snapshot };
         },
 
-        onSuccess: (habit) => {
+        onSuccess: (habit, _input, queryClient) => {
             if (!habit || !isLastWrite(queryClient)) return;
             reconcileHabitInCaches(queryClient, habit);
         },
-
-        onError: (err, _vars, context) => {
-            if (context) habitCache.rollback(queryClient, context.snapshot);
-            toastError(err, "Couldn't update routine");
-        },
-
-        onSettled: (data, error) => habitCache.settle(queryClient, data, error),
+        failure: "Couldn't update routine",
     });
 }

@@ -1,26 +1,26 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
+import type { ApiClient } from "../../lib/api/client";
 import { queryKeys } from "../../lib/api/query-keys";
 import { transformListCache } from "../../lib/api/cache-guards";
 import { taskCache } from "../tasks/optimistic-helpers";
 import type { Task } from "@cadence/contracts/task";
-import { withOfflineSupport } from "../../lib/api/offline-mutation";
+import { useCacheMutation } from "../core/use-cache-mutation";
 
 interface TaskTagVars {
     taskId: string;
     tagId: string;
 }
 
-function useTaskTagMutation(adding: boolean, request: (vars: TaskTagVars) => Promise<unknown>) {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: withOfflineSupport<TaskTagVars, unknown>(
-            ({ taskId, tagId }) => ({ type: adding ? "add_task_tag" : "remove_task_tag", id: taskId, tagId }),
-            request,
-        ),
-        onMutate: async ({ taskId, tagId }) => {
+function useTaskTagMutation(adding: boolean, request: (client: ApiClient, vars: TaskTagVars) => Promise<unknown>) {
+    return useCacheMutation({
+        cache: taskCache,
+        queue: ({ taskId, tagId }: TaskTagVars) => ({
+            type: adding ? "add_task_tag" : "remove_task_tag",
+            id: taskId,
+            tagId,
+        }),
+        send: request,
+        edit: async ({ taskId, tagId }, queryClient) => {
             await taskCache.cancel(queryClient);
             const snapshot = taskCache.snapshot(queryClient);
             queryClient.setQueriesData<Task[]>({ queryKey: queryKeys.tasks.all }, (old) =>
@@ -34,23 +34,17 @@ function useTaskTagMutation(adding: boolean, request: (vars: TaskTagVars) => Pro
             );
             return { snapshot };
         },
-        onError: (err, _vars, context) =>
-            taskCache.fail(queryClient, err, context, adding ? "Couldn't add tag" : "Couldn't remove tag"),
+        failure: adding ? "Couldn't add tag" : "Couldn't remove tag",
+        refetch: "failed",
     });
 }
 
-export function useAddTaskTag() {
-    const client = useApiClient();
-    return useTaskTagMutation(true, async ({ taskId, tagId }) => {
-        const res = await client.api.tasks[":id"].tags.$post({ param: { id: taskId }, json: { tagId } });
-        return unwrapResponse(res);
-    });
-}
+export const useAddTaskTag = () =>
+    useTaskTagMutation(true, async (client, { taskId, tagId }) =>
+        unwrapResponse(await client.api.tasks[":id"].tags.$post({ param: { id: taskId }, json: { tagId } })),
+    );
 
-export function useRemoveTaskTag() {
-    const client = useApiClient();
-    return useTaskTagMutation(false, async ({ taskId, tagId }) => {
-        const res = await client.api.tasks[":id"].tags[":tagId"].$delete({ param: { id: taskId, tagId } });
-        return unwrapResponse(res);
-    });
-}
+export const useRemoveTaskTag = () =>
+    useTaskTagMutation(false, async (client, { taskId, tagId }) =>
+        unwrapResponse(await client.api.tasks[":id"].tags[":tagId"].$delete({ param: { id: taskId, tagId } })),
+    );

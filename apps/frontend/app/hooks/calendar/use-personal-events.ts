@@ -1,5 +1,5 @@
 import { useMemo, useCallback } from "react";
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import {
     personalEventSchema,
     type PersonalEvent,
@@ -7,13 +7,12 @@ import {
     type UpdatePersonalEvent,
 } from "@cadence/contracts/personal-event";
 import { useSettings, useUpdateSettings } from "../core/use-settings";
-import { useApiClient } from "../auth/use-api-client";
 import { useAuthedQuery } from "../auth/use-authed-query";
 import type { ApiClient } from "../../lib/api/client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import { queryKeys, STALE_TIMES } from "../../lib/api/query-keys";
 import { newRowId } from "../../lib/api/optimistic-id";
-import { toastError } from "../../lib/utils/error-toast";
+import { useCacheMutation } from "../core/use-cache-mutation";
 import { toastName, undoWindow } from "../../lib/utils/undo-toast";
 import { personalEventCache } from "./personal-event-cache";
 
@@ -28,8 +27,6 @@ export function personalEventsQueryOptions(client: ApiClient) {
 }
 
 export function usePersonalEvents(year: number, month?: number) {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
     const { data: settings } = useSettings();
     const updateSettings = useUpdateSettings();
     const { data, isLoading } = useAuthedQuery(personalEventsQueryOptions);
@@ -37,43 +34,37 @@ export function usePersonalEvents(year: number, month?: number) {
     const enabled = settings?.calendar?.personalEvents?.enabled ?? true;
     const items = data ?? NO_EVENTS;
 
-    const add = useMutation({
-        mutationFn: async (event: PersonalEvent) =>
+    const add = useCacheMutation({
+        cache: personalEventCache,
+        send: async (client, event: PersonalEvent) =>
             unwrapResponse(
                 await client.api["personal-events"].$post(
                     { json: event },
                     { headers: { "Idempotency-Key": event.id } },
                 ),
             ),
-        onMutate: (event) =>
+        edit: (event, queryClient) =>
             personalEventCache.edit(queryClient, (list) => [...list, { ...event, access: "owner", members: [] }]),
-        onError: (err, _event, context) => {
-            if (context) personalEventCache.rollback(queryClient, context.snapshot);
-            toastError(err, "Couldn't add event");
-        },
-        onSettled: () => personalEventCache.invalidate(queryClient),
+        failure: "Couldn't add event",
     });
 
-    const update = useMutation({
-        mutationFn: async ({ id, patch }: { id: string; patch: UpdatePersonalEvent }) =>
+    const update = useCacheMutation({
+        cache: personalEventCache,
+        send: async (client, { id, patch }: { id: string; patch: UpdatePersonalEvent }) =>
             unwrapResponse(await client.api["personal-events"][":id"].$patch({ param: { id }, json: patch })),
-        onMutate: ({ id, patch }) =>
+        edit: ({ id, patch }, queryClient) =>
             personalEventCache.edit(queryClient, (list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e))),
-        onError: (err, _input, context) => {
-            if (context) personalEventCache.rollback(queryClient, context.snapshot);
-            toastError(err, "Couldn't save event");
-        },
-        onSettled: () => personalEventCache.invalidate(queryClient),
+        failure: "Couldn't save event",
     });
 
-    const remove = useMutation({
-        mutationFn: async ({ id, label }: { id: string; label: string }) => {
+    const remove = useCacheMutation({
+        cache: personalEventCache,
+        send: async (client, { id, label }: { id: string; label: string }) => {
             await undoWindow(toastName(label), { description: "Deleted" });
             return unwrapResponse(await client.api["personal-events"][":id"].$delete({ param: { id } }));
         },
-        onMutate: ({ id }) => personalEventCache.edit(queryClient, (list) => list.filter((e) => e.id !== id)),
-        onError: (err, _input, context) => personalEventCache.undo(queryClient, err, context, "Couldn't delete event"),
-        onSettled: () => personalEventCache.invalidate(queryClient),
+        edit: ({ id }, queryClient) => personalEventCache.edit(queryClient, (list) => list.filter((e) => e.id !== id)),
+        failure: "Couldn't delete event",
     });
 
     const eventsByDate = useMemo(() => {

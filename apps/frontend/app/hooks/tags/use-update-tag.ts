@@ -1,29 +1,16 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
-import type { Tag, UpdateTag } from "@cadence/contracts/tag";
+import type { UpdateTag } from "@cadence/contracts/tag";
 import { tagCache } from "./optimistic-helpers";
-import { toastError } from "../../lib/utils/error-toast";
-import { wasQueued, withOfflineSupport } from "../../lib/api/offline-mutation";
+import { useCacheMutation } from "../core/use-cache-mutation";
 
 export function useUpdateTag() {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: withOfflineSupport<UpdateTag & { id: string }, Tag>(
-            ({ id, ...payload }) => ({ type: "update_tag", id, payload }),
-            async ({ id, ...json }) => unwrapResponse(await client.api.tags[":id"].$patch({ param: { id }, json })),
-        ),
-
-        onMutate: ({ id, ...patch }) =>
+    return useCacheMutation({
+        cache: tagCache,
+        queue: ({ id, ...payload }: UpdateTag & { id: string }) => ({ type: "update_tag", id, payload }),
+        send: async (client, { id, ...json }) =>
+            unwrapResponse(await client.api.tags[":id"].$patch({ param: { id }, json })),
+        edit: ({ id, ...patch }, queryClient) =>
             tagCache.edit(queryClient, (items) => items.map((tag) => (tag.id === id ? { ...tag, ...patch } : tag))),
-
-        onError: (err, _input, context) => {
-            if (context) tagCache.rollback(queryClient, context.snapshot);
-            toastError(err, "Couldn't update tag");
-        },
-
-        onSettled: (data, error) => !wasQueued(data, error) && tagCache.invalidate(queryClient),
+        failure: "Couldn't update tag",
     });
 }

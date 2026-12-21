@@ -5,7 +5,7 @@ import { transformListCache } from "./cache-guards";
 import { wasQueued } from "./offline-mutation";
 import { isLastWrite, refetchAfterWrites } from "./write-gate";
 
-type CacheSnapshot = Array<[QueryKey, unknown]>;
+export type CacheSnapshot = Array<[QueryKey, unknown]>;
 
 export function createOptimisticHelpers<TItem = unknown>(cacheKeys: readonly QueryKey[]) {
     return {

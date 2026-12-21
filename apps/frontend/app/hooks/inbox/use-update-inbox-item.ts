@@ -1,38 +1,20 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { refetchAfterWrites } from "../../lib/api/write-gate";
-import { useApiClient } from "../auth/use-api-client";
 import type { InboxItem, UpdateInboxItem } from "@cadence/contracts/inbox";
-import { queryKeys } from "../../lib/api/query-keys";
 import { inboxCache } from "./optimistic-helpers";
-import { wasQueued, withOfflineSupport } from "../../lib/api/offline-mutation";
-import { toastError } from "../../lib/utils/error-toast";
+import { useCacheMutation } from "../core/use-cache-mutation";
 
 export function useUpdateInboxItem() {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: withOfflineSupport<{ id: string } & UpdateInboxItem, unknown>(
-            ({ id, ...data }) => ({ type: "update_inbox", id, payload: data }),
-            async ({ id, ...data }) => {
-                const res = await client.api.inbox[":id"].$patch({
-                    param: { id },
-                    json: data,
-                });
-                if (!res.ok) throw new Error("Failed to update inbox item");
-                return res.json();
-            },
-        ),
-        onMutate: ({ id, ...data }) =>
+    return useCacheMutation({
+        cache: inboxCache,
+        queue: ({ id, ...data }: { id: string } & UpdateInboxItem) => ({ type: "update_inbox", id, payload: data }),
+        send: async (client, { id, ...data }) => {
+            const res = await client.api.inbox[":id"].$patch({ param: { id }, json: data });
+            if (!res.ok) throw new Error("Failed to update inbox item");
+            return res.json();
+        },
+        edit: ({ id, ...data }, queryClient) =>
             inboxCache.edit(queryClient, (items) =>
                 items.map((item) => (item.id === id ? ({ ...item, ...data } as InboxItem) : item)),
             ),
-        onError: (err, _variables, context) => {
-            if (context) inboxCache.rollback(queryClient, context.snapshot);
-            toastError(err, "Couldn't update capture");
-        },
-        onSettled: (data, error) => {
-            if (!wasQueued(data, error)) void refetchAfterWrites(queryClient, queryKeys.inbox.all);
-        },
+        failure: "Couldn't update capture",
     });
 }
