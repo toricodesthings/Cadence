@@ -12,7 +12,9 @@ const DAYS_FULL = weekdayLabels(3);
 const DAYS_SHORT = weekdayLabels(1);
 const SHORT_MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
 
-const WEEK_SKELETON_BLOCKS: Record<number, Array<{ topHour: number; hours: number }>> = {
+type SkeletonBlock = { topHour: number; hours: number };
+
+const WEEK_SKELETON_BLOCKS: Record<number, SkeletonBlock[]> = {
     0: [{ topHour: 9, hours: 1.5 }],
     1: [
         { topHour: 8.5, hours: 1 },
@@ -154,9 +156,38 @@ export function ScheduleMonthSkeleton({ year, month, phone }: { year: number; mo
     );
 }
 
+function TimedSkeletonGrid({
+    startHour,
+    inset,
+    columns,
+}: {
+    startHour: number;
+    inset: string;
+    columns: SkeletonBlock[][];
+}) {
+    const scrollRef = useOpenAtHour(startHour);
+    return (
+        <div ref={scrollRef} aria-hidden="true" className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+            <div className="flex" style={{ height: DAY_GRID_HEIGHT }}>
+                <TimeGutter hourHeight={HOUR_HEIGHT} />
+                {columns.map((blocks, col) => (
+                    <div key={col} className="relative min-w-0 flex-1 border-l border-twilight-border/20">
+                        {blocks.map((block, idx) => (
+                            <Skeleton
+                                key={idx}
+                                className={`absolute ${inset} rounded-xl`}
+                                style={{ top: block.topHour * HOUR_HEIGHT, height: block.hours * HOUR_HEIGHT - 4 }}
+                            />
+                        ))}
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 export function ScheduleWeekSkeleton({ weekDates, startHour = 7 }: { weekDates: LocalDate[]; startHour?: number }) {
     const todayStr = useToday();
-    const scrollRef = useOpenAtHour(startHour);
 
     return (
         <div
@@ -197,36 +228,16 @@ export function ScheduleWeekSkeleton({ weekDates, startHour = 7 }: { weekDates: 
                     );
                 })}
             </div>
-            <div ref={scrollRef} aria-hidden="true" className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-                <div className="flex" style={{ height: DAY_GRID_HEIGHT }}>
-                    <TimeGutter hourHeight={HOUR_HEIGHT} />
-                    {weekDates.map((ds, col) => (
-                        <div
-                            key={ds}
-                            className="relative min-w-0 flex-1 border-l border-twilight-border/20"
-                            style={{ height: DAY_GRID_HEIGHT }}
-                        >
-                            {(WEEK_SKELETON_BLOCKS[col] ?? []).map((block, idx) => (
-                                <Skeleton
-                                    key={idx}
-                                    className="absolute inset-x-1.5 rounded-xl"
-                                    style={{
-                                        top: block.topHour * HOUR_HEIGHT,
-                                        height: block.hours * HOUR_HEIGHT - 4,
-                                    }}
-                                />
-                            ))}
-                        </div>
-                    ))}
-                </div>
-            </div>
+            <TimedSkeletonGrid
+                startHour={startHour}
+                inset="inset-x-1.5"
+                columns={weekDates.map((_, col) => WEEK_SKELETON_BLOCKS[col] ?? [])}
+            />
         </div>
     );
 }
 
 export function ScheduleDaySkeleton({ phone, startHour = 7 }: { phone: boolean; startHour?: number }) {
-    const scrollRef = useOpenAtHour(startHour);
-
     if (phone) {
         return (
             <div
@@ -262,23 +273,7 @@ export function ScheduleDaySkeleton({ phone, startHour = 7 }: { phone: boolean; 
                 <Skeleton className="h-6 w-28 rounded-full" />
                 <Skeleton className="h-6 w-36 rounded-full" />
             </div>
-            <div ref={scrollRef} aria-hidden="true" className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-                <div className="flex" style={{ height: DAY_GRID_HEIGHT }}>
-                    <TimeGutter hourHeight={HOUR_HEIGHT} />
-                    <div className="relative min-w-0 flex-1 border-l border-twilight-border/20">
-                        {DAY_SKELETON_BLOCKS.map((block, idx) => (
-                            <Skeleton
-                                key={idx}
-                                className="absolute inset-x-3 rounded-xl"
-                                style={{
-                                    top: block.topHour * HOUR_HEIGHT,
-                                    height: block.hours * HOUR_HEIGHT - 4,
-                                }}
-                            />
-                        ))}
-                    </div>
-                </div>
-            </div>
+            <TimedSkeletonGrid startHour={startHour} inset="inset-x-3" columns={[DAY_SKELETON_BLOCKS]} />
         </div>
     );
 }
