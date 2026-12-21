@@ -1,3 +1,4 @@
+import type { SVGAttributes } from "react";
 import {
     GINKGO_HALF,
     GINKGO_LEAF,
@@ -60,158 +61,186 @@ const blur = (id: string, sd: number) => (
     </filter>
 );
 
-const radial = (id: string, color: string, stops: readonly (readonly [number, number])[]) => (
-    <radialGradient id={id}>
-        {stops.map(([offset, opacity]) => (
-            <stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity} />
-        ))}
-    </radialGradient>
-);
+type Gradient = readonly [
+    kind: "linear" | "radial",
+    id: string,
+    attrs: SVGAttributes<SVGElement>,
+    color: string,
+    stops: string,
+];
+const USER = "userSpaceOnUse";
+const vertical = (y1: string, y2: string) => ({ gradientUnits: USER, x1: "0", y1, x2: "0", y2 });
+const DOWN = { x1: "0", y1: "0", x2: "0", y2: "1" };
+const UP = { x1: "0", y1: "1", x2: "0", y2: "0" };
+const CENTER = { cx: "50%", cy: "50%", r: "50%" };
+const SHADES = [
+    ["ls-shade-r", ".84", ".82", ".88", ".035"],
+    ["ls-shade-r2", ".76", ".74", ".84", ".04"],
+] as const;
+
+const gradient = ([kind, id, attrs, color, spec]: Gradient) => {
+    const Tag = kind === "linear" ? "linearGradient" : "radialGradient";
+    return (
+        <Tag key={id} id={id} {...attrs}>
+            {spec.split(", ").map((entry) => {
+                const [offset, ...rest] = entry.split(" ");
+                const [stopColor, stopOpacity] = color ? [color, rest[0]] : rest;
+                return <stop key={offset} offset={offset} stopColor={stopColor} stopOpacity={stopOpacity} />;
+            })}
+        </Tag>
+    );
+};
+
+const SKY: readonly Gradient[] = [
+    [
+        "radial",
+        "sky-grad",
+        { cx: "50%", cy: "100%", r: "100%" },
+        "",
+        "0% var(--loading-sky-horizon), 30% var(--loading-sky-mid), 60% var(--loading-sky-deep), 100% var(--loading-sky-deep)",
+    ],
+    [
+        "linear",
+        "ls-sky-overlay",
+        vertical("0", "1080"),
+        "",
+        "0 var(--loading-sky-zenith), .4 var(--loading-sky-plum) .92, .7 var(--loading-sky-glow) .32, 1 var(--loading-sky-glow) .6",
+    ],
+    [
+        "radial",
+        "ls-sky-glow",
+        { gradientUnits: "userSpaceOnUse", cx: "960", cy: "830", r: "600" },
+        "var(--loading-sky-glow)",
+        "0 .8, .4 .32, 1 0",
+    ],
+    [
+        "radial",
+        "ls-moonlight",
+        { gradientUnits: "userSpaceOnUse", cx: "560", cy: "300", r: "1150" },
+        "var(--loading-rim)",
+        "0 .17, .4 .07, 1 0",
+    ],
+    ["linear", "ls-town-bounce", vertical("1080", "780"), "var(--loading-flame-edge)", "0 .32, .3 .14, 1 0"],
+    [
+        "linear",
+        "ls-lee",
+        { gradientUnits: "userSpaceOnUse", x1: "1150", y1: "0", x2: "1400", y2: "0" },
+        "var(--loading-sky-zenith)",
+        "0 0, 1 .34",
+    ],
+];
+
+const SCENERY: readonly Gradient[] = [
+    ["radial", "ls-key-halo-wide", {}, "var(--loading-key)", "0 0.05, 0.5 0.02, 1 0"],
+    ["radial", "ls-key-halo", {}, "var(--loading-key)", "0 0.16, 0.35 0.08, 1 0"],
+    [
+        "radial",
+        "ls-key-disk",
+        {},
+        "",
+        "0 var(--loading-key), .86 var(--loading-key-edge), .94 var(--loading-key-edge) .55, 1 var(--loading-key-edge) 0",
+    ],
+    ["linear", "ls-column-grad", vertical("985", "1080"), "var(--loading-key-edge)", "0 .35, 1 .12"],
+    ["linear", "ls-face-lit", DOWN, "var(--loading-rim)", "0 .2, .85 0"],
+    ["linear", "ls-face-shade", DOWN, "var(--loading-sky-zenith)", "0 .42, .85 0"],
+    ["linear", "ls-snow-face", DOWN, "var(--ls-snow)", "0 .5, .8 0"],
+    ["linear", "ls-snow-hill", vertical("670", "860"), "var(--ls-snow)", "0 .2, 1 .04"],
+    ["linear", "ls-snow-knoll", vertical("780", "1000"), "var(--ls-snow)", "0 .34, 1 .06"],
+    ["linear", "ls-haze-far", vertical("540", "800"), "var(--ls-afterglow)", "0 0, .6 .2, 1 .3"],
+    ["linear", "ls-haze-near", vertical("620", "860"), "var(--ls-afterglow)", "0 0, .7 .22, 1 .3"],
+    [
+        "radial",
+        "ls-afterglow",
+        {
+            gradientUnits: "userSpaceOnUse",
+            cx: "0",
+            cy: "0",
+            r: "1",
+            gradientTransform: "translate(1060 700) scale(1000 250)",
+        },
+        "",
+        "0 var(--ls-afterglow-core) .5, .3 var(--ls-afterglow) .4, .65 var(--ls-afterglow) .14, 1 var(--ls-afterglow) 0",
+    ],
+    ["linear", "ls-distant", vertical("540", "720"), "", "0 var(--loading-haze-far), 1 var(--ls-distant-base)"],
+    ["linear", "mountain-back-1", vertical("520", "800"), "", "0 var(--loading-mountain-far), 1 var(--ls-far-base)"],
+    ["linear", "mountain-back-2", vertical("640", "900"), "", "0 var(--loading-mountain-mid), 1 var(--ls-midfar-base)"],
+    ["linear", "mountain-mid", vertical("760", "1060"), "", "0 var(--loading-mountain-near), 1 var(--ls-near-base)"],
+    ["linear", "ls-sakura-grad", UP, "", ".3 var(--ls-sakura-lit), .95 var(--ls-sakura-shade)"],
+    ["linear", "ls-crown-grad", UP, "", ".3 var(--ls-crown-lit), .95 var(--loading-foliage-shade)"],
+];
+
+const WATER: readonly Gradient[] = [
+    [
+        "linear",
+        "water-grad",
+        vertical("965", "1080"),
+        "",
+        "0 var(--loading-water-top) .95, .4 var(--loading-water-mid) .98, 1 var(--loading-water-deep)",
+    ],
+    ["linear", "ls-reflect-fade", vertical("985", "1055"), "", "0 #fff, 1 #000"],
+];
+
+const TIMBER: readonly Gradient[] = [
+    ["linear", "wood-front", DOWN, "", "0% var(--loading-building-front-base), 100% var(--loading-building-front-top)"],
+    ["linear", "wood-side", DOWN, "", "0% var(--loading-building-back-base), 100% var(--loading-building-back-top)"],
+    ["linear", "roof-front", DOWN, "", "0% var(--loading-roof-front-start), 100% var(--loading-roof-front-end)"],
+    ["linear", "roof-side", DOWN, "", "0% var(--loading-roof-side-start), 100% var(--loading-roof-side-end)"],
+    [
+        "radial",
+        "window-warm",
+        CENTER,
+        "",
+        "0% var(--loading-window-center), 70% var(--loading-window-edge) 0.8, 100% var(--loading-window-edge) 0.2",
+    ],
+];
+
+const GLOWS: readonly Gradient[] = [
+    ["radial", "ls-bulb-glow", {}, "var(--loading-flame-mid)", "0 0.55, 0.4 0.2, 1 0"],
+    ["radial", "ls-ember", {}, "var(--ls-afterglow)", "0 0.42, 0.5 0.14, 1 0"],
+    ["radial", "ls-spill", {}, "var(--loading-flame-edge)", "0 0.24, 0.5 0.08, 1 0"],
+    ["radial", "ls-chochin-glow", {}, "#ff6a2a", "0 0.38, 0.5 0.1, 1 0"],
+    [
+        "radial",
+        "ls-chochin-body",
+        { cx: "50%", cy: "45%", r: "60%" },
+        "",
+        "0 var(--loading-flame-mid), .45 #e8431c, 1 #7a1208",
+    ],
+    [
+        "radial",
+        "lantern-glow-core",
+        CENTER,
+        "",
+        "0% var(--loading-flame-core), 20% var(--loading-flame-mid) 0.9, 50% var(--loading-flame-edge) 0.5, 100% var(--loading-flame-edge) 0",
+    ],
+    ["radial", "lantern-glow-outer", {}, "var(--ls-lan-glow)", "0 0.6, 0.5 0.2, 1 0"],
+];
+
+const CLOUDS: readonly Gradient[] = [
+    ["linear", "ls-overcast", vertical("0", "470"), "var(--ls-cloud-top)", "0 .9, .5 .5, 1 0"],
+    ["linear", "ls-cloud-grad", DOWN, "", "0 var(--ls-cloud-top), .35 var(--ls-cloud-top), 1 var(--ls-cloud-base)"],
+    ["linear", "ls-cloud-edge", DOWN, "var(--ls-cloud-rim)", "0 .85, .45 .2, .75 0"],
+];
 
 export function LoadingDefs() {
     return (
         <defs>
-            <radialGradient id="sky-grad" cx="50%" cy="100%" r="100%">
-                <stop offset="0%" stopColor="var(--loading-sky-horizon)" />
-                <stop offset="30%" stopColor="var(--loading-sky-mid)" />
-                <stop offset="60%" stopColor="var(--loading-sky-deep)" />
-                <stop offset="100%" stopColor="var(--loading-sky-deep)" />
-            </radialGradient>
-            <linearGradient id="ls-sky-overlay" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1080">
-                <stop offset="0" stopColor="var(--loading-sky-zenith)" />
-                <stop offset=".4" stopColor="var(--loading-sky-plum)" stopOpacity=".92" />
-                <stop offset=".7" stopColor="var(--loading-sky-glow)" stopOpacity=".32" />
-                <stop offset="1" stopColor="var(--loading-sky-glow)" stopOpacity=".6" />
-            </linearGradient>
-            <radialGradient id="ls-sky-glow" gradientUnits="userSpaceOnUse" cx="960" cy="830" r="600">
-                <stop offset="0" stopColor="var(--loading-sky-glow)" stopOpacity=".8" />
-                <stop offset=".4" stopColor="var(--loading-sky-glow)" stopOpacity=".32" />
-                <stop offset="1" stopColor="var(--loading-sky-glow)" stopOpacity="0" />
-            </radialGradient>
-            <radialGradient id="ls-moonlight" gradientUnits="userSpaceOnUse" cx="560" cy="300" r="1150">
-                <stop offset="0" stopColor="var(--loading-rim)" stopOpacity=".17" />
-                <stop offset=".4" stopColor="var(--loading-rim)" stopOpacity=".07" />
-                <stop offset="1" stopColor="var(--loading-rim)" stopOpacity="0" />
-            </radialGradient>
-            <linearGradient id="ls-town-bounce" gradientUnits="userSpaceOnUse" x1="0" y1="1080" x2="0" y2="780">
-                <stop offset="0" stopColor="var(--loading-flame-edge)" stopOpacity=".32" />
-                <stop offset=".3" stopColor="var(--loading-flame-edge)" stopOpacity=".14" />
-                <stop offset="1" stopColor="var(--loading-flame-edge)" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="ls-lee" gradientUnits="userSpaceOnUse" x1="1150" y1="0" x2="1400" y2="0">
-                <stop offset="0" stopColor="var(--loading-sky-zenith)" stopOpacity="0" />
-                <stop offset="1" stopColor="var(--loading-sky-zenith)" stopOpacity=".34" />
-            </linearGradient>
-            <filter id="ls-shade-r" colorInterpolationFilters="sRGB">
-                <feComponentTransfer>
-                    <feFuncR type="linear" slope=".84" />
-                    <feFuncG type="linear" slope=".82" />
-                    <feFuncB type="linear" slope=".88" intercept=".035" />
-                </feComponentTransfer>
-            </filter>
-            <filter id="ls-shade-r2" colorInterpolationFilters="sRGB">
-                <feComponentTransfer>
-                    <feFuncR type="linear" slope=".76" />
-                    <feFuncG type="linear" slope=".74" />
-                    <feFuncB type="linear" slope=".84" intercept=".04" />
-                </feComponentTransfer>
-            </filter>
-            <linearGradient id="ls-star-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="620">
-                <stop offset=".5" stopColor="#fff" />
-                <stop offset="1" stopColor="#000" />
-            </linearGradient>
+            {SKY.map(gradient)}
+            {SHADES.map(([id, r, g, b, intercept]) => (
+                <filter key={id} id={id} colorInterpolationFilters="sRGB">
+                    <feComponentTransfer>
+                        <feFuncR type="linear" slope={r} />
+                        <feFuncG type="linear" slope={g} />
+                        <feFuncB type="linear" slope={b} intercept={intercept} />
+                    </feComponentTransfer>
+                </filter>
+            ))}
+            {gradient(["linear", "ls-star-fade", vertical("0", "620"), "", ".5 #fff, 1 #000"])}
             <mask id="ls-star-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="640">
                 <rect width="1920" height="640" fill="url(#ls-star-fade)" />
             </mask>
 
-            {radial("ls-key-halo-wide", "var(--loading-key)", [
-                [0, 0.05],
-                [0.5, 0.02],
-                [1, 0],
-            ])}
-            {radial("ls-key-halo", "var(--loading-key)", [
-                [0, 0.16],
-                [0.35, 0.08],
-                [1, 0],
-            ])}
-            <radialGradient id="ls-key-disk">
-                <stop offset="0" stopColor="var(--loading-key)" />
-                <stop offset=".86" stopColor="var(--loading-key-edge)" />
-                <stop offset=".94" stopColor="var(--loading-key-edge)" stopOpacity=".55" />
-                <stop offset="1" stopColor="var(--loading-key-edge)" stopOpacity="0" />
-            </radialGradient>
-            <linearGradient id="ls-column-grad" gradientUnits="userSpaceOnUse" x1="0" y1="985" x2="0" y2="1080">
-                <stop offset="0" stopColor="var(--loading-key-edge)" stopOpacity=".35" />
-                <stop offset="1" stopColor="var(--loading-key-edge)" stopOpacity=".12" />
-            </linearGradient>
-
-            <linearGradient id="ls-face-lit" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--loading-rim)" stopOpacity=".2" />
-                <stop offset=".85" stopColor="var(--loading-rim)" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="ls-face-shade" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--loading-sky-zenith)" stopOpacity=".42" />
-                <stop offset=".85" stopColor="var(--loading-sky-zenith)" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="ls-snow-face" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--ls-snow)" stopOpacity=".5" />
-                <stop offset=".8" stopColor="var(--ls-snow)" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="ls-snow-hill" gradientUnits="userSpaceOnUse" x1="0" y1="670" x2="0" y2="860">
-                <stop offset="0" stopColor="var(--ls-snow)" stopOpacity=".2" />
-                <stop offset="1" stopColor="var(--ls-snow)" stopOpacity=".04" />
-            </linearGradient>
-            <linearGradient id="ls-snow-knoll" gradientUnits="userSpaceOnUse" x1="0" y1="780" x2="0" y2="1000">
-                <stop offset="0" stopColor="var(--ls-snow)" stopOpacity=".34" />
-                <stop offset="1" stopColor="var(--ls-snow)" stopOpacity=".06" />
-            </linearGradient>
-            <linearGradient id="ls-haze-far" gradientUnits="userSpaceOnUse" x1="0" y1="540" x2="0" y2="800">
-                <stop offset="0" stopColor="var(--ls-afterglow)" stopOpacity="0" />
-                <stop offset=".6" stopColor="var(--ls-afterglow)" stopOpacity=".2" />
-                <stop offset="1" stopColor="var(--ls-afterglow)" stopOpacity=".3" />
-            </linearGradient>
-            <linearGradient id="ls-haze-near" gradientUnits="userSpaceOnUse" x1="0" y1="620" x2="0" y2="860">
-                <stop offset="0" stopColor="var(--ls-afterglow)" stopOpacity="0" />
-                <stop offset=".7" stopColor="var(--ls-afterglow)" stopOpacity=".22" />
-                <stop offset="1" stopColor="var(--ls-afterglow)" stopOpacity=".3" />
-            </linearGradient>
-            <radialGradient
-                id="ls-afterglow"
-                gradientUnits="userSpaceOnUse"
-                cx="0"
-                cy="0"
-                r="1"
-                gradientTransform="translate(1060 700) scale(1000 250)"
-            >
-                <stop offset="0" stopColor="var(--ls-afterglow-core)" stopOpacity=".5" />
-                <stop offset=".3" stopColor="var(--ls-afterglow)" stopOpacity=".4" />
-                <stop offset=".65" stopColor="var(--ls-afterglow)" stopOpacity=".14" />
-                <stop offset="1" stopColor="var(--ls-afterglow)" stopOpacity="0" />
-            </radialGradient>
-            <linearGradient id="ls-distant" gradientUnits="userSpaceOnUse" x1="0" y1="540" x2="0" y2="720">
-                <stop offset="0" stopColor="var(--loading-haze-far)" />
-                <stop offset="1" stopColor="var(--ls-distant-base)" />
-            </linearGradient>
-            <linearGradient id="mountain-back-1" gradientUnits="userSpaceOnUse" x1="0" y1="520" x2="0" y2="800">
-                <stop offset="0" stopColor="var(--loading-mountain-far)" />
-                <stop offset="1" stopColor="var(--ls-far-base)" />
-            </linearGradient>
-            <linearGradient id="mountain-back-2" gradientUnits="userSpaceOnUse" x1="0" y1="640" x2="0" y2="900">
-                <stop offset="0" stopColor="var(--loading-mountain-mid)" />
-                <stop offset="1" stopColor="var(--ls-midfar-base)" />
-            </linearGradient>
-            <linearGradient id="mountain-mid" gradientUnits="userSpaceOnUse" x1="0" y1="760" x2="0" y2="1060">
-                <stop offset="0" stopColor="var(--loading-mountain-near)" />
-                <stop offset="1" stopColor="var(--ls-near-base)" />
-            </linearGradient>
-            <linearGradient id="ls-sakura-grad" x1="0" y1="1" x2="0" y2="0">
-                <stop offset=".3" stopColor="var(--ls-sakura-lit)" />
-                <stop offset=".95" stopColor="var(--ls-sakura-shade)" />
-            </linearGradient>
-            <linearGradient id="ls-crown-grad" x1="0" y1="1" x2="0" y2="0">
-                <stop offset=".3" stopColor="var(--ls-crown-lit)" />
-                <stop offset=".95" stopColor="var(--loading-foliage-shade)" />
-            </linearGradient>
+            {SCENERY.map(gradient)}
             {(["far", "valley"] as const).flatMap((band) => {
                 const color = band === "far" ? "var(--loading-mist)" : "var(--loading-mist-warm)";
                 return [
@@ -227,15 +256,7 @@ export function LoadingDefs() {
                 ];
             })}
 
-            <linearGradient id="water-grad" gradientUnits="userSpaceOnUse" x1="0" y1="965" x2="0" y2="1080">
-                <stop offset="0" stopColor="var(--loading-water-top)" stopOpacity=".95" />
-                <stop offset=".4" stopColor="var(--loading-water-mid)" stopOpacity=".98" />
-                <stop offset="1" stopColor="var(--loading-water-deep)" />
-            </linearGradient>
-            <linearGradient id="ls-reflect-fade" gradientUnits="userSpaceOnUse" x1="0" y1="985" x2="0" y2="1055">
-                <stop offset="0" stopColor="#fff" />
-                <stop offset="1" stopColor="#000" />
-            </linearGradient>
+            {WATER.map(gradient)}
             <pattern id="ls-ripple-gaps" width="260" height="6" patternUnits="userSpaceOnUse">
                 <path d="M0,4.5H150M170,1.5H240" stroke="#000" strokeWidth="1.4" />
             </pattern>
@@ -256,27 +277,7 @@ export function LoadingDefs() {
                 <rect x="-20" y="950" width="1960" height="140" fill="url(#ls-ripple-gaps)" />
             </mask>
 
-            <linearGradient id="wood-front" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--loading-building-front-base)" />
-                <stop offset="100%" stopColor="var(--loading-building-front-top)" />
-            </linearGradient>
-            <linearGradient id="wood-side" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--loading-building-back-base)" />
-                <stop offset="100%" stopColor="var(--loading-building-back-top)" />
-            </linearGradient>
-            <linearGradient id="roof-front" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--loading-roof-front-start)" />
-                <stop offset="100%" stopColor="var(--loading-roof-front-end)" />
-            </linearGradient>
-            <linearGradient id="roof-side" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--loading-roof-side-start)" />
-                <stop offset="100%" stopColor="var(--loading-roof-side-end)" />
-            </linearGradient>
-            <radialGradient id="window-warm" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="var(--loading-window-center)" />
-                <stop offset="70%" stopColor="var(--loading-window-edge)" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="var(--loading-window-edge)" stopOpacity="0.2" />
-            </radialGradient>
+            {TIMBER.map(gradient)}
             <radialGradient id="ls-window-glow">
                 <stop
                     offset="0"
@@ -300,42 +301,7 @@ export function LoadingDefs() {
                 />
             </pattern>
 
-            {radial("ls-bulb-glow", "var(--loading-flame-mid)", [
-                [0, 0.55],
-                [0.4, 0.2],
-                [1, 0],
-            ])}
-            {radial("ls-ember", "var(--ls-afterglow)", [
-                [0, 0.42],
-                [0.5, 0.14],
-                [1, 0],
-            ])}
-            {radial("ls-spill", "var(--loading-flame-edge)", [
-                [0, 0.24],
-                [0.5, 0.08],
-                [1, 0],
-            ])}
-            {radial("ls-chochin-glow", "#ff6a2a", [
-                [0, 0.38],
-                [0.5, 0.1],
-                [1, 0],
-            ])}
-            <radialGradient id="ls-chochin-body" cx="50%" cy="45%" r="60%">
-                <stop offset="0" stopColor="var(--loading-flame-mid)" />
-                <stop offset=".45" stopColor="#e8431c" />
-                <stop offset="1" stopColor="#7a1208" />
-            </radialGradient>
-            <radialGradient id="lantern-glow-core" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="var(--loading-flame-core)" />
-                <stop offset="20%" stopColor="var(--loading-flame-mid)" stopOpacity="0.9" />
-                <stop offset="50%" stopColor="var(--loading-flame-edge)" stopOpacity="0.5" />
-                <stop offset="100%" stopColor="var(--loading-flame-edge)" stopOpacity="0" />
-            </radialGradient>
-            {radial("lantern-glow-outer", "var(--ls-lan-glow)", [
-                [0, 0.6],
-                [0.5, 0.2],
-                [1, 0],
-            ])}
+            {GLOWS.map(gradient)}
             {Object.entries(LANTERN_BODIES).map(([name, [a, b, c, d]]) => (
                 <radialGradient key={name} id={`lan-body-${name}`} cx="50%" cy="60%" r="60%" fx="50%" fy="70%">
                     <stop offset="0%" stopColor={a} />
@@ -350,21 +316,7 @@ export function LoadingDefs() {
                 <stop offset="1" stopColor="var(--accent-primary, #FFD166)" stopOpacity="0" />
             </linearGradient>
 
-            <linearGradient id="ls-overcast" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="470">
-                <stop offset="0" stopColor="var(--ls-cloud-top)" stopOpacity=".9" />
-                <stop offset=".5" stopColor="var(--ls-cloud-top)" stopOpacity=".5" />
-                <stop offset="1" stopColor="var(--ls-cloud-top)" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="ls-cloud-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--ls-cloud-top)" />
-                <stop offset=".35" stopColor="var(--ls-cloud-top)" />
-                <stop offset="1" stopColor="var(--ls-cloud-base)" />
-            </linearGradient>
-            <linearGradient id="ls-cloud-edge" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--ls-cloud-rim)" stopOpacity=".85" />
-                <stop offset=".45" stopColor="var(--ls-cloud-rim)" stopOpacity=".2" />
-                <stop offset=".75" stopColor="var(--ls-cloud-rim)" stopOpacity="0" />
-            </linearGradient>
+            {CLOUDS.map(gradient)}
 
             {blur("ls-blur-far", 5)}
             {blur("ls-blur-distant", 2.6)}
