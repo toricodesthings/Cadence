@@ -1,136 +1,346 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
+import { FakeRedis } from "../../../../support/fake-redis";
 import {
-    productionCacheWeights,
-    summarizeCacheTrials,
-    weightedCacheTrials,
-    type CacheTrial,
-    type CacheWeights,
-} from "../../../../evals/cache-economics";
+    resolveLimits,
+    estimateReserve,
+    admit,
+    settle,
+    readUsage,
+    readMeteredTokens,
+    meterUsage,
+    addStepSpend,
+    emptyUsage,
+    rlKeys,
+    WINDOW_5H_S,
+    WINDOW_7D_S,
+    type AiLimits,
+} from "../../../../../src/domains/ai/safety/rate-limit";
+import type { Env } from "../../../../../src/types/env";
 
-const trial = (stage: string, costUsd: number | null, complete = true): CacheTrial => ({
-    variant: "1h-5m",
-    stage,
-    costUsd,
-    complete,
-    provider: "Anthropic",
-    servedModel: "configured",
-});
+const USER_KEY = "deadbeefdeadbeef";
 
-describe("cache experiment accounting", () => {
-    it("includes cold premiums and returns only the exact cost of the observed corpus", () => {
-        const [r] = summarizeCacheTrials(
-            [trial("cold", 0.004), trial("warm", 0.0002), trial("6-minute-return", 0.0003)],
-            3,
-        );
-        expect(r).toMatchObject({ complete: true, calls: 3, priced: 3, exactCostUsd: 0.0045 });
-        expect(r.strata[0]).toEqual({ stage: "cold", costUsd: 0.004 });
-    });
-    it("does not turn missing prices, failed attempts or an interrupted experiment into a complete total", () => {
-        for (const rows of [
-            [trial("cold", 0.004)],
-            [trial("cold", 0.004), trial("warm", null)],
-            [trial("cold", 0.004), trial("warm", 0.001, false)],
-            [trial("cold", 0.004), trial("cold", 0.004)],
-        ]) {
-            expect(summarizeCacheTrials(rows, 2)[0]).toMatchObject({ complete: false, exactCostUsd: null });
-        }
-        expect(summarizeCacheTrials([trial("cold", null)], 1)[0].knownCostUsd).toBeNull();
-    });
-    it("keeps provider/model mismatches visible and never mixes variants", () => {
-        const rows = [
-            trial("cold", 0.004),
-            { ...trial("warm", 0.001), provider: "fallback", servedModel: "other" },
-            { ...trial("cold", 0.003), variant: "5m-5m" as const },
-        ];
-        const [candidate, baseline] = summarizeCacheTrials(rows, 2);
-        expect(candidate.providers).toEqual(["Anthropic", "fallback"]);
-        expect(candidate.servedModels).toEqual(["configured", "other"]);
-        expect(baseline).toMatchObject({ calls: 1, exactCostUsd: null, knownCostUsd: 0.003 });
-    });
-});
+const limits: AiLimits = {
+    requests5h: 5,
+    tokens5h: 10_000,
+    requests7d: 20,
+    tokens7d: 100_000,
+    maxConcurrent: 3,
+    reserve: 1_000,
+    images24h: 3,
+    imagesPerMessage: 4,
+    imagesMaxPending: 8,
+    failClosed: false,
+};
 
-describe("production gap weighting", () => {
-    const row = (minute: number, conversation = "a", hash: string | null = "prefix", user = "user") => ({
-        at: new Date(Date.UTC(2026, 9, 13, 12, minute)).toISOString(),
-        conversation_hash: conversation,
-        prompt_hash: hash,
-        user_hash: user,
-        served_model: "anthropic/configured",
-    });
-    it("uses shared-prefix gaps across conversations/users and resets for a new prompt fingerprint", () => {
-        const result = productionCacheWeights(
-            [row(0), row(1), row(2, "b", "prefix", "other"), row(8), row(69), row(70, "a", "new")],
-            "anthropic/configured",
-        );
-        expect(result.weights).toEqual({
-            cold: 2,
-            warm: 1,
-            "other-conversation": 1,
-            "6-minute-return": 1,
-            "61-minute-return": 1,
-        });
-        expect(result).toMatchObject({
-            included: 6,
-            prefixes: 2,
-            conversations: 2,
-            conversationPrefixes: 3,
-            users: 2,
-            unknown: 0,
+const k = rlKeys(USER_KEY);
+const asRedis = (r: FakeRedis) => r as unknown as Parameters<typeof admit>[0];
+
+describe("resolveLimits", () => {
+    it("falls back to the defaults when env is empty (production fails closed)", () => {
+        const l = resolveLimits({} as Env);
+        expect(l).toMatchObject({
+            requests5h: 150,
+            tokens5h: 750_000,
+            requests7d: 1_500,
+            tokens7d: 6_000_000,
+            maxConcurrent: 3,
+            reserve: 6_000,
+            failClosed: true,
         });
     });
-    it("does not turn missing identity/timing/model into cold requests or mix unrelated models", () => {
-        const result = productionCacheWeights(
-            [
-                row(0, "a", null),
-                { ...row(1), at: "invalid" },
-                { ...row(2), served_model: null },
-                { ...row(3), served_model: "different/model" },
-            ],
-            "anthropic/configured",
-        );
-        expect(result).toMatchObject({ included: 0, unknown: 3, otherModels: 1 });
+
+    it("fails open by default outside production, and an explicit open wins in production", () => {
+        expect(resolveLimits({ DEPLOYMENT_STAGE: "development" } as Env).failClosed).toBe(false);
+        expect(resolveLimits({ AI_RATE_LIMIT_FAIL_MODE: "open" } as Env).failClosed).toBe(false);
     });
-    it("uses exact expiry boundaries and handles unordered input", () => {
-        expect(productionCacheWeights([row(65), row(0), row(5)], "anthropic/configured").weights).toEqual({
-            cold: 1,
-            warm: 0,
-            "other-conversation": 0,
-            "6-minute-return": 1,
-            "61-minute-return": 1,
-        });
+
+    it("parses overrides and the fail-closed switch", () => {
+        const l = resolveLimits({
+            AI_RL_REQUESTS_5H: "10",
+            AI_RL_TOKENS_5H: "2000",
+            AI_RL_MAX_CONCURRENT: "1",
+            AI_RATE_LIMIT_FAIL_MODE: "closed",
+        } as Env);
+        expect(l.requests5h).toBe(10);
+        expect(l.tokens5h).toBe(2000);
+        expect(l.maxConcurrent).toBe(1);
+        expect(l.failClosed).toBe(true);
+    });
+
+    it("reads the three image caps, with defaults", () => {
+        expect(resolveLimits({} as Env)).toMatchObject({ images24h: 40, imagesPerMessage: 4, imagesMaxPending: 8 });
+        const l = resolveLimits({
+            AI_RL_IMAGES_24H: "5",
+            AI_IMAGES_PER_MESSAGE: "2",
+            AI_IMAGES_MAX_PENDING: "3",
+        } as Env);
+        expect(l).toMatchObject({ images24h: 5, imagesPerMessage: 2, imagesMaxPending: 3 });
+    });
+
+    it("ignores non-positive / garbage values and keeps the default", () => {
+        const l = resolveLimits({ AI_RL_REQUESTS_5H: "0", AI_RL_TOKENS_5H: "abc" } as Env);
+        expect(l.requests5h).toBe(150);
+        expect(l.tokens5h).toBe(750_000);
     });
 });
 
-describe("weighted observed cache charges", () => {
-    const weights: CacheWeights = {
-        cold: 2,
-        warm: 8,
-        "other-conversation": 0,
-        "6-minute-return": 1,
-        "61-minute-return": 0,
-    };
-    const reference = { variants: ["1h-5m"] as const, provider: "Anthropic", model: "configured" };
-    const rows = [trial("cold", 0.004), trial("cold", 0.006), trial("warm", 0.0002), trial("6-minute-return", 0.0003)];
-    it("weights cold premiums by observed frequency rather than equally weighting controls", () => {
-        const [r] = weightedCacheTrials(rows, weights, reference);
-        expect(r).toMatchObject({ complete: true, weightedRequests: 11 });
-        expect(r.weightedCostUsd).toBeCloseTo(0.0119);
-        expect(r.weightedMinUsd).toBeCloseTo(0.0099);
-        expect(r.weightedMaxUsd).toBeCloseTo(0.0139);
+describe("estimateReserve", () => {
+    it("floors at the configured reserve for small input", () => {
+        expect(estimateReserve(0, { ...limits, reserve: 50_000 })).toBe(50_000);
     });
-    it("requires every nonzero stratum and rejects route mismatches, unknown costs and failures", () => {
-        for (const data of [
-            rows.slice(0, -1),
-            [...rows, trial("warm", null)],
-            [...rows, trial("warm", 0.1, false)],
-            [...rows, { ...trial("warm", 0.001), provider: "fallback" }],
-            [...rows, { ...trial("cold", 0.001), servedModel: "other" }],
-        ]) {
-            expect(weightedCacheTrials(data, weights, reference)[0]).toMatchObject({
-                complete: false,
-                weightedCostUsd: null,
-            });
-        }
-        expect(() => weightedCacheTrials(rows, { ...weights, cold: -1 }, reference)).toThrow("non-negative integer");
+
+    it("holds tokens for each image", () => {
+        const big = { ...limits, reserve: 1 };
+        expect(estimateReserve(0, big, 2) - estimateReserve(0, big)).toBe(3_200);
+    });
+
+    it("scales above the floor with input size and never drops below the reserve", () => {
+        const small = estimateReserve(0, limits);
+        const large = estimateReserve(400_000, limits);
+        expect(large).toBeGreaterThan(small);
+        expect(small).toBeGreaterThanOrEqual(limits.reserve);
+    });
+});
+
+describe("readMeteredTokens", () => {
+    it("uses totalTokens when nothing was cached", () => {
+        expect(readMeteredTokens({ metadata: { totalUsage: { totalTokens: 1500 } } })).toBe(1500);
+    });
+
+    it("falls back to input + output", () => {
+        expect(readMeteredTokens({ metadata: { totalUsage: { inputTokens: 200, outputTokens: 300 } } })).toBe(500);
+    });
+
+    it("counts cached input at its price: reads at a tenth, writes at a premium", () => {
+        const totalUsage = {
+            inputTokens: 20_000,
+            outputTokens: 300,
+            totalTokens: 20_300,
+            inputTokenDetails: { noCacheTokens: 2_000, cacheReadTokens: 17_000, cacheWriteTokens: 1_000 },
+        };
+        expect(readMeteredTokens({ metadata: { totalUsage } })).toBe(5_250);
+    });
+
+    it("never counts a cached token twice when the details overshoot the input", () => {
+        const totalUsage = {
+            inputTokens: 100,
+            outputTokens: 0,
+            inputTokenDetails: { cacheReadTokens: 500, cacheWriteTokens: 50 },
+        };
+        expect(readMeteredTokens({ metadata: { totalUsage } })).toBe(10);
+    });
+
+    it("returns 0 with no usage (refund path)", () => {
+        expect(readMeteredTokens({ metadata: {} })).toBe(0);
+        expect(readMeteredTokens(null)).toBe(0);
+    });
+});
+
+describe("meterUsage", () => {
+    it("meters one step's usage the way a finished turn is metered", () => {
+        const usage = {
+            inputTokens: 1_000,
+            outputTokens: 50,
+            inputTokenDetails: { cacheReadTokens: 800, cacheWriteTokens: 0 },
+        };
+        expect(meterUsage(usage)).toBe(readMeteredTokens({ metadata: { totalUsage: usage } }));
+        expect(meterUsage(usage)).toBe(330);
+        expect(meterUsage(undefined)).toBe(0);
+    });
+});
+
+describe("addStepSpend", () => {
+    const step = (cost: unknown, modelId?: string) => ({
+        providerMetadata: { openrouter: { usage: { cost } } },
+        response: { modelId },
+    });
+
+    it("sums OpenRouter's cost across steps and keeps the last served model", () => {
+        const spend = addStepSpend(
+            addStepSpend({}, step(0.002, "google/gemini-3.8-flash")),
+            step(0.0005, "google/gemini-3.7-flash"),
+        );
+        expect(spend.costUsd).toBeCloseTo(0.0025);
+        expect(spend.servedModel).toBe("google/gemini-3.7-flash");
+    });
+
+    it("leaves cost unset when no step reported one (unknown, not free)", () => {
+        expect(addStepSpend({}, { providerMetadata: undefined }).costUsd).toBeUndefined();
+        expect(addStepSpend({ costUsd: 0.001 }, step(undefined)).costUsd).toBe(0.001);
+    });
+});
+
+describe("admit — under cap", () => {
+    let redis: FakeRedis;
+    beforeEach(() => (redis = new FakeRedis()));
+
+    it("admits, increments requests, reserves tokens, and bumps inflight", async () => {
+        const res = await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        expect(res.ok).toBe(true);
+        if (!res.ok) return;
+        expect(res.reserved).toBe(limits.reserve);
+        expect(redis.strings.get(k.req5h)).toBe("1");
+        expect(redis.strings.get(k.req7d)).toBe("1");
+        expect(redis.strings.get(k.tok5h)).toBe(String(limits.reserve));
+        expect(redis.strings.get(k.tok7d)).toBe(String(limits.reserve));
+        expect(redis.strings.get(k.inflight)).toBe("1");
+    });
+
+    it("reports remaining headroom and a future reset epoch", async () => {
+        const res = await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        if (!res.ok) throw new Error("expected admit");
+        expect(res.remaining.req5h).toBe(limits.requests5h - 1);
+        expect(res.remaining.tok5h).toBe(limits.tokens5h - limits.reserve);
+        expect(res.remaining.reset5hEpoch).toBeGreaterThan(Math.floor(Date.now() / 1000));
+    });
+
+    it("is a single billed command / round-trip — one atomic EVAL (§15.3)", async () => {
+        const before = redis.requests;
+        await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        expect(redis.requests - before).toBe(1);
+        expect(redis.commandLog.filter((c) => c === "eval").length).toBe(1);
+    });
+});
+
+describe("admit — over each cap rejects", () => {
+    it.each([
+        ["5h request", () => k.req5h, limits.requests5h, "5h", "req", WINDOW_5H_S],
+        ["5h token", () => k.tok5h, limits.tokens5h, "5h", "tok", WINDOW_5H_S],
+        ["7d request", () => k.req7d, limits.requests7d, "7d", "req", WINDOW_7D_S],
+        ["7d token", () => k.tok7d, limits.tokens7d, "7d", "tok", WINDOW_7D_S],
+        ["concurrency", () => k.inflight, limits.maxConcurrent, undefined, "concurrency", 5],
+    ] as const)("rejects on the %s cap", async (_label, key, cap, window, dimension, retryAfterS) => {
+        const redis = new FakeRedis();
+        redis.strings.set(key(), String(cap));
+        const res = await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        if (res.ok) throw new Error("expected reject");
+        if (window) expect(res.window).toBe(window);
+        expect(res.dimension).toBe(dimension);
+        expect(res.retryAfterS).toBe(retryAfterS);
+    });
+});
+
+describe("admit — image quota", () => {
+    let redis: FakeRedis;
+    beforeEach(() => (redis = new FakeRedis()));
+
+    it("counts new image sends and anchors the 24h window on the first one only", async () => {
+        const a = await admit(asRedis(redis), USER_KEY, limits.reserve, limits, 0);
+        expect(a.ok).toBe(true);
+        expect(redis.strings.has(k.img24h)).toBe(false);
+
+        await admit(asRedis(redis), USER_KEY, limits.reserve, limits, 2);
+        expect(redis.strings.get(k.img24h)).toBe("2");
+        redis.ttls.set(k.img24h, Date.now() + 5_000);
+        const b = await admit(asRedis(redis), USER_KEY, limits.reserve, limits, 1);
+        expect(redis.strings.get(k.img24h)).toBe("3");
+        expect(await redis.pttl(k.img24h)).toBeLessThanOrEqual(5_000);
+        if (b.ok) expect(b.remaining.img24h).toBe(0);
+    });
+
+    it("rejects past the cap without changing anything, as AI_IMAGE_LIMITED", async () => {
+        redis.strings.set(k.img24h, "2");
+        redis.ttls.set(k.img24h, Date.now() + 60_000);
+        const res = await admit(asRedis(redis), USER_KEY, limits.reserve, limits, 2);
+        if (res.ok) throw new Error("expected reject");
+        expect(res).toMatchObject({ code: "AI_IMAGE_LIMITED", window: "24h", dimension: "img" });
+        expect(res.retryAfterS).toBeLessThanOrEqual(60);
+        expect(redis.strings.get(k.img24h)).toBe("2");
+        expect(redis.strings.has(k.req5h)).toBe(false);
+        expect(redis.strings.has(k.inflight)).toBe(false);
+    });
+
+    it("never trips on a text-only turn at the cap", async () => {
+        redis.strings.set(k.img24h, String(limits.images24h));
+        expect((await admit(asRedis(redis), USER_KEY, limits.reserve, limits, 0)).ok).toBe(true);
+    });
+});
+
+describe("admit — anchor-on-first-write window TTL", () => {
+    it("does not extend the window TTL on a later admit (EXPIRE … NX)", async () => {
+        const redis = new FakeRedis();
+        await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        redis.ttls.set(k.req5h, Date.now() + 1_234);
+        await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        expect(await redis.pttl(k.req5h)).toBeLessThanOrEqual(1_234);
+    });
+});
+
+describe("settle — reconcile to actual + release concurrency", () => {
+    let redis: FakeRedis;
+    beforeEach(() => (redis = new FakeRedis()));
+
+    it("is a single billed command / round-trip — one atomic EVAL", async () => {
+        await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        const before = redis.requests;
+        await settle(asRedis(redis), USER_KEY, limits.reserve, 1_500);
+        expect(redis.requests - before).toBe(1);
+        expect(redis.commandLog.filter((c) => c === "eval").length).toBe(2);
+    });
+
+    it("tops up when actual exceeds the reserve (under-estimate)", async () => {
+        await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        await settle(asRedis(redis), USER_KEY, limits.reserve, 1_500);
+        expect(redis.strings.get(k.tok5h)).toBe("1500");
+        expect(redis.strings.get(k.tok7d)).toBe("1500");
+        expect(redis.strings.get(k.inflight)).toBe("0");
+    });
+
+    it("refunds the unused hold when actual is below the reserve", async () => {
+        await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        await settle(asRedis(redis), USER_KEY, limits.reserve, 200);
+        expect(redis.strings.get(k.tok5h)).toBe("200");
+        expect(redis.strings.get(k.inflight)).toBe("0");
+    });
+
+    it("floors inflight at 0 — a stray release can never drive concurrency negative", async () => {
+        await settle(asRedis(redis), USER_KEY, limits.reserve, 200);
+        expect(redis.strings.get(k.inflight)).toBe("0");
+    });
+});
+
+describe("readUsage / emptyUsage", () => {
+    it("reflects a completed admit→settle cycle as actual usage", async () => {
+        const redis = new FakeRedis();
+        await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
+        await settle(asRedis(redis), USER_KEY, limits.reserve, 1_500);
+
+        const usage = await readUsage(asRedis(redis), USER_KEY, limits);
+        expect(usage.enabled).toBe(true);
+        expect(usage.windows["5h"].requests).toEqual({ used: 1, limit: limits.requests5h });
+        expect(usage.windows["5h"].tokens).toEqual({ used: 1_500, limit: limits.tokens5h });
+        expect(usage.windows["5h"].resetEpoch).toBeGreaterThan(Math.floor(Date.now() / 1000));
+        expect(usage.images).toEqual({
+            used: 0,
+            limit: limits.images24h,
+            perMessage: limits.imagesPerMessage,
+            resetEpoch: null,
+        });
+    });
+
+    it("emptyUsage is a disabled, zero-used placeholder carrying the limits", () => {
+        const u = emptyUsage(limits);
+        expect(u.enabled).toBe(false);
+        expect(u.windows["5h"]).toEqual({
+            requests: { used: 0, limit: limits.requests5h },
+            tokens: { used: 0, limit: limits.tokens5h },
+            resetEpoch: null,
+        });
+    });
+});
+
+describe("concurrency cap end-to-end", () => {
+    it("admits up to maxConcurrent, rejects the next, and reopens a slot on settle", async () => {
+        const redis = new FakeRedis();
+        const small = { ...limits, maxConcurrent: 2 };
+        const a = await admit(asRedis(redis), USER_KEY, small.reserve, small);
+        const b = await admit(asRedis(redis), USER_KEY, small.reserve, small);
+        const c = await admit(asRedis(redis), USER_KEY, small.reserve, small);
+        expect([a.ok, b.ok, c.ok]).toEqual([true, true, false]);
+        if (!c.ok) expect(c.dimension).toBe("concurrency");
+
+        await settle(asRedis(redis), USER_KEY, small.reserve, 100);
+        const d = await admit(asRedis(redis), USER_KEY, small.reserve, small);
+        expect(d.ok).toBe(true);
     });
 });

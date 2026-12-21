@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { asSchema, generateText, type ToolSet } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { SETTINGS_DEFAULTS } from "@cadence/contracts/settings";
-import { buildToolRegistry } from "../../../../../src/domains/ai/tools/index";
-import { chatInstructions, chatModelSettings, chatTools } from "../../../../../src/domains/ai/agent";
-import { composePrompt, PROMPT_BLOCKS } from "../../../../../src/domains/ai/prompt/prompt";
-import type { Env } from "../../../../../src/types/env";
+import { buildToolRegistry } from "../../../src/domains/ai/tools/index";
+import { chatInstructions, chatModelSettings, chatTools } from "../../../src/domains/ai/agent";
+import { composePrompt, PROMPT_BLOCKS } from "../../../src/domains/ai/prompt/prompt";
+import type { Env } from "../../../src/types/env";
 
 afterEach(() => vi.unstubAllGlobals());
 
