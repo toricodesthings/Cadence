@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { lazyNamed } from "./lazy-named";
+import { Suspense } from "react";
 import { PanelRightClose } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
@@ -15,7 +16,7 @@ import { SortMenu } from "./SortMenu";
 import { SORT_MODE_OPTIONS, SortOptionList } from "./SortOptionList";
 import { ViewToggle } from "./ViewToggle";
 
-const LazyFocusViewBar = lazy(() => import("../focus-views/FocusViewBar").then((m) => ({ default: m.FocusViewBar })));
+const LazyFocusViewBar = lazyNamed(() => import("../focus-views/FocusViewBar"), "FocusViewBar");
 
 const COMPACT_ACTION =
     "touch-target flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-twilight-border/40 bg-white/[0.03] px-4 text-sm font-medium text-twilight-text-soft";

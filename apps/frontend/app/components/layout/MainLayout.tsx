@@ -1,3 +1,4 @@
+import { lazyNamed } from "../shared/lazy-named";
 import { Button } from "../primitives/Button";
 import { Sidebar } from "../sidebar/Sidebar";
 import { IconRail } from "../sidebar/IconRail";
@@ -20,7 +21,7 @@ import { DeferredMount } from "../shared/DeferredMount";
 import { FindTimeSheet } from "../tasks/FindTimeSheet";
 import { useFindTimeStore } from "../../stores/find-time-store";
 import type { CSSProperties } from "react";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useOfflineWindow } from "../../hooks/core/use-offline-window";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
@@ -52,30 +53,16 @@ import type { Season } from "../../lib/themes/season";
 import { useDesktopCommandPreferences } from "../../hooks/ui/use-desktop-command-preferences";
 import { useDesktopShell } from "../../hooks/ui/use-desktop-shell";
 
-const CommandPalette = lazy(() =>
-    import("../command-palette/CommandPalette").then((m) => ({ default: m.CommandPalette })),
-);
-const AssistantSidePanel = lazy(() =>
-    import("../assistant/AssistantSidePanel").then((m) => ({ default: m.AssistantSidePanel })),
-);
-const MobileSearchSheet = lazy(() =>
-    import("../command-palette/MobileSearchSheet").then((m) => ({ default: m.MobileSearchSheet })),
-);
-const ShortcutReference = lazy(() =>
-    import("../shared/ShortcutReference").then((m) => ({ default: m.ShortcutReference })),
-);
-const WorkspaceMenuSheet = lazy(() => import("./WorkspaceMenuSheet").then((m) => ({ default: m.WorkspaceMenuSheet })));
-const NotificationsSheet = lazy(() =>
-    import("../notifications/NotificationsSheet").then((m) => ({ default: m.NotificationsSheet })),
-);
-const SettingsDialog = lazy(() => import("../settings/SettingsDialog").then((m) => ({ default: m.SettingsDialog })));
-const QuickAddSurface = lazy(() =>
-    import("../quick-add/QuickAddSurface").then((m) => ({ default: m.QuickAddSurface })),
-);
-const FloatingActionBar = lazy(() =>
-    import("../tasks/FloatingActionBar").then((m) => ({ default: m.FloatingActionBar })),
-);
-const TaskNoteRoom = lazy(() => import("../tasks/TaskNoteRoom").then((m) => ({ default: m.TaskNoteRoom })));
+const CommandPalette = lazyNamed(() => import("../command-palette/CommandPalette"), "CommandPalette");
+const AssistantSidePanel = lazyNamed(() => import("../assistant/AssistantSidePanel"), "AssistantSidePanel");
+const MobileSearchSheet = lazyNamed(() => import("../command-palette/MobileSearchSheet"), "MobileSearchSheet");
+const ShortcutReference = lazyNamed(() => import("../shared/ShortcutReference"), "ShortcutReference");
+const WorkspaceMenuSheet = lazyNamed(() => import("./WorkspaceMenuSheet"), "WorkspaceMenuSheet");
+const NotificationsSheet = lazyNamed(() => import("../notifications/NotificationsSheet"), "NotificationsSheet");
+const SettingsDialog = lazyNamed(() => import("../settings/SettingsDialog"), "SettingsDialog");
+const QuickAddSurface = lazyNamed(() => import("../quick-add/QuickAddSurface"), "QuickAddSurface");
+const FloatingActionBar = lazyNamed(() => import("../tasks/FloatingActionBar"), "FloatingActionBar");
+const TaskNoteRoom = lazyNamed(() => import("../tasks/TaskNoteRoom"), "TaskNoteRoom");
 
 const ASSISTANT_PANEL_MOTION = { duration: 0.26, ease: [0.16, 1, 0.3, 1] as const };
 

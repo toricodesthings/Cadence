@@ -1,4 +1,5 @@
-import { lazy, type ReactElement } from "react";
+import { lazyNamed } from "./lazy-named";
+import type { ReactElement } from "react";
 import type { InboxItem } from "@cadence/contracts/inbox";
 import type { Habit } from "@cadence/contracts/habit";
 import type { LocalDate } from "@cadence/domain/time";
@@ -6,13 +7,11 @@ import type { PersonalEvent, SharedEvent } from "@cadence/contracts/personal-eve
 import { DetailPanelSkeleton } from "./DetailPanelSkeleton";
 import { StartupSuspense } from "./StartupSuspense";
 
-const ClarifySheet = lazy(() => import("../holding/ClarifySheet").then((m) => ({ default: m.ClarifySheet })));
-const TaskEditor = lazy(() => import("../tasks/TaskEditor").then((m) => ({ default: m.TaskEditor })));
-const HabitEditor = lazy(() => import("../habits/HabitEditor").then((m) => ({ default: m.HabitEditor })));
-const CheeringPanel = lazy(() => import("../habits/CheeringPanel").then((m) => ({ default: m.CheeringPanel })));
-const PersonalEventEditor = lazy(() =>
-    import("../events/PersonalEventEditor").then((m) => ({ default: m.PersonalEventEditor })),
-);
+const ClarifySheet = lazyNamed(() => import("../holding/ClarifySheet"), "ClarifySheet");
+const TaskEditor = lazyNamed(() => import("../tasks/TaskEditor"), "TaskEditor");
+const HabitEditor = lazyNamed(() => import("../habits/HabitEditor"), "HabitEditor");
+const CheeringPanel = lazyNamed(() => import("../habits/CheeringPanel"), "CheeringPanel");
+const PersonalEventEditor = lazyNamed(() => import("../events/PersonalEventEditor"), "PersonalEventEditor");
 
 type EditorProps = {
     onClose: () => void;
