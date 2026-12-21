@@ -109,3 +109,7 @@ describe("accent-fill", () => {
         });
     }
 });
+
+it("derived tints keep the exact palette values", () => {
+    expect(ACCENT_PALETTES).toMatchSnapshot();
+});
