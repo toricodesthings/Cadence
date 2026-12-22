@@ -12,7 +12,6 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 
 - The version lives only in the root `package.json`.
 - `scripts/sync-version.mjs` copies it into `tauri.conf.json` and `Cargo.toml`/`.lock` before `build`, `build:debug` and `typecheck`.
-- Never edit the version in those files.
 
 ## Rust shell
 
@@ -34,7 +33,7 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 - `src-tauri/capabilities/*.json` is the only grant of what the webview may call. Anything unlisted is refused at runtime.
 - A new plugin API needs its exact permission added; nothing broader.
 - Windows-only plugins (autostart) go in the `windows-background` capability (`"platforms": ["windows"]`).
-- The desktop CSP (`tauri.conf.json` › `app.security.csp`) is separate from the web's `apps/frontend/public/_headers`. A new external host goes in both, by hand.
+- The desktop CSP (`tauri.conf.json` › `app.security.csp`) is separate from the web's `apps/frontend/public/_headers`. A new external host goes in both.
 
 ## Release
 

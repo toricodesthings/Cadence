@@ -13,27 +13,17 @@ One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web,
 
 - Types come from `@cadence/contracts`. Never hand-write a type that mirrors a contract.
 - Pure rules come from `@cadence/domain`. Its `DomainError` becomes an `AppError` at the boundary.
-- Routers must be method-chained and mounted with `.route()` on the chained `apiApp`. Otherwise they silently drop out of `AppType`.
 - Handler flow: validate (`apiValidator()`) → authorize → delegate → return `{ data }`.
-- Other domains import only `{domain}.service.ts`, or a `PUBLIC` module listed in `scripts/check-domains.mjs`.
 - `types/` holds declarations used in 2+ places. No re-export shims.
 - Never pass a raw `tx` into pure logic. Pass data or a loader.
 
-**UCURD order** in every route or DB file:
+**UCURD order** in route and DB files: helpers and types, create (and actions), update, read, delete; primary resource before sub-resources.
 
-1. Utility helpers and types
-2. Create (POST, including action routes)
-3. Update (PATCH, PUT)
-4. Read (GET)
-5. Delete
-
-Within each group, the primary resource comes before sub-resources.
+`pnpm lint` enforces domain imports, route verb order, `getDbClient` per request, `rlsUserId`, `id()` keys, `STORED`/`VIRTUAL` and log shape.
 
 ## Database
 
-- Call `getDbClient(c.env)` per request. Never a module-level singleton.
 - User work runs inside `withRls(db, userId, fn)`.
-- RLS policies compare against `rlsUserId`. Never inline `current_setting`.
 - Never trust a `userId` sent by the client.
 - Another user's row is a 404 under RLS, except rows in a list shared with the caller (`cadence_member_lists`).
 - A route touching a shared list, event or routine resolves `listAccess`/`tasksByOwner`/`eventAccess`/`routineAccess`/`ownerChange` (`platform/list-access.ts`), enforces the role and passes `ownerId` to services. Never relax a service's `user_id` filter. Check referenced ids with the `platform/ownership.ts` asserts.
@@ -53,9 +43,7 @@ Within each group, the primary resource comes before sub-resources.
 2. `pnpm db:generate` → `db:check` → `db:migrate`.
 3. `pnpm db:migrate:prod` before pushing. The `pre-push` hook blocks a push while prod is behind.
 
-- Never `drizzle-kit push`.
-- Primary keys use `id()` (`db/schema/columns.ts`, UUIDv7). Never read time from an id; `created_at` is the record.
-- Generated columns say `STORED` or `VIRTUAL` explicitly (PG18+ defaults to VIRTUAL, which can't be indexed).
+- Never read time from an id (UUIDv7); `created_at` is the record.
 - Tests run on PGlite (PostgreSQL 19), the same major as Neon.
 - Keep everything, checks included, in the schema files. Hand-write SQL only for data, extensions or grants.
 
@@ -69,7 +57,6 @@ Within each group, the primary resource comes before sub-resources.
 
 - Never log 2xx/3xx responses.
 - Never log raw user ids or emails. Use `hashIdentifier`.
-- `event` is a stable snake_case token.
 - HTTP failures are logged centrally. Don't add per-route failure logs.
 - Pass failure details as `issues` (`issuesFromError`).
 
@@ -81,10 +68,9 @@ Every change ships its tests in the same change. Test behaviour through public e
 - `tests/integration`: new or changed route, service or query. Real routes on PGlite, running as `api_worker` so RLS applies. Create users with `createUser()` and call routes with `apiAs()`. Only external services are faked.
 - `tests/e2e`: one flow test per user-visible feature: the full user sequence through the API with the integration helpers. Happy path only; edge cases stay in unit/integration.
 - A new user-owned table goes in `USER_SCOPED_TABLES` (`tests/unit/db/schema.test.ts`), and its routes get an integration test proving another user gets 404/empty, never data.
-- `vitest.config.ts` has two projects: `fast` (`unit`, no PGlite) and `db` (`integration` + `e2e`). A test needing the DB goes in `integration`/`e2e`; never import `support/db` from `unit`. Timeouts are 5s (`fast`) / 15s (`db`), so a hang fails loudly.
+- `vitest.config.ts` has two projects: `fast` (`unit`, no PGlite) and `db` (`integration` + `e2e`). A test needing the DB goes in `integration`/`e2e`. Timeouts are 5s (`fast`) / 15s (`db`), so a hang fails loudly.
 - No real waits: fake `setTimeout` (`vi.useFakeTimers({ toFake: ["setTimeout"] })` + `runAllTimersAsync`) for backoff and delays. Tests use `beforeAll(startTestDb)`, which closes PGlite after the file.
 - Schema and domain-rule tests belong in `packages/tests`.
-- A new AI tool must be used in the debug seed's `ai-showcase-conversation.ts`, or `debug-seed.test.ts` fails.
 - `tests/evals` spend real tokens and never run in `pnpm test` or CI. While iterating, run only affected scenarios. Run the full relevant suite once after the final prompt or tool change.
 
 ## Deploy
