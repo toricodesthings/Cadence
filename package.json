@@ -33,7 +33,7 @@
         "release": "release-it",
         "format": "oxfmt",
         "format:check": "oxfmt --check",
-        "prepare": "git config core.hooksPath .githooks || true"
+        "prepare": "cp .githooks/pre-push \"$(git rev-parse --git-common-dir)/hooks/\" || true"
     },
     "devDependencies": {
         "@release-it/keep-a-changelog": "^8.0.1",

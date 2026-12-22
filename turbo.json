@@ -38,7 +38,12 @@
         },
         "lint": {
             "dependsOn": ["^lint"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/oxlint.config.mts", "$TURBO_ROOT$/.oxlintrc.json"],
+            "inputs": [
+                "$TURBO_DEFAULT$",
+                "$TURBO_ROOT$/packages/oxlint.config.mts",
+                "$TURBO_ROOT$/.oxlintrc.json",
+                "$TURBO_ROOT$/tools/oxlint-cadence.mjs"
+            ],
             "outputs": []
         },
         "test": {

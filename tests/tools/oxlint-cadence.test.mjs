@@ -10,8 +10,14 @@ test("every rule in the fixture config reports the bad fixture", () => {
     let out = "";
     try {
         execFileSync(
-            "node_modules/.bin/oxlint",
-            ["-c", "tests/fixtures/oxlintrc.json", "--disable-nested-config", "tests/fixtures/lint-bad.tsx"],
+            process.execPath,
+            [
+                "node_modules/oxlint/bin/oxlint",
+                "-c",
+                "tests/fixtures/oxlintrc.json",
+                "--disable-nested-config",
+                "tests/fixtures/lint-bad.tsx",
+            ],
             { cwd: root, encoding: "utf8" },
         );
     } catch (error) {

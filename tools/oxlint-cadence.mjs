@@ -145,18 +145,20 @@ const LADDER =
 
 const surfaceTokens = tokenRule(
     {
-        lantern: '"{{token}}": use an accent token, never --color-lantern.',
         mono: `"{{token}}": use the surface ladder (${LADDER}).`,
         palette: `"{{token}}": Tailwind palette colour; use an app.css token (${LADDER}).`,
         arbitrary: `"{{token}}": one-off colour; use an app.css token.`,
     },
     [
-        [/color-lantern/, "lantern"],
         [/^(bg|from|to|via|border|ring)-(white|black)(\/|$)/, "mono"],
         [new RegExp(`^(bg|text|border|ring|from|to|via|fill|stroke|shadow)-(${PALETTE})-\\d{2,3}(\\/|$)`), "palette"],
         [/-\[(#|rgba?\(|hsla?\()/, "arbitrary"],
     ],
 );
+
+const noLantern = tokenRule({ lantern: '"{{token}}": use an accent token, never --color-lantern.' }, [
+    [/color-lantern/, "lantern"],
+]);
 
 const noZIndex = tokenRule(
     { z: '"{{token}}": use a .layer-* utility (app.css); only z-0 / z-10 for stacking inside one component.' },
@@ -214,7 +216,8 @@ const logShape = rule(
 
 const noErrMessage = rule('Never show err.message: use toastError(err, "Couldn\'t …").', (report) => ({
     MemberExpression(n) {
-        if (n.property.name === "message" && /^(e|err|error)$/.test(n.object.name)) report(n);
+        const from = n.object.name ?? n.object.property?.name;
+        if (n.property.name === "message" && /^(e|err|error|cause)$|Error$/.test(from)) report(n);
     },
 }));
 
@@ -234,10 +237,11 @@ const platformOnly = rule("Platform differences live in app/platform/ only.", (r
 const isIcon = (n) =>
     n.type === "JSXElement" && n.openingElement.selfClosing && /^[A-Z]/.test(n.openingElement.name.name);
 const names = (a) => a.type === "JSXSpreadAttribute" || /^aria-label(ledby)?$/.test(a.name.name);
+const isBlank = (c) => (c.type === "JSXText" && !c.value.trim()) || c.expression?.type === "JSXEmptyExpression";
 const iconButtonLabel = rule("An icon-only button needs aria-label and a <Tip>.", (report) => ({
     JSXElement(n) {
         if (n.openingElement.name.name !== "button" || n.openingElement.attributes.some(names)) return;
-        const children = n.children.filter((c) => c.type !== "JSXText" || c.value.trim());
+        const children = n.children.filter((c) => !isBlank(c));
         if (children.length === 1 && isIcon(children[0])) report(n.openingElement);
     },
 }));
@@ -270,6 +274,7 @@ export default {
         "focus-visible": focusVisible,
         "surface-tokens": surfaceTokens,
         "no-z-index": noZIndex,
+        "no-lantern": noLantern,
         "no-module-db": noModuleDb,
         "no-inline-rls": noInlineRls,
         "log-shape": logShape,

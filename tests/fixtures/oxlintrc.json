@@ -2,7 +2,7 @@
     "jsPlugins": ["../../tools/oxlint-cadence.mjs"],
     "categories": { "correctness": "off" },
     "rules": {
-        "cadence/surface-tokens": "error",
+        "cadence/no-lantern": "error",
         "cadence/no-module-db": "error",
         "cadence/no-inline-rls": "error",
         "cadence/log-shape": "error",

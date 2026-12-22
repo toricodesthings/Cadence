@@ -60,7 +60,8 @@
         "jsx-a11y/prefer-tag-over-role": "off",
         "jsx-a11y/no-autofocus": "off",
         "cadence/icon-button-label": "error",
-        "cadence/no-raw-inputs": "error"
+        "cadence/no-raw-inputs": "error",
+        "cadence/no-lantern": "error"
     },
     "overrides": [
         {
@@ -915,7 +916,7 @@
             }
         },
         {
-            "files": ["apps/landing/app/**/*Scene.tsx"],
+            "files": ["apps/landing/app/**/*Scene.tsx", "apps/landing/app/lib/**"],
             "rules": {
                 "cadence/deterministic-geometry": "error"
             }
@@ -963,7 +964,9 @@
                 "apps/frontend/app/hooks/ai/use-chat-attachments.ts",
                 "apps/frontend/app/components/assistant/ChatErrorBubble.tsx",
                 "apps/frontend/app/components/settings/SignOutButton.tsx",
-                "apps/frontend/app/components/sidebar/IconRail.tsx"
+                "apps/frontend/app/components/sidebar/IconRail.tsx",
+                "apps/frontend/app/components/settings/appearance/PhotoCropDialog.tsx",
+                "apps/frontend/app/lib/api/helpers.ts"
             ],
             "rules": {
                 "cadence/no-err-message": "off"

@@ -1,4 +1,0 @@
-#!/bin/sh
-# Runs the local hook (graphify installs into .git/hooks), which core.hooksPath would otherwise hide.
-local_hook="$(git rev-parse --git-common-dir)/hooks/post-commit"
-[ ! -x "$local_hook" ] || exec "$local_hook" "$@"

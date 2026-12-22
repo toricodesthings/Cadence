@@ -28,7 +28,7 @@ export function ucurdProblem(text) {
 export const unstoredColumns = (sql) =>
     sql.split("\n").filter((line) => /GENERATED ALWAYS AS \(/.test(line) && !/\b(STORED|VIRTUAL)\b/.test(line));
 
-export const rawUuidKeys = (text) => text.match(/uuid\("id"\)[^,\n]*\.primaryKey\(\)/g)?.length ?? 0;
+export const rawUuidKeys = (text) => text.match(/uuid\("id"\)[^,]*?\.primaryKey\(\)/g)?.length ?? 0;
 
 export const backdropOutOfOrder = (css) => /(?<!-webkit-)backdrop-filter:[^;]*;\s*-webkit-backdrop-filter:/.test(css);
 
@@ -59,20 +59,22 @@ export function unpermittedPlugins(cargoToml, capabilities) {
 
 const offLists = (config) => {
     const lists = {};
-    for (const { files, rules = {} } of config.overrides ?? [])
+    for (const { files = ["*"], rules = {} } of [config, ...(config.overrides ?? [])])
         for (const [rule, level] of Object.entries(rules))
-            if (level === "off") lists[rule] = new Set([...(lists[rule] ?? []), ...files]);
+            if (["off", "allow", 0].includes([level].flat()[0]))
+                lists[rule] = new Set([...(lists[rule] ?? []), ...files]);
     return lists;
 };
 const ruleNames = (config) =>
     new Set([config, ...(config.overrides ?? [])].flatMap((block) => Object.keys(block.rules ?? {})));
-// A rule that is new since `base` may arrive with its offenders listed; an existing rule may not gain any.
+// A cadence/* rule new since `base` may arrive with its offenders listed; no other rule may gain an exemption.
+// shortcut: compares with origin/main, so only pre-push bites (CI sees itself); pass CI a base ref if that is bypassed.
 export function ratchetProblems(base, now) {
     const problems = [];
     if (now.jscpd > base.jscpd) problems.push(`.jscpd.json threshold rose from ${base.jscpd} to ${now.jscpd}`);
     const [before, known] = [offLists(base.oxlint), ruleNames(base.oxlint)];
     for (const [rule, files] of Object.entries(offLists(now.oxlint))) {
-        if (!known.has(rule)) continue;
+        if (rule.startsWith("cadence/") && !known.has(rule)) continue;
         for (const file of files)
             if (!before[rule]?.has(file)) problems.push(`.oxlintrc.json turns ${rule} off for ${file}: fix the file`);
     }

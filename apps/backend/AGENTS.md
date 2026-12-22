@@ -13,6 +13,7 @@ One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web,
 
 - Types come from `@cadence/contracts`. Never hand-write a type that mirrors a contract.
 - Pure rules come from `@cadence/domain`. Its `DomainError` becomes an `AppError` at the boundary.
+- Routers must be method-chained and mounted with `.route()` on the chained `apiApp`. Otherwise they silently drop out of `AppType`.
 - Handler flow: validate (`apiValidator()`) → authorize → delegate → return `{ data }`.
 - `types/` holds declarations used in 2+ places. No re-export shims.
 - Never pass a raw `tx` into pure logic. Pass data or a loader.
@@ -43,6 +44,7 @@ One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web,
 2. `pnpm db:generate` → `db:check` → `db:migrate`.
 3. `pnpm db:migrate:prod` before pushing. The `pre-push` hook blocks a push while prod is behind.
 
+- Never `drizzle-kit push`.
 - Never read time from an id (UUIDv7); `created_at` is the record.
 - Tests run on PGlite (PostgreSQL 19), the same major as Neon.
 - Keep everything, checks included, in the schema files. Hand-write SQL only for data, extensions or grants.

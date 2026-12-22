@@ -35,7 +35,7 @@ test("desktop parity", () => {
 test("lists only shrink, but a new rule may arrive with its offenders", () => {
     const off = (rule, file) => ({ files: [file], rules: { [rule]: "off" } });
     const base = { jscpd: 0.5, oxlint: { rules: { old: "error" }, overrides: [off("old", "a.ts")] } };
-    const grown = { overrides: [off("old", "b.ts"), off("new", "c.ts")] };
+    const grown = { overrides: [off("old", "b.ts"), off("cadence/new", "c.ts")] };
     assert.equal(ratchetProblems(base, { jscpd: 0.6, oxlint: grown }).length, 2);
     assert.equal(ratchetProblems(base, { jscpd: 0.5, oxlint: base.oxlint }).length, 0);
 });

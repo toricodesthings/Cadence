@@ -1,5 +1,6 @@
 #!/bin/sh
-# Pushing main deploys, and CI only runs afterwards: gate here.
+# Pushing main deploys, and CI only runs afterwards: gate here. `pnpm install` copies this into .git/hooks.
+# shortcut: checks the working tree, not the pushed commit; stash-and-check when that ships a broken commit.
 while read -r _ _ remote_ref _; do
     [ "$remote_ref" = "refs/heads/main" ] || continue
     pnpm lint && pnpm typecheck && pnpm test && exec pnpm --filter @cadence/backend db:check:prod
