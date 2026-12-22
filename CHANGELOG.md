@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Behind-the-scenes tidy-up.
+
+### Changed
+
+- Internal code cleanup to keep Cadence easy to maintain. Nothing should look or work differently.
+
 ## [3.0.1] - 2026-12-20
 
 ### Fixed
