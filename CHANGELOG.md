@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-22
+
 Behind-the-scenes tidy-up.
 
 ### Changed
