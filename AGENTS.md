@@ -42,23 +42,23 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
 ## Working rules
 
 - **Autonomy:** decide, act, and report it as `Assumed: …`; needless questions tire people. Ask once, only before deploying, publishing, spending, messaging outsiders, loosening permissions or losing what git can't restore, or when no source settles product direction. One yes covers the job.
-- **Smallest change:** reuse what the repo has, then the platform, then an installed dependency, and write new code last, because every added dependency or wrapper is maintained alone. Keep validation, error handling, security and accessibility while cutting.
-- **Commits:** commit each concern on its own as you go, and undo with `git revert` or a new commit, so history stays a true record. `.claude/settings.json` denies force-push and discarding uncommitted work.
-- **Proof:** prove each change works before calling it done: a deterministic test where one gives a clear yes or no (reuse or add one in `<area>/tests/`, mirroring the source), else real-surface output. Trivial changes need none; a fresh reviewer judges design work.
+- **Smallest change:** reuse the repo, then the platform, then an installed dependency; write new code last, because one person maintains it. Never cut validation, error handling, security or accessibility.
+- **Commits:** commit each concern alone; undo with `git revert` or a new commit. `.claude/settings.json` denies force-push and discarding uncommitted work.
+- **Proof:** prove each change works: a deterministic test where one gives a clear yes or no (reuse one, or add it in `<area>/tests/`, mirroring the source), else real-surface output. Trivial changes need none; a fresh reviewer judges design work.
 - **Outside facts:** check library and platform behavior in the installed version's docs or source before coding on it, because training data is older than the lockfile.
-- **Gates:** fix a lint, `jscpd` or complexity failure by splitting or extracting code; thresholds only ever go down.
-- **Comments:** the best comment is the code's contract and types; comment only an unchangeable external constraint, legal header, or `shortcut: <limit>, <when to upgrade>`, and encode internal rules in types, tests, or lint.
-- **Report:** end with one or two lines on what you skipped or couldn't check, and any risk to the user.
+- **Gates:** fix lint, `jscpd` and complexity failures by splitting or extracting code; thresholds only ever go down.
+- **Comments:** let types and contracts explain the code. Comment only an unchangeable external constraint, a legal header, or `shortcut: <limit>, <when to upgrade>`; encode internal rules in types, tests or lint.
+- **Report:** end with one or two lines: what you assumed, skipped or couldn't check, and any user risk.
 
 ## Agent files and docs
 
-- **Waterfall:** before editing a file, read every `AGENTS.md` from the root down to its folder. Claude Code loads them itself; other agents only load the ones above where they started.
-- **Truth:** `AGENTS.md` describes the code as it is now; `README.md` is for people and may lag, so take rules from `AGENTS.md` and never link the two. Edit a README only when asked or when your change makes a line wrong.
-- **Pointers:** each `AGENTS.md` has a `CLAUDE.md` beside it holding `@AGENTS.md`, so every agent reads the same file.
-- **Edits:** when a change makes an `AGENTS.md` line wrong, fix that line in the same change. History and plans go in `CHANGELOG.md` and `developer-docs/`.
-- **Private docs:** `developer-docs/` is git-ignored, so search skips it. Open `developer-docs/AGENTS.md` by path, and cite its files in backticks, never as links, because those links break for everyone else.
+- **Waterfall:** before editing a file, read every `AGENTS.md` from the root down to its folder, because only Claude Code loads them all.
+- **Truth:** `AGENTS.md` describes the code now. Take rules from it, never from `README.md`; never link them. Edit a README only when asked or when your change makes a line wrong.
+- **Pointers:** each `AGENTS.md` has a `CLAUDE.md` beside it holding `@AGENTS.md`.
+- **Edits:** fix any `AGENTS.md` line your change makes wrong, in that change. History and plans go in `CHANGELOG.md` and `developer-docs/`.
+- **Private docs:** `developer-docs/` is git-ignored, so search skips it: open `developer-docs/AGENTS.md` by path. Cite its files in backticks, never as links.
 
 ## Versions and changelog
 
-- **Version:** lives in the one file named under Commands and gates. Change it or tag only through the release command, and only when the user asks.
-- **Changelog:** one plain bullet (≤ 120 chars) under `## [Unreleased]` in root `CHANGELOG.md` per user-visible change. Internal work gets none, and security fixes stay vague until shipped.
+- **Version:** lives in the file named under Commands and gates. Change or tag it only with the release command, when asked.
+- **Changelog:** one plain bullet (≤ 120 chars) under `## [Unreleased]` in root `CHANGELOG.md` per user-visible change; none for internal work, and security fixes stay vague until shipped.
