@@ -42,28 +42,41 @@ export default {
             { object: "Math", property: "random", message: pure },
         ],
     },
-    overrides: layers.map(([name, extra]) => ({
-        files: [`${name}/src/**/*.{ts,tsx}`],
-        rules: {
-            "eslint/no-restricted-imports": [
-                "error",
-                {
-                    patterns: [
-                        {
-                            regex: `^(?:${[...forbidden, ...extra].join("|")})(?:/|$)|apps/|platform/`,
-                            message: "Not allowed in this package's layer.",
-                        },
-                        {
-                            regex: "(?:^|/)(?:helpers|utils|misc)$",
-                            message: "No catch-all modules; name it by what it does.",
-                        },
-                        {
-                            regex: "^@cadence/(?:contracts|domain)$",
-                            message: "Import by sub-path, e.g. @cadence/contracts/task.",
-                        },
-                    ],
-                },
-            ],
+    overrides: [
+        {
+            // Overrides replace the rule, so the root two are repeated.
+            files: ["geometry/src/**/*.ts"],
+            rules: {
+                "eslint/no-restricted-properties": [
+                    "error",
+                    { object: "Date", property: "now", message: pure },
+                    ...["random", "sin", "pow"].map((property) => ({ object: "Math", property, message: pure })),
+                ],
+            },
         },
-    })),
+        ...layers.map(([name, extra]) => ({
+            files: [`${name}/src/**/*.{ts,tsx}`],
+            rules: {
+                "eslint/no-restricted-imports": [
+                    "error",
+                    {
+                        patterns: [
+                            {
+                                regex: `^(?:${[...forbidden, ...extra].join("|")})(?:/|$)|apps/|platform/`,
+                                message: "Not allowed in this package's layer.",
+                            },
+                            {
+                                regex: "(?:^|/)(?:helpers|utils|misc)$",
+                                message: "No catch-all modules; name it by what it does.",
+                            },
+                            {
+                                regex: "^@cadence/(?:contracts|domain)$",
+                                message: "Import by sub-path, e.g. @cadence/contracts/task.",
+                            },
+                        ],
+                    },
+                ],
+            },
+        })),
+    ],
 };

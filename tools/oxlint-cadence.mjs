@@ -145,11 +145,13 @@ const LADDER =
 
 const surfaceTokens = tokenRule(
     {
+        lantern: '"{{token}}": use an accent token, never --color-lantern.',
         mono: `"{{token}}": use the surface ladder (${LADDER}).`,
         palette: `"{{token}}": Tailwind palette colour; use an app.css token (${LADDER}).`,
         arbitrary: `"{{token}}": one-off colour; use an app.css token.`,
     },
     [
+        [/color-lantern/, "lantern"],
         [/^(bg|from|to|via|border|ring)-(white|black)(\/|$)/, "mono"],
         [new RegExp(`^(bg|text|border|ring|from|to|via|fill|stroke|shadow)-(${PALETTE})-\\d{2,3}(\\/|$)`), "palette"],
         [/-\[(#|rgba?\(|hsla?\()/, "arbitrary"],
@@ -161,6 +163,105 @@ const noZIndex = tokenRule(
     [[/^-?z-(?!0$|10$)(\d+|\[)/, "z"]],
 );
 
+const rule = (message, create) => ({
+    meta: { type: "problem", messages: { found: message } },
+    create: (context) => create((node) => context.report({ node, messageId: "found" })),
+});
+
+const noModuleDb = rule("Call getDbClient(c.env) per request, never at module level.", (report) => {
+    let depth = 0;
+    const enter = () => depth++;
+    const exit = () => depth--;
+    return {
+        FunctionDeclaration: enter,
+        "FunctionDeclaration:exit": exit,
+        FunctionExpression: enter,
+        "FunctionExpression:exit": exit,
+        ArrowFunctionExpression: enter,
+        "ArrowFunctionExpression:exit": exit,
+        CallExpression(n) {
+            if (depth === 0 && n.callee.name === "getDbClient") report(n);
+        },
+    };
+});
+
+const noInlineRls = rule(
+    "Compare against rlsUserId (db/schema/columns.ts), never inline current_setting.",
+    (report) => ({
+        Literal(n) {
+            if (typeof n.value === "string" && n.value.includes("current_setting")) report(n);
+        },
+        TemplateElement(n) {
+            if ((n.value.raw ?? "").includes("current_setting")) report(n);
+        },
+    }),
+);
+
+const RAW_IDS = new Set(["userId", "user_id", "email"]);
+// A variable event is left to review; a literal one must be snake_case.
+const isToken = (event) => typeof event?.value !== "string" || /^[a-z0-9_]+$/.test(event.value);
+const logShape = rule(
+    "A log event is a stable snake_case token and never carries a raw user id or email.",
+    (report) => ({
+        CallExpression(n) {
+            if (n.callee.type !== "MemberExpression" || n.callee.object.name !== "logger") return;
+            const [, event, fields] = n.arguments;
+            if (!isToken(event)) report(event);
+            fields?.properties?.filter((p) => RAW_IDS.has(p.key?.name)).forEach(report);
+        },
+    }),
+);
+
+const noErrMessage = rule('Never show err.message: use toastError(err, "Couldn\'t …").', (report) => ({
+    MemberExpression(n) {
+        if (n.property.name === "message" && /^(e|err|error)$/.test(n.object.name)) report(n);
+    },
+}));
+
+const platformOnly = rule("Platform differences live in app/platform/ only.", (report) => {
+    const check = (source) => {
+        if (String(source?.value).startsWith("@tauri-apps/")) report(source);
+    };
+    return {
+        ImportDeclaration: (n) => check(n.source),
+        ImportExpression: (n) => check(n.source),
+        Identifier(n) {
+            if (n.name.startsWith("__TAURI")) report(n);
+        },
+    };
+});
+
+const isIcon = (n) =>
+    n.type === "JSXElement" && n.openingElement.selfClosing && /^[A-Z]/.test(n.openingElement.name.name);
+const names = (a) => a.type === "JSXSpreadAttribute" || /^aria-label(ledby)?$/.test(a.name.name);
+const iconButtonLabel = rule("An icon-only button needs aria-label and a <Tip>.", (report) => ({
+    JSXElement(n) {
+        if (n.openingElement.name.name !== "button" || n.openingElement.attributes.some(names)) return;
+        const children = n.children.filter((c) => c.type !== "JSXText" || c.value.trim());
+        if (children.length === 1 && isIcon(children[0])) report(n.openingElement);
+    },
+}));
+
+const noBareToast = rule("Use a toast.* method, toastError or toastUndo, never bare toast().", (report) => ({
+    CallExpression(n) {
+        if (n.callee.type === "Identifier" && n.callee.name === "toast") report(n);
+    },
+}));
+
+const noRawInputs = rule("Use the DatePicker, TimePicker or SearchField primitive.", (report) => ({
+    JSXOpeningElement(n) {
+        if (n.name.name !== "input") return;
+        const type = n.attributes.find((a) => a.name?.name === "type");
+        if (/^(date|time|search)$/.test(type?.value?.value)) report(n);
+    },
+}));
+
+const deterministicGeometry = rule("Scene geometry uses @cadence/geometry, not Math.sin / pow.", (report) => ({
+    MemberExpression(n) {
+        if (n.object.name === "Math" && /^(sin|pow)$/.test(n.property.name)) report(n);
+    },
+}));
+
 export default {
     meta: { name: "cadence" },
     rules: {
@@ -169,5 +270,14 @@ export default {
         "focus-visible": focusVisible,
         "surface-tokens": surfaceTokens,
         "no-z-index": noZIndex,
+        "no-module-db": noModuleDb,
+        "no-inline-rls": noInlineRls,
+        "log-shape": logShape,
+        "no-err-message": noErrMessage,
+        "platform-only": platformOnly,
+        "icon-button-label": iconButtonLabel,
+        "no-bare-toast": noBareToast,
+        "no-raw-inputs": noRawInputs,
+        "deterministic-geometry": deterministicGeometry,
     },
 };

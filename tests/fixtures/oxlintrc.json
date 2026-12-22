@@ -1,0 +1,16 @@
+{
+    "jsPlugins": ["../../tools/oxlint-cadence.mjs"],
+    "categories": { "correctness": "off" },
+    "rules": {
+        "cadence/surface-tokens": "error",
+        "cadence/no-module-db": "error",
+        "cadence/no-inline-rls": "error",
+        "cadence/log-shape": "error",
+        "cadence/no-err-message": "error",
+        "cadence/platform-only": "error",
+        "cadence/icon-button-label": "error",
+        "cadence/no-bare-toast": "error",
+        "cadence/no-raw-inputs": "error",
+        "cadence/deterministic-geometry": "error"
+    }
+}
