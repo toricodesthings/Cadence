@@ -46,6 +46,7 @@ export function pruneStaleMutations(env: Env, now: Date = new Date(), userIds?: 
     return pruneOlderThan(env, mutationDedup, 7, now, userIds);
 }
 
+// shortcut: nothing writes usage_events any more; drop the table and this prune 90 days after release
 export const USAGE_EVENT_RETENTION_DAYS = 90;
 
 export function pruneUsageEvents(env: Env, now: Date = new Date(), userIds?: string[]) {

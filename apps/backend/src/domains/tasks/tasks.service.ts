@@ -29,7 +29,7 @@ import { AppError, assertNoConflict, sameVersion, throwIfNotFound } from "../../
 import { insertWithClientId } from "../../platform/idempotency";
 import { assertOwnership } from "../../platform/ownership";
 import { userZone } from "../../platform/user-zone";
-import { trackBatchCompletion, trackBatchEvents, trackReschedules } from "../../platform/metrics";
+import { logUsage, trackBatchCompletion, trackReschedules } from "../../platform/metrics";
 import { recordPersonActivity, type PersonActivity } from "../ai/memory/memory.service";
 import type { DbClient, Tx } from "../../types/db";
 import type { Env } from "../../types/env";
@@ -150,11 +150,11 @@ export function trackTaskChanges(
     if (completed.length)
         waitUntil(tracing.enterSpan("tasks.metrics.completion", () => trackBatchCompletion(db, completed, userId)));
     const events = [
-        ...created.map((taskId) => ({ event: "task.create", metadata: { taskId } })),
-        ...rescheduled.map((task) => ({ event: "task.reschedule", metadata: { taskId: task.id } })),
-        ...completed.map((taskId) => ({ event: "task.complete", metadata: { taskId } })),
+        ...created.map(() => ({ event: "task.create" })),
+        ...rescheduled.map(() => ({ event: "task.reschedule" })),
+        ...completed.map(() => ({ event: "task.complete" })),
     ];
-    if (events.length) waitUntil(tracing.enterSpan("tasks.metrics.events", () => trackBatchEvents(db, userId, events)));
+    logUsage(events, "backend");
 }
 
 export function toTask(

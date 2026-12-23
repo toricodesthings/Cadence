@@ -2,10 +2,10 @@ import { eq, and, or, ne, lt, lte, isNull, sql, gte, count, avg, inArray } from 
 import { type DbClient } from "./db";
 import { withRls } from "./rls";
 import type { Tx } from "../types/db";
-import { tasks, taskMetrics, usageEvents, userMetrics, habitLogs, habits } from "../db/schema";
+import { tasks, taskMetrics, userMetrics, habitLogs, habits } from "../db/schema";
 import { habitDays } from "@cadence/domain/repeats";
 import { addDays, dayOf, expandSeries, startOfDay, todayIn, type LocalDate, type Zone } from "@cadence/domain/time";
-import { logger, hashIdentifier, issuesFromError } from "./log";
+import { logger } from "./log";
 import { userZone } from "./user-zone";
 import { withLoadShares } from "./load-share";
 import { memberView } from "../db/schema/columns";
@@ -80,38 +80,21 @@ export async function trackBatchCompletion(db: DbClient, taskIds: string[], user
     });
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const asText = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : null);
-const asUuid = (v: unknown) => (typeof v === "string" && UUID_RE.test(v) ? v : null);
+const asText = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : undefined);
 
-export function toUsageEventRow(userId: string, e: { event: string; metadata?: Record<string, unknown> | null }) {
-    const meta = e.metadata ?? {};
-    return {
-        userId,
-        event: e.event,
-        surface: asText(meta.surface),
-        objectType: asText(meta.objectType ?? meta.object_type),
-        inputMethod: asText(meta.inputMethod ?? meta.input_method),
-        outcome: asText(meta.outcome),
-        route: asText(meta.route),
-        taskId: asUuid(meta.taskId ?? meta.task_id),
-    };
-}
-
-export async function trackBatchEvents(
-    db: DbClient,
-    userId: string,
-    events: { event: string; metadata?: Record<string, unknown> }[],
+export function logUsage(
+    events: { event: string; metadata?: Record<string, unknown> | null }[],
+    origin: "frontend" | "backend",
 ) {
-    try {
-        await withRls(db, userId, async (tx) => {
-            await tx.insert(usageEvents).values(events.map((e) => toUsageEventRow(userId, e)));
-        });
-    } catch (err) {
-        logger.warn("http", "telemetry_write_failed", {
-            userHash: await hashIdentifier(userId),
-            events: events.length,
-            issues: issuesFromError(err),
+    for (const { event, metadata: meta } of events) {
+        logger.info(origin === "frontend" ? "frontend" : "http", "usage_event", {
+            origin,
+            action: event,
+            surface: asText(meta?.surface),
+            objectType: asText(meta?.object_type),
+            inputMethod: asText(meta?.input_method),
+            outcome: asText(meta?.outcome),
+            route: asText(meta?.route),
         });
     }
 }

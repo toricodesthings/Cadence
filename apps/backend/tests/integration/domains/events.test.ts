@@ -98,42 +98,20 @@ describe("usage events", () => {
     it.each([
         [
             "/events",
-            { event: "task.reschedule", metadata: { surface: "schedule", route: "/schedule", outcome: "moved" } },
-            [
-                {
-                    event: "task.reschedule",
-                    surface: "schedule",
-                    object_type: null,
-                    input_method: null,
-                    outcome: "moved",
-                    route: "/schedule",
-                },
-            ],
+            {
+                event: "task.reschedule",
+                metadata: { surface: "schedule", outcome: "moved", taskId: "0190a000-0000-7000-8000-000000000000" },
+            },
+            ["task.reschedule"],
         ],
         [
             "/events/batch",
             { events: [{ event: "task.complete" }, { event: "schedule.open", metadata: { route: "/schedule" } }] },
-            [
-                {
-                    event: "schedule.open",
-                    surface: null,
-                    object_type: null,
-                    input_method: null,
-                    outcome: null,
-                    route: "/schedule",
-                },
-                {
-                    event: "task.complete",
-                    surface: null,
-                    object_type: null,
-                    input_method: null,
-                    outcome: null,
-                    route: null,
-                },
-            ],
+            ["task.complete", "schedule.open"],
         ],
-    ])("%s records events for a user with the default diagnostics setting", async (path, body, expected) => {
+    ])("%s logs events anonymously and stores nothing", async (path, body, actions) => {
         const userId = await createUser();
+        const log = vi.spyOn(logger, "info");
 
         const { status, body: res } = await apiAs(userId, "/events", eventRoutes)(
             "POST",
@@ -143,7 +121,11 @@ describe("usage events", () => {
 
         expect(status).toBe(201);
         expect(res.data).toEqual({ tracked: true });
-        expect(await storedEvents(userId)).toEqual(expected);
+        expect(log.mock.calls.map(([, , fields]) => fields?.action)).toEqual(actions);
+        const logged = JSON.stringify(log.mock.calls);
+        for (const id of [userId, "userId", "userHash", "taskId", "0190a000"]) expect(logged).not.toContain(id);
+        expect(await storedEvents(userId)).toEqual([]);
+        log.mockRestore();
     });
 
     it.each([

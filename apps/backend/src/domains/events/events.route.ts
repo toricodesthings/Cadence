@@ -2,8 +2,8 @@ import { Hono, type Input } from "hono";
 import type { AppContext } from "../../platform/types";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
-import { usageEvents, users } from "../../db/schema";
-import { toUsageEventRow } from "../../platform/metrics";
+import { users } from "../../db/schema";
+import { logUsage } from "../../platform/metrics";
 import { eq } from "drizzle-orm";
 import type { AppEnv } from "../../platform/types";
 import { apiValidator } from "../../platform/validation";
@@ -34,18 +34,10 @@ async function recordUsage<P extends string, I extends Input>(
     c: AppContext<P, I>,
     events: { event: string; metadata?: Record<string, unknown> | null }[],
 ) {
-    const userId = c.get("userId");
-    const db = getDbClient(c.env);
-    if (!(await isTrackingAllowed(db, userId))) {
+    if (!(await isTrackingAllowed(getDbClient(c.env), c.get("userId")))) {
         return c.json({ data: { tracked: false } }, 200);
     }
-
-    c.executionCtx.waitUntil(
-        withRls(db, userId, async (tx) => {
-            await tx.insert(usageEvents).values(events.map((e) => toUsageEventRow(userId, e)));
-        }),
-    );
-
+    logUsage(events, "frontend");
     return c.json({ data: { tracked: true } }, 201);
 }
 
