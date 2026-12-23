@@ -22,7 +22,8 @@ async function connect(userId: string, scopes: string[]): Promise<string> {
     const id = crypto.randomUUID();
     await asOwner(async (pg) => {
         await pg.query(
-            "INSERT INTO mcp_connections (id, user_id, client_id, client_name, redirect_uri) VALUES ($1, $2, 'client', 'Claude', 'https://claude.ai/api/mcp/auth_callback')",
+            // Backdated: a host clock that steps back (WSL2) would otherwise trip revoked_at >= created_at.
+            "INSERT INTO mcp_connections (id, user_id, client_id, client_name, redirect_uri, created_at) VALUES ($1, $2, 'client', 'Claude', 'https://claude.ai/api/mcp/auth_callback', now() - interval '1 minute')",
             [id, userId],
         );
         for (const scope of scopes) {
@@ -628,10 +629,7 @@ it("refuses to refresh a grant whose connection row is gone (disconnected, or ac
     expect(issued.refresh_token).toBeTruthy();
     expect((await token({ grant_type: "refresh_token", refresh_token: issued.refresh_token })).status).toBe(200);
 
-    // greatest(): a host clock that steps back (WSL2) would otherwise trip revoked_at >= created_at.
-    await asOwner((pg) =>
-        pg.query("UPDATE mcp_connections SET revoked_at = greatest(now(), created_at) WHERE id = $1", [connectionId]),
-    );
+    await asOwner((pg) => pg.query("UPDATE mcp_connections SET revoked_at = now() WHERE id = $1", [connectionId]));
     const refused = await token({ grant_type: "refresh_token", refresh_token: issued.refresh_token });
     expect(refused.status).toBe(400);
     expect(((await refused.json()) as any).error).toBe("invalid_grant");
