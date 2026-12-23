@@ -26,7 +26,7 @@ export const AI_SECTIONS: LegalDoc["sections"] = [
             { kind: "sub", title: "Who receives it" },
             {
                 kind: "p",
-                text: "Every assistant request goes through OpenRouter, which passes it to the company that runs the model. Today that is DeepInfra for the DeepSeek model (most requests), Upstage for the Solar model (short, simple requests), and Google for Gemini, the default fallback if the others are unavailable, and for Gemma, which writes conversation titles. The code also lists a Mistral model as a further fallback. These are settings and can change without notice.",
+                text: "Every assistant request goes through OpenRouter, which passes it to the company that hosts the model. Today the models are Anthropic's Claude (most requests), DeepSeek (short, simple requests, hosted by DeepInfra where available), Google's Gemini (the fallback if the others are unavailable), OpenAI's open gpt-oss model (conversation titles, with a Mistral model as its fallback), Qwen (the embeddings memory is searched with) and a Microsoft decision model (capture and search suggestions). OpenRouter chooses which company hosts a model and may use another. These are settings and can change without notice.",
             },
             { kind: "sub", title: "Suggestions in Capture and search" },
             {
@@ -61,8 +61,8 @@ export const AI_SECTIONS: LegalDoc["sections"] = [
             { kind: "sub", title: "Retention and training by AI providers" },
             {
                 kind: "gap",
-                title: "Cannot be verified from the code",
-                text: "Cadence does not set OpenRouter's data-collection or zero-retention options on requests. Project notes say the AI providers are used with training opted out, but that would be an account-level setting at OpenRouter that the code cannot show. Whether any provider keeps or trains on your content is governed by their terms, not something this project can confirm. Do not put anything in the assistant you would not be comfortable sharing with them.",
+                title: "Training is off in an account setting",
+                text: "The maintainer has switched off training on Cadence's content in the OpenRouter account. That is a setting at OpenRouter, so the code cannot show it, and what providers keep and for how long is governed by their terms. Do not put anything in the assistant you would not be comfortable sharing with them.",
             },
             {
                 kind: "p",
