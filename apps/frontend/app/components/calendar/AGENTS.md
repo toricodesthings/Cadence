@@ -10,7 +10,7 @@ Loaded with `apps/frontend/AGENTS.md`. Edit calendar rules here, not there.
   - **Phones** (`components/calendar/phone/`) zoom Day → Month → Year (no Week; `?view=week` shows Day, which fetches the whole week): `DayStrip` (`day-<iso>` drop targets) over `DayAgenda`, and `MonthFold`.
   - Rows are `ScheduleRow`, grouped by kind in one place (`lib/utils/calendar/schedule-day.ts`, routines included);
   - swipe right completes, left offers Tomorrow / Pick day, then a clock and **4:30 PM** (Later today; the tray measures itself, never wraps; `useLaterToday`: the first gap from now, for an untimed task or a block whose time has passed, only when today has one; it never moves the first two).
-  - Clutter toggles are per kind (`calendar.clutter.showFixed` etc.); Day and Week open at `calendar.timelineStartHour` (default 7).
+  - Clutter toggles are per kind (such as `calendar.clutter.showFixed`); Day and Week open at `calendar.timelineStartHour` (default 7).
   - Desktop Month folds repeating Fixed blocks into one line per cell (`splitMonthDay`).
   - **Desktop Week/Day:** `TimedCalendarColumn` shares their grid, drop previews and Task/Event context creation; the query, header and columns share the settings-derived week start.
   - `buildTimedTaskLayouts` lays routines out as points that never take column width (`RoutineRow`, or a `RoutineBadge` docked on the block they overlap); anytime routines are a strip of ring marks with a visible details/overflow control under the all-day lane (`AllDayWeekLane`, multi-day items are one bar).

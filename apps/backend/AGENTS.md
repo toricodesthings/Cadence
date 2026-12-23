@@ -1,13 +1,25 @@
 # Cadence Backend — Agent Rules
 
-One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web, desktop and future clients.
+One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web, desktop and future clients. It owns data, auth, the assistant and jobs, and never renders product UI, so every client gets the same rules.
 
 - Platform-neutral: API routes use Mistwood Bearer JWTs (`MISTWOOD_ISSUER`, audience `https://api.cadenceapp.cloud`); only `/api/v1/session/*` sets HttpOnly cookies for web sign-in.
 - Edge-safe: no Node-only APIs, no long-lived connections.
 - A broken route contract breaks every client. `AppType` in `src/index.ts` is what the frontend types against.
 - Shared shapes and rules: `packages/AGENTS.md`.
-- Domain guides: `src/domains/{tasks,habits,settings,push,account,mcp,decisions,ai,ai/memory,ai/tools}/AGENTS.md`.
 - **Proxy** (`/proxy`): weather, geocoding, approximate location (`GET /geo/approximate` from `request.cf`), and holidays. Coordinates round to 2 decimals before upstream calls; successful holiday responses share an edge cache (dates 7d, metadata 1d), failures uncached.
+
+## Where to go
+
+- `src/domains/tasks/AGENTS.md`: tasks.
+- `src/domains/habits/AGENTS.md`: routines.
+- `src/domains/settings/AGENTS.md`: settings.
+- `src/domains/push/AGENTS.md`: reminders and live sync.
+- `src/domains/account/AGENTS.md`: export and deletion.
+- `src/domains/mcp/AGENTS.md`: outside assistants.
+- `src/domains/decisions/AGENTS.md`: suggestions.
+- `src/domains/ai/AGENTS.md`: the assistant.
+- `src/domains/ai/memory/AGENTS.md`: memory.
+- `src/domains/ai/tools/AGENTS.md`: assistant tools.
 
 ## Structure
 

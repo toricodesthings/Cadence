@@ -36,7 +36,7 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
   - `pnpm dev`: web app (8788) and API (8787). `pnpm preview`: the same on a production build, cached by turbo.
   - `pnpm dev:desktop`: Tauri window, desktop frontend (8790), web app (8788, for the sign-in hand-off) and API. `pnpm test:desktop`: builds the debug app and runs its WebView smoke suite; no `ready` needed.
 - Never start the pieces one by one or call an app's own `dev` script, because nothing then waits for the API. Ports are strict, so a leftover server fails the run: stop the old task by id, because `pkill` misses wrangler's `workerd` children. Give `curl` a `--max-time`; a wedged Worker hangs it.
-- Gates: `pnpm format`, `pnpm typecheck`, `pnpm lint` (time guard, repo checks, `oxfmt --check`, `jscpd`), `pnpm test`; `pre-push` runs all of them on `main`. On duplication failure, extract to the nearest shared home (`@cadence/geometry` for app/landing scene math). Lower `.jscpd.json` `threshold` when duplication drops.
+- Gates: `pnpm format`, `pnpm typecheck`, `pnpm lint` (time guard, repo checks, `oxfmt --check`, `jscpd`), `pnpm test`; `pre-commit` runs lint, typecheck and test on every commit; `pre-push` repeats them on `main`. On duplication failure, extract to the nearest shared home (`@cadence/geometry` for app/landing scene math). Lower `.jscpd.json` `threshold` when duplication drops.
 - Version lives in root `package.json`; release via `pnpm release`.
 
 ## Working rules

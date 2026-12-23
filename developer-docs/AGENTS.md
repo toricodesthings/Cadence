@@ -1,22 +1,22 @@
 # developer-docs — docs, plans and releasing
 
-Committed, except the plans in `updates/` and `archive/`, which are git-ignored and local. Every doc of the repo lives here, apart from the root `MANIFESTO.md`. `README.md` here is for the human; it is not a source of rules.
+Committed, except the plans in `updates/` and `archive/` and the run logs in `trails/`: git ignores those, so they exist only on the machine that wrote them. Plans, design work and notes live here and nowhere else; the vision is `../MANIFESTO.md`. `README.md` here is for the human; it is not a source of rules.
 
 ## Where to go
 
 | If | Open |
 | --- | --- |
 | a change a user can see, or a breaking change | `../MANIFESTO.md` (binding) |
-| a plan in flight | `updates/` |
-| a blank starter | `_templates/update.md` |
-| shipped plans (frozen) | `archive/` |
+| writing a plan | `updates/AGENTS.md` |
+| a design iteration (wireframes, mascot, logo) | `design/AGENTS.md` |
+| what a change hits | `map/AGENTS.md` (if present) |
+| what to reshape next, and what was turned down | `architecture.md` (if present) |
+| a blank starter | `_templates/` |
 
 ## Where things stand
 
 - Version: root `package.json`. Shipped and next: root `CHANGELOG.md`; `[Unreleased]` is the next release.
-- In flight: `updates/`. Every plan goes to `updates/X.Y.Z.md` (copied from `_templates/update.md`), automatically, without being asked. One file per release; audits and follow-ups are dated sections in it.
-- Plans are implementation-ready unless the user says otherwise: decisions made, no open questions, each step names files, symbols, the exact change, and its test.
-- Shipped: `archive/X.Y.Z/`, frozen.
+- In flight: `updates/`. Only `AGENTS.md` and `CLAUDE.md` there means nothing is planned. Shipped: `archive/X.Y.Z/`, frozen.
 
 ## Changelog
 
@@ -36,3 +36,7 @@ Major = a breaking change. Internal-only work gets no bullet.
 2. The tree must be clean on `main`.
 3. `pnpm release` (or `minor` / `patch` / `major`); try `--dry-run` first. It stamps the changelog, bumps and syncs the version, commits, tags and pushes (the tag builds desktop installers as a draft GitHub release).
 4. Set the plan's `status: shipped YYYY-MM-DD` and move it to `archive/X.Y.Z/`.
+
+## Checks
+
+- `python3 -I <tori-repo>/scripts/links.py developer-docs --skip archive`: every link inside resolves.

@@ -1,6 +1,12 @@
 # Assistant Core — Agent Instructions
 
-Part of the backend: `apps/backend/AGENTS.md` applies. Memory, decisions, and tools have their own guides (`memory/`, `../decisions/`, `tools/`).
+Part of the backend: `apps/backend/AGENTS.md` applies.
+
+## Where to go
+
+- `memory/AGENTS.md`: memory.
+- `tools/AGENTS.md`: assistant tools.
+- `../decisions/AGENTS.md`: suggestions.
 
 ## Routes
 

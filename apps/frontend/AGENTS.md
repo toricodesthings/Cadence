@@ -1,10 +1,21 @@
 # Cadence Frontend — Agent Rules
 
-React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static assets and embedded in the desktop app. Reaches the backend only through the typed Hono RPC client.
+React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static assets and embedded in the desktop app. Reaches the backend only through the typed Hono RPC client. It owns product UI for web and desktop, never data rules, so both behave alike.
 
 - Shared shapes and rules: `packages/AGENTS.md`.
-- Area guides: `app/lib/{api,notes,app-links}/AGENTS.md`, `app/components/{primitives,calendar,habits,settings,assistant,notifications}/AGENTS.md`.
-- Area skills (in root `.agents/skills/`): `vercel-react-best-practices`.
+- Area skill: `vercel-react-best-practices`.
+
+## Where to go
+
+- `app/lib/api/AGENTS.md`: offline and API.
+- `app/lib/notes/AGENTS.md`: notes.
+- `app/lib/app-links/AGENTS.md`: app links.
+- `app/components/primitives/AGENTS.md`: primitives.
+- `app/components/calendar/AGENTS.md`: calendar.
+- `app/components/habits/AGENTS.md`: habits.
+- `app/components/settings/AGENTS.md`: settings.
+- `app/components/assistant/AGENTS.md`: assistant.
+- `app/components/notifications/AGENTS.md`: notifications.
 
 ## Data
 
