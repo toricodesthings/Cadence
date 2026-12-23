@@ -13,6 +13,6 @@ Outside-assistant boundary dispatched in Worker `fetch` before Hono (`isMcpReque
 - **Code Mode:** `/mcp` exposes direct tools + `search` + `execute`; `/mcp/code` exposes only `search` + `execute`. Enabled only with `cadence:read`, `env.CODE_MODE`, and `env.LOADER`.
   - `execute` runs model JS against `cadence.*` in a Dynamic Worker (`@cloudflare/codemode` pinned exact, `globalOutbound: null`, 30s), billed to `RATE_LIMITER_CODE` (`codemode:<userId>`, 10/min).
   - `code-tools.ts` maps `PublishedEntry` to SDK methods filling `operationKey` (`cm:<exec>:[r:]<uuid>`, ≤ 100 chars). Only `delete_*` pauses for approval (`approve|reject|undo`); `undo` runs `REVERTS` (creations only).
-  - `CodeModeHost` DO (`code-mode.ts`): one per user, one facet per `connectionId`; `forgetCodeMode` runs on revoke/delete/disconnect. Search uses `cadenceRanker` via `patches/@cloudflare__codemode@0.5.6.patch`.
+  - `CodeModeHost` DO (`code-mode.ts`): one per user, one facet per `connectionId`; `forgetCodeMode` runs on revoke/delete/disconnect. Search uses `cadenceRanker` via `patches/@cloudflare__codemode@0.5.10.patch`.
   - shortcut: `codemode:<name>` facet and search patch target `0.5.6`; re-verify or drop on upgrade.
 - **Connections routes (`/connections`):** `GET /` active grants, `DELETE /:id` Disconnect, `GET /requests/:request`, `POST …/approve` (syncs browser zone), `POST …/decline`.

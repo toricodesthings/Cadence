@@ -1,5 +1,6 @@
 import type { AppContext } from "./types";
 import { tracing } from "cloudflare:workers";
+import { routePath } from "hono/route";
 import { logger, hashIdentifier, shorten, issuesFromError, type IssueSummary, type LogLevel } from "./log";
 
 const REQUEST_ID_HEADER = "x-request-id";
@@ -66,7 +67,7 @@ export function getRequestId(c: AppContext) {
 }
 
 function getRouteLabel(c: AppContext) {
-    return c.req.routePath || c.req.path;
+    return routePath(c) || c.req.path;
 }
 
 export function setRequestErrorCode(c: AppContext, errorCode: string) {

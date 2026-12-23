@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { createRequestContext, logValidationFailure } from "../../../src/platform/request-log";
 import { Hono } from "hono";
 
+// The fake context has no router match for the helper to read.
+vi.mock("hono/route", () => ({ routePath: () => "/api/v1/tasks" }));
+
 function createFakeContext() {
     const store: Record<string, unknown> = {};
     return {
@@ -9,7 +12,6 @@ function createFakeContext() {
         req: {
             method: "GET",
             path: "/api/v1/tasks",
-            routePath: "/api/v1/tasks",
         },
         get(key: string) {
             if (key === "requestId") return "req-123";

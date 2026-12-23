@@ -12,7 +12,7 @@
         "e2e:smoke": "node --test tests/e2e/smoke.test.mjs"
     },
     "devDependencies": {
-        "@tauri-apps/cli": "2.12.6",
-        "selenium-webdriver": "^4.53.0"
+        "@tauri-apps/cli": "2.13.1",
+        "selenium-webdriver": "^4.55.0"
     }
 }

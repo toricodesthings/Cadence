@@ -1,8 +1,8 @@
 diff --git a/dist/index.d.ts b/dist/index.d.ts
-index 203f181a7a5e47b1fbdf5585bd04dc83655e40e7..488fee3845812f99f80880d157fad6d23827069a 100644
+index 611d6cd73a3041368e09ee76012cb129a45bc419..e367eb4d0da6a96688e25425f823f8bdde2e6545 100644
 --- a/dist/index.d.ts
-+++ b/dist/index.d.ts	
-@@ -693,7 +693,12 @@ declare function createCodemodeRuntime(
++++ b/dist/index.d.ts
+@@ -697,7 +697,12 @@ declare function createCodemodeRuntime(
    options: CreateCodemodeRuntimeOptions
  ): CodemodeRuntimeHandle;
  //#endregion
@@ -16,10 +16,10 @@ index 203f181a7a5e47b1fbdf5585bd04dc83655e40e7..488fee3845812f99f80880d157fad6d2
    CodemodeConnector,
    type CodemodeExpireOptions,
 diff --git a/dist/index.js b/dist/index.js
-index 170f2bf6ea1620301935ace18481cbee11e9b622..98da05647fb6763e907cdbd21740b1ea67ba1a60 100644
+index eb15513c405ba2f2e8b0fefb4b38543835d33fac..252cdc73d9fd8e55ccf443861bed51eb27a48cf0 100644
 --- a/dist/index.js
-+++ b/dist/index.js	
-@@ -1290,6 +1290,10 @@ function pointer(root, segments) {
++++ b/dist/index.js
+@@ -1305,6 +1305,10 @@ function pointer(root, segments) {
  //#endregion
  //#region src/connectors/search.ts
  const SEARCH_RESULT_LIMIT = 50;
@@ -30,7 +30,7 @@ index 170f2bf6ea1620301935ace18481cbee11e9b622..98da05647fb6763e907cdbd21740b1ea
  const FIELD_WEIGHTS = {
  	path: 12,
  	connector: 8,
-@@ -1392,6 +1396,17 @@ function searchConnectors(query, descriptions, snippets) {
+@@ -1407,6 +1411,17 @@ function searchConnectors(query, descriptions, snippets) {
  		description: snippet.description,
  		kind: "snippet"
  	});
@@ -48,7 +48,7 @@ index 170f2bf6ea1620301935ace18481cbee11e9b622..98da05647fb6763e907cdbd21740b1ea
  	const ranked = items.map((item) => scoreMatch(item, query)).filter((r) => r !== null).sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
  	const total = ranked.length;
  	return {
-@@ -2033,6 +2048,6 @@ var DefaultCodemodeRuntimeHandle = class {
+@@ -2048,6 +2063,6 @@ var DefaultCodemodeRuntimeHandle = class {
  	}
  };
  //#endregion
@@ -56,3 +56,4 @@ index 170f2bf6ea1620301935ace18481cbee11e9b622..98da05647fb6763e907cdbd21740b1ea
 +export { setSearchRanker, CodemodeConnector, CodemodeRuntime, DEFAULT_MAX_EXECUTIONS, DEFAULT_PAUSED_TTL_MS, DynamicWorkerExecutor, MAX_DURABLE_VALUE_BYTES, McpConnector, OpenApiConnector, ToolDispatcher, createCodemodeRuntime, generateTypesFromJsonSchema, jsonSchemaToType, normalizeCode, resolveProvider, runCode, sanitizeToolName, truncateResponse, truncateResult };
  
  //# sourceMappingURL=index.js.map
+\ No newline at end of file
