@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.0.4] - 2026-12-22
+
 Steadier connections and tidier insides.
 
 ### Changed
