@@ -155,193 +155,184 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
 
     return (
         <OverlayPanel label="What Cadence knows" title="What Cadence knows" onClose={onClose} backRef={backRef}>
-            <ScrollArea.Root className="min-h-0 flex-1">
-                <ScrollArea.Viewport className="px-3 py-4">
-                    <div className="flex flex-col gap-5">
-                        <div
-                            role="radiogroup"
-                            aria-label="How much to remember"
-                            className="flex gap-1 rounded-full border border-twilight-border bg-twilight-surface/40 p-1"
-                        >
-                            {MODES.map(({ mode: value, label }) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    role="radio"
-                                    aria-checked={chosen === value}
-                                    disabled={setMode.isPending}
-                                    onClick={() => chosen !== value && setMode.mutate(value)}
-                                    className={cn(
-                                        "min-h-9 flex-1 cursor-pointer rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
-                                        chosen === value
-                                            ? "bg-accent-primary/15 text-twilight-text"
-                                            : "text-twilight-text-soft hover:text-twilight-text",
-                                    )}
-                                >
-                                    {value === "basic" && data?.mode === null ? "Basic (default)" : label}
-                                </button>
-                            ))}
-                        </div>
-
-                        {data?.catchUp ? <CatchUp {...data.catchUp} /> : null}
-
-                        {data?.inactive && facts.length > 0 ? (
-                            <p className="rounded-2xl border border-twilight-border bg-twilight-surface/40 p-3 text-[13px] leading-relaxed text-twilight-text-soft">
-                                Memory is off, so none of this is used. It’s kept until you clear it.{" "}
-                                <button
-                                    type="button"
-                                    onClick={() => setMode.mutate("basic")}
-                                    className="cursor-pointer font-medium text-accent-primary hover:underline"
-                                >
-                                    Turn on
-                                </button>
-                            </p>
-                        ) : null}
-
-                        {facts.length > SEARCH_AFTER ? (
-                            <label className="flex min-h-11 items-center gap-2 rounded-full border border-twilight-border bg-twilight-surface/40 px-3 text-sm text-twilight-text">
-                                <Search size={15} aria-hidden className="shrink-0 text-twilight-text-muted" />
-                                <input
-                                    value={query}
-                                    onChange={(e) => setQuery(e.target.value)}
-                                    placeholder="Search what I know"
-                                    aria-label="Search what I know"
-                                    className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-twilight-text-muted"
-                                />
-                            </label>
-                        ) : null}
-
-                        {isLoading ? null : facts.length === 0 ? (
-                            <p className="py-8 text-center text-sm text-twilight-text-soft">
-                                {chosen === "off"
-                                    ? "Memory is off. Nothing is being learned."
-                                    : "Nothing yet. Just talk to me and I’ll pick things up."}
-                            </p>
-                        ) : (
-                            GROUPS.map((group) => {
-                                const items = shown.filter((f) => group.kinds.includes(f.kind));
-                                if (items.length === 0) return null;
-                                return (
-                                    <section
-                                        key={group.title}
-                                        aria-label={group.title}
-                                        className="flex flex-col gap-1.5"
-                                    >
-                                        <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-twilight-text-muted">
-                                            {group.title}
-                                        </h3>
-                                        <ul className="flex flex-col gap-1.5">
-                                            {items.map((fact) => {
-                                                const open = openId === fact.id;
-                                                return (
-                                                    <li key={fact.id} className="surface-item rounded-2xl">
-                                                        <button
-                                                            type="button"
-                                                            aria-expanded={open}
-                                                            onClick={() => setOpenId(open ? null : fact.id)}
-                                                            className="flex min-h-11 w-full cursor-pointer items-start gap-2 rounded-2xl px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                                                        >
-                                                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                                                <span className="text-sm leading-snug text-twilight-text">
-                                                                    {fact.content}
-                                                                </span>
-                                                                <span className="text-[11px] text-twilight-text-muted">
-                                                                    {since(fact)}
-                                                                </span>
-                                                            </span>
-                                                            <ChevronRight
-                                                                size={15}
-                                                                aria-hidden
-                                                                className={cn(
-                                                                    "mt-1 shrink-0 text-twilight-text-muted transition-transform",
-                                                                    open && "rotate-90",
-                                                                )}
-                                                            />
-                                                        </button>
-                                                        {open ? (
-                                                            <div className="flex items-center justify-end gap-2 px-3 pb-2.5">
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
-                                                                    onClick={() => onForget(fact)}
-                                                                >
-                                                                    Forget
-                                                                </Button>
-                                                            </div>
-                                                        ) : null}
-                                                    </li>
-                                                );
-                                            })}
-                                        </ul>
-                                    </section>
-                                );
-                            })
-                        )}
-
-                        <ShowOlder loadMore={showOlder} isFetching={older.isPending} />
-
-                        {(data?.forgotten.length ?? 0) > 0 ? (
-                            <section aria-label="Things you asked me to forget" className="flex flex-col gap-1.5">
-                                <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-twilight-text-muted">
-                                    Things you asked me to forget
-                                </h3>
-                                <ul className="flex flex-wrap gap-1.5">
-                                    {data!.forgotten.map((item) => (
-                                        <li
-                                            key={item.id}
-                                            className="rounded-full border border-twilight-border px-2.5 py-1 text-xs text-twilight-text-soft"
-                                        >
-                                            {item.label}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        ) : null}
-
-                        {facts.length > 0 || (data?.forgotten.length ?? 0) > 0 ? (
-                            <AlertDialog.Root>
-                                <AlertDialog.Trigger asChild>
-                                    <button
-                                        type="button"
-                                        className="mx-auto min-h-11 cursor-pointer px-3 text-[13px] text-twilight-text-muted underline-offset-4 hover:text-twilight-text hover:underline"
-                                    >
-                                        Clear everything
-                                    </button>
-                                </AlertDialog.Trigger>
-                                <AlertDialog.Content>
-                                    <AlertDialog.Header>
-                                        <AlertDialog.Title>Clear everything I know?</AlertDialog.Title>
-                                        <AlertDialog.Description>
-                                            Every remembered item is deleted for good, along with what you asked me to
-                                            forget. Your chats stay.
-                                        </AlertDialog.Description>
-                                    </AlertDialog.Header>
-                                    <AlertDialog.Footer>
-                                        <AlertDialog.Cancel asChild>
-                                            <Button variant="ghost" size="md">
-                                                Cancel
-                                            </Button>
-                                        </AlertDialog.Cancel>
-                                        <AlertDialog.Action asChild>
-                                            <Button variant="ghost" size="md" onClick={() => clear.mutate(false)}>
-                                                Clear
-                                            </Button>
-                                        </AlertDialog.Action>
-                                        <AlertDialog.Action asChild>
-                                            <Button variant="danger" size="md" onClick={() => clear.mutate(true)}>
-                                                Clear and turn off
-                                            </Button>
-                                        </AlertDialog.Action>
-                                    </AlertDialog.Footer>
-                                </AlertDialog.Content>
-                            </AlertDialog.Root>
-                        ) : null}
+            <ScrollArea.Pane className="min-h-0 flex-1" viewportClassName="px-3 py-4">
+                <div className="flex flex-col gap-5">
+                    <div
+                        role="radiogroup"
+                        aria-label="How much to remember"
+                        className="flex gap-1 rounded-full border border-twilight-border bg-twilight-surface/40 p-1"
+                    >
+                        {MODES.map(({ mode: value, label }) => (
+                            <button
+                                key={value}
+                                type="button"
+                                role="radio"
+                                aria-checked={chosen === value}
+                                disabled={setMode.isPending}
+                                onClick={() => chosen !== value && setMode.mutate(value)}
+                                className={cn(
+                                    "min-h-9 flex-1 cursor-pointer rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
+                                    chosen === value
+                                        ? "bg-accent-primary/15 text-twilight-text"
+                                        : "text-twilight-text-soft hover:text-twilight-text",
+                                )}
+                            >
+                                {value === "basic" && data?.mode === null ? "Basic (default)" : label}
+                            </button>
+                        ))}
                     </div>
-                </ScrollArea.Viewport>
-                <ScrollArea.Scrollbar>
-                    <ScrollArea.Thumb />
-                </ScrollArea.Scrollbar>
-            </ScrollArea.Root>
+
+                    {data?.catchUp ? <CatchUp {...data.catchUp} /> : null}
+
+                    {data?.inactive && facts.length > 0 ? (
+                        <p className="rounded-2xl border border-twilight-border bg-twilight-surface/40 p-3 text-[13px] leading-relaxed text-twilight-text-soft">
+                            Memory is off, so none of this is used. It’s kept until you clear it.{" "}
+                            <button
+                                type="button"
+                                onClick={() => setMode.mutate("basic")}
+                                className="cursor-pointer font-medium text-accent-primary hover:underline"
+                            >
+                                Turn on
+                            </button>
+                        </p>
+                    ) : null}
+
+                    {facts.length > SEARCH_AFTER ? (
+                        <label className="flex min-h-11 items-center gap-2 rounded-full border border-twilight-border bg-twilight-surface/40 px-3 text-sm text-twilight-text">
+                            <Search size={15} aria-hidden className="shrink-0 text-twilight-text-muted" />
+                            <input
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="Search what I know"
+                                aria-label="Search what I know"
+                                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-twilight-text-muted"
+                            />
+                        </label>
+                    ) : null}
+
+                    {isLoading ? null : facts.length === 0 ? (
+                        <p className="py-8 text-center text-sm text-twilight-text-soft">
+                            {chosen === "off"
+                                ? "Memory is off. Nothing is being learned."
+                                : "Nothing yet. Just talk to me and I’ll pick things up."}
+                        </p>
+                    ) : (
+                        GROUPS.map((group) => {
+                            const items = shown.filter((f) => group.kinds.includes(f.kind));
+                            if (items.length === 0) return null;
+                            return (
+                                <section key={group.title} aria-label={group.title} className="flex flex-col gap-1.5">
+                                    <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-twilight-text-muted">
+                                        {group.title}
+                                    </h3>
+                                    <ul className="flex flex-col gap-1.5">
+                                        {items.map((fact) => {
+                                            const open = openId === fact.id;
+                                            return (
+                                                <li key={fact.id} className="surface-item rounded-2xl">
+                                                    <button
+                                                        type="button"
+                                                        aria-expanded={open}
+                                                        onClick={() => setOpenId(open ? null : fact.id)}
+                                                        className="flex min-h-11 w-full cursor-pointer items-start gap-2 rounded-2xl px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                                    >
+                                                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                                            <span className="text-sm leading-snug text-twilight-text">
+                                                                {fact.content}
+                                                            </span>
+                                                            <span className="text-[11px] text-twilight-text-muted">
+                                                                {since(fact)}
+                                                            </span>
+                                                        </span>
+                                                        <ChevronRight
+                                                            size={15}
+                                                            aria-hidden
+                                                            className={cn(
+                                                                "mt-1 shrink-0 text-twilight-text-muted transition-transform",
+                                                                open && "rotate-90",
+                                                            )}
+                                                        />
+                                                    </button>
+                                                    {open ? (
+                                                        <div className="flex items-center justify-end gap-2 px-3 pb-2.5">
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                onClick={() => onForget(fact)}
+                                                            >
+                                                                Forget
+                                                            </Button>
+                                                        </div>
+                                                    ) : null}
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                </section>
+                            );
+                        })
+                    )}
+
+                    <ShowOlder loadMore={showOlder} isFetching={older.isPending} />
+
+                    {(data?.forgotten.length ?? 0) > 0 ? (
+                        <section aria-label="Things you asked me to forget" className="flex flex-col gap-1.5">
+                            <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-twilight-text-muted">
+                                Things you asked me to forget
+                            </h3>
+                            <ul className="flex flex-wrap gap-1.5">
+                                {data!.forgotten.map((item) => (
+                                    <li
+                                        key={item.id}
+                                        className="rounded-full border border-twilight-border px-2.5 py-1 text-xs text-twilight-text-soft"
+                                    >
+                                        {item.label}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    ) : null}
+
+                    {facts.length > 0 || (data?.forgotten.length ?? 0) > 0 ? (
+                        <AlertDialog.Root>
+                            <AlertDialog.Trigger asChild>
+                                <button
+                                    type="button"
+                                    className="mx-auto min-h-11 cursor-pointer px-3 text-[13px] text-twilight-text-muted underline-offset-4 hover:text-twilight-text hover:underline"
+                                >
+                                    Clear everything
+                                </button>
+                            </AlertDialog.Trigger>
+                            <AlertDialog.Content>
+                                <AlertDialog.Header>
+                                    <AlertDialog.Title>Clear everything I know?</AlertDialog.Title>
+                                    <AlertDialog.Description>
+                                        Every remembered item is deleted for good, along with what you asked me to
+                                        forget. Your chats stay.
+                                    </AlertDialog.Description>
+                                </AlertDialog.Header>
+                                <AlertDialog.Footer>
+                                    <AlertDialog.Cancel asChild>
+                                        <Button variant="ghost" size="md">
+                                            Cancel
+                                        </Button>
+                                    </AlertDialog.Cancel>
+                                    <AlertDialog.Action asChild>
+                                        <Button variant="ghost" size="md" onClick={() => clear.mutate(false)}>
+                                            Clear
+                                        </Button>
+                                    </AlertDialog.Action>
+                                    <AlertDialog.Action asChild>
+                                        <Button variant="danger" size="md" onClick={() => clear.mutate(true)}>
+                                            Clear and turn off
+                                        </Button>
+                                    </AlertDialog.Action>
+                                </AlertDialog.Footer>
+                            </AlertDialog.Content>
+                        </AlertDialog.Root>
+                    ) : null}
+                </div>
+            </ScrollArea.Pane>
 
             <form
                 onSubmit={(e) => {

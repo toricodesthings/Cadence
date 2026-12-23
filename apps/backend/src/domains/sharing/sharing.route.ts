@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { eq } from "drizzle-orm";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import {
     createInviteSchema,
     invitePreviewQuerySchema,
@@ -28,7 +27,7 @@ import { userZone } from "../../platform/user-zone";
 import { todayIn } from "@cadence/domain/time";
 import { reorderTurns, turnHabitFrom } from "../habits/habits.service";
 import { AppError } from "../../platform/errors";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import { replanReminders } from "../push/reminder-clock";
 import { evictFromPresence } from "./list-presence";
 import { evictFromNoteCollab } from "../notes/note-collab";
@@ -92,56 +91,46 @@ export const sharingRoutes = new Hono<AppEnv>()
         }
         return c.json({ data: joined });
     })
-    .post(
-        "/:id/invites",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", createInviteSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const { role } = c.req.valid("json");
-            const { token, expiresAt } = await withCallerRls(c, async (tx, userId) => {
-                requireOwner(await listAccess(tx, userId, id));
-                return createInvite(tx, userId, { listId: id }, role);
-            });
-            return inviteCreated(c, token, expiresAt);
-        },
-    )
-    .post(
-        "/:id/transfer",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", transferListSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const { userId: toUserId } = c.req.valid("json");
-            const callerId = c.get("userId");
-            const db = getDbClient(c.env);
+    .post("/:id/invites", idParam, apiValidator("json", createInviteSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const { role } = c.req.valid("json");
+        const { token, expiresAt } = await withCallerRls(c, async (tx, userId) => {
+            requireOwner(await listAccess(tx, userId, id));
+            return createInvite(tx, userId, { listId: id }, role);
+        });
+        return inviteCreated(c, token, expiresAt);
+    })
+    .post("/:id/transfer", idParam, apiValidator("json", transferListSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const { userId: toUserId } = c.req.valid("json");
+        const callerId = c.get("userId");
+        const db = getDbClient(c.env);
 
-            const { transferTaskIds } = await withRls(db, callerId, async (tx) => {
-                const access = await listAccess(tx, callerId, id);
-                requireOwner(access);
-                if (toUserId === callerId || !access.audience.includes(toUserId)) {
-                    throw new AppError(404, "NOT_FOUND", "Person not found in this list");
-                }
-                await assertListRoom(tx, id, 0);
-                return { transferTaskIds: await listTaskIds(tx, id) };
-            });
+        const { transferTaskIds } = await withRls(db, callerId, async (tx) => {
+            const access = await listAccess(tx, callerId, id);
+            requireOwner(access);
+            if (toUserId === callerId || !access.audience.includes(toUserId)) {
+                throw new AppError(404, "NOT_FOUND", "Person not found in this list");
+            }
+            await assertListRoom(tx, id, 0);
+            return { transferTaskIds: await listTaskIds(tx, id) };
+        });
 
-            await withRls(db, toUserId, async (tx) => {
-                await assertRowRoom(tx, toUserId, "lists", 1);
-                if (transferTaskIds.length > 0) await assertRowRoom(tx, toUserId, "tasks", transferTaskIds.length);
-            });
+        await withRls(db, toUserId, async (tx) => {
+            await assertRowRoom(tx, toUserId, "lists", 1);
+            if (transferTaskIds.length > 0) await assertRowRoom(tx, toUserId, "tasks", transferTaskIds.length);
+        });
 
-            await ownerChange(
-                c,
-                (tx, userId) => listAccess(tx, userId, id),
-                (tx) => transferList(tx, id, toUserId),
-                { type: "list", listId: id },
-            );
-            c.executionCtx.waitUntil(replanReminders(c.env, toUserId));
-            c.executionCtx.waitUntil(evictFromNoteCollab(c.env, transferTaskIds));
-            return c.json({ data: { listId: id } });
-        },
-    )
+        await ownerChange(
+            c,
+            (tx, userId) => listAccess(tx, userId, id),
+            (tx) => transferList(tx, id, toUserId),
+            { type: "list", listId: id },
+        );
+        c.executionCtx.waitUntil(replanReminders(c.env, toUserId));
+        c.executionCtx.waitUntil(evictFromNoteCollab(c.env, transferTaskIds));
+        return c.json({ data: { listId: id } });
+    })
     .patch(
         "/:id/members/:userId",
         apiValidator("param", listMemberParamSchema),
@@ -170,17 +159,8 @@ export const sharingRoutes = new Hono<AppEnv>()
         c.header("Cache-Control", "private, no-store");
         return c.json({ data: preview });
     })
-    .get("/:id/people", apiValidator("param", uuidParamSchema), async (c) => {
-        const { id } = c.req.valid("param");
-        return peopleResponse(c, async (tx, userId) => {
-            await listAccess(tx, userId, id);
-            return listPeople(tx, id);
-        });
-    })
-    .delete("/:id/invites", apiValidator("param", uuidParamSchema), async (c) => {
-        const { id } = c.req.valid("param");
-        return resetInvitesResponse(c, (tx, userId) => listAccess(tx, userId, id), { listId: id }, "list");
-    })
+    .get("/:id/people", idParam, (c) => peopleResponse(c, c.req.valid("param").id, listAccess, listPeople))
+    .delete("/:id/invites", idParam, (c) => resetInvitesResponse(c, c.req.valid("param").id, listAccess, "list"))
     .delete("/:id/members/:userId", apiValidator("param", listMemberParamSchema), async (c) => {
         const { id, userId: memberId } = c.req.valid("param");
         const { access, taskIds } = await withCallerRls(c, async (tx, userId) => {
@@ -196,7 +176,7 @@ export const sharingRoutes = new Hono<AppEnv>()
         c.executionCtx.waitUntil(evictFromNoteCollab(c.env, taskIds, memberId));
         return c.json({ data: { success: true } });
     })
-    .delete("/:id/members", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id/members", idParam, async (c) => {
         const { id } = c.req.valid("param");
         const { result: taskIds } = await ownerChange(
             c,

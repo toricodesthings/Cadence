@@ -1,4 +1,4 @@
-import type { AvailableAppUpdate, NotificationPermissionState } from "./runtime";
+import type { AvailableAppUpdate, NotificationPermissionState, PlatformNotification } from "./runtime";
 import { readyRegistration } from "../lib/notifications/device-delivery";
 
 function normalizeNotificationPermission(permission: string): NotificationPermissionState {
@@ -25,13 +25,7 @@ export const webRuntime = {
 
         return normalizeNotificationPermission(await Notification.requestPermission());
     },
-    async sendNotification(notification: {
-        title: string;
-        body?: string;
-        icon?: string;
-        route?: string;
-        tag?: string;
-    }): Promise<void> {
+    async sendNotification(notification: PlatformNotification): Promise<void> {
         if (typeof window === "undefined" || !("Notification" in window))
             throw new Error("Notifications aren't supported here.");
         if (Notification.permission !== "granted") throw new Error("Notifications aren't allowed.");

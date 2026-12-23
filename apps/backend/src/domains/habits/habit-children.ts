@@ -24,6 +24,13 @@ import type { Tx } from "../../types/db";
 type HabitWeekday = (typeof habitWeekdayTimes.$inferInsert)["weekday"];
 type MarkStatus = "COMPLETED" | "SKIPPED";
 
+export const logResultColumns = {
+    habitId: habitLogs.habitId,
+    userId: habitLogs.userId,
+    targetDate: habitLogs.targetDate,
+    status: habitLogs.status,
+};
+
 export type HabitChildren = {
     targetTimes: Record<string, string> | null;
     steps: RoutineStep[] | null;
@@ -345,12 +352,7 @@ export async function computeHabitStatsMap(
     if (active.length === 0) return result;
 
     const logs = await tx
-        .select({
-            habitId: habitLogs.habitId,
-            userId: habitLogs.userId,
-            targetDate: habitLogs.targetDate,
-            status: habitLogs.status,
-        })
+        .select(logResultColumns)
         .from(habitLogs)
         .where(
             and(

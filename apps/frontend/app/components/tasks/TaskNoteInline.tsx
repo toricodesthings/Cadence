@@ -15,7 +15,7 @@ import { NoteEditor } from "./note/NoteEditor";
 import { NoteToolbar } from "./note/NoteToolbar";
 import { NoteLinkPopover } from "./note/NoteLinkPopover";
 import { NoteSourceEditor } from "./note/NoteSourceEditor";
-import { CollabNoteStatus, NoteStatus } from "./note/NoteStatus";
+import { NoteStatusChip } from "./note/NoteStatusChip";
 import { NoteConvertSheet } from "./note/NoteConvertSheet";
 import { copyNote } from "./note/note-export";
 
@@ -101,25 +101,21 @@ export function TaskNoteInline({
                             />
                         )}
                         <div className="pointer-events-none absolute bottom-1 right-2 flex items-center gap-3 [&_button]:pointer-events-auto">
-                            {collab ? (
-                                <CollabNoteStatus
-                                    status={collabStatus}
-                                    peers={peers}
-                                    self={collabUser}
-                                    projectId={task?.projectId}
-                                />
-                            ) : (
-                                <NoteStatus
-                                    status={status}
-                                    onAct={(s) =>
-                                        s === "save-failed"
-                                            ? copyNote(body)
-                                            : s === "review" && task
-                                              ? (onOpenRoom?.(), openRoom(task.id, task.title))
-                                              : void session.flush()
-                                    }
-                                />
-                            )}
+                            <NoteStatusChip
+                                collab={collab}
+                                collabStatus={collabStatus}
+                                peers={peers}
+                                self={collabUser}
+                                projectId={task?.projectId}
+                                status={status}
+                                onAct={(s) =>
+                                    s === "save-failed"
+                                        ? copyNote(body)
+                                        : s === "review" && task
+                                          ? (onOpenRoom?.(), openRoom(task.id, task.title))
+                                          : void session.flush()
+                                }
+                            />
                             {near && (
                                 <span
                                     className="text-[13px] tabular-nums text-accent-primary"

@@ -13,10 +13,9 @@ import {
     weeklyHabitsQuerySchema,
     habitListQuerySchema,
 } from "@cadence/contracts/habit";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { noteAudience, noteChange, requireOwner, routineAccess, type RoutineAccess } from "../../platform/list-access";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import { recordPersonActivity } from "../ai/memory/memory.service";
 import {
     createHabit,
@@ -37,30 +36,25 @@ const noteSharedRoutine = (c: Parameters<typeof noteAudience>[0], access: Routin
 };
 
 export const habitRoutes = new Hono<AppEnv>()
-    .post(
-        "/:id/resolve",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", resolveHabitActionSchema),
-        async (c) => {
-            const userId = c.get("userId");
-            const { id } = c.req.valid("param");
-            const body = c.req.valid("json");
+    .post("/:id/resolve", idParam, apiValidator("json", resolveHabitActionSchema), async (c) => {
+        const userId = c.get("userId");
+        const { id } = c.req.valid("param");
+        const body = c.req.valid("json");
 
-            const { result, access } = await withCallerRls(c, async (tx) => {
-                const result = await resolveHabit(tx, userId, id, body);
-                const access = await routineAccess(tx, userId, id);
-                return { result, access };
-            });
-            noteSharedRoutine(c, access);
-            if (body.status === "COMPLETED") {
-                c.executionCtx.waitUntil(
-                    recordPersonActivity(c.env, userId, [{ kind: "routine", habitId: id, day: body.targetDate }]),
-                );
-            }
+        const { result, access } = await withCallerRls(c, async (tx) => {
+            const result = await resolveHabit(tx, userId, id, body);
+            const access = await routineAccess(tx, userId, id);
+            return { result, access };
+        });
+        noteSharedRoutine(c, access);
+        if (body.status === "COMPLETED") {
+            c.executionCtx.waitUntil(
+                recordPersonActivity(c.env, userId, [{ kind: "routine", habitId: id, day: body.targetDate }]),
+            );
+        }
 
-            return c.json({ data: result }, 200);
-        },
-    )
+        return c.json({ data: result }, 200);
+    })
     .post("/", apiValidator("json", insertHabitSchema), async (c) => {
         const idempotencyKey = getIdempotencyKey(c);
         const data = await withCallerRls(c, async (tx, userId) => {
@@ -73,7 +67,7 @@ export const habitRoutes = new Hono<AppEnv>()
         });
         return c.json({ data }, 201);
     })
-    .patch("/:id", apiValidator("param", uuidParamSchema), apiValidator("json", updateHabitSchema), async (c) => {
+    .patch("/:id", idParam, apiValidator("json", updateHabitSchema), async (c) => {
         const { id } = c.req.valid("param");
         const patch = c.req.valid("json");
 
@@ -173,7 +167,7 @@ export const habitRoutes = new Hono<AppEnv>()
         });
         return c.json({ data: result });
     })
-    .get("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .get("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const habit = await withCallerRls(c, async (tx, userId) => {
@@ -187,7 +181,7 @@ export const habitRoutes = new Hono<AppEnv>()
 
         return c.json({ data: habit });
     })
-    .delete("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const { deleted, access } = await withCallerRls(c, async (tx, userId) => {

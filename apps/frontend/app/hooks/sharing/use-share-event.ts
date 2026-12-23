@@ -8,7 +8,7 @@ import { queryKeys } from "../../lib/api/query-keys";
 import { toastError } from "../../lib/utils/error-toast";
 import { toastName, undoWindow } from "../../lib/utils/undo-toast";
 import { personalEventCache } from "../calendar/personal-event-cache";
-import { copyInviteUrl, toastUncopiedLink, useResetLinksMutation, useSharedPeopleQuery } from "./use-share-list";
+import { useCreateLinkMutation, useResetLinksMutation, useSharedPeopleQuery } from "./use-share-list";
 
 const withEventMembers = (
     items: SharedEvent[],
@@ -31,16 +31,9 @@ export function useEventPeople(
 
 export function useCreateEventLink() {
     const client = useApiClient();
-    return useMutation({
-        mutationFn: async (eventId: string) => {
-            const { url } = await unwrapResponse(
-                await client.api["personal-events"][":id"].invites.$post({ param: { id: eventId } }),
-            );
-            return copyInviteUrl(url);
-        },
-        onSuccess: toastUncopiedLink,
-        onError: (err) => toastError(err, "Couldn't make a link"),
-    });
+    return useCreateLinkMutation(async (eventId: string) =>
+        unwrapResponse(await client.api["personal-events"][":id"].invites.$post({ param: { id: eventId } })),
+    );
 }
 
 export function useResetEventLinks() {

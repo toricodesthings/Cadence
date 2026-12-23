@@ -1,3 +1,4 @@
+import { TaskComposerSheet } from "../components/tasks/TaskComposerSheet";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { EllipsisVertical, Pencil, Tag as TagIcon, Trash2, X } from "lucide-react";
@@ -8,10 +9,10 @@ import { TaskList } from "../components/tasks/TaskList";
 import { TaskListSkeleton } from "../components/tasks/TaskListSkeleton";
 import { PhoneTaskDetails, TaskDetailsRail } from "../components/shared/TaskDetailsPanels";
 import { ContextualAddOrb } from "../components/shared/ContextualAddOrb";
-import { Composer } from "../components/shared/Composer";
+
 import { UtilitySheet } from "../components/shared/UtilitySheet";
 import { Swatches, TAG_SWATCHES } from "../components/shared/Swatches";
-import { useTaskComposer } from "../components/tasks/TaskComposer";
+
 import * as DropdownMenu from "../components/primitives/DropdownMenu";
 import { Button } from "../components/primitives/Button";
 import { Tip } from "../components/primitives";
@@ -38,23 +39,7 @@ function TagTaskSheet({
     tag: { id: string; name: string };
     tasks: Task[];
 }) {
-    const { reset, ...draft } = useTaskComposer({
-        open,
-        tasks,
-        lockedTag: tag,
-        onSaved: () => undefined,
-        onSubmitted: onClose,
-    });
-    return (
-        <Composer
-            open={open}
-            onClose={() => {
-                reset();
-                onClose();
-            }}
-            {...draft}
-        />
-    );
+    return <TaskComposerSheet open={open} onClose={onClose} tasks={tasks} lockedTag={tag} />;
 }
 
 export default function TagView() {

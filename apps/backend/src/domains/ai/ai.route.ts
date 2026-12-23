@@ -11,14 +11,13 @@ import {
 } from "ai";
 import { CONVERSATION_TITLE_DATA_TYPE } from "@cadence/contracts/ai";
 import { TOOL_CATALOG } from "@cadence/contracts/ai-tools";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import { withCallerRls } from "../../platform/rls";
 import { syncUserZoneWithSettings } from "../../platform/user-zone";
 import { getRequestId } from "../../platform/request-log";
 import { logger, hashIdentifier, issuesFromError } from "../../platform/log";
 import { getIdempotencyKey } from "../../platform/idempotency";
 import { getRedis, getRateLimitRedis } from "../../platform/redis";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import {
     chatRequestSchema,
     listConversationsQuerySchema,
@@ -777,7 +776,7 @@ export const aiRoutes = new Hono<AppEnv>()
             }
         }
     })
-    .get("/chat/:id/stream", apiValidator("param", uuidParamSchema), async (c) => {
+    .get("/chat/:id/stream", idParam, async (c) => {
         const userId = c.get("userId");
         const { id } = c.req.valid("param");
         const redis = getRedis(c.env);
@@ -794,71 +793,61 @@ export const aiRoutes = new Hono<AppEnv>()
 
         return new Response(buildResumeStream(redis, userKey, sid), { headers: UI_MESSAGE_STREAM_HEADERS });
     })
-    .post(
-        "/chat/:id/stop",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", stopStreamSchema),
-        async (c) => {
-            const userId = c.get("userId");
-            const { id } = c.req.valid("param");
-            const body = c.req.valid("json");
-            const redis = getRedis(c.env);
+    .post("/chat/:id/stop", idParam, apiValidator("json", stopStreamSchema), async (c) => {
+        const userId = c.get("userId");
+        const { id } = c.req.valid("param");
+        const body = c.req.valid("json");
+        const redis = getRedis(c.env);
 
-            const conversation = await withCallerRls(c, (tx) => getConversation(tx, userId, id));
-            throwIfNotFound(conversation, "Conversation");
-            const sid = conversation!.activeStreamId;
-            if (!redis || !sid) return c.json({ data: { success: true } });
+        const conversation = await withCallerRls(c, (tx) => getConversation(tx, userId, id));
+        throwIfNotFound(conversation, "Conversation");
+        const sid = conversation!.activeStreamId;
+        if (!redis || !sid) return c.json({ data: { success: true } });
 
-            if (body.activeStreamId && body.activeStreamId !== sid) {
-                return c.json({ data: { success: true } });
-            }
-
-            const userKey = await hashIdentifier(userId);
-            await requestAbort(redis, userKey, sid).catch(() => {});
-
-            if (body.assistantMessage) {
-                try {
-                    const meta = await readMeta(redis, userKey, sid);
-                    if (meta && meta.userId === userId && meta.messageId === body.assistantMessage.id) {
-                        assertMessageWithinCaps(body.assistantMessage);
-                        const parts = body.assistantMessage.parts.filter((part) => SNAPSHOT_PART_TYPES.has(part.type));
-                        if (parts.length > 0) {
-                            await withCallerRls(c, (tx) =>
-                                saveAssistantMessage(
-                                    tx,
-                                    userId,
-                                    id,
-                                    { ...body.assistantMessage!, parts },
-                                    {
-                                        status: "aborted",
-                                        metadata: {},
-                                        onlyIfAbsent: true,
-                                    },
-                                ),
-                            );
-                        }
-                    }
-                } catch {}
-            }
+        if (body.activeStreamId && body.activeStreamId !== sid) {
             return c.json({ data: { success: true } });
-        },
-    )
-    .patch(
-        "/conversations/:id",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", conversationPatchSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const patch = c.req.valid("json");
+        }
 
-            const conversation = await withCallerRls(c, async (tx, userId) => {
-                await renameOrArchiveConversation(tx, userId, id, patch);
-                return getConversation(tx, userId, id);
-            });
+        const userKey = await hashIdentifier(userId);
+        await requestAbort(redis, userKey, sid).catch(() => {});
 
-            return c.json({ data: conversation });
-        },
-    )
+        if (body.assistantMessage) {
+            try {
+                const meta = await readMeta(redis, userKey, sid);
+                if (meta && meta.userId === userId && meta.messageId === body.assistantMessage.id) {
+                    assertMessageWithinCaps(body.assistantMessage);
+                    const parts = body.assistantMessage.parts.filter((part) => SNAPSHOT_PART_TYPES.has(part.type));
+                    if (parts.length > 0) {
+                        await withCallerRls(c, (tx) =>
+                            saveAssistantMessage(
+                                tx,
+                                userId,
+                                id,
+                                { ...body.assistantMessage!, parts },
+                                {
+                                    status: "aborted",
+                                    metadata: {},
+                                    onlyIfAbsent: true,
+                                },
+                            ),
+                        );
+                    }
+                }
+            } catch {}
+        }
+        return c.json({ data: { success: true } });
+    })
+    .patch("/conversations/:id", idParam, apiValidator("json", conversationPatchSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const patch = c.req.valid("json");
+
+        const conversation = await withCallerRls(c, async (tx, userId) => {
+            await renameOrArchiveConversation(tx, userId, id, patch);
+            return getConversation(tx, userId, id);
+        });
+
+        return c.json({ data: conversation });
+    })
     .get("/usage", async (c) => {
         const userId = c.get("userId");
         const limits = resolveLimits(c.env);
@@ -877,25 +866,20 @@ export const aiRoutes = new Hono<AppEnv>()
         c.header("Cache-Control", "private, max-age=0, stale-while-revalidate=5");
         return c.json({ data: { conversations } });
     })
-    .get(
-        "/conversations/:id",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("query", conversationMessagesQuerySchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const { limit, before } = c.req.valid("query");
+    .get("/conversations/:id", idParam, apiValidator("query", conversationMessagesQuerySchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const { limit, before } = c.req.valid("query");
 
-            const result = await withCallerRls(c, async (tx, userId) => {
-                const conversation = await getConversation(tx, userId, id);
-                throwIfNotFound(conversation, "Conversation");
-                const rows = await loadConversationMessages(tx, userId, id, { limit, beforeOrderIndex: before });
-                return { conversation, messages: rows.map(toClientMessage) };
-            });
+        const result = await withCallerRls(c, async (tx, userId) => {
+            const conversation = await getConversation(tx, userId, id);
+            throwIfNotFound(conversation, "Conversation");
+            const rows = await loadConversationMessages(tx, userId, id, { limit, beforeOrderIndex: before });
+            return { conversation, messages: rows.map(toClientMessage) };
+        });
 
-            c.header("Cache-Control", "private, max-age=0, stale-while-revalidate=5");
-            return c.json({ data: result });
-        },
-    )
+        c.header("Cache-Control", "private, max-age=0, stale-while-revalidate=5");
+        return c.json({ data: result });
+    })
     .delete("/conversations/archived", async (c) => {
         const userId = c.get("userId");
 
@@ -905,7 +889,7 @@ export const aiRoutes = new Hono<AppEnv>()
 
         return c.json({ data: { deleted } });
     })
-    .delete("/conversations/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/conversations/:id", idParam, async (c) => {
         const userId = c.get("userId");
         const { id } = c.req.valid("param");
 

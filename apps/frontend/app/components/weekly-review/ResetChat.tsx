@@ -1,23 +1,13 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { useStickToBottom } from "use-stick-to-bottom";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { CalendarRange, Flag, Gauge, MoveRight, Sunrise, Target } from "lucide-react";
-import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/ai";
 import { AssistantThread } from "../assistant/AssistantThread";
 import { AssistantComposer } from "../assistant/AssistantComposer";
 import { AssistantSigil } from "../assistant/AssistantSigil";
 import { useAssistantStore } from "../../stores/assistant-store";
-import { useAssistantConversation } from "../../hooks/ai/use-assistant-conversation";
-import { useChatAttachments } from "../../hooks/ai/use-chat-attachments";
-import { useAiUsage } from "../../hooks/ai/use-ai-usage";
-import { useAuthState } from "../../hooks/auth/use-auth-state";
-import { useSettings } from "../../hooks/core/use-settings";
-import { useOnlineStatus } from "../../hooks/core/use-online-status";
+import { useAssistantChat } from "../../hooks/ai/use-assistant-chat";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
-import { useReducedMotionSetting } from "../../hooks/ui/use-reduced-motion";
 import { useUtilityNavigation } from "../../hooks/ui/use-utility-navigation";
 import { useDeviceValue } from "../../hooks/ui/use-device-flag";
-import { SETTINGS_DEFAULTS } from "../../types/settings";
-import { describeImageAllowance, describeUsage } from "../../lib/ai/usage";
 import type { SlashCommand } from "../../lib/ai/slash-commands";
 
 export const RESET_CHAT_KEY = "cadence-weekly-reset-chat";
@@ -33,39 +23,10 @@ const STARTERS = [
 
 export function ResetChat() {
     const [savedId, saveId] = useDeviceValue(RESET_CHAT_KEY);
-    const { activeConversationId, setSurface, setAssistantPanelOpen, setHistoryOpen, setMemoryOpen } =
-        useAssistantStore();
-    const { isTouch, isCompact } = useShellMode();
-    const { session } = useAuthState();
-    const { data: settings } = useSettings();
-    const assistantName = settings?.assistant?.assistantName?.trim() || SETTINGS_DEFAULTS.assistant.assistantName;
-    const online = useOnlineStatus();
-    const { data: usage } = useAiUsage(true);
-    const usageNotice = useMemo(() => describeUsage(usage, Date.now()), [usage]);
-    const imageAllowance = useMemo(() => describeImageAllowance(usage, Date.now()), [usage]);
-    const [input, setInput] = useState("");
-    const [inputNotice, setInputNotice] = useState<string | null>(null);
-    const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const reducedMotion = useReducedMotionSetting();
-    const stick = useStickToBottom({ initial: "instant", resize: reducedMotion ? "instant" : "smooth" });
-    const { scrollToBottom: stickToBottom } = stick;
-    const scrollToBottom = useCallback(
-        () => void stickToBottom(reducedMotion ? "instant" : "smooth"),
-        [stickToBottom, reducedMotion],
-    );
-    const images = useChatAttachments({
-        conversationId: activeConversationId,
-        imageAllowance,
-        perMessage: usage?.images?.perMessage ?? CHAT_IMAGE_LIMITS.perMessage,
-        onNotice: setInputNotice,
-    });
-    const conversation = useAssistantConversation({
-        online,
-        onNotice: setInputNotice,
-        clearAttachments: images.clearAttachments,
-        onTurnSubmitted: scrollToBottom,
-        open: true,
-    });
+    const { setSurface, setAssistantPanelOpen, setHistoryOpen, setMemoryOpen } = useAssistantStore();
+    const { isCompact } = useShellMode();
+    const { activeConversationId, assistantName, conversation, submitText, threadProps, composerProps } =
+        useAssistantChat({ usageEnabled: true, open: true });
     const { openSettings } = useUtilityNavigation();
 
     useEffect(() => {
@@ -88,11 +49,6 @@ export function ResetChat() {
         if (started.current && activeConversationId) saveId(activeConversationId);
     }, [activeConversationId, saveId]);
 
-    const submitText = (text: string) => {
-        const sent = conversation.submitText(text, images.readyImages, images.uploading);
-        if (sent) setInput("");
-        return sent;
-    };
     const runSlashCommand = (command: SlashCommand) => {
         if (command.id === "clear") conversation.handleNewChat();
         else if (command.id === "settings") openSettings("assistant");
@@ -138,42 +94,8 @@ export function ResetChat() {
             <div className="sr-only" role="status" aria-live="polite">
                 {conversation.isStreaming ? `${assistantName} is responding` : ""}
             </div>
-            <AssistantThread
-                conversation={conversation}
-                assistantName={assistantName}
-                userImage={session?.user?.image}
-                userInitial={(
-                    settings?.profile?.name?.trim() ||
-                    session?.user?.name ||
-                    session?.user?.email ||
-                    "U"
-                )[0]!.toUpperCase()}
-                isTouch={isTouch}
-                scrollRef={stick.scrollRef}
-                contentRef={stick.contentRef}
-                showJump={!stick.isAtBottom}
-                scrollToBottom={scrollToBottom}
-                empty={greeting}
-            />
-            <AssistantComposer
-                assistantName={assistantName}
-                isTouch={isTouch}
-                isMobile={isCompact}
-                isStreaming={conversation.isStreaming}
-                online={online}
-                input={input}
-                onInputChange={setInput}
-                inputNotice={inputNotice}
-                setInputNotice={setInputNotice}
-                imageAllowance={imageAllowance}
-                perMessage={usage?.images?.perMessage ?? CHAT_IMAGE_LIMITS.perMessage}
-                usageNotice={usageNotice}
-                images={images}
-                textareaRef={textareaRef}
-                onSend={submitText}
-                onStop={conversation.handleStop}
-                onCommand={runSlashCommand}
-            />
+            <AssistantThread {...threadProps} empty={greeting} />
+            <AssistantComposer {...composerProps} isMobile={isCompact} onCommand={runSlashCommand} />
         </div>
     );
 }

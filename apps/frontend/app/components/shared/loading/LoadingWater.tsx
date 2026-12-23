@@ -1,3 +1,4 @@
+import { MistPuffs } from "./MistPuffs";
 import { cssVars, MAPLE_LEAF, n1, placeShape, pt, rng } from "./loading-geometry";
 
 const COLUMN = (() => {
@@ -63,17 +64,7 @@ export function LoadingWater() {
                     <svg viewBox="0 0 3840 90" preserveAspectRatio="none">
                         <g id="ls-mist-valley-tile">
                             <rect width="1920" height="90" fill="url(#ls-mist-v-valley)" opacity=".22" />
-                            {VALLEY_PUFFS.map(([cx, cy, rx, ry]) => (
-                                <ellipse
-                                    key={cx}
-                                    cx={cx}
-                                    cy={cy}
-                                    rx={rx}
-                                    ry={ry}
-                                    fill="url(#ls-mist-puff-valley)"
-                                    opacity=".18"
-                                />
-                            ))}
+                            <MistPuffs puffs={VALLEY_PUFFS} fill="url(#ls-mist-puff-valley)" opacity=".18" />
                         </g>
                         <use href="#ls-mist-valley-tile" x="-1920" />
                         <use href="#ls-mist-valley-tile" x="1920" />

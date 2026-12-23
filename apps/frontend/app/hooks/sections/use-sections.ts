@@ -16,6 +16,18 @@ import { taskCache } from "../tasks/optimistic-helpers";
 const sectionCache = (projectId?: string | null) =>
     createOptimisticHelpers<TaskSection>([queryKeys.sections(projectId)]);
 
+function useSectionWrite(projectId?: string | null) {
+    const client = useApiClient();
+    const queryClient = useQueryClient();
+    const cache = sectionCache(projectId);
+    const ends = {
+        onError: (_err: unknown, _input: unknown, context?: { snapshot: ReturnType<typeof cache.snapshot> }) =>
+            context && cache.rollback(queryClient, context.snapshot),
+        onSettled: (data: unknown, error: unknown) => cache.settle(queryClient, data, error),
+    };
+    return { client, queryClient, cache, ends };
+}
+
 const byOrder = (items: TaskSection[]) => items.sort((a, b) => a.orderIndex - b.orderIndex);
 
 export function useSections(projectId?: string | null) {
@@ -42,9 +54,7 @@ export function useAllSections(projectIds: string[], enabled = true): TaskSectio
 }
 
 export function useCreateSection(projectId?: string | null) {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-    const cache = sectionCache(projectId);
+    const { client, queryClient, cache, ends } = useSectionWrite(projectId);
 
     return useMutation({
         mutationFn: withOfflineSupport<{ name: string; orderIndex: number }, TaskSection>(
@@ -78,15 +88,12 @@ export function useCreateSection(projectId?: string | null) {
             );
             return { snapshot };
         },
-        onError: (_err, _input, context) => context && cache.rollback(queryClient, context.snapshot),
-        onSettled: (data, error) => cache.settle(queryClient, data, error),
+        ...ends,
     });
 }
 
 export function useUpdateSection(projectId?: string | null) {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-    const cache = sectionCache(projectId);
+    const { client, queryClient, cache, ends } = useSectionWrite(projectId);
 
     return useMutation({
         mutationFn: withOfflineSupport<{ id: string; name?: string; orderIndex?: number }, TaskSection>(
@@ -98,15 +105,12 @@ export function useUpdateSection(projectId?: string | null) {
             cache.edit(queryClient, (items) =>
                 byOrder(items.map((s) => (s.id === variables.id ? { ...s, ...variables } : s))),
             ),
-        onError: (_err, _input, context) => context && cache.rollback(queryClient, context.snapshot),
-        onSettled: (data, error) => cache.settle(queryClient, data, error),
+        ...ends,
     });
 }
 
 export function useDeleteSection(projectId?: string | null) {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-    const cache = sectionCache(projectId);
+    const { client, queryClient, cache } = useSectionWrite(projectId);
 
     return useMutation({
         mutationFn: async ({ id, name }: { id: string; name: string }) => {

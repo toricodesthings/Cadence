@@ -1,4 +1,5 @@
 import React, { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { inlineEditKeys } from "../../lib/utils/inline-edit-keys";
 import { X, GripVertical } from "lucide-react";
 import { motion } from "framer-motion";
 import {
@@ -81,13 +82,7 @@ export function EditableSubtaskRow<T extends EditableItem>({
                 value={draft.value}
                 onChange={(e) => draft.setValue(e.target.value)}
                 onBlur={draft.commit}
-                onKeyDown={(e) => {
-                    if (e.key === "Enter") e.currentTarget.blur();
-                    if (e.key === "Escape") {
-                        draft.cancel();
-                        e.currentTarget.blur();
-                    }
-                }}
+                onKeyDown={inlineEditKeys(draft.cancel)}
                 className={`flex-1 min-w-0 bg-transparent outline-none text-[14px] leading-6 transition-all duration-300 ${
                     subtask.isComplete ? "text-twilight-text-muted/50 line-through" : "text-twilight-text"
                 }`}

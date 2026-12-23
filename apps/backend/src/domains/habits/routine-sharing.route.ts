@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { and, eq } from "drizzle-orm";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import { cheerSchema, setShareModeSchema, setTurnOrderSchema } from "@cadence/contracts/habit";
 import { createRoutineInviteSchema, listMemberParamSchema } from "@cadence/contracts/sharing";
 import { todayIn } from "@cadence/domain/time";
@@ -11,7 +10,7 @@ import { withCallerRls } from "../../platform/rls";
 import { AppError } from "../../platform/errors";
 import { noteAudience, noteChange, requireOwner, routineAccess, ownerChange } from "../../platform/list-access";
 import { userZone } from "../../platform/user-zone";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import {
     createInvite,
     inviteCreated,
@@ -26,38 +25,33 @@ import {
 import { reorderTurns, turnHabitFrom } from "./routine-turns";
 
 export const routineSharingRoutes = new Hono<AppEnv>()
-    .post(
-        "/:id/invites",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", createRoutineInviteSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const { way } = c.req.valid("json");
-            const { token, expiresAt } = await withCallerRls(c, async (tx, userId) => {
-                const access = await routineAccess(tx, userId, id);
-                requireOwner(access, "routine");
-                if (way === "cheering") return createInvite(tx, userId, { routineId: id }, "view");
-                if (access.shareMode && access.shareMode !== way) {
-                    const current = access.shareMode === "turns" ? "take turns" : "do together";
-                    throw new AppError(409, "MODE_SET", `This routine is shared to ${current}. Switch it first.`);
-                }
-                if (!access.shareMode) {
-                    const today = todayIn(await userZone(tx, userId));
-                    await tx
-                        .update(habits)
-                        .set({
-                            shareMode: way,
-                            ...(way === "turns" ? { turnsFrom: today } : {}),
-                        })
-                        .where(and(eq(habits.id, id), eq(habits.userId, userId)));
-                    if (way === "turns") await writeHabitTurnOrder(tx, id, [userId]);
-                }
-                return createInvite(tx, userId, { routineId: id }, "edit");
-            });
-            return inviteCreated(c, token, expiresAt);
-        },
-    )
-    .post("/:id/cheers", apiValidator("param", uuidParamSchema), apiValidator("json", cheerSchema), async (c) => {
+    .post("/:id/invites", idParam, apiValidator("json", createRoutineInviteSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const { way } = c.req.valid("json");
+        const { token, expiresAt } = await withCallerRls(c, async (tx, userId) => {
+            const access = await routineAccess(tx, userId, id);
+            requireOwner(access, "routine");
+            if (way === "cheering") return createInvite(tx, userId, { routineId: id }, "view");
+            if (access.shareMode && access.shareMode !== way) {
+                const current = access.shareMode === "turns" ? "take turns" : "do together";
+                throw new AppError(409, "MODE_SET", `This routine is shared to ${current}. Switch it first.`);
+            }
+            if (!access.shareMode) {
+                const today = todayIn(await userZone(tx, userId));
+                await tx
+                    .update(habits)
+                    .set({
+                        shareMode: way,
+                        ...(way === "turns" ? { turnsFrom: today } : {}),
+                    })
+                    .where(and(eq(habits.id, id), eq(habits.userId, userId)));
+                if (way === "turns") await writeHabitTurnOrder(tx, id, [userId]);
+            }
+            return createInvite(tx, userId, { routineId: id }, "edit");
+        });
+        return inviteCreated(c, token, expiresAt);
+    })
+    .post("/:id/cheers", idParam, apiValidator("json", cheerSchema), async (c) => {
         const { id } = c.req.valid("param");
         const { targetDate } = c.req.valid("json");
         const access = await withCallerRls(c, async (tx, userId) => {
@@ -76,7 +70,7 @@ export const routineSharingRoutes = new Hono<AppEnv>()
         return c.body(null, 204);
     })
 
-    .patch("/:id/mode", apiValidator("param", uuidParamSchema), apiValidator("json", setShareModeSchema), async (c) => {
+    .patch("/:id/mode", idParam, apiValidator("json", setShareModeSchema), async (c) => {
         const { id } = c.req.valid("param");
         const { mode } = c.req.valid("json");
         await ownerChange(
@@ -107,7 +101,7 @@ export const routineSharingRoutes = new Hono<AppEnv>()
         );
         return c.json({ data: { mode } });
     })
-    .put("/:id/turns", apiValidator("param", uuidParamSchema), apiValidator("json", setTurnOrderSchema), async (c) => {
+    .put("/:id/turns", idParam, apiValidator("json", setTurnOrderSchema), async (c) => {
         const { id } = c.req.valid("param");
         const { order } = c.req.valid("json");
         await ownerChange(
@@ -137,18 +131,9 @@ export const routineSharingRoutes = new Hono<AppEnv>()
         return c.json({ data: { order } });
     })
 
-    .get("/:id/people", apiValidator("param", uuidParamSchema), async (c) => {
-        const { id } = c.req.valid("param");
-        return peopleResponse(c, async (tx, userId) => {
-            await routineAccess(tx, userId, id);
-            return routinePeople(tx, id);
-        });
-    })
+    .get("/:id/people", idParam, (c) => peopleResponse(c, c.req.valid("param").id, routineAccess, routinePeople))
 
-    .delete("/:id/invites", apiValidator("param", uuidParamSchema), async (c) => {
-        const { id } = c.req.valid("param");
-        return resetInvitesResponse(c, (tx, userId) => routineAccess(tx, userId, id), { routineId: id }, "routine");
-    })
+    .delete("/:id/invites", idParam, (c) => resetInvitesResponse(c, c.req.valid("param").id, routineAccess, "routine"))
     .delete("/:id/members/:userId", apiValidator("param", listMemberParamSchema), async (c) => {
         const { id, userId: memberId } = c.req.valid("param");
         return removeMemberResponse(
@@ -167,7 +152,7 @@ export const routineSharingRoutes = new Hono<AppEnv>()
             "routine",
         );
     })
-    .delete("/:id/members", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id/members", idParam, async (c) => {
         const { id } = c.req.valid("param");
         return stopSharingResponse(
             c,

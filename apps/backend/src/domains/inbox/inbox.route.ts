@@ -14,36 +14,28 @@ import {
     updateInboxSectionSchema,
     processInboxItemSchema,
 } from "@cadence/contracts/inbox";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import { throwIfNotFound } from "../../platform/errors";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import { hydrateInboxItem, hydrateInboxItems, processCapture, unprocessCapture, updateCapture } from "./inbox.service";
 import { suggestPlacement } from "../decisions/placement";
 import { assertRowRoom, assertStorageRoom } from "../../platform/storage-ceiling";
 
 export const inboxRoutes = new Hono<AppEnv>()
-    .post(
-        "/:id/process",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", processInboxItemSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const body = c.req.valid("json");
-            const idempotencyKey = getIdempotencyKey(c);
+    .post("/:id/process", idParam, apiValidator("json", processInboxItemSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const body = c.req.valid("json");
+        const idempotencyKey = getIdempotencyKey(c);
 
-            const result = await withCallerRls(c, (tx, userId) =>
-                processCapture(tx, userId, id, body, { idempotencyKey }),
-            );
+        const result = await withCallerRls(c, (tx, userId) => processCapture(tx, userId, id, body, { idempotencyKey }));
 
-            if (!result.alreadyProcessed && result.access) {
-                noteAudience(c, result.access);
-                if (result.broadcast) noteChange(c, { type: "task", task: result.broadcast });
-            }
+        if (!result.alreadyProcessed && result.access) {
+            noteAudience(c, result.access);
+            if (result.broadcast) noteChange(c, { type: "task", task: result.broadcast });
+        }
 
-            return c.json({ data: result.task }, result.alreadyProcessed ? 200 : 201);
-        },
-    )
-    .post("/:id/unprocess", apiValidator("param", uuidParamSchema), async (c) => {
+        return c.json({ data: result.task }, result.alreadyProcessed ? 200 : 201);
+    })
+    .post("/:id/unprocess", idParam, async (c) => {
         const { id } = c.req.valid("param");
         const item = await withCallerRls(c, (tx, userId) => unprocessCapture(tx, userId, id));
         return c.json({ data: item });
@@ -84,7 +76,7 @@ export const inboxRoutes = new Hono<AppEnv>()
 
         return c.json({ data: section }, 201);
     })
-    .patch("/:id", apiValidator("param", uuidParamSchema), apiValidator("json", updateInboxItemSchema), async (c) => {
+    .patch("/:id", idParam, apiValidator("json", updateInboxItemSchema), async (c) => {
         const { id } = c.req.valid("param");
         const body = c.req.valid("json");
 
@@ -95,27 +87,22 @@ export const inboxRoutes = new Hono<AppEnv>()
 
         return c.json({ data: updated });
     })
-    .patch(
-        "/sections/:id",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", updateInboxSectionSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const body = c.req.valid("json");
+    .patch("/sections/:id", idParam, apiValidator("json", updateInboxSectionSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const body = c.req.valid("json");
 
-            const [updated] = await withCallerRls(c, (tx, userId) =>
-                tx
-                    .update(inboxSections)
-                    .set(body)
-                    .where(and(eq(inboxSections.id, id), eq(inboxSections.userId, userId)))
-                    .returning(),
-            );
+        const [updated] = await withCallerRls(c, (tx, userId) =>
+            tx
+                .update(inboxSections)
+                .set(body)
+                .where(and(eq(inboxSections.id, id), eq(inboxSections.userId, userId)))
+                .returning(),
+        );
 
-            throwIfNotFound(updated, "Inbox section");
+        throwIfNotFound(updated, "Inbox section");
 
-            return c.json({ data: updated });
-        },
-    )
+        return c.json({ data: updated });
+    })
     .get("/", apiValidator("query", inboxQuerySchema), async (c) => {
         const items = await withCallerRls(c, async (tx, userId) => {
             const rows = await tx
@@ -135,7 +122,7 @@ export const inboxRoutes = new Hono<AppEnv>()
 
         return c.json({ data: sections });
     })
-    .delete("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const [deleted] = await withCallerRls(c, (tx, userId) =>
@@ -149,7 +136,7 @@ export const inboxRoutes = new Hono<AppEnv>()
 
         return c.json({ data: deleted });
     })
-    .delete("/sections/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/sections/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const [deleted] = await withCallerRls(c, (tx, userId) =>

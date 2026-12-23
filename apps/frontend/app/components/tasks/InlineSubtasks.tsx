@@ -1,3 +1,4 @@
+import { InlineRenameInput } from "../shared/InlineRenameInput";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, ChevronRight, GripVertical, Plus, X } from "lucide-react";
@@ -152,25 +153,11 @@ function InlineSubtaskItem({
             </div>
             <TaskCheckbox subtask={subtask} compact />
             {editing ? (
-                <input
-                    type="text"
-                    autoFocus
-                    onFocus={(e) => e.currentTarget.select()}
+                <InlineRenameInput
+                    draft={draft}
+                    onDone={() => setEditing(false)}
                     data-no-dnd="true"
                     data-no-open="true"
-                    value={draft.value}
-                    onChange={(e) => draft.setValue(e.target.value)}
-                    onBlur={() => {
-                        draft.commit();
-                        setEditing(false);
-                    }}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter") e.currentTarget.blur();
-                        if (e.key === "Escape") {
-                            draft.cancel();
-                            e.currentTarget.blur();
-                        }
-                    }}
                     aria-label="Subtask name"
                     className={`${titleClass} bg-transparent outline-none`}
                 />

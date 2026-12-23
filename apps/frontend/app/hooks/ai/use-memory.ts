@@ -1,5 +1,5 @@
 import { refetchAfterWrites } from "../../lib/api/write-gate";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
     type DurationReport,
     type DurationReportView,
@@ -14,6 +14,11 @@ import { unwrapResponse } from "../../lib/api/helpers";
 import { queryKeys } from "../../lib/api/query-keys";
 import { toastError } from "../../lib/utils/error-toast";
 import { useSettingsCache } from "../core/use-settings";
+
+function refetchMemory(queryClient: QueryClient) {
+    void refetchAfterWrites(queryClient, queryKeys.ai.memory);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.ai.durationEvidence });
+}
 
 export function useMemoryPage(enabled = true) {
     const client = useApiClient();
@@ -78,10 +83,7 @@ export function useForgetMemory() {
             if (context?.before) queryClient.setQueryData(queryKeys.ai.memory, context.before);
             toastError(error, "Couldn’t forget that");
         },
-        onSettled: () => {
-            void refetchAfterWrites(queryClient, queryKeys.ai.memory);
-            void queryClient.invalidateQueries({ queryKey: queryKeys.ai.durationEvidence });
-        },
+        onSettled: () => refetchMemory(queryClient),
     });
 }
 
@@ -91,10 +93,7 @@ export function useRestoreMemory() {
     return useMutation({
         mutationFn: async (id: string) =>
             unwrapResponse(await client.api.ai.memory[":id"].restore.$post({ param: { id } })),
-        onSettled: () => {
-            void refetchAfterWrites(queryClient, queryKeys.ai.memory);
-            void queryClient.invalidateQueries({ queryKey: queryKeys.ai.durationEvidence });
-        },
+        onSettled: () => refetchMemory(queryClient),
         onError: (error) => toastError(error, "Couldn’t bring that back"),
     });
 }
@@ -143,30 +142,32 @@ export function useReportedDuration(taskId: string, completedAt: string | null |
     });
 }
 
-export function useSetReportedDuration(taskId: string, completedAt: string | null | undefined) {
-    const client = useApiClient();
+/** Say (or unsay, with null) how long something took, and keep the shown answer in step. */
+function useReportedMutation<T>(
+    key: readonly unknown[],
+    send: (input: { value: DurationValue; anchored: boolean } | null) => Promise<T | null>,
+) {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: async (
-            input: { value: DurationValue; anchored: boolean } | null,
-        ): Promise<DurationReportView | null> => {
-            if (input === null) {
-                unwrapResponse(
-                    await client.api.ai.memory.duration.$delete({
-                        json: { taskId, ...(completedAt && { completedAt }) },
-                    }),
-                );
-                return null;
-            }
-            if (!completedAt) throw new Error("No completion to answer for");
-            return unwrapResponse(
-                await client.api.ai.memory.duration.$post({ json: { taskId, completedAt, ...input } }),
-            );
-        },
+        mutationFn: send,
         onSuccess: (view) => {
-            queryClient.setQueryData(queryKeys.ai.duration(taskId, completedAt), view);
+            queryClient.setQueryData(key, view);
             void queryClient.invalidateQueries({ queryKey: queryKeys.ai.durationEvidence });
         },
+    });
+}
+
+export function useSetReportedDuration(taskId: string, completedAt: string | null | undefined) {
+    const client = useApiClient();
+    return useReportedMutation<DurationReportView>(queryKeys.ai.duration(taskId, completedAt), async (input) => {
+        if (input === null) {
+            unwrapResponse(
+                await client.api.ai.memory.duration.$delete({ json: { taskId, ...(completedAt && { completedAt }) } }),
+            );
+            return null;
+        }
+        if (!completedAt) throw new Error("No completion to answer for");
+        return unwrapResponse(await client.api.ai.memory.duration.$post({ json: { taskId, completedAt, ...input } }));
     });
 }
 
@@ -185,28 +186,12 @@ export function useReportedRoutineDuration(habitId: string, day: string, time: s
 
 export function useSetReportedRoutineDuration(habitId: string, day: string, time: string | null) {
     const client = useApiClient();
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async (
-            input: { value: DurationValue; anchored: boolean } | null,
-        ): Promise<RoutineDurationView | null> => {
-            if (input === null) {
-                unwrapResponse(
-                    await client.api.ai.memory.duration.routine.$delete({
-                        json: { habitId, day, ...(time && { time }) },
-                    }),
-                );
-                return null;
-            }
-            return unwrapResponse(
-                await client.api.ai.memory.duration.routine.$post({
-                    json: { habitId, day, ...(time && { time }), ...input },
-                }),
-            );
-        },
-        onSuccess: (view) => {
-            queryClient.setQueryData(queryKeys.ai.routineDuration(habitId, day, time), view);
-            void queryClient.invalidateQueries({ queryKey: queryKeys.ai.durationEvidence });
-        },
+    const at = { habitId, day, ...(time && { time }) };
+    return useReportedMutation<RoutineDurationView>(queryKeys.ai.routineDuration(habitId, day, time), async (input) => {
+        if (input === null) {
+            unwrapResponse(await client.api.ai.memory.duration.routine.$delete({ json: at }));
+            return null;
+        }
+        return unwrapResponse(await client.api.ai.memory.duration.routine.$post({ json: { ...at, ...input } }));
     });
 }

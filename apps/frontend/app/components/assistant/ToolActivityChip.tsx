@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { Check, ChevronRight, LoaderCircle, Inbox, X } from "lucide-react";
 import { AssistantSigil } from "./AssistantSigil";
@@ -22,6 +23,19 @@ function formatInput(input: unknown): string {
         .filter(([, v]) => v !== undefined)
         .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
         .join(", ");
+}
+
+function SettlePop({ still, children }: { still: boolean | null; children: ReactNode }) {
+    return (
+        <motion.span
+            initial={still ? false : { scale: 0.4, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={SETTLE_POP}
+            className="inline-flex"
+        >
+            {children}
+        </motion.span>
+    );
 }
 
 export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pending?: boolean }) {
@@ -54,18 +68,13 @@ export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pendin
                 {pending ? (
                     <LoaderCircle size={11} className="animate-spin text-accent-primary" />
                 ) : (
-                    <motion.span
-                        initial={reduceMotion ? false : { scale: 0.4, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={SETTLE_POP}
-                        className="inline-flex"
-                    >
+                    <SettlePop still={reduceMotion}>
                         {failed ? (
                             <X size={11} className="text-feedback-error" />
                         ) : (
                             <Check size={11} className="text-feedback-success" />
                         )}
-                    </motion.span>
+                    </SettlePop>
                 )}
                 <span className={pending && !reduceMotion ? "animate-pulse" : undefined}>{summary}</span>
                 {calls.length > 1 ? <span className="opacity-70">· {calls.length}</span> : null}
@@ -116,14 +125,9 @@ export function WriteConfirmChip({ label }: { label: string }) {
             aria-live="polite"
             aria-label={label}
         >
-            <motion.span
-                initial={reduceMotion ? false : { scale: 0.4, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={SETTLE_POP}
-                className="inline-flex"
-            >
+            <SettlePop still={reduceMotion}>
                 <Inbox size={11} />
-            </motion.span>
+            </SettlePop>
             <span>{label}</span>
         </motion.span>
     );

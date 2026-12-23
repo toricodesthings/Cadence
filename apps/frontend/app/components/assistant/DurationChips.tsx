@@ -1,3 +1,4 @@
+import { useEscapeDismiss } from "../../lib/utils/use-escape-dismiss";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { DurationReportView, DurationValue } from "@cadence/contracts/memory";
@@ -182,15 +183,7 @@ export function DurationChips({
     }, []);
 
     const saving = phase.kind === "saving";
-    useEffect(() => {
-        const node = box.current;
-        if (!node) return;
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape" && !saving) toast.dismiss(id);
-        };
-        node.addEventListener("keydown", onKeyDown);
-        return () => node.removeEventListener("keydown", onKeyDown);
-    }, [id, saving]);
+    useEscapeDismiss(box, id, saving);
 
     const save = async (value: DurationValue, anchored: boolean) => {
         setPhase({ kind: "saving", value, anchored });

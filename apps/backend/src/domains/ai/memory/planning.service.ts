@@ -1,3 +1,4 @@
+import { storedSettings } from "../../../platform/user-settings";
 import { and, desc, eq, gt, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import type {
     FindTimeBody,
@@ -21,7 +22,6 @@ import {
     projects,
     subtasks,
     tasks,
-    users,
 } from "../../../db/schema";
 import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
@@ -73,13 +73,8 @@ export interface SlotChange {
 export async function recordSlot(env: Env, userId: string, change: SlotChange, now: Date = new Date()): Promise<void> {
     try {
         await withRls(getDbClient(env), userId, async (tx) => {
-            const [settingsRow] = await tx
-                .select({ settings: users.settings })
-                .from(users)
-                .where(eq(users.id, userId))
-                .limit(1)
-                .for("share");
-            if (!planningOn(memoryStateOf(settingsRow?.settings)) || change.after.recurrenceRule) return;
+            const settings = await storedSettings(tx, userId, "share");
+            if (!planningOn(memoryStateOf(settings)) || change.after.recurrenceRule) return;
             const zone = await userZone(tx, userId);
             const today = todayIn(zone, now);
             const suggestedToday = and(
@@ -119,7 +114,7 @@ export async function recordSlot(env: Env, userId: string, change: SlotChange, n
                             day,
                             zone,
                             now: now.toISOString(),
-                            ...dayHoursOf(settingsRow?.settings),
+                            ...dayHoursOf(settings),
                             busy,
                             preferred: [],
                         }),

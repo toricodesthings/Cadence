@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { getNativeStore, getWebStorage, IS_DESKTOP_RUNTIME } from "../../platform/runtime";
-import { createExternalStore } from "../../lib/utils/external-store";
+import { createPersistedStore } from "../../lib/utils/persisted-store";
 
 export type DesktopLayoutScale = number;
 
@@ -14,10 +14,6 @@ export const DESKTOP_LAYOUT_SCALES: readonly DesktopLayoutScale[] = [
 ];
 
 const LEGACY_SCALES: Record<string, DesktopLayoutScale> = { compact: 95, default: 100, comfortable: 110, large: 115 };
-
-let loaded = false;
-let loadPromise: Promise<void> | null = null;
-const scaleStore = createExternalStore<DesktopLayoutScale>(DESKTOP_LAYOUT_SCALE_DEFAULT);
 
 function parsePersistedScale(value: unknown): DesktopLayoutScale | null {
     if (typeof value === "string" && value in LEGACY_SCALES) return LEGACY_SCALES[value];
@@ -48,44 +44,22 @@ async function persistScale(scale: DesktopLayoutScale) {
     getWebStorage()?.setItem(DESKTOP_LAYOUT_SCALE_STORAGE_KEY, String(scale));
 }
 
-async function ensureLoaded() {
-    if (loaded) {
-        return;
-    }
-
-    if (!loadPromise) {
-        loadPromise = (async () => {
-            const stored = await readPersistedScale();
-            loaded = true;
-            scaleStore.set(stored ?? DESKTOP_LAYOUT_SCALE_DEFAULT);
-        })();
-    }
-
-    await loadPromise;
-}
-
-function subscribe(listener: () => void) {
-    void ensureLoaded();
-    return scaleStore.subscribe(listener);
-}
-
-function getSnapshot() {
-    void ensureLoaded();
-    return scaleStore.get();
-}
+const scaleStore = createPersistedStore<DesktopLayoutScale>(
+    DESKTOP_LAYOUT_SCALE_DEFAULT,
+    async () => (await readPersistedScale()) ?? DESKTOP_LAYOUT_SCALE_DEFAULT,
+);
 
 function getServerSnapshot(): DesktopLayoutScale {
     return DESKTOP_LAYOUT_SCALE_DEFAULT;
 }
 
 async function setDesktopLayoutScale(nextScale: DesktopLayoutScale) {
-    loaded = true;
     scaleStore.set(nextScale);
     await persistScale(nextScale);
 }
 
 async function stepDesktopLayoutScale(direction: 1 | -1) {
-    await ensureLoaded();
+    await scaleStore.ensureLoaded();
 
     const currentIndex = DESKTOP_LAYOUT_SCALES.indexOf(scaleStore.get());
     const nextIndex = Math.max(0, Math.min(DESKTOP_LAYOUT_SCALES.length - 1, currentIndex + direction));
@@ -93,7 +67,7 @@ async function stepDesktopLayoutScale(direction: 1 | -1) {
 }
 
 export function useDesktopLayoutScale() {
-    const layoutScale = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+    const layoutScale = useSyncExternalStore(scaleStore.subscribe, scaleStore.getSnapshot, getServerSnapshot);
 
     return {
         layoutScale,

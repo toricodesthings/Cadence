@@ -168,17 +168,7 @@ function paintBank(cv: HTMLCanvasElement, bank: Bank, pal: Palette, vw: number, 
         const x = edge + s * (0.25 + r() * 0.3);
         const y = r() * h;
         const rx = s * (0.18 + r() * 0.16);
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(1, 0.14);
-        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-        g.addColorStop(0, rgba(tones[0], 0.32));
-        g.addColorStop(1, rgba(tones[0], 0));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, rx, 0, TAU);
-        ctx.fill();
-        ctx.restore();
+        glow(ctx, x, y, rx, rx * 0.14, tones[0], 0.32);
     }
 
     out.filter = `blur(${Math.max(2, Math.round(s * 0.014 * RES))}px)`;

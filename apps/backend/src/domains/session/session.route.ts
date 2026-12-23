@@ -13,6 +13,7 @@ import {
     MISTWOOD_RESOURCE,
     toBase64Url,
     verifyAppToken,
+    newUserRow,
 } from "../../platform/auth";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
@@ -195,15 +196,10 @@ export async function syncUserProfile(env: Env, userId: string, picture: string 
     if (!env.HYPERDRIVE) return;
     try {
         const db = getDbClient(env);
-        const trimmedName = name?.trim().slice(0, 64) || undefined;
         await withRls(db, userId, async (tx) => {
             await tx
                 .insert(users)
-                .values({
-                    id: userId,
-                    ...(picture ? { image: picture } : {}),
-                    ...(trimmedName ? { settings: { profile: { name: trimmedName } } } : {}),
-                })
+                .values(newUserRow(userId, picture, name))
                 .onConflictDoUpdate({
                     target: users.id,
                     set: { image: picture },

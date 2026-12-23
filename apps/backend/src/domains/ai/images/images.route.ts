@@ -1,9 +1,9 @@
+import { imageRefs } from "../persistence/conversation-repo";
 import { Hono } from "hono";
 import type { AppEnv } from "../../../platform/types";
 import { bodyLimit } from "hono/body-limit";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import {
     CHAT_FILE_LIMITS,
     CHAT_IMAGE_LIMITS,
@@ -18,7 +18,7 @@ import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { hashIdentifier, logger } from "../../../platform/log";
 import { getRateLimitRedis } from "../../../platform/redis";
 import { getRequestId } from "../../../platform/request-log";
-import { apiValidator } from "../../../platform/validation";
+import { apiValidator, idParam } from "../../../platform/validation";
 import { checkPdf } from "../../../platform/pdf";
 import { requireBucket, sanitizeStillWebp, webpResponse } from "../../../platform/webp";
 import { readImageUsage, resolveLimits } from "../safety/rate-limit";
@@ -176,44 +176,37 @@ export const aiImageRoutes = new Hono<AppEnv>()
             return c.json({ data }, reused ? 200 : 201);
         },
     )
-    .post(
-        "/:id/report",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", chatImageReportSchema),
-        async (c) => {
-            const userId = c.get("userId");
-            const { id } = c.req.valid("param");
-            const { requestId } = c.req.valid("json");
+    .post("/:id/report", idParam, apiValidator("json", chatImageReportSchema), async (c) => {
+        const userId = c.get("userId");
+        const { id } = c.req.valid("param");
+        const { requestId } = c.req.valid("json");
 
-            const [row] = await withCallerRls(c, (tx) =>
-                tx
-                    .update(aiImages)
-                    .set({
-                        diagnosticsSharedAt: sql`now()`,
-                        lastUsedAt: sql`greatest(${aiImages.lastUsedAt}, now() + ${`${REPORT_KEEP_DAYS} days`}::interval)`,
-                    })
-                    .where(and(eq(aiImages.id, id), eq(aiImages.userId, userId)))
-                    .returning({ id: aiImages.id }),
-            );
-            throwIfNotFound(row, "Image");
+        const [row] = await withCallerRls(c, (tx) =>
+            tx
+                .update(aiImages)
+                .set({
+                    diagnosticsSharedAt: sql`now()`,
+                    lastUsedAt: sql`greatest(${aiImages.lastUsedAt}, now() + ${`${REPORT_KEEP_DAYS} days`}::interval)`,
+                })
+                .where(and(eq(aiImages.id, id), eq(aiImages.userId, userId)))
+                .returning({ id: aiImages.id }),
+        );
+        throwIfNotFound(row, "Image");
 
-            logger.warn("ai", "ai_image_reported", {
-                requestId: requestId ?? getRequestId(c),
-                userHash: await hashIdentifier(userId),
-                imageId: id,
-            });
-            return c.json({ data: { id, reported: true } });
-        },
-    )
-    .get("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+        logger.warn("ai", "ai_image_reported", {
+            requestId: requestId ?? getRequestId(c),
+            userHash: await hashIdentifier(userId),
+            imageId: id,
+        });
+        return c.json({ data: { id, reported: true } });
+    })
+    .get("/:id", idParam, async (c) => {
         const userId = c.get("userId");
         const { id } = c.req.valid("param");
         const bucket = requireBucket(c.env, "Image");
 
         const [row] = await withCallerRls(c, (tx) =>
-            tx
-                .select({ id: aiImages.id, mediaType: aiImages.mediaType })
-                .from(aiImages)
+            imageRefs(tx)
                 .where(and(eq(aiImages.id, id), eq(aiImages.userId, userId)))
                 .limit(1),
         );
@@ -226,16 +219,14 @@ export const aiImageRoutes = new Hono<AppEnv>()
 
         return webpResponse(object, AI_IMAGE_CACHE_CONTROL, row.mediaType);
     })
-    .delete("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id", idParam, async (c) => {
         const userId = c.get("userId");
         const { id } = c.req.valid("param");
         const bucket = requireBucket(c.env, "Image");
         const userKey = await hashIdentifier(userId);
 
         await withCallerRls(c, async (tx) => {
-            const [row] = await tx
-                .select({ id: aiImages.id, mediaType: aiImages.mediaType })
-                .from(aiImages)
+            const [row] = await imageRefs(tx)
                 .where(and(eq(aiImages.id, id), eq(aiImages.userId, userId), isNull(aiImages.sentAt)))
                 .limit(1);
             throwIfNotFound(row, "Image");

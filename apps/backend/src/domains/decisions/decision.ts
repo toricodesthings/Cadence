@@ -1,5 +1,6 @@
+import { storedSettings } from "../../platform/user-settings";
 import { eq } from "drizzle-orm";
-import { projects, users } from "../../db/schema";
+import { projects } from "../../db/schema";
 import { addDailySpend, spendWithinCap, withinDailyBudget } from "../../platform/daily-budget";
 import { logger } from "../../platform/log";
 import type { Tx } from "../../types/db";
@@ -37,8 +38,7 @@ export function decisionModel(env: Env): string | null {
 }
 
 export async function intelligenceOf(tx: Tx, userId: string) {
-    const [user] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
-    return user?.settings?.tasks?.intelligence;
+    return (await storedSettings(tx, userId))?.tasks?.intelligence;
 }
 
 export async function projectNames(tx: Tx, userId: string): Promise<Map<string, string>> {

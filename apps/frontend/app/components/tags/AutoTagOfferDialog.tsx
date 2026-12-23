@@ -1,3 +1,4 @@
+import { ConfirmFooter } from "../shared/ConfirmFooter";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as AlertDialog from "../primitives/AlertDialog";
 import { Button } from "../primitives/Button";
@@ -65,18 +66,11 @@ export function AutoTagOfferDialog() {
                         They'll get "{offer?.tagName}", like new tasks there.
                     </AlertDialog.Description>
                 </AlertDialog.Header>
-                <AlertDialog.Footer>
-                    <AlertDialog.Cancel asChild>
-                        <Button variant="ghost" size="md">
-                            Not now
-                        </Button>
-                    </AlertDialog.Cancel>
-                    <AlertDialog.Action asChild>
-                        <Button size="md" onClick={confirm}>
-                            Tag {offer ? count(offer.taskIds.length) : ""}
-                        </Button>
-                    </AlertDialog.Action>
-                </AlertDialog.Footer>
+                <ConfirmFooter cancelLabel="Not now">
+                    <Button size="md" onClick={confirm}>
+                        Tag {offer ? count(offer.taskIds.length) : ""}
+                    </Button>
+                </ConfirmFooter>
             </AlertDialog.Content>
         </AlertDialog.Root>
     );

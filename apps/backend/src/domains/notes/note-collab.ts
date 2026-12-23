@@ -1,3 +1,4 @@
+import { forbidSockets } from "../../platform/ws-close";
 import { NOTE_COLLAB_PROTOCOL, noteCollabSnapshotSchema, WS_CLOSE } from "@cadence/contracts/live";
 import * as Y from "yjs";
 import type { Connection, ConnectionContext } from "partyserver";
@@ -163,11 +164,7 @@ export class NoteCollab extends YServer {
     }
 
     async closeAll(): Promise<void> {
-        for (const ws of this.ctx.getWebSockets()) {
-            try {
-                ws.close(WS_CLOSE.forbidden, "unshared");
-            } catch {}
-        }
+        forbidSockets(this.ctx.getWebSockets(), "unshared");
     }
 }
 

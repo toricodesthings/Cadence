@@ -32,3 +32,25 @@ export const Thumb = ({
 }: RadixScrollArea.ScrollAreaThumbProps & { ref?: React.Ref<HTMLDivElement> }) => (
     <RadixScrollArea.Thumb className={`rounded-full bg-white/8 ${className}`} {...props} />
 );
+
+/** A whole scroller with its vertical bar; reach for the parts only when it needs more. */
+export const Pane = ({
+    className,
+    viewportClassName,
+    viewportRef,
+    children,
+}: {
+    className?: string;
+    viewportClassName?: string;
+    viewportRef?: React.Ref<HTMLDivElement>;
+    children: React.ReactNode;
+}) => (
+    <Root className={className}>
+        <Viewport ref={viewportRef} className={viewportClassName}>
+            {children}
+        </Viewport>
+        <Scrollbar>
+            <Thumb />
+        </Scrollbar>
+    </Root>
+);

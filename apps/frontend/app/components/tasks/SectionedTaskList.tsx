@@ -1,3 +1,4 @@
+import { useSectionEditing } from "../../hooks/sections/use-section-editing";
 import { useState, useMemo, useCallback } from "react";
 import { EmptyState } from "./EmptyState";
 import { ArrowDown, ArrowUp, ChevronRight, Columns3, EllipsisVertical, Pencil, Trash2 } from "lucide-react";
@@ -5,8 +6,7 @@ import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { AnimatePresence, motion } from "framer-motion";
 import { TaskList } from "../tasks/TaskList";
-import { useSections, useCreateSection, useUpdateSection, useDeleteSection } from "../../hooks/sections/use-sections";
-import { useSectionReorder } from "../../hooks/sections/use-section-reorder";
+
 import { useSortSensors } from "../../hooks/ui/use-sort-sensors";
 import { SortableSection } from "./SortableSection";
 import { Reveal } from "../shared/Reveal";
@@ -47,13 +47,9 @@ export function SectionedTaskList({
     onManageSections,
     hideEmptySections = false,
 }: SectionedTaskListProps) {
-    const { data: sections = [] } = useSections(projectId);
-    const createSection = useCreateSection(projectId);
-    const updateSection = useUpdateSection(projectId);
-    const deleteSection = useDeleteSection(projectId);
+    const { sections, createSection, updateSection, deleteSection, reorder } = useSectionEditing(projectId);
     const shell = useShellMode();
     const access = useListAccess(projectId);
-    const reorder = useSectionReorder(projectId, sections);
     const sensors = useSortSensors();
     const inlineAdd = !shell.isCompact && access.canEdit;
     const manageInSheet = shell.isCompact && access.canEdit && onManageSections;

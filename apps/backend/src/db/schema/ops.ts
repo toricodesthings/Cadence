@@ -11,12 +11,21 @@ import {
     uniqueIndex,
     unique,
     primaryKey,
-    foreignKey,
     check,
     pgPolicy,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { id, createdAt, updatedAt, nowTimestamp, timestamptz, rlsUserId, ownerAccess } from "./columns";
+import {
+    id,
+    createdAt,
+    updatedAt,
+    nowTimestamp,
+    timestamptz,
+    rlsUserId,
+    ownerAccess,
+    compositeFk,
+    parentId,
+} from "./columns";
 import {
     confidenceTierEnum,
     sourceSurfaceEnum,
@@ -173,11 +182,12 @@ export const taskNlpMetadata = pgTable(
         createdAt: createdAt(),
     },
     (table) => ({
-        taskUserFk: foreignKey({
-            name: "task_nlp_metadata_task_user_fk",
-            columns: [table.taskId, table.userId],
-            foreignColumns: [tasks.id, tasks.userId],
-        }).onDelete("cascade"),
+        taskUserFk: compositeFk(
+            "task_nlp_metadata_task_user_fk",
+            [table.taskId, table.userId],
+            [tasks.id, tasks.userId],
+            "cascade",
+        ),
         taskIdIdx: uniqueIndex("task_nlp_metadata_task_id_unique").on(table.taskId),
         userIdIdx: index("task_nlp_metadata_user_id_idx").on(table.userId),
         parseResultCheck: check("task_nlp_metadata_parse_result_check", sql`jsonb_typeof(parse_result) = 'object'`),
@@ -246,9 +256,7 @@ export const savedFocusViews = pgTable(
 export const savedFocusViewStates = pgTable(
     "saved_focus_view_states",
     {
-        focusViewId: uuid("focus_view_id")
-            .references(() => savedFocusViews.id, { onDelete: "cascade" })
-            .notNull(),
+        focusViewId: parentId("focus_view_id", () => savedFocusViews.id),
         state: taskStateEnum("state").notNull(),
     },
     (table) => ({
@@ -271,16 +279,18 @@ export const savedFocusViewProjects = pgTable(
     },
     (table) => ({
         pk: primaryKey({ columns: [table.focusViewId, table.projectId] }),
-        viewUserFk: foreignKey({
-            name: "saved_focus_view_projects_view_user_fk",
-            columns: [table.focusViewId, table.userId],
-            foreignColumns: [savedFocusViews.id, savedFocusViews.userId],
-        }).onDelete("cascade"),
-        projectUserFk: foreignKey({
-            name: "saved_focus_view_projects_project_user_fk",
-            columns: [table.projectId, table.userId],
-            foreignColumns: [projects.id, projects.userId],
-        }).onDelete("cascade"),
+        viewUserFk: compositeFk(
+            "saved_focus_view_projects_view_user_fk",
+            [table.focusViewId, table.userId],
+            [savedFocusViews.id, savedFocusViews.userId],
+            "cascade",
+        ),
+        projectUserFk: compositeFk(
+            "saved_focus_view_projects_project_user_fk",
+            [table.projectId, table.userId],
+            [projects.id, projects.userId],
+            "cascade",
+        ),
         ...ownerAccess("saved_focus_view_projects"),
     }),
 ).enableRLS();
@@ -294,16 +304,18 @@ export const savedFocusViewTags = pgTable(
     },
     (table) => ({
         pk: primaryKey({ columns: [table.focusViewId, table.tagId] }),
-        viewUserFk: foreignKey({
-            name: "saved_focus_view_tags_view_user_fk",
-            columns: [table.focusViewId, table.userId],
-            foreignColumns: [savedFocusViews.id, savedFocusViews.userId],
-        }).onDelete("cascade"),
-        tagUserFk: foreignKey({
-            name: "saved_focus_view_tags_tag_user_fk",
-            columns: [table.tagId, table.userId],
-            foreignColumns: [tags.id, tags.userId],
-        }).onDelete("cascade"),
+        viewUserFk: compositeFk(
+            "saved_focus_view_tags_view_user_fk",
+            [table.focusViewId, table.userId],
+            [savedFocusViews.id, savedFocusViews.userId],
+            "cascade",
+        ),
+        tagUserFk: compositeFk(
+            "saved_focus_view_tags_tag_user_fk",
+            [table.tagId, table.userId],
+            [tags.id, tags.userId],
+            "cascade",
+        ),
         ...ownerAccess("saved_focus_view_tags"),
     }),
 ).enableRLS();

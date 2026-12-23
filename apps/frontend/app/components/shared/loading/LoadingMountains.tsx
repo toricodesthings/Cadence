@@ -1,3 +1,4 @@
+import { MistPuffs } from "./MistPuffs";
 import { cssVars, n1, polyline, pt, risingEdges, rng, smoothThrough, yAt, type Pt } from "./loading-geometry";
 
 const ridge = (points: readonly Pt[]) => `M0,1080L${polyline(points).slice(1)}L1920,1080Z`;
@@ -185,6 +186,9 @@ const MIST_PUFFS: readonly (readonly [number, number, number, number])[] = [
     [1720, 60, 320, 26],
 ];
 
+const facePaths = <K extends "lit" | "shade">(faces: readonly Record<K, string>[], side: K) =>
+    faces.map((f) => <path key={f[side]} d={f[side]} />);
+
 export function LoadingMountains() {
     return (
         <>
@@ -193,9 +197,7 @@ export function LoadingMountains() {
                     <g filter="url(#ls-blur-distant)">
                         <path d={DISTANT_D} fill="url(#ls-distant)" />
                         <g className="ls-key" fill="url(#ls-face-lit)" opacity=".6">
-                            {DISTANT_FACES.map((f) => (
-                                <path key={f.lit} d={f.lit} />
-                            ))}
+                            {facePaths(DISTANT_FACES, "lit")}
                         </g>
                         <path className="ls-key" d={DISTANT_D} fill="url(#ls-moonlight)" opacity=".6" />
                         <path
@@ -215,21 +217,13 @@ export function LoadingMountains() {
                     <rect y="540" width="1920" height="260" fill="url(#ls-haze-far)" />
                     <g filter="url(#ls-blur-ridge)">
                         <path d={ridge(FAR)} fill="url(#mountain-back-1)" />
-                        <g fill="url(#ls-face-shade)">
-                            {FAR_FACES.map((f) => (
-                                <path key={f.shade} d={f.shade} />
-                            ))}
-                        </g>
+                        <g fill="url(#ls-face-shade)">{facePaths(FAR_FACES, "shade")}</g>
                         <g className="ls-key" fill="url(#ls-face-lit)">
-                            {FAR_FACES.map((f) => (
-                                <path key={f.lit} d={f.lit} />
-                            ))}
+                            {facePaths(FAR_FACES, "lit")}
                         </g>
                         <path className="ls-key" d={ridge(FAR)} fill="url(#ls-moonlight)" opacity=".8" />
                         <g className="ls-winter" fill="url(#ls-snow-face)">
-                            {FAR_FACES.map((f) => (
-                                <path key={f.lit} d={f.lit} />
-                            ))}
+                            {facePaths(FAR_FACES, "lit")}
                             {FAR_FACES.map((f) => (
                                 <path key={f.shade} d={f.shade} opacity=".4" />
                             ))}
@@ -254,17 +248,7 @@ export function LoadingMountains() {
                     <svg viewBox="0 0 3840 130" preserveAspectRatio="none">
                         <g id="ls-mist-far-tile">
                             <rect width="1920" height="130" fill="url(#ls-mist-v-far)" opacity=".16" />
-                            {MIST_PUFFS.map(([cx, cy, rx, ry]) => (
-                                <ellipse
-                                    key={cx}
-                                    cx={cx}
-                                    cy={cy}
-                                    rx={rx}
-                                    ry={ry}
-                                    fill="url(#ls-mist-puff-far)"
-                                    opacity=".14"
-                                />
-                            ))}
+                            <MistPuffs puffs={MIST_PUFFS} fill="url(#ls-mist-puff-far)" opacity=".14" />
                         </g>
                         <use href="#ls-mist-far-tile" x="-1920" />
                         <use href="#ls-mist-far-tile" x="1920" />

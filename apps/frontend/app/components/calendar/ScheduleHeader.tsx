@@ -96,6 +96,22 @@ function buildSubtitleLabel(viewMode: CalendarViewMode, currentDate: LocalDate, 
     return show(currentDate, { weekday: "long", day: "numeric" });
 }
 
+function OverflowMenu({ className, children }: { className: string; children: React.ReactNode }) {
+    return (
+        <Popover.Root>
+            <Popover.Trigger asChild>
+                <button type="button" className={className} aria-label="Display & calendar options">
+                    <EllipsisVertical size={18} aria-hidden="true" />
+                </button>
+            </Popover.Trigger>
+            <Popover.Content side="bottom" align="end" className={SCHEDULE_MENU}>
+                {children}
+                <LayoutScaleMenuRow panel />
+            </Popover.Content>
+        </Popover.Root>
+    );
+}
+
 export function ScheduleHeader({
     year,
     month,
@@ -165,21 +181,9 @@ export function ScheduleHeader({
                         </button>
                     </div>
                     {overflowContent && (
-                        <Popover.Root>
-                            <Popover.Trigger asChild>
-                                <button
-                                    type="button"
-                                    className="btn-icon touch-target rounded-full text-twilight-text-muted hover:text-twilight-text hover:bg-white/[0.06]"
-                                    aria-label="Display & calendar options"
-                                >
-                                    <EllipsisVertical size={18} aria-hidden="true" />
-                                </button>
-                            </Popover.Trigger>
-                            <Popover.Content side="bottom" align="end" className={SCHEDULE_MENU}>
-                                {overflowContent}
-                                <LayoutScaleMenuRow panel />
-                            </Popover.Content>
-                        </Popover.Root>
+                        <OverflowMenu className="btn-icon touch-target rounded-full text-twilight-text-muted hover:text-twilight-text hover:bg-white/[0.06]">
+                            {overflowContent}
+                        </OverflowMenu>
                     )}
                 </div>
                 <div className="flex items-center gap-1 mt-1.5">
@@ -235,23 +239,7 @@ export function ScheduleHeader({
 
                     {onAddTask ? <HeaderAddButton label="Add" onClick={onAddTask} /> : null}
 
-                    {overflowContent && (
-                        <Popover.Root>
-                            <Popover.Trigger asChild>
-                                <button
-                                    type="button"
-                                    className={HEADER_ICON_BUTTON}
-                                    aria-label="Display & calendar options"
-                                >
-                                    <EllipsisVertical size={18} aria-hidden="true" />
-                                </button>
-                            </Popover.Trigger>
-                            <Popover.Content side="bottom" align="end" className={SCHEDULE_MENU}>
-                                {overflowContent}
-                                <LayoutScaleMenuRow panel />
-                            </Popover.Content>
-                        </Popover.Root>
-                    )}
+                    {overflowContent && <OverflowMenu className={HEADER_ICON_BUTTON}>{overflowContent}</OverflowMenu>}
                 </>
             }
         />

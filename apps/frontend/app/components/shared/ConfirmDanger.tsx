@@ -1,3 +1,4 @@
+import { ConfirmFooter } from "./ConfirmFooter";
 import type { ReactNode } from "react";
 import * as AlertDialog from "../primitives/AlertDialog";
 import { Button } from "../primitives/Button";
@@ -29,18 +30,11 @@ export function ConfirmDanger({
                     <AlertDialog.Title>{title}</AlertDialog.Title>
                     <AlertDialog.Description>{description}</AlertDialog.Description>
                 </AlertDialog.Header>
-                <AlertDialog.Footer>
-                    <AlertDialog.Cancel asChild>
-                        <Button variant="ghost" size="md">
-                            Cancel
-                        </Button>
-                    </AlertDialog.Cancel>
-                    <AlertDialog.Action asChild>
-                        <Button variant="danger" size="md" onClick={onConfirm}>
-                            {confirmLabel}
-                        </Button>
-                    </AlertDialog.Action>
-                </AlertDialog.Footer>
+                <ConfirmFooter>
+                    <Button variant="danger" size="md" onClick={onConfirm}>
+                        {confirmLabel}
+                    </Button>
+                </ConfirmFooter>
             </AlertDialog.Content>
         </AlertDialog.Root>
     );

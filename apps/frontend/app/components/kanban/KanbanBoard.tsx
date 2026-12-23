@@ -1,3 +1,4 @@
+import { useSectionEditing } from "../../hooks/sections/use-section-editing";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { EmptyState } from "../tasks/EmptyState";
 import { groupTasksBySection } from "../../lib/utils/task/group-by-section";
@@ -20,8 +21,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
 import { Columns3, Plus, EllipsisVertical, Pencil, Trash2, ArrowLeft, ArrowRight } from "lucide-react";
-import { useSections, useCreateSection, useDeleteSection, useUpdateSection } from "../../hooks/sections/use-sections";
-import { useSectionReorder } from "../../hooks/sections/use-section-reorder";
+
 import { useListAccess } from "../../hooks/sharing/use-list-access";
 import { FoldColumn, SECTION_SORT, SortableSection } from "../tasks/SortableSection";
 import { useSubtasksByTaskIds } from "../../hooks/tasks/use-subtasks";
@@ -232,11 +232,7 @@ export function KanbanBoard({
 }: KanbanBoardProps) {
     const shell = useShellMode();
     const { canEdit } = useListAccess(projectId);
-    const { data: sections = [] } = useSections(projectId);
-    const createSection = useCreateSection(projectId);
-    const updateSection = useUpdateSection(projectId);
-    const deleteSection = useDeleteSection(projectId);
-    const reorder = useSectionReorder(projectId, sections);
+    const { sections, createSection, updateSection, deleteSection, reorder } = useSectionEditing(projectId);
     const updateTask = useUpdateTask();
 
     const [activeTask, setActiveTask] = useState<Task | null>(null);

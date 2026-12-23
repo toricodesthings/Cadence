@@ -101,19 +101,10 @@ export const routineDurationSchema = routineDurationKeySchema.extend({
     anchored: z.boolean().default(false),
 });
 export type RoutineDuration = z.input<typeof routineDurationSchema>;
-export const routineDurationQuerySchema = z.object({
-    habitId: z.uuid(),
-    day: localDateSchema,
-    time: wallTimeSchema.optional(),
-});
-export const routineDurationViewSchema = z.object({
-    habitId: z.uuid(),
-    day: localDateSchema,
-    time: wallTimeSchema.nullable(),
-    lowMinutes: z.number().int(),
-    highMinutes: z.number().int(),
-    anchored: z.boolean(),
-});
+export const routineDurationQuerySchema = routineDurationKeySchema.extend({ time: wallTimeSchema.optional() });
+export const routineDurationViewSchema = durationReportViewSchema
+    .omit({ taskId: true, completedAt: true })
+    .extend({ habitId: z.uuid(), day: localDateSchema, time: wallTimeSchema.nullable() });
 export type RoutineDurationView = z.infer<typeof routineDurationViewSchema>;
 
 export const durationAskSchema = z.object({ taskId: z.uuid() });

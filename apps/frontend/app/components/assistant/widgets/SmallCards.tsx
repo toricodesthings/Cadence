@@ -1,3 +1,4 @@
+import { DAY_LABELS } from "../../habits/DayTimes";
 import { FolderPlus, TagIcon, Flame, Check, CalendarHeart, Columns3 } from "lucide-react";
 import { IdentityBlock } from "./ProposalCard";
 import { ApprovalCard, changeRows, renamedRow, simpleCard, type ToolRenderContext } from "./ApprovalCard";
@@ -100,16 +101,6 @@ type RoutineDraft = {
     position?: number;
 };
 
-const WEEKDAY_NAMES: Record<string, string> = {
-    MO: "Mon",
-    TU: "Tue",
-    WE: "Wed",
-    TH: "Thu",
-    FR: "Fri",
-    SA: "Sat",
-    SU: "Sun",
-};
-
 function routineTimeParts(draft: RoutineDraft) {
     const times = draft.times?.length
         ? draft.times.map(wallClock).join(", ")
@@ -120,7 +111,10 @@ function routineTimeParts(draft: RoutineDraft) {
             : null;
     const dayTimes = draft.dayTimes
         ? Object.entries(draft.dayTimes)
-              .map(([day, time]) => `${WEEKDAY_NAMES[day] ?? day} ${time ? wallClock(time) : "any time"}`)
+              .map(
+                  ([day, time]) =>
+                      `${DAY_LABELS[day as keyof typeof DAY_LABELS] ?? day} ${time ? wallClock(time) : "any time"}`,
+              )
               .join(", ")
         : draft.dayTimes === null
           ? "Same time every day"

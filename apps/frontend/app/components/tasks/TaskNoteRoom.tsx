@@ -29,7 +29,7 @@ import { cn } from "../../lib/utils";
 import { NoteEditor } from "./note/NoteEditor";
 import { NoteToolbar, ToolButton } from "./note/NoteToolbar";
 import { NoteMoreMenu } from "./note/NoteMoreMenu";
-import { CollabNoteStatus, NoteStatus } from "./note/NoteStatus";
+import { NoteStatusChip } from "./note/NoteStatusChip";
 import { NoteFindBar } from "./note/NoteFindBar";
 import { NoteOutline } from "./note/NoteOutline";
 import { NoteSourceEditor } from "./note/NoteSourceEditor";
@@ -422,10 +422,16 @@ function NoteRoomInner({ taskId, taskTitle, onClose }: { taskId: string; taskTit
         />
     );
 
-    const statusChip = collab ? (
-        <CollabNoteStatus status={collabStatus} peers={peers} self={collabUser} projectId={task?.projectId} />
-    ) : (
-        <NoteStatus status={status} onAct={onStatusAct} />
+    const statusChip = (
+        <NoteStatusChip
+            collab={collab}
+            collabStatus={collabStatus}
+            peers={peers}
+            self={collabUser}
+            projectId={task?.projectId}
+            status={status}
+            onAct={onStatusAct}
+        />
     );
     const findBar = (className: string, barClass?: string) =>
         findOpen &&

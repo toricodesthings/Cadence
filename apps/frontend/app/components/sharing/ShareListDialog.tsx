@@ -300,36 +300,34 @@ export function ShareListPanel({
                 </p>
             )}
             {viewing &&
-                (isPhone && isTouch ? (
-                    <UtilitySheet
-                        open={Boolean(viewing)}
-                        onClose={() => setViewing(null)}
-                        title={viewing.name ?? "Profile"}
-                        fit
-                    >
-                        <ProfileCard
-                            person={viewing}
-                            userId={viewing.userId}
-                            projectId={project.id}
-                            online={onlineIds.has(viewing.userId)}
-                        />
-                    </UtilitySheet>
-                ) : (
-                    <Dialog.Dialog open={Boolean(viewing)} onOpenChange={(open) => !open && setViewing(null)}>
-                        <Dialog.DialogContent className="max-w-sm overflow-hidden p-0">
-                            <Dialog.DialogTitle className="sr-only">{viewing.name ?? "Profile"}</Dialog.DialogTitle>
-                            <Dialog.DialogDescription className="sr-only">
-                                Profile details for {viewing.name ?? "this member"}.
-                            </Dialog.DialogDescription>
-                            <ProfileCard
-                                person={viewing}
-                                userId={viewing.userId}
-                                projectId={project.id}
-                                online={onlineIds.has(viewing.userId)}
-                            />
-                        </Dialog.DialogContent>
-                    </Dialog.Dialog>
-                ))}
+                ((profileCard: React.ReactNode) =>
+                    isPhone && isTouch ? (
+                        <UtilitySheet
+                            open={Boolean(viewing)}
+                            onClose={() => setViewing(null)}
+                            title={viewing.name ?? "Profile"}
+                            fit
+                        >
+                            {profileCard}
+                        </UtilitySheet>
+                    ) : (
+                        <Dialog.Dialog open={Boolean(viewing)} onOpenChange={(open) => !open && setViewing(null)}>
+                            <Dialog.DialogContent className="max-w-sm overflow-hidden p-0">
+                                <Dialog.DialogTitle className="sr-only">{viewing.name ?? "Profile"}</Dialog.DialogTitle>
+                                <Dialog.DialogDescription className="sr-only">
+                                    Profile details for {viewing.name ?? "this member"}.
+                                </Dialog.DialogDescription>
+                                {profileCard}
+                            </Dialog.DialogContent>
+                        </Dialog.Dialog>
+                    ))(
+                    <ProfileCard
+                        person={viewing}
+                        userId={viewing.userId}
+                        projectId={project.id}
+                        online={onlineIds.has(viewing.userId)}
+                    />,
+                )}
 
             {owner && (
                 <div className="flex flex-col gap-1.5 rounded-[22px] surface-item p-1.5">

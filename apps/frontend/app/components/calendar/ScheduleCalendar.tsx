@@ -89,6 +89,27 @@ function dayExtras(data: ScheduleData, day: string) {
     };
 }
 
+/** What the phone's month and day lists share. */
+const agendaProps = ({ actions, drag, swipe }: Pick<ScheduleCalendarProps, "actions" | "drag" | "swipe">) => ({
+    dragActive: Boolean(drag.activeDragTask),
+    reducedMotion: Boolean(swipe.reducedMotion),
+    ...actions.rowHandlers,
+});
+
+/** What the week and day time grids share. */
+const gridProps = ({
+    selection,
+    actions,
+    drag,
+    creation,
+}: Pick<ScheduleCalendarProps, "selection" | "actions" | "drag" | "creation">) => ({
+    activeDropPreview: drag.activeDropPreview,
+    draftPlacement: creation.popover?.draftPlacement ?? null,
+    onSelectTask: selection.handleSelectTask,
+    onResizeTask: actions.handleResizeTask,
+    onGridClick: creation.handleGridClick,
+});
+
 function MonthPane({ shell, navigation, data, selection, actions, drag, creation, swipe }: ScheduleCalendarProps) {
     const { year, month, currentDate } = navigation;
     if (data.isLoading) return <ScheduleMonthSkeleton year={year} month={month} phone={shell.isPhone} />;
@@ -104,9 +125,7 @@ function MonthPane({ shell, navigation, data, selection, actions, drag, creation
                 onSelect={navigation.setCurrentDate}
                 onOpenDay={navigation.openDay}
                 onNextMonth={() => navigation.handleNavigate(1)}
-                dragActive={Boolean(drag.activeDragTask)}
-                reducedMotion={Boolean(swipe.reducedMotion)}
-                {...actions.rowHandlers}
+                {...agendaProps({ actions, drag, swipe })}
             />
         );
     }
@@ -147,11 +166,7 @@ function WeekPane({ navigation, data, selection, actions, drag, creation }: Sche
             holidaysByDate={data.holidayOverlay.enabled ? data.holidaysByDateRecord : undefined}
             birthdayDate={data.birthdayDate}
             personalEventsByDate={data.personalEvents.enabled ? data.personalEventsByDateRecord : undefined}
-            activeDropPreview={drag.activeDropPreview}
-            draftPlacement={creation.popover?.draftPlacement ?? null}
-            onSelectTask={selection.handleSelectTask}
-            onResizeTask={actions.handleResizeTask}
-            onGridClick={creation.handleGridClick}
+            {...gridProps({ selection, actions, drag, creation })}
             onJumpToDay={navigation.handleSelectDate}
             startHour={data.userSettings?.calendar?.timelineStartHour}
         />
@@ -174,9 +189,7 @@ function DayPane({ shell, navigation, data, selection, actions, drag, creation, 
                 hasReady={data.readyTasks.length > 0}
                 onOpenReady={() => actions.setReadyOpen(true)}
                 onAddAt={creation.handleAddAt}
-                dragActive={Boolean(drag.activeDragTask)}
-                reducedMotion={Boolean(swipe.reducedMotion)}
-                {...actions.rowHandlers}
+                {...agendaProps({ actions, drag, swipe })}
             />
         );
     }
@@ -185,11 +198,7 @@ function DayPane({ shell, navigation, data, selection, actions, drag, creation, 
             currentDate={currentDate}
             tasks={[...data.visibleTasks, ...data.visibleHabitTasks.filter((t) => taskDays(t).includes(currentDate))]}
             {...extras}
-            activeDropPreview={drag.activeDropPreview}
-            draftPlacement={creation.popover?.draftPlacement ?? null}
-            onSelectTask={selection.handleSelectTask}
-            onResizeTask={actions.handleResizeTask}
-            onGridClick={creation.handleGridClick}
+            {...gridProps({ selection, actions, drag, creation })}
             startHour={data.userSettings?.calendar?.timelineStartHour}
         />
     );

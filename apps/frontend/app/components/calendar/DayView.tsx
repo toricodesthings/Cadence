@@ -1,3 +1,4 @@
+import { MorePopover } from "./MorePopover";
 import { useRef, useLayoutEffect, useMemo, useState } from "react";
 import { Flag } from "lucide-react";
 import { TimeGutter } from "./TimeGutter";
@@ -6,7 +7,6 @@ import { CalendarHoverContext } from "./CalendarItem";
 import { TimedCalendarColumn, useOpenAtHour, type TimelineProps } from "./TimedCalendarColumn";
 import { RoutineStrip } from "./RoutineChips";
 import { AllDayDropLane, AllDayDropPreview } from "./CalendarDropTargets";
-import * as Popover from "../primitives/Popover";
 import { HOUR_HEIGHT, DAY_GRID_HEIGHT } from "../../lib/utils/calendar/calendar-utils";
 import { useToday } from "../../lib/utils/user-zone";
 import type { Task } from "@cadence/contracts/task";
@@ -74,28 +74,20 @@ function AllDayChips({
                 ))}
             </div>
             {hidden.length > 0 && (
-                <Popover.Root>
-                    <Popover.Trigger asChild>
-                        <button
-                            type="button"
-                            onClick={(e) => e.stopPropagation()}
-                            className="w-fit text-[11px] text-twilight-text-muted hover:text-accent-primary transition-colors cursor-pointer px-1 py-0.5 rounded-lg hover:bg-twilight-border/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                        >
-                            +{hidden.length} more
-                        </button>
-                    </Popover.Trigger>
-                    <Popover.Content side="bottom" align="start" className="w-64 p-2 flex flex-col gap-[3px]">
-                        {hidden.map((t) => (
-                            <CalendarTaskChip
-                                key={t.id}
-                                task={t}
-                                variant="pill"
-                                sourceId={sourceId}
-                                onSelect={onSelectTask}
-                            />
-                        ))}
-                    </Popover.Content>
-                </Popover.Root>
+                <MorePopover
+                    count={hidden.length}
+                    className="w-fit rounded-lg hover:bg-twilight-border/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                >
+                    {hidden.map((t) => (
+                        <CalendarTaskChip
+                            key={t.id}
+                            task={t}
+                            variant="pill"
+                            sourceId={sourceId}
+                            onSelect={onSelectTask}
+                        />
+                    ))}
+                </MorePopover>
             )}
         </div>
     );

@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { FOCUS_VIEW_PRESETS, type FocusViewDefinition } from "@cadence/nlp/focus-views";
 import {
     FOCUS_PRESET_COLORS,
@@ -171,3 +171,12 @@ export async function hideOrDeleteFocusView(tx: Tx, userId: string, id: string) 
         .where(and(eq(savedFocusViews.id, id), eq(savedFocusViews.userId, userId)))
         .returning();
 }
+
+/** The views on offer, pinned first then in their set order. */
+export const visibleFocusViews = (tx: Tx, userId: string) =>
+    tx
+        .select()
+        .from(savedFocusViews)
+        .where(and(eq(savedFocusViews.userId, userId), eq(savedFocusViews.isHidden, false)))
+        .orderBy(desc(savedFocusViews.isPinned), asc(savedFocusViews.orderIndex), asc(savedFocusViews.createdAt))
+        .$dynamic();

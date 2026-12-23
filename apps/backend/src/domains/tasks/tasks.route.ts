@@ -15,8 +15,7 @@ import {
 import { AppError, assertNoConflict, throwIfNotFound } from "../../platform/errors";
 import { hasTaskTemporalMutation } from "@cadence/domain/task-temporal";
 import { computeGappedOrderIndex } from "@cadence/domain/ordering";
-import { apiValidator } from "../../platform/validation";
-import { uuidParamSchema } from "@cadence/contracts/common";
+import { apiValidator, idParam } from "../../platform/validation";
 import { and, eq, sql } from "drizzle-orm";
 import { parseCanonicalNlpEnvelope, type CanonicalNlpEnvelope } from "@cadence/nlp";
 import { tasks, tags, taskTags, taskNlpMetadata } from "../../db/schema";
@@ -149,7 +148,7 @@ function withInferred(body: CreateTaskBody, inferred: ReturnType<typeof inferTas
 }
 
 export const taskRoutes = new Hono<AppEnv>()
-    .post("/:id/duplicate", apiValidator("param", uuidParamSchema), async (c) => {
+    .post("/:id/duplicate", idParam, async (c) => {
         const { id } = c.req.valid("param");
         const idempotencyKey = getIdempotencyKey(c);
 
@@ -168,7 +167,7 @@ export const taskRoutes = new Hono<AppEnv>()
         announce(c, [access], [duplicate]);
         return c.json({ data: duplicate }, 201);
     })
-    .post("/:id/reparse", apiValidator("param", uuidParamSchema), apiValidator("json", nlpReparseSchema), async (c) => {
+    .post("/:id/reparse", idParam, apiValidator("json", nlpReparseSchema), async (c) => {
         const { id } = c.req.valid("param");
         const body = c.req.valid("json");
         const idempotencyKey = getIdempotencyKey(c);
@@ -294,7 +293,7 @@ export const taskRoutes = new Hono<AppEnv>()
 
         return c.json({ data: task }, 201);
     })
-    .post("/:id/tags", apiValidator("param", uuidParamSchema), apiValidator("json", taskTagSchema), async (c) => {
+    .post("/:id/tags", idParam, apiValidator("json", taskTagSchema), async (c) => {
         const { id } = c.req.valid("param");
         const { tagId } = c.req.valid("json");
 
@@ -365,7 +364,7 @@ export const taskRoutes = new Hono<AppEnv>()
         announce(c, result.accesses ?? [], result.tasks);
         return c.json({ data: { tasks: result.tasks, previous: result.previous } });
     })
-    .patch("/:id", apiValidator("param", uuidParamSchema), apiValidator("json", updateTaskSchema), async (c) => {
+    .patch("/:id", idParam, apiValidator("json", updateTaskSchema), async (c) => {
         const userId = c.get("userId");
         const { id } = c.req.valid("param");
         const { expectedUpdatedAt, findTime, ...body } = c.req.valid("json");
@@ -506,22 +505,18 @@ export const taskRoutes = new Hono<AppEnv>()
 
         return c.json({ data: updated });
     })
-    .patch(
-        "/:id/reorder",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", reorderTaskSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const { orderIndex, orderedTaskIds } = c.req.valid("json");
+    .patch("/:id/reorder", idParam, apiValidator("json", reorderTaskSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const { orderIndex, orderedTaskIds } = c.req.valid("json");
 
-            const { updated, access } = await withCallerRls(c, async (tx, callerId) => {
-                const [{ access }] = await tasksByOwner(tx, callerId, [id]);
-                const { ownerId: userId } = actingAs(access, callerId);
-                if (orderedTaskIds && orderedTaskIds.length > 1) {
-                    const caseChunks = orderedTaskIds.map(
-                        (taskId, idx) => sql`WHEN ${taskId} THEN ${computeGappedOrderIndex(idx)}::double precision`,
-                    );
-                    await tx.execute(sql`
+        const { updated, access } = await withCallerRls(c, async (tx, callerId) => {
+            const [{ access }] = await tasksByOwner(tx, callerId, [id]);
+            const { ownerId: userId } = actingAs(access, callerId);
+            if (orderedTaskIds && orderedTaskIds.length > 1) {
+                const caseChunks = orderedTaskIds.map(
+                    (taskId, idx) => sql`WHEN ${taskId} THEN ${computeGappedOrderIndex(idx)}::double precision`,
+                );
+                await tx.execute(sql`
                     UPDATE tasks
                     SET order_index = CASE id ${sql.join(caseChunks, sql` `)} END,
                         updated_at = NOW()
@@ -532,27 +527,26 @@ export const taskRoutes = new Hono<AppEnv>()
                       AND user_id = ${userId}
                 `);
 
-                    const rows = await tx
-                        .select()
-                        .from(tasks)
-                        .where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
-                    return { updated: (await withTagIds(tx, rows))[0], access };
-                }
-
                 const rows = await tx
-                    .update(tasks)
-                    .set({ orderIndex, updatedAt: sql`NOW()` })
-                    .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
-                    .returning();
+                    .select()
+                    .from(tasks)
+                    .where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
                 return { updated: (await withTagIds(tx, rows))[0], access };
-            });
+            }
 
-            throwIfNotFound(updated, "Task");
-            noteAudience(c, access);
-            if (updated.projectId) noteChange(c, { type: "list", listId: updated.projectId });
-            return c.json({ data: updated });
-        },
-    )
+            const rows = await tx
+                .update(tasks)
+                .set({ orderIndex, updatedAt: sql`NOW()` })
+                .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+                .returning();
+            return { updated: (await withTagIds(tx, rows))[0], access };
+        });
+
+        throwIfNotFound(updated, "Task");
+        noteAudience(c, access);
+        if (updated.projectId) noteChange(c, { type: "list", listId: updated.projectId });
+        return c.json({ data: updated });
+    })
     .patch("/batch/state", apiValidator("json", batchStateSchema), async (c) => {
         const userId = c.get("userId");
         const { taskIds, state } = c.req.valid("json");
@@ -592,7 +586,7 @@ export const taskRoutes = new Hono<AppEnv>()
         c.header("Cache-Control", "private, no-store");
         return c.json({ data: items });
     })
-    .get("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .get("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const [task] = await withCallerRls(c, async (tx, userId) =>
@@ -604,7 +598,7 @@ export const taskRoutes = new Hono<AppEnv>()
         c.header("Cache-Control", "private, no-store");
         return c.json({ data: task });
     })
-    .get("/:id/tags", apiValidator("param", uuidParamSchema), async (c) => {
+    .get("/:id/tags", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const associations = await withCallerRls(c, async (tx, userId) => {
@@ -642,7 +636,7 @@ export const taskRoutes = new Hono<AppEnv>()
         const deleted = await withCallerRls(c, (tx, userId) => deleteTrashedTasks(tx, userId));
         return c.json({ data: { deleted } });
     })
-    .delete("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const { deleted, accesses } = await withCallerRls(c, async (tx, userId) => {

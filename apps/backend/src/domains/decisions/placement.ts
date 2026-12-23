@@ -1,3 +1,4 @@
+import type { Tx } from "../../types/db";
 import { and, eq } from "drizzle-orm";
 import { inboxItems, inboxItemSuggestions, projects, taskSections } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
@@ -55,6 +56,18 @@ export const priorityQuestion = (text: string): DecisionQuestion | null =>
         ? { type: "choice", instructions: PRIORITY_INSTRUCTIONS, candidates: PRIORITY_LEVELS }
         : null;
 
+const clarifyingCapture = (tx: Tx, userId: string, captureId: string) =>
+    tx
+        .select({ id: inboxItems.id, rawText: inboxItems.rawText })
+        .from(inboxItems)
+        .where(
+            and(
+                eq(inboxItems.id, captureId),
+                eq(inboxItems.userId, userId),
+                eq(inboxItems.captureStatus, "clarifying"),
+            ),
+        );
+
 export const suggestPlacement = (env: Env, userId: string, captureId: string): Promise<void> =>
     safeDecision("placement_suggestion_failed", async () => {
         if (!decisionModel(env)) return;
@@ -63,16 +76,7 @@ export const suggestPlacement = (env: Env, userId: string, captureId: string): P
         const loaded = await withRls(db, userId, async (tx) => {
             const intelligence = await intelligenceOf(tx, userId);
             if (intelligence?.smartPlacement === false) return null;
-            const [capture] = await tx
-                .select({ rawText: inboxItems.rawText })
-                .from(inboxItems)
-                .where(
-                    and(
-                        eq(inboxItems.id, captureId),
-                        eq(inboxItems.userId, userId),
-                        eq(inboxItems.captureStatus, "clarifying"),
-                    ),
-                );
+            const [capture] = await clarifyingCapture(tx, userId, captureId);
             if (!capture) return null;
             const [lists, sections] = await Promise.all([
                 tx.select({ id: projects.id, name: projects.name }).from(projects).where(eq(projects.userId, userId)),
@@ -166,16 +170,7 @@ export const suggestPlacement = (env: Env, userId: string, captureId: string): P
                 }
             }
             if (!Object.keys(patch).length) return false;
-            const [stillClarifying] = await tx
-                .select({ id: inboxItems.id })
-                .from(inboxItems)
-                .where(
-                    and(
-                        eq(inboxItems.id, captureId),
-                        eq(inboxItems.userId, userId),
-                        eq(inboxItems.captureStatus, "clarifying"),
-                    ),
-                );
+            const [stillClarifying] = await clarifyingCapture(tx, userId, captureId);
             if (!stillClarifying) return false;
             await tx
                 .insert(inboxItemSuggestions)

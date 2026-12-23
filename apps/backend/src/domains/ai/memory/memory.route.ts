@@ -1,3 +1,4 @@
+import { storedSettings } from "../../../platform/user-settings";
 import { Hono } from "hono";
 import type { AppContext, AppEnv } from "../../../platform/types";
 import {
@@ -15,15 +16,14 @@ import {
     type MemoryPage,
 } from "@cadence/contracts/memory";
 import { eq } from "drizzle-orm";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import { planningOfferOutcomeSchema } from "@cadence/contracts/planning";
-import { aiMemories, aiMemorySignals, durationReports, planningRecords, users } from "../../../db/schema";
+import { aiMemories, aiMemorySignals, durationReports, planningRecords } from "../../../db/schema";
 import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
 import { withinDailyBudget } from "../../../platform/daily-budget";
 import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { hashIdentifier } from "../../../platform/log";
-import { apiValidator } from "../../../platform/validation";
+import { apiValidator, idParam } from "../../../platform/validation";
 import type { Tx } from "../../../types/db";
 import type { Env } from "../../../types/env";
 import { isLearning, memoryStateOf, updateAssistantSettings } from "./memory-mode";
@@ -46,9 +46,9 @@ import { scheduleScrub } from "./queue";
 const MAX_REPORTS_PER_DAY = 200;
 
 async function readPage(tx: Tx, userId: string, cursor?: string): Promise<MemoryPage> {
-    const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
-    const state = memoryStateOf(row?.settings);
-    const choiceAt = row?.settings?.assistant?.memoryChoiceAt ?? null;
+    const settings = await storedSettings(tx, userId);
+    const state = memoryStateOf(settings);
+    const choiceAt = settings?.assistant?.memoryChoiceAt ?? null;
     const { facts, nextCursor } = await listFacts(tx, userId, cursor);
     return {
         mode: state.stored,
@@ -56,7 +56,7 @@ async function readPage(tx: Tx, userId: string, cursor?: string): Promise<Memory
         inactive: !isLearning(state.mode),
         catchUp:
             state.mode === "full"
-                ? catchUpOf(row?.settings?.assistant?.memoryBackfill as Backfill | null | undefined, new Date())
+                ? catchUpOf(settings?.assistant?.memoryBackfill as Backfill | null | undefined, new Date())
                 : null,
         facts,
         nextCursor,
@@ -177,7 +177,7 @@ export const memoryRoutes = new Hono<AppEnv>()
         });
         return c.json({ data: page });
     })
-    .delete("/:id", apiValidator("param", uuidParamSchema), apiValidator("query", undoQuerySchema), async (c) => {
+    .delete("/:id", idParam, apiValidator("query", undoQuerySchema), async (c) => {
         const { id } = c.req.valid("param");
         const { undo } = c.req.valid("query");
         await run(c, async (tx, userId) => {
@@ -187,7 +187,7 @@ export const memoryRoutes = new Hono<AppEnv>()
         if (!undo) c.executionCtx.waitUntil(scheduleScrub(c.env, c.get("userId"), UNDO_WINDOW_MINUTES));
         return c.json({ data: { id } });
     })
-    .post("/:id/restore", apiValidator("param", uuidParamSchema), async (c) => {
+    .post("/:id/restore", idParam, async (c) => {
         const fact = await run(c, (tx, userId) => restoreFact(tx, userId, c.req.valid("param").id));
         throwIfNotFound(fact, "Memory");
         return c.json({ data: fact });

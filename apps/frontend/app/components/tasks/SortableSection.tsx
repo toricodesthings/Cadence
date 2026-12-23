@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import { sortableStyle } from "../../lib/utils/sortable-style";
+import type { ReactNode } from "react";
 import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import { BOARD_COLUMN_MIN_WIDTH } from "../shared/BoardCanvas";
 
@@ -28,16 +28,12 @@ export function SortableSection({
     className?: string;
     children: (grip: ReactNode) => ReactNode;
 }) {
-    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    const sortable = useSortable({
         id: `section:${id}`,
         data: { type: SECTION_SORT, sectionId: id },
     });
-    const style: CSSProperties = {
-        transform: CSS.Translate.toString(transform),
-        transition,
-        position: "relative",
-        zIndex: isDragging ? 10 : undefined,
-    };
+    const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = sortable;
+    const style = sortableStyle(sortable);
     const grip = (
         <button
             type="button"

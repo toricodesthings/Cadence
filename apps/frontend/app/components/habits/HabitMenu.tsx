@@ -1,3 +1,4 @@
+import { DeleteSharedRoutineConfirm } from "./DeleteSharedRoutineConfirm";
 import type React from "react";
 import { useState } from "react";
 import * as DropdownMenu from "../primitives/DropdownMenu";
@@ -9,7 +10,6 @@ import { isSharedRoutine, useLeaveRoutine, useRoutinePeople } from "../../hooks/
 import { trackUsageEvent } from "../../lib/api/track-event";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { ShareRoutineSheet } from "../sharing/ShareRoutineSheet";
-import { ConfirmDanger } from "../shared/ConfirmDanger";
 import type { Habit } from "@cadence/contracts/habit";
 
 function HabitMenuShell({
@@ -31,17 +31,10 @@ function HabitMenuShell({
         <>
             {children({ actions, onShare: () => setShareOpen(true), onRequestDelete })}
             <ShareRoutineSheet habit={habit} open={shareOpen} onOpenChange={setShareOpen} />
-            <ConfirmDanger
-                trigger={null}
+            <DeleteSharedRoutineConfirm
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
-                title="Delete for everyone?"
-                description="Everyone it's shared with won't see it anymore either."
-                confirmLabel="Delete"
-                onConfirm={() => {
-                    actions.requestDelete();
-                    setConfirmDelete(false);
-                }}
+                onDelete={actions.requestDelete}
             />
         </>
     );

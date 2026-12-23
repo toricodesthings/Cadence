@@ -67,17 +67,12 @@ function EventRow({
     item,
     stacked,
     selected,
-    onOpen,
-    onEdit,
-    onShare,
-    onDelete,
-    onRemoveFromMyEvents,
-    onToggleReminder,
-    onOpenInSchedule,
+    ...actions
 }: Omit<EventListProps, "events" | "sort" | "today" | "selectedEventId"> & {
     item: PersonalEventViewModel;
     selected: boolean;
 }) {
+    const { onOpen, onToggleReminder } = actions;
     const { event } = item;
     const isToday = item.daysUntil <= 0;
     const soon = item.daysUntil <= 7;
@@ -105,16 +100,7 @@ function EventRow({
                 </DropdownMenu.Trigger>
             </Tip>
             <DropdownMenu.Content align="end">
-                <EventMenuItems
-                    Menu={DropdownMenu}
-                    event={event}
-                    onEdit={onEdit}
-                    onShare={onShare}
-                    onOpenInSchedule={onOpenInSchedule}
-                    onToggleReminder={onToggleReminder}
-                    onDelete={onDelete}
-                    onRemoveFromMyEvents={onRemoveFromMyEvents}
-                />
+                <EventMenuItems Menu={DropdownMenu} event={event} {...actions} />
             </DropdownMenu.Content>
         </DropdownMenu.Root>
     );

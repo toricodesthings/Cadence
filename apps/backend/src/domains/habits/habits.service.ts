@@ -42,6 +42,7 @@ import {
     writeHabitLogChildren,
     type HydratedHabitLog,
     type HydratedHabitRow,
+    logResultColumns,
 } from "./habit-children";
 import { reorderTurns, turnHabitFrom } from "./routine-turns";
 
@@ -297,12 +298,7 @@ export async function withLiveStreaks<
     }
     if (lasts.size === 0) return rows;
     const resolved = await tx
-        .select({
-            habitId: habitLogs.habitId,
-            userId: habitLogs.userId,
-            targetDate: habitLogs.targetDate,
-            status: habitLogs.status,
-        })
+        .select(logResultColumns)
         .from(habitLogs)
         .where(
             and(

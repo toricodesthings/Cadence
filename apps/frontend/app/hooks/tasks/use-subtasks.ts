@@ -75,6 +75,14 @@ function reconcileSingleSubtaskCache(
     updateBulkSubtasksCaches(queryClient, taskId, (old) => replaceSubtask(old, nextSubtask, optimisticId));
 }
 
+/** editEnds, plus writing the server's copy of the saved subtask back. */
+const savedEnds = (queryClient: QueryClient, taskId: string) => ({
+    onSuccess: (updated: Subtask | undefined) => {
+        if (updated) reconcileSingleSubtaskCache(queryClient, taskId, updated);
+    },
+    ...editEnds(queryClient, taskId),
+});
+
 export function useSubtasks(taskId: string) {
     const api = useApiClient();
     const { authReady, isAuthenticated } = useAuthState();
@@ -211,10 +219,7 @@ export function useUpdateSubtask(taskId: string) {
             beginEdit(queryClient, taskId, (items) =>
                 items.map((st) => (st.id === variables.id ? { ...st, ...variables } : st)),
             ),
-        onSuccess: (updated) => {
-            if (updated) reconcileSingleSubtaskCache(queryClient, taskId, updated);
-        },
-        ...editEnds(queryClient, taskId),
+        ...savedEnds(queryClient, taskId),
     });
 }
 
@@ -265,9 +270,6 @@ export function useReorderSubtasks(taskId: string) {
                               .sort((a, b) => a.orderIndex - b.orderIndex),
                 Boolean(variables.optimisticSubtasks),
             ),
-        onSuccess: (updated) => {
-            if (updated) reconcileSingleSubtaskCache(queryClient, taskId, updated);
-        },
-        ...editEnds(queryClient, taskId),
+        ...savedEnds(queryClient, taskId),
     });
 }

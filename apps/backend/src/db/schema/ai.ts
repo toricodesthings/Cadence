@@ -14,12 +14,11 @@ import {
     uniqueIndex,
     unique,
     primaryKey,
-    foreignKey,
     check,
     pgPolicy,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { id, createdAt, updatedAt, nowTimestamp, timestamptz, ownerAccess } from "./columns";
+import { id, createdAt, updatedAt, nowTimestamp, timestamptz, ownerAccess, compositeFk, parentId } from "./columns";
 import {
     memoryKindEnum,
     memorySourceEnum,
@@ -85,23 +84,25 @@ export const aiMemories = pgTable(
         updatedAt: updatedAt(),
     },
     (table) => ({
-        sourceConvoUserFk: foreignKey({
-            name: "ai_memories_source_convo_user_fk",
-            columns: [table.sourceConversationId, table.userId],
-            foreignColumns: [aiConversations.id, aiConversations.userId],
-        }).onDelete("set null"),
-        sourceMsgFk: foreignKey({
-            name: "ai_memories_source_msg_fk",
-            columns: [table.sourceMessageId, table.sourceConversationId, table.userId],
-            foreignColumns: [aiMessages.id, aiMessages.conversationId, aiMessages.userId],
-        }).onDelete("set null"),
-        sourceNoteFk: foreignKey({
-            name: "ai_memories_source_note_fk",
-            columns: [table.sourceNoteTaskId, table.userId],
-            foreignColumns: [taskNotes.taskId, taskNotes.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
+        sourceConvoUserFk: compositeFk(
+            "ai_memories_source_convo_user_fk",
+            [table.sourceConversationId, table.userId],
+            [aiConversations.id, aiConversations.userId],
+            "set null",
+        ),
+        sourceMsgFk: compositeFk(
+            "ai_memories_source_msg_fk",
+            [table.sourceMessageId, table.sourceConversationId, table.userId],
+            [aiMessages.id, aiMessages.conversationId, aiMessages.userId],
+            "set null",
+        ),
+        sourceNoteFk: compositeFk(
+            "ai_memories_source_note_fk",
+            [table.sourceNoteTaskId, table.userId],
+            [taskNotes.taskId, taskNotes.userId],
+            "set null",
+            "cascade",
+        ),
         userStatusIdx: index("ai_memories_user_status_idx").on(table.userId, table.status),
         hashUnique: uniqueIndex("ai_memories_user_hash_unique")
             .on(table.userId, table.contentHash)
@@ -130,9 +131,7 @@ export const aiMemories = pgTable(
 export const aiMemoryWhenBuckets = pgTable(
     "ai_memory_when_buckets",
     {
-        memoryId: uuid("memory_id")
-            .references(() => aiMemories.id, { onDelete: "cascade" })
-            .notNull(),
+        memoryId: parentId("memory_id", () => aiMemories.id),
         bucket: timeOfDayEnum("bucket").notNull(),
     },
     (table) => ({
@@ -159,11 +158,12 @@ export const aiMemorySignals = pgTable(
         createdAt: createdAt(),
     },
     (table) => ({
-        taskUserFk: foreignKey({
-            name: "ai_memory_signals_task_user_fk",
-            columns: [table.taskId, table.userId],
-            foreignColumns: [tasks.id, tasks.userId],
-        }).onDelete("set null"),
+        taskUserFk: compositeFk(
+            "ai_memory_signals_task_user_fk",
+            [table.taskId, table.userId],
+            [tasks.id, tasks.userId],
+            "set null",
+        ),
         userKindIdx: index("ai_memory_signals_user_kind_idx").on(table.userId, table.kind, table.on),
         ...ownerAccess("ai_memory_signals"),
     }),
@@ -191,23 +191,25 @@ export const durationReports = pgTable(
         updatedAt: updatedAt(),
     },
     (table) => ({
-        taskUserFk: foreignKey({
-            name: "duration_reports_task_user_fk",
-            columns: [table.taskId, table.userId],
-            foreignColumns: [tasks.id, tasks.userId],
-        }).onDelete("cascade"),
-        habitUserFk: foreignKey({
-            name: "duration_reports_habit_user_fk",
-            columns: [table.habitId, table.userId],
-            foreignColumns: [habits.id, habits.userId],
-        }).onDelete("cascade"),
-        projectUserFk: foreignKey({
-            name: "duration_reports_project_user_fk",
-            columns: [table.projectId, table.userId],
-            foreignColumns: [projects.id, projects.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
+        taskUserFk: compositeFk(
+            "duration_reports_task_user_fk",
+            [table.taskId, table.userId],
+            [tasks.id, tasks.userId],
+            "cascade",
+        ),
+        habitUserFk: compositeFk(
+            "duration_reports_habit_user_fk",
+            [table.habitId, table.userId],
+            [habits.id, habits.userId],
+            "cascade",
+        ),
+        projectUserFk: compositeFk(
+            "duration_reports_project_user_fk",
+            [table.projectId, table.userId],
+            [projects.id, projects.userId],
+            "set null",
+            "cascade",
+        ),
         completionUnique: unique("duration_reports_task_completed_unique").on(table.taskId, table.completedAt),
         occurrenceUnique: uniqueIndex("duration_reports_habit_occurrence_unique").on(
             table.habitId,
@@ -243,18 +245,19 @@ export const planningRecords = pgTable(
         createdAt: createdAt(),
     },
     (table) => ({
-        taskUserFk: foreignKey({
-            name: "planning_records_task_user_fk",
-            columns: [table.taskId, table.userId],
-            foreignColumns: [tasks.id, tasks.userId],
-        }).onDelete("cascade"),
-        projectUserFk: foreignKey({
-            name: "planning_records_project_user_fk",
-            columns: [table.projectId, table.userId],
-            foreignColumns: [projects.id, projects.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
+        taskUserFk: compositeFk(
+            "planning_records_task_user_fk",
+            [table.taskId, table.userId],
+            [tasks.id, tasks.userId],
+            "cascade",
+        ),
+        projectUserFk: compositeFk(
+            "planning_records_project_user_fk",
+            [table.projectId, table.userId],
+            [projects.id, projects.userId],
+            "set null",
+            "cascade",
+        ),
         userKindIdx: index("planning_records_user_kind_idx").on(table.userId, table.kind, table.saidOn.desc()),
         taskIdx: index("planning_records_task_idx").on(table.taskId),
         ...ownerAccess("planning_records"),
@@ -264,9 +267,7 @@ export const planningRecords = pgTable(
 export const planningRecordFeasibleBuckets = pgTable(
     "planning_record_feasible_buckets",
     {
-        planningRecordId: uuid("planning_record_id")
-            .references(() => planningRecords.id, { onDelete: "cascade" })
-            .notNull(),
+        planningRecordId: parentId("planning_record_id", () => planningRecords.id),
         bucket: timeOfDayEnum("bucket").notNull(),
         isChosen: boolean("is_chosen").default(false).notNull(),
     },
@@ -293,11 +294,12 @@ export const aiMemoryNotes = pgTable(
     },
     (table) => ({
         pk: primaryKey({ columns: [table.userId, table.taskId] }),
-        taskUserFk: foreignKey({
-            name: "ai_memory_notes_task_user_fk",
-            columns: [table.taskId, table.userId],
-            foreignColumns: [tasks.id, tasks.userId],
-        }).onDelete("cascade"),
+        taskUserFk: compositeFk(
+            "ai_memory_notes_task_user_fk",
+            [table.taskId, table.userId],
+            [tasks.id, tasks.userId],
+            "cascade",
+        ),
         ...ownerAccess("ai_memory_notes"),
     }),
 ).enableRLS();
@@ -311,11 +313,12 @@ export const aiMemoryNoteLines = pgTable(
     },
     (table) => ({
         pk: primaryKey({ columns: [table.userId, table.taskId, table.lineHash] }),
-        noteFk: foreignKey({
-            name: "ai_memory_note_lines_note_fk",
-            columns: [table.userId, table.taskId],
-            foreignColumns: [aiMemoryNotes.userId, aiMemoryNotes.taskId],
-        }).onDelete("cascade"),
+        noteFk: compositeFk(
+            "ai_memory_note_lines_note_fk",
+            [table.userId, table.taskId],
+            [aiMemoryNotes.userId, aiMemoryNotes.taskId],
+            "cascade",
+        ),
         ...ownerAccess("ai_memory_note_lines"),
     }),
 ).enableRLS();
@@ -380,11 +383,12 @@ export const aiMessages = pgTable(
     },
     (table) => ({
         idConvoUserUnique: unique("ai_messages_id_convo_user_unique").on(table.id, table.conversationId, table.userId),
-        convoUserFk: foreignKey({
-            name: "ai_messages_convo_user_fk",
-            columns: [table.conversationId, table.userId],
-            foreignColumns: [aiConversations.id, aiConversations.userId],
-        }).onDelete("cascade"),
+        convoUserFk: compositeFk(
+            "ai_messages_convo_user_fk",
+            [table.conversationId, table.userId],
+            [aiConversations.id, aiConversations.userId],
+            "cascade",
+        ),
         convoOrderIdx: index("ai_messages_convo_order_idx").on(table.conversationId, table.orderIndex),
         userIdIdx: index("ai_messages_user_id_idx").on(table.userId),
         searchIdx: index("ai_messages_search_idx").using(
@@ -424,11 +428,12 @@ export const aiImages = pgTable(
         diagnosticsSharedAt: timestamptz("diagnostics_shared_at"),
     },
     (table) => ({
-        convoUserFk: foreignKey({
-            name: "ai_images_convo_user_fk",
-            columns: [table.conversationId, table.userId],
-            foreignColumns: [aiConversations.id, aiConversations.userId],
-        }).onDelete("cascade"),
+        convoUserFk: compositeFk(
+            "ai_images_convo_user_fk",
+            [table.conversationId, table.userId],
+            [aiConversations.id, aiConversations.userId],
+            "cascade",
+        ),
         mediaTypeCheck: check(
             "ai_images_media_type_check",
             sql`${table.mediaType} in ('image/webp','application/pdf')`,
@@ -469,9 +474,7 @@ export const mcpConnections = pgTable(
 export const mcpConnectionScopes = pgTable(
     "mcp_connection_scopes",
     {
-        connectionId: uuid("connection_id")
-            .references(() => mcpConnections.id, { onDelete: "cascade" })
-            .notNull(),
+        connectionId: parentId("connection_id", () => mcpConnections.id),
         scope: mcpScopeEnum("scope").notNull(),
     },
     (table) => ({

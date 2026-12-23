@@ -1,5 +1,5 @@
+import { MorePopover } from "./MorePopover";
 import { useDroppable } from "@dnd-kit/core";
-import * as Popover from "../primitives/Popover";
 import { CalendarTaskChip } from "./CalendarTaskChip";
 import type { CalendarEventInfo } from "./CalendarEventPopover";
 import type { Task } from "@cadence/contracts/task";
@@ -187,20 +187,9 @@ function DayChips({ items, sourceId, onSelectTask }: DayChipsProps) {
             {items.slice(0, MAX_VISIBLE_TASKS).map(chip)}
 
             {hiddenCount > 0 && (
-                <Popover.Root>
-                    <Popover.Trigger asChild>
-                        <button
-                            type="button"
-                            onClick={(e) => e.stopPropagation()}
-                            className="text-[11px] text-twilight-text-muted hover:text-accent-primary transition-colors cursor-pointer px-1 py-0.5 rounded-xl hover:bg-white/[0.04]"
-                        >
-                            +{hiddenCount} more
-                        </button>
-                    </Popover.Trigger>
-                    <Popover.Content side="bottom" align="start" className="w-64 p-2 flex flex-col gap-[3px]">
-                        {items.slice(MAX_VISIBLE_TASKS).map(chip)}
-                    </Popover.Content>
-                </Popover.Root>
+                <MorePopover count={hiddenCount} className="rounded-xl hover:bg-white/[0.04]">
+                    {items.slice(MAX_VISIBLE_TASKS).map(chip)}
+                </MorePopover>
             )}
         </div>
     );

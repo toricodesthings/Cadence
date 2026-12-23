@@ -1,9 +1,10 @@
+import { userinfoFor } from "../../platform/auth";
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { and, desc, eq, gt, inArray, or } from "drizzle-orm";
 import type { DataExport } from "@cadence/contracts/account";
 import { dataExports, listMembers, projects, tasks, users } from "../../db/schema";
-import { fetchMistwoodUserinfo, markAccountDeleted, markSessionRevoked } from "../../platform/auth";
+import { markAccountDeleted, markSessionRevoked } from "../../platform/auth";
 import { setTimeZoneSchema } from "@cadence/contracts/account";
 import { syncUserZone } from "../../platform/user-zone";
 import { apiValidator } from "../../platform/validation";
@@ -104,11 +105,7 @@ export const accountRoutes = new Hono<AppEnv>()
         const userId = c.get("userId");
         if (!c.env.EMAIL) throw new AppError(503, "DATA_EXPORT_UNAVAILABLE", "Data export is not available right now");
 
-        const authorization = c.req.header("Authorization");
-        const info =
-            authorization && c.env.MISTWOOD_ISSUER
-                ? await fetchMistwoodUserinfo(c.env.MISTWOOD_ISSUER, authorization)
-                : null;
+        const info = await userinfoFor(c.env, c.req.header("Authorization"));
         const email = info?.email?.trim();
         if (!email) {
             throw new AppError(400, "VALIDATION_ERROR", "Your account has no email address to send the export to");

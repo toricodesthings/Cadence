@@ -1,3 +1,4 @@
+import type { UserSettings } from "@cadence/contracts/settings";
 import { and, desc, eq, gt, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { todayIn } from "@cadence/domain/time";
 import { aiConversations, aiMemoryNoteLines, aiMemoryNotes, aiMessages, taskNotes, users } from "../../../db/schema";
@@ -34,15 +35,7 @@ async function takeWithinBudget<T, R extends { text: string }>(
     return taken;
 }
 
-export interface Backfill {
-    since: string;
-    before: string;
-    chats: "pending" | "done";
-    notes: "pending" | "done";
-    learned?: number;
-    doneAt?: string;
-    failedNights?: number;
-}
+export type Backfill = NonNullable<NonNullable<UserSettings["assistant"]>["memoryBackfill"]>;
 
 export const newBackfill = (now: Date): Backfill => ({
     since: new Date(now.getTime() - BACKFILL_DAYS * 24 * 60 * 60_000).toISOString(),

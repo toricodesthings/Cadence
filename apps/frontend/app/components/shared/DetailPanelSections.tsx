@@ -7,6 +7,30 @@ import { FIELD_LABEL } from "../tasks/task-choice-options";
 export const CARD = "rounded-[1.25rem] border border-twilight-border/35 bg-white/[0.02]";
 export const PANEL_TRIGGER = `${CARD} flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:border-twilight-border/50 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`;
 
+export function RowFace({
+    icon: Icon,
+    title,
+    hint,
+    truncate = false,
+}: {
+    icon: React.ElementType;
+    title: string;
+    hint: string;
+    truncate?: boolean;
+}) {
+    return (
+        <>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-twilight-text-muted">
+                <Icon size={16} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-twilight-text">{title}</span>
+                <span className={`block ${truncate ? "truncate " : ""}text-xs text-twilight-text-muted`}>{hint}</span>
+            </span>
+        </>
+    );
+}
+
 export function PanelTrigger({
     icon: Icon,
     title,
@@ -18,17 +42,7 @@ export function PanelTrigger({
     summary: string;
     onOpen?: () => void;
 }) {
-    const face = (
-        <>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-twilight-text-muted">
-                <Icon size={16} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-twilight-text">{title}</span>
-                <span className="block truncate text-xs text-twilight-text-muted">{summary}</span>
-            </span>
-        </>
-    );
+    const face = <RowFace icon={Icon} title={title} hint={summary} truncate />;
     if (!onOpen) return <div className={`${CARD} flex min-h-16 items-center gap-3 px-4 py-3`}>{face}</div>;
     return (
         <Button

@@ -1,7 +1,7 @@
 import type { Habit } from "@cadence/contracts/habit";
 import type { LocalDate } from "@cadence/domain/time";
 import { isPausedOn } from "@cadence/domain/repeats";
-import { PROJECT_ACCENT_OPTIONS } from "../constants/colors";
+import { accentSwatches, PROJECT_ACCENT_OPTIONS } from "../constants/colors";
 import { today as getToday } from "./user-zone";
 
 export function isRoutinePaused(habit: Pick<Habit, "pausedUntil">, date?: LocalDate): boolean {
@@ -15,14 +15,7 @@ export function routineTone(colorAccent: string | null | undefined): string {
     return PROJECT_ACCENT_OPTIONS.find((option) => option.value === colorAccent)?.varName ?? "var(--color-moonlit)";
 }
 
-export const ROUTINE_SWATCHES = [
-    { value: ROUTINE_DEFAULT_ACCENT, color: "var(--color-moonlit)", label: "Default" },
-    ...PROJECT_ACCENT_OPTIONS.map((option) => ({
-        value: option.value as string,
-        color: option.varName as string,
-        label: option.label as string,
-    })),
-];
+export const ROUTINE_SWATCHES = accentSwatches(ROUTINE_DEFAULT_ACCENT, "var(--color-moonlit)");
 
 export type RoutineSort = "created" | "time" | "name" | "custom";
 

@@ -17,19 +17,14 @@ type CreatedTagResult = { tagId: string; name: string };
 type CreatedHabitResult = { habitId: string; title: string };
 type CapturedItemResult = { item: { id: string; rawText: string } };
 
+const archiveCreated = (result: unknown): [PublishedTool, object][] => {
+    const { created } = result as CreatedTasksResult;
+    return created?.length ? [["set_task_state", { taskIds: created.map((c) => c.taskId), state: "ARCHIVED" }]] : [];
+};
+
 export const REVERTS: Partial<Record<PublishedTool, (args: unknown, result: unknown) => [PublishedTool, object][]>> = {
-    create_tasks: (_a, result) => {
-        const r = result as CreatedTasksResult;
-        return r.created?.length
-            ? [["set_task_state", { taskIds: r.created.map((c) => c.taskId), state: "ARCHIVED" }]]
-            : [];
-    },
-    duplicate_tasks: (_a, result) => {
-        const r = result as CreatedTasksResult;
-        return r.created?.length
-            ? [["set_task_state", { taskIds: r.created.map((c) => c.taskId), state: "ARCHIVED" }]]
-            : [];
-    },
+    create_tasks: (_a, result) => archiveCreated(result),
+    duplicate_tasks: (_a, result) => archiveCreated(result),
     create_project: (_a, result) => {
         const r = result as CreatedProjectResult;
         return [["delete_project", { projectId: r.projectId, name: r.name, tasks: "trash" }]];

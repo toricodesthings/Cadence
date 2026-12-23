@@ -37,7 +37,7 @@
     },
     "devDependencies": {
         "@release-it/keep-a-changelog": "^8.0.1",
-        "jscpd": "^4.3.0",
+        "jscpd": "^5.4.4",
         "oxfmt": "0.84.0",
         "oxlint": "^1.99.0",
         "playwright": "^1.66.1",

@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { sortableStyle } from "../../lib/utils/sortable-style";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSortSensors } from "../../hooks/ui/use-sort-sensors";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import {
@@ -8,7 +9,6 @@ import {
     useSortable,
     verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import type { Habit } from "@cadence/contracts/habit";
 import { computeGappedOrderIndex, computeMidpointIndex } from "@cadence/domain/ordering";
@@ -75,16 +75,12 @@ export function SortableRoutines({
 
 export function useSortableRoutine(habit: Habit) {
     const reducedMotion = useReducedMotionSetting();
-    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    const sortable = useSortable({
         id: habit.id,
         transition: reducedMotion ? null : SLIDE,
     });
-    const style: CSSProperties = {
-        transform: CSS.Translate.toString(transform),
-        transition,
-        position: "relative",
-        zIndex: isDragging ? 10 : undefined,
-    };
+    const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = sortable;
+    const style = sortableStyle(sortable);
     const grip = (
         <span
             ref={setActivatorNodeRef}

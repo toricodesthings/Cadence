@@ -4,7 +4,7 @@ import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { withCallerRls, withRls } from "../../platform/rls";
 import { devices } from "../../db/schema";
 import { AppError, throwIfNotFound } from "../../platform/errors";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import {
     deviceRegistrationSchema,
     devicePatchSchema,
@@ -13,7 +13,6 @@ import {
     type PushConfig,
     type PushTestResult,
 } from "@cadence/contracts/push";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import { replanReminders } from "./reminder-clock";
 import { hasValidPushKeys, isAllowedPushEndpoint, sendWebPush, vapidConfigured } from "./web-push";
 
@@ -99,23 +98,18 @@ export const pushRoutes = new Hono<AppEnv>()
             c.executionCtx.waitUntil(Promise.all(released.map((id) => replanReminders(c.env, id))));
         return c.json({ data: rows.map(toDevice) }, 200);
     })
-    .patch(
-        "/devices/:id",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", devicePatchSchema),
-        async (c) => {
-            const [row] = await withCallerRls(c, (tx, userId) =>
-                tx
-                    .update(devices)
-                    .set({ enabled: c.req.valid("json").enabled })
-                    .where(and(eq(devices.userId, userId), eq(devices.installId, c.req.valid("param").id)))
-                    .returning(),
-            );
-            throwIfNotFound(row, "Device");
-            return c.json({ data: toDevice(row) }, 200);
-        },
-    )
-    .delete("/devices/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .patch("/devices/:id", idParam, apiValidator("json", devicePatchSchema), async (c) => {
+        const [row] = await withCallerRls(c, (tx, userId) =>
+            tx
+                .update(devices)
+                .set({ enabled: c.req.valid("json").enabled })
+                .where(and(eq(devices.userId, userId), eq(devices.installId, c.req.valid("param").id)))
+                .returning(),
+        );
+        throwIfNotFound(row, "Device");
+        return c.json({ data: toDevice(row) }, 200);
+    })
+    .delete("/devices/:id", idParam, async (c) => {
         await withCallerRls(c, (tx, userId) =>
             tx.delete(devices).where(and(eq(devices.userId, userId), eq(devices.installId, c.req.valid("param").id))),
         );

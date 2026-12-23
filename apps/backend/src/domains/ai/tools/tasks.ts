@@ -1,3 +1,4 @@
+import { showShared } from "./shared-guard";
 import { createSearchIndex } from "@cadence/search";
 import { didYouMean } from "../../decisions/did-you-mean";
 import { tool } from "ai";
@@ -8,7 +9,14 @@ import { memberView } from "../../../db/schema/columns";
 import type { Env } from "../../../types/env";
 import { clampLimit, fenceUntrusted, readUserSettings, toolRunner, type AgentContext } from "./index";
 import { toMinimalTask, toMinimalSubtask, toMinimalTag, resolveDueWindow } from "./projections";
-import { NOTE_READ_LIMIT, offsetSchema, subtaskEditSchema, taskDraftSchema, taskPatchSchema } from "./drafts";
+import {
+    NOTE_READ_LIMIT,
+    offsetSchema,
+    subtaskEditSchema,
+    taskDraftSchema,
+    taskPatchSchema,
+    searchWords,
+} from "./drafts";
 import { taskDay } from "@cadence/domain/task-recurrence";
 import { hasTaskTemporalMutation } from "@cadence/domain/task-temporal";
 import { addDays, type LocalDate } from "@cadence/domain/time";
@@ -206,11 +214,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                 "Leaves out Fixed blocks and the days of repeating series (see get_schedule_window). Rows carry their tag names. Pages with offset: more:true and nextOffset when there's more.",
             inputSchema: z
                 .object({
-                    query: z
-                        .string()
-                        .trim()
-                        .min(1)
-                        .max(200)
+                    query: searchWords
                         .optional()
                         .describe(
                             "Words for ONE task: ALL must match its title, note, list, section, subtask or tag. Word forms match; numbers/versions/codes stay exact. Search separate tasks separately.",
@@ -302,12 +306,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                     const rows = args.query
                         ? rankBySearch(await selection, args.query, !!sort).slice(offset, offset + limit + 1)
                         : await selection.limit(limit + 1).offset(offset);
-                    const shown = await overlayPersonalReminders(tx, userId, rows.slice(0, limit));
-                    const peopleMap = await sharedListPeople(
-                        tx,
-                        shown.map((row) => row.projectId),
-                    );
-                    recordSeenSharedTasks(ctx, shown, peopleMap);
+                    const { shown, peopleMap } = await showShared(ctx, tx, userId, rows.slice(0, limit));
                     const tagNames = await tagNamesFor(
                         tx,
                         shown.map((row) => row.id),

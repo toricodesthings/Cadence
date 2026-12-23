@@ -1,9 +1,10 @@
+import { storedSettings } from "../../../platform/user-settings";
 import type { LiveChange } from "@cadence/contracts/live";
 import { asSchema, jsonSchema, type InferUITools } from "ai";
-import { eq } from "drizzle-orm";
+
 import type { Env } from "../../../types/env";
 import type { ApprovalMode } from "@cadence/contracts/ai";
-import { users } from "../../../db/schema";
+
 import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
 import { logger, hashIdentifier } from "../../../platform/log";
@@ -183,10 +184,7 @@ export const pageOf = <T>(rows: T[], limit: number, offset: number) => ({
     ...(rows.length > limit && { more: true, nextOffset: offset + limit }),
 });
 
-export async function readUserSettings(tx: Tx, userId: string) {
-    const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
-    return row?.settings;
-}
+export const readUserSettings = (tx: Tx, userId: string) => storedSettings(tx, userId);
 
 export const escapeLike = (query: string) => query.replace(/[\\%_]/g, "\\$&");
 

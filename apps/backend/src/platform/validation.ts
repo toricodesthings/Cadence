@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import type { ValidationTargets } from "hono";
 import type { ZodSchema } from "zod";
+import { uuidParamSchema } from "@cadence/contracts/common";
 import { createErrorBody } from "./errors";
 import { getRequestId, logValidationFailure, setRequestErrorCode } from "./request-log";
 import type { AppContext } from "./types";
@@ -37,3 +38,6 @@ export function apiValidator<T extends keyof ValidationTargets, S extends ZodSch
         );
     });
 }
+
+/** The `:id` path parameter almost every route takes. */
+export const idParam = apiValidator("param", uuidParamSchema);

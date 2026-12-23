@@ -1,3 +1,4 @@
+import type { ListAccess } from "../../platform/list-access";
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { eq, and, asc, sql } from "drizzle-orm";
@@ -6,9 +7,13 @@ import { withCallerRls } from "../../platform/rls";
 import { projects, taskSections } from "../../db/schema";
 import { throwIfNotFound } from "../../platform/errors";
 import { listAccess, noteAudience, noteChange, requireEdit, requireOwner } from "../../platform/list-access";
-import { apiValidator } from "../../platform/validation";
-import { uuidParamSchema } from "@cadence/contracts/common";
+import { apiValidator, idParam } from "../../platform/validation";
 import { createSectionSchema, updateSectionSchema, sectionQuerySchema } from "@cadence/contracts/section";
+
+function announceList(c: Parameters<typeof noteAudience>[0], access: ListAccess | null) {
+    noteAudience(c, access);
+    if (access) noteChange(c, { type: "list", listId: access.listId });
+}
 
 export const sectionRoutes = new Hono<AppEnv>()
     .post("/", apiValidator("json", createSectionSchema), async (c) => {
@@ -35,11 +40,10 @@ export const sectionRoutes = new Hono<AppEnv>()
             return { section, access };
         });
 
-        noteAudience(c, access);
-        if (access) noteChange(c, { type: "list", listId: access.listId });
+        announceList(c, access);
         return c.json({ data: section }, 201);
     })
-    .patch("/:id", apiValidator("param", uuidParamSchema), apiValidator("json", updateSectionSchema), async (c) => {
+    .patch("/:id", idParam, apiValidator("json", updateSectionSchema), async (c) => {
         const { id } = c.req.valid("param");
         const body = c.req.valid("json");
 
@@ -60,8 +64,7 @@ export const sectionRoutes = new Hono<AppEnv>()
         });
 
         throwIfNotFound(updated, "Section");
-        noteAudience(c, access);
-        if (access) noteChange(c, { type: "list", listId: access.listId });
+        announceList(c, access);
         return c.json({ data: updated });
     })
     .get("/", apiValidator("query", sectionQuerySchema), async (c) => {
@@ -89,7 +92,7 @@ export const sectionRoutes = new Hono<AppEnv>()
 
         return c.json({ data: rows });
     })
-    .delete("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const access = await withCallerRls(c, async (tx, userId) => {
@@ -107,7 +110,6 @@ export const sectionRoutes = new Hono<AppEnv>()
             return access;
         });
 
-        noteAudience(c, access);
-        if (access) noteChange(c, { type: "list", listId: access.listId });
+        announceList(c, access);
         return c.json({ data: { id } });
     });

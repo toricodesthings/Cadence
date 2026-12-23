@@ -1,8 +1,8 @@
-import { Users } from "lucide-react";
 import type { SharedEvent } from "@cadence/contracts/personal-event";
 import type { ListPerson } from "@cadence/contracts/sharing";
 import { isSharedEvent, useEventPeople } from "../../hooks/sharing/use-share-event";
-import { Tip } from "../primitives/Tooltip";
+import { Users } from "lucide-react";
+import { SharedUsersMark } from "./SharedUsersMark";
 import { AvatarFace, ProfileFace } from "./PersonAvatar";
 
 export function eventShareLabel(
@@ -36,17 +36,9 @@ function SharedEventMarkContent({
     const tip = eventShareLabel(event, people);
 
     return (
-        <span
-            data-no-open="true"
-            className={`inline-flex shrink-0 items-center gap-1 text-twilight-text-muted ${className}`}
-        >
-            <Tip label={tip}>
-                <span className="inline-flex items-center" aria-label={tip}>
-                    <Users size={12} aria-hidden="true" className="shrink-0" />
-                </span>
-            </Tip>
+        <SharedUsersMark tip={tip} className={className}>
             {(event.access ?? "owner") !== "owner" && owner ? <AvatarFace person={owner} size={size} /> : null}
-        </span>
+        </SharedUsersMark>
     );
 }
 

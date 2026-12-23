@@ -26,7 +26,7 @@ import {
 import { fetchDesktopUserinfo, writeDesktopAuthSession } from "../lib/desktop-auth-session";
 import { jwtSubject } from "../lib/auth/session";
 import { log } from "../lib/log";
-import type { AvailableAppUpdate, NotificationPermissionState } from "./runtime";
+import type { AvailableAppUpdate, NotificationPermissionState, PlatformNotification } from "./runtime";
 import { markUpdating } from "./desktop-update-state";
 
 const OAUTH_CALLBACK_PORTS = [61827, 61828];
@@ -384,13 +384,7 @@ export const desktopRuntime = {
     async requestNotificationPermission(): Promise<NotificationPermissionState> {
         return normalizeNotificationPermission(await requestPermission());
     },
-    async sendNotification(notification: {
-        title: string;
-        body?: string;
-        icon?: string;
-        route?: string;
-        tag?: string;
-    }): Promise<void> {
+    async sendNotification(notification: PlatformNotification): Promise<void> {
         if (!hasTauriRuntime()) throw new Error("Desktop notifications need the Cadence app.");
         if (!(await isPermissionGranted())) throw new Error("Notifications aren't allowed.");
 

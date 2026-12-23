@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import {
     BACKGROUND_IMAGE_DEFAULTS,
     BACKGROUND_IMAGE_LIMITS,
@@ -11,7 +10,7 @@ import {
 import { AppError } from "../../platform/errors";
 import { checkIdempotency, getIdempotencyKey, recordMutation } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import {
     BACKGROUND_CACHE_CONTROL,
     BACKGROUND_MAX_DIMENSION,
@@ -93,7 +92,7 @@ export const backgroundRoutes = new Hono<AppEnv>()
             return c.json({ data: settings }, 201);
         },
     )
-    .get("/:id", apiValidator("param", uuidParamSchema), (c) =>
+    .get("/:id", idParam, (c) =>
         serveWebpPhoto(
             c,
             requireBucket(c.env, "Background"),

@@ -5,9 +5,8 @@ import { getIdempotencyKey } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
 import { tags } from "../../db/schema";
 import { insertTagSchema, tagTasksSchema, updateTagSchema } from "@cadence/contracts/tag";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import { throwIfNotFound } from "../../platform/errors";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import { linkTag, placeMatches } from "./auto-tag";
 import { createTag, deleteTag, updateTag } from "./tags.service";
 
@@ -22,7 +21,7 @@ export const tagRoutes = new Hono<AppEnv>()
         return c.json({ data: tag }, 201);
     })
 
-    .patch("/:id", apiValidator("param", uuidParamSchema), apiValidator("json", updateTagSchema), async (c) => {
+    .patch("/:id", idParam, apiValidator("json", updateTagSchema), async (c) => {
         const { id } = c.req.valid("param");
         const body = c.req.valid("json");
 
@@ -39,19 +38,19 @@ export const tagRoutes = new Hono<AppEnv>()
         return c.json({ data: userTags });
     })
 
-    .get("/:id/place-matches", apiValidator("param", uuidParamSchema), async (c) => {
+    .get("/:id/place-matches", idParam, async (c) => {
         const { id } = c.req.valid("param");
         const data = await withCallerRls(c, (tx, userId) => placeMatches(tx, userId, id));
         return c.json({ data });
     })
-    .post("/:id/tasks", apiValidator("param", uuidParamSchema), apiValidator("json", tagTasksSchema), async (c) => {
+    .post("/:id/tasks", idParam, apiValidator("json", tagTasksSchema), async (c) => {
         const { id } = c.req.valid("param");
         const { taskIds, linked } = c.req.valid("json");
         const changed = await withCallerRls(c, (tx, userId) => linkTag(tx, userId, id, taskIds, linked));
         return c.json({ data: { taskIds: changed } });
     })
 
-    .get("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .get("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const [tag] = await withCallerRls(c, (tx, userId) =>
@@ -66,7 +65,7 @@ export const tagRoutes = new Hono<AppEnv>()
         return c.json({ data: tag });
     })
 
-    .delete("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const deleted = await withCallerRls(c, (tx, userId) => deleteTag(tx, userId, id));

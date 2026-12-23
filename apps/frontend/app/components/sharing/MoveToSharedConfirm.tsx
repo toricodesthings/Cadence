@@ -1,3 +1,4 @@
+import { ConfirmFooter } from "../shared/ConfirmFooter";
 import { useState } from "react";
 import { create } from "zustand";
 import type { Project } from "@cadence/contracts/project";
@@ -76,18 +77,11 @@ export function MoveToSharedConfirm({
                         {`Everyone in ${listName} will see this ${itemLabel}, including its subtasks and note. Your reminder and tags stay private to you.`}
                     </AlertDialog.Description>
                 </AlertDialog.Header>
-                <AlertDialog.Footer>
-                    <AlertDialog.Cancel asChild>
-                        <Button variant="ghost" size="sm">
-                            Cancel
-                        </Button>
-                    </AlertDialog.Cancel>
-                    <AlertDialog.Action asChild>
-                        <Button variant="primary" size="sm" onClick={onConfirm}>
-                            Move to shared list
-                        </Button>
-                    </AlertDialog.Action>
-                </AlertDialog.Footer>
+                <ConfirmFooter size="sm">
+                    <Button variant="primary" size="sm" onClick={onConfirm}>
+                        Move to shared list
+                    </Button>
+                </ConfirmFooter>
             </AlertDialog.Content>
         </AlertDialog.Root>
     );

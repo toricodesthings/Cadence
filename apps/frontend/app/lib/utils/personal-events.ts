@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { MaybeSharedEvent, PersonalEvent } from "@cadence/contracts/personal-event";
 
 export type { MaybeSharedEvent };
-import { PROJECT_ACCENT_OPTIONS } from "../constants/colors";
+import { accentSwatches, PROJECT_ACCENT_OPTIONS } from "../constants/colors";
 import { daysBetween, type LocalDate, isoDay } from "@cadence/domain/time";
 import { nextPersonalEventDay, personalEventDay } from "@cadence/domain/reminders";
 import { formatMonthName, formatMonthYear, formatShortDate } from "./date-format";
@@ -10,14 +10,7 @@ import { today as todayDay } from "./user-zone";
 
 const EVENT_DEFAULT_TONE = "var(--accent-nav-schedule)";
 
-export const EVENT_SWATCHES = [
-    { value: "", color: EVENT_DEFAULT_TONE, label: "Default" },
-    ...PROJECT_ACCENT_OPTIONS.map((option) => ({
-        value: option.value as string,
-        color: option.varName as string,
-        label: option.label as string,
-    })),
-];
+export const EVENT_SWATCHES = accentSwatches("", EVENT_DEFAULT_TONE);
 
 export function eventToneColor(color: string | null | undefined): string | null {
     return PROJECT_ACCENT_OPTIONS.find((option) => option.value === color)?.varName ?? null;

@@ -6,8 +6,7 @@ import type { GenericMenu } from "../primitives/menu-styles";
 import { useEditableProjects } from "../../hooks/projects/use-own-projects";
 import { isSharedList } from "../../hooks/sharing/use-list-access";
 import { useSections } from "../../hooks/sections/use-sections";
-
-const CURRENT = "bg-white/[0.04] text-accent-primary";
+import { CURRENT, SectionSubContent } from "./SectionItems";
 
 interface MoveToSubmenuProps {
     currentProjectId: string | null;
@@ -44,26 +43,13 @@ function ListRow({
                 {shared && <Users aria-hidden size={12} className="shrink-0 text-twilight-text-muted" />}
                 <ChevronRight aria-hidden size={14} className="ml-auto text-twilight-text-muted" />
             </Menu.SubTrigger>
-            <Menu.Portal>
-                <Menu.SubContent>
-                    <Menu.Item
-                        onSelect={() => onSelect(project.id, null)}
-                        className={here && !currentSectionId ? CURRENT : ""}
-                    >
-                        Unsectioned
-                    </Menu.Item>
-                    <Menu.Separator />
-                    {sections.map((section) => (
-                        <Menu.Item
-                            key={section.id}
-                            onSelect={() => onSelect(project.id, section.id)}
-                            className={currentSectionId === section.id ? CURRENT : ""}
-                        >
-                            {section.name}
-                        </Menu.Item>
-                    ))}
-                </Menu.SubContent>
-            </Menu.Portal>
+            <SectionSubContent
+                Menu={Menu}
+                sections={sections}
+                currentSectionId={currentSectionId}
+                unsectionedCurrent={here && !currentSectionId}
+                onSelect={(sectionId) => onSelect(project.id, sectionId)}
+            />
         </Menu.Sub>
     );
 }

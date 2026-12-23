@@ -1,3 +1,4 @@
+import { forbidSockets } from "../../platform/ws-close";
 import { PRESENCE_PROTOCOL, WS_CLOSE } from "@cadence/contracts/live";
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../../types/env";
@@ -50,20 +51,12 @@ export class ListPresence extends DurableObject<Env> {
 
     async evict(userId: string): Promise<void> {
         const evicted = new Set(this.ctx.getWebSockets(userId));
-        for (const ws of evicted) {
-            try {
-                ws.close(WS_CLOSE.forbidden, "removed");
-            } catch {}
-        }
+        forbidSockets([...evicted], "removed");
         if (evicted.size > 0) this.broadcast(evicted);
     }
 
     async closeAll(): Promise<void> {
-        for (const ws of this.ctx.getWebSockets()) {
-            try {
-                ws.close(WS_CLOSE.forbidden, "unshared");
-            } catch {}
-        }
+        forbidSockets(this.ctx.getWebSockets(), "unshared");
     }
 
     onlineUserIds(exclude?: WebSocket | Set<WebSocket>): string[] {

@@ -1,3 +1,4 @@
+import { HeaderMenu } from "../components/shared/SortMenu";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
@@ -6,7 +7,6 @@ import {
     CalendarDays,
     CalendarHeart,
     CalendarPlus,
-    EllipsisVertical,
     LayoutGrid,
     LayoutList,
     Timer,
@@ -16,9 +16,7 @@ export { RouteErrorBoundary as ErrorBoundary } from "../components/shared/RouteE
 import { EventCard, type EventActions } from "../components/events/EventCard";
 import { EventList } from "../components/events/EventList";
 import { EventsSkeleton } from "../components/events/EventsSkeleton";
-import { ClaimHeaderMenu, LayoutScaleMenuRow } from "../components/layout/LayoutScaleMenu";
-import { HEADER_ICON_BUTTON } from "../components/layout/PageHeader";
-import { Tip } from "../components/primitives/Tooltip";
+import { LayoutScaleMenuRow } from "../components/layout/LayoutScaleMenu";
 import { useDeviceValue } from "../hooks/ui/use-device-flag";
 import { MainLayout } from "../components/layout/MainLayout";
 import { PageContent } from "../components/layout/PageLayout";
@@ -74,42 +72,30 @@ type EventsMenuProps = {
 
 function EventsMenu({ view, onViewChange, sort, onSortChange }: EventsMenuProps) {
     return (
-        <>
-            <ClaimHeaderMenu />
-            <DropdownMenu.Root>
-                <Tip label="View and sort" side="bottom">
-                    <DropdownMenu.Trigger asChild>
-                        <button type="button" aria-label="Event view and sort options" className={HEADER_ICON_BUTTON}>
-                            <EllipsisVertical size={18} aria-hidden="true" />
-                        </button>
-                    </DropdownMenu.Trigger>
-                </Tip>
-                <DropdownMenu.Content align="end" className="min-w-[15rem]">
-                    <DropdownMenu.Label>View</DropdownMenu.Label>
-                    <div className={MENU_SEGMENT}>
-                        <SegmentedControl
-                            ariaLabel="Event view"
-                            className="flex w-full [&>button]:flex-1"
-                            value={view}
-                            onChange={onViewChange}
-                            options={VIEWS}
-                        />
-                    </div>
-                    <DropdownMenu.Separator />
-                    <DropdownMenu.Label>Sort by</DropdownMenu.Label>
-                    {SORTS.map((option) => (
-                        <DropdownMenu.CheckItem
-                            key={option.value}
-                            icon={option.icon}
-                            label={option.label}
-                            checked={sort === option.value}
-                            onSelect={() => onSortChange(option.value)}
-                        />
-                    ))}
-                    <LayoutScaleMenuRow />
-                </DropdownMenu.Content>
-            </DropdownMenu.Root>
-        </>
+        <HeaderMenu tip="View and sort" label="Event view and sort options" className="min-w-[15rem]">
+            <DropdownMenu.Label>View</DropdownMenu.Label>
+            <div className={MENU_SEGMENT}>
+                <SegmentedControl
+                    ariaLabel="Event view"
+                    className="flex w-full [&>button]:flex-1"
+                    value={view}
+                    onChange={onViewChange}
+                    options={VIEWS}
+                />
+            </div>
+            <DropdownMenu.Separator />
+            <DropdownMenu.Label>Sort by</DropdownMenu.Label>
+            {SORTS.map((option) => (
+                <DropdownMenu.CheckItem
+                    key={option.value}
+                    icon={option.icon}
+                    label={option.label}
+                    checked={sort === option.value}
+                    onSelect={() => onSortChange(option.value)}
+                />
+            ))}
+            <LayoutScaleMenuRow />
+        </HeaderMenu>
     );
 }
 
@@ -195,6 +181,7 @@ function EventsBody({
 }: EventsBodyProps) {
     if (isLoading) return <EventsSkeleton view={view} stacked={stacked} />;
     if (events.length === 0) return <EmptyEvents onAdd={onAdd} />;
+    const actions = { onOpen, onEdit, onShare, onDelete, onRemoveFromMyEvents, onToggleReminder, onOpenInSchedule };
     if (view === "list") {
         return (
             <section className="pb-8">
@@ -204,13 +191,7 @@ function EventsBody({
                     today={today}
                     stacked={stacked}
                     selectedEventId={selectedEventId}
-                    onOpen={onOpen}
-                    onEdit={onEdit}
-                    onShare={onShare}
-                    onDelete={onDelete}
-                    onRemoveFromMyEvents={onRemoveFromMyEvents}
-                    onToggleReminder={onToggleReminder}
-                    onOpenInSchedule={onOpenInSchedule}
+                    {...actions}
                 />
             </section>
         );
@@ -218,18 +199,7 @@ function EventsBody({
     return (
         <section className="grid gap-4 pb-8 sm:grid-cols-2 xl:grid-cols-3">
             {events.map((item) => (
-                <EventCard
-                    key={item.event.id}
-                    item={item}
-                    onOpen={onOpen}
-                    onEdit={onEdit}
-                    onShare={onShare}
-                    onDelete={onDelete}
-                    onRemoveFromMyEvents={onRemoveFromMyEvents}
-                    onToggleReminder={onToggleReminder}
-                    onOpenInSchedule={onOpenInSchedule}
-                    onRename={onRename}
-                />
+                <EventCard key={item.event.id} item={item} {...actions} onRename={onRename} />
             ))}
         </section>
     );

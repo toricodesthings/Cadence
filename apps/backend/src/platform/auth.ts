@@ -204,25 +204,31 @@ export async function ensureUserExists(env: Env, userId: string, authorization?:
         tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1),
     );
     if (existing.length === 0) {
-        const info =
-            authorization && env.MISTWOOD_ISSUER
-                ? await fetchMistwoodUserinfo(env.MISTWOOD_ISSUER, authorization)
-                : null;
-        const trimmedName = info?.name?.trim().slice(0, 64) || undefined;
+        const info = await userinfoFor(env, authorization);
         const picture = info?.picture?.trim() || null;
         await withRls(db, userId, async (tx) => {
             await tx
                 .insert(users)
-                .values({
-                    id: userId,
-                    ...(picture ? { image: picture } : {}),
-                    ...(trimmedName ? { settings: { profile: { name: trimmedName } } } : {}),
-                })
+                .values(newUserRow(userId, picture, info?.name))
                 .onConflictDoNothing();
         });
     }
     if (ensuredUsers.size >= 10_000) ensuredUsers.clear();
     ensuredUsers.add(userId);
+}
+
+/** The identity provider's view of whoever sent this Authorization header, if it can be had. */
+export const userinfoFor = async (env: Env, authorization: string | undefined) =>
+    authorization && env.MISTWOOD_ISSUER ? fetchMistwoodUserinfo(env.MISTWOOD_ISSUER, authorization) : null;
+
+/** A first sighting of a person: the id, plus whatever the identity provider already knows. */
+export function newUserRow(userId: string, picture: string | null, name?: string | null) {
+    const trimmedName = name?.trim().slice(0, 64) || undefined;
+    return {
+        id: userId,
+        ...(picture ? { image: picture } : {}),
+        ...(trimmedName ? { settings: { profile: { name: trimmedName } } } : {}),
+    };
 }
 
 function keySetFor(jwksUrl: string) {

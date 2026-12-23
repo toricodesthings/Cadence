@@ -1,3 +1,4 @@
+import { TaskMetadata } from "./TaskMetadata";
 import { useEffect, useState, lazy, Suspense, type ElementType } from "react";
 import {
     Calendar,
@@ -31,7 +32,6 @@ import { AppPane } from "../shared/AppPane";
 import { CARD, FieldBlock, FieldRow, PanelHeader, PanelTrigger } from "../shared/DetailPanelSections";
 import { DetailPanelLayout } from "../shared/DetailPanelLayout";
 import { Reveal } from "../shared/Reveal";
-import { CreatedBy } from "../sharing/CreatedBy";
 import { TagField } from "./TagField";
 import { TaskReminderRow } from "./TaskReminderRow";
 import { EFFORT_OPTIONS, PRIORITY_OPTIONS } from "./task-choice-options";
@@ -203,14 +203,7 @@ export function TaskViewPanel({ task, onClose, detailMode = "peek", onDetailMode
                 </FieldBlock>
             </fieldset>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-1">
-                <CreatedBy task={task} />
-                <CreatedBy task={task} verb="Edited" />
-                <p className="text-xs leading-relaxed text-twilight-text-muted" aria-label="Task metadata">
-                    Created {formatShortDate(task.createdAt)}
-                    {task.updatedAt !== task.createdAt && <> · Updated {formatShortDate(task.updatedAt)}</>}
-                </p>
-            </div>
+            <TaskMetadata task={task} format={formatShortDate} />
         </DetailPanelLayout>
     );
 }

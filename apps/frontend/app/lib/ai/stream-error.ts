@@ -29,25 +29,29 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
 }
 
+function streamErrorFromRecord(record: Record<string, unknown>): StreamError {
+    const code = typeof record.code === "string" ? record.code : undefined;
+    const isRetryable =
+        typeof record.isRetryable === "boolean"
+            ? record.isRetryable
+            : isAiCode(code)
+              ? AI_ERROR_CODES[code].isRetryable
+              : true;
+    return {
+        code: code ?? "INTERNAL_ERROR",
+        message: errorCodeToLine(code),
+        isRetryable,
+        requestId: typeof record.requestId === "string" ? record.requestId : undefined,
+    };
+}
+
 export function parseStreamErrorText(text: string | undefined | null): StreamError {
     if (typeof text === "string" && text.trim()) {
         try {
             const json: unknown = JSON.parse(text);
             const parsed = isRecord(json) && isRecord(json.error) ? json.error : json;
             if (isRecord(parsed)) {
-                const code = typeof parsed.code === "string" ? parsed.code : undefined;
-                const isRetryable =
-                    typeof parsed.isRetryable === "boolean"
-                        ? parsed.isRetryable
-                        : isAiCode(code)
-                          ? AI_ERROR_CODES[code].isRetryable
-                          : true;
-                return {
-                    code: code ?? "INTERNAL_ERROR",
-                    message: errorCodeToLine(code),
-                    isRetryable,
-                    requestId: typeof parsed.requestId === "string" ? parsed.requestId : undefined,
-                };
+                return streamErrorFromRecord(parsed);
             }
         } catch {}
     }
@@ -55,20 +59,6 @@ export function parseStreamErrorText(text: string | undefined | null): StreamErr
 }
 
 export function streamErrorFromError(error: unknown): StreamError {
-    if (isRecord(error)) {
-        const code = typeof error.code === "string" ? error.code : undefined;
-        const isRetryable =
-            typeof error.isRetryable === "boolean"
-                ? error.isRetryable
-                : isAiCode(code)
-                  ? AI_ERROR_CODES[code].isRetryable
-                  : true;
-        return {
-            code: code ?? "INTERNAL_ERROR",
-            message: errorCodeToLine(code),
-            isRetryable,
-            requestId: typeof error.requestId === "string" ? error.requestId : undefined,
-        };
-    }
+    if (isRecord(error)) return streamErrorFromRecord(error);
     return { code: "INTERNAL_ERROR", message: FALLBACK_LINE, isRetryable: true };
 }

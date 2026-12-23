@@ -2,6 +2,7 @@ import React from "react";
 import { Columns3, ChevronRight } from "lucide-react";
 import * as DropdownMenu from "../primitives/DropdownMenu";
 import { useSections } from "../../hooks/sections/use-sections";
+import { SectionSubContent } from "./SectionItems";
 
 interface MoveToSectionSubmenuProps {
     currentProjectId: string | null;
@@ -29,26 +30,12 @@ export const MoveToSectionSubmenu: React.FC<MoveToSectionSubmenuProps> = ({
                 <span>Move to section</span>
                 <ChevronRight size={14} className="ml-auto text-twilight-text-muted" />
             </Menu.SubTrigger>
-            <Menu.Portal>
-                <Menu.SubContent>
-                    <Menu.Item
-                        onClick={() => onSelect(null)}
-                        className={!currentSectionId ? "bg-white/[0.04] text-accent-primary" : ""}
-                    >
-                        Unsectioned
-                    </Menu.Item>
-                    <Menu.Separator />
-                    {sections.map((section) => (
-                        <Menu.Item
-                            key={section.id}
-                            onClick={() => onSelect(section.id)}
-                            className={currentSectionId === section.id ? "bg-white/[0.04] text-accent-primary" : ""}
-                        >
-                            {section.name}
-                        </Menu.Item>
-                    ))}
-                </Menu.SubContent>
-            </Menu.Portal>
+            <SectionSubContent
+                Menu={Menu}
+                sections={sections}
+                currentSectionId={currentSectionId}
+                onSelect={onSelect}
+            />
         </Menu.Sub>
     );
 };

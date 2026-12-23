@@ -1,7 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { useStickToBottom } from "use-stick-to-bottom";
-import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/ai";
 import { ResizableSidePanel } from "../shared/ResizableSidePanel";
 import { AssistantHeader } from "./AssistantHeader";
 import { AssistantThread } from "./AssistantThread";
@@ -12,18 +10,11 @@ import { MemoryOverlay } from "./MemoryOverlay";
 import { MemoryCard } from "./MemoryCard";
 import { StarterPrompts } from "./AssistantThread";
 import { useAssistantStore } from "../../stores/assistant-store";
-import { useAssistantConversation } from "../../hooks/ai/use-assistant-conversation";
-import { useChatAttachments } from "../../hooks/ai/use-chat-attachments";
-import { useAiUsage } from "../../hooks/ai/use-ai-usage";
-import { useAuthState } from "../../hooks/auth/use-auth-state";
-import { useSettings } from "../../hooks/core/use-settings";
-import { useOnlineStatus } from "../../hooks/core/use-online-status";
+import { useAssistantChat } from "../../hooks/ai/use-assistant-chat";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
-import { useReducedMotionSetting } from "../../hooks/ui/use-reduced-motion";
 import { useStepOutOfAssistant } from "../../hooks/ai/use-step-out-of-assistant";
 import { useUtilityNavigation } from "../../hooks/ui/use-utility-navigation";
-import { SETTINGS_DEFAULTS } from "../../types/settings";
-import { describeAssistantLink, describeImageAllowance, describeUsage } from "../../lib/ai/usage";
+import { describeAssistantLink } from "../../lib/ai/usage";
 import type { SlashCommand } from "../../lib/ai/slash-commands";
 
 export function AssistantSidePanel({
@@ -38,7 +29,6 @@ export function AssistantSidePanel({
     const {
         toggleAssistantPanel,
         assistantPanelOpen,
-        activeConversationId,
         historyOpen,
         setHistoryOpen,
         memoryOpen,
@@ -48,52 +38,21 @@ export function AssistantSidePanel({
     } = useAssistantStore();
     const { isTouch, isCompact } = useShellMode();
     const canFullscreen = isMobile && isCompact && isTouch;
-    const { session } = useAuthState();
-    const { data: settings } = useSettings();
-    const userImage = session?.user?.image;
-    const userInitial = (
-        settings?.profile?.name?.trim() ||
-        session?.user?.name ||
-        session?.user?.email ||
-        "U"
-    )[0]!.toUpperCase();
-    const assistantName = settings?.assistant?.assistantName?.trim() || SETTINGS_DEFAULTS.assistant.assistantName;
-    const online = useOnlineStatus();
-    const usageQuery = useAiUsage(assistantPanelOpen);
-    const { data: usage } = usageQuery;
-    const link = describeAssistantLink(online, usageQuery);
-    const usageNotice = useMemo(() => describeUsage(usage, Date.now()), [usage]);
-    const imageAllowance = useMemo(() => describeImageAllowance(usage, Date.now()), [usage]);
-    const perMessage = usage?.images?.perMessage ?? CHAT_IMAGE_LIMITS.perMessage;
-    const [input, setInput] = useState("");
-    const [inputNotice, setInputNotice] = useState<string | null>(null);
-    const [usageOpen, setUsageOpen] = useState(false);
-    const textareaRef = useRef<HTMLTextAreaElement>(null);
-    const reducedMotion = useReducedMotionSetting();
-    const stick = useStickToBottom({ initial: "instant", resize: reducedMotion ? "instant" : "smooth" });
-    const stickScrollToBottom = stick.scrollToBottom;
-    const scrollToBottom = useCallback(
-        () => void stickScrollToBottom(reducedMotion ? "instant" : "smooth"),
-        [stickScrollToBottom, reducedMotion],
-    );
-    const images = useChatAttachments({
-        conversationId: activeConversationId,
-        imageAllowance,
-        perMessage,
-        onNotice: setInputNotice,
-    });
-    const conversation = useAssistantConversation({
+    const {
+        activeConversationId,
+        assistantName,
         online,
-        onNotice: setInputNotice,
-        clearAttachments: images.clearAttachments,
-        onTurnSubmitted: scrollToBottom,
-    });
+        usageQuery,
+        conversation,
+        submitText,
+        setInputNotice,
+        textareaRef,
+        threadProps,
+        composerProps,
+    } = useAssistantChat({ usageEnabled: assistantPanelOpen });
+    const link = describeAssistantLink(online, usageQuery);
+    const [usageOpen, setUsageOpen] = useState(false);
     const { isStreaming, threadTitle, handleNewChat, handleSelectConversation } = conversation;
-    const submitText = (text: string) => {
-        const sent = conversation.submitText(text, images.readyImages, images.uploading);
-        if (sent) setInput("");
-        return sent;
-    };
     const stepOutOfAssistant = useStepOutOfAssistant();
     const { openSettings } = useUtilityNavigation();
     const openAssistantSettings = () => {
@@ -126,7 +85,7 @@ export function AssistantSidePanel({
     };
     useEffect(() => {
         if (online) setInputNotice((n) => (n?.startsWith("You’re offline") ? null : n));
-    }, [online]);
+    }, [online, setInputNotice]);
 
     useEffect(() => {
         const opener = document.activeElement as HTMLElement | null;
@@ -138,7 +97,7 @@ export function AssistantSidePanel({
             if (t) clearTimeout(t);
             opener?.focus?.();
         };
-    }, [isMobile]);
+    }, [isMobile, textareaRef]);
 
     useEffect(() => {
         if (isMobile) return;
@@ -148,7 +107,8 @@ export function AssistantSidePanel({
                 setMemoryOpen(false);
                 textareaRef.current?.focus();
             } else if (usageOpen) {
-                closeUsage();
+                setUsageOpen(false);
+                textareaRef.current?.focus();
             } else if (historyOpen) {
                 setHistoryOpen(false);
             } else if (assistantPanelOpen) {
@@ -166,6 +126,7 @@ export function AssistantSidePanel({
         usageOpen,
         memoryOpen,
         setMemoryOpen,
+        textareaRef,
     ]);
 
     const panelContent = (
@@ -192,39 +153,11 @@ export function AssistantSidePanel({
                 {isStreaming ? `${assistantName} is responding` : ""}
             </div>
             <MemoryCard />
-            <AssistantThread
-                conversation={conversation}
-                assistantName={assistantName}
-                userImage={userImage}
-                userInitial={userInitial}
-                isTouch={isTouch}
-                scrollRef={stick.scrollRef}
-                contentRef={stick.contentRef}
-                showJump={!stick.isAtBottom}
-                scrollToBottom={scrollToBottom}
-            />
+            <AssistantThread {...threadProps} />
             {!conversation.restoring && conversation.messages.length === 0 ? (
                 <StarterPrompts submitText={submitText} />
             ) : null}
-            <AssistantComposer
-                assistantName={assistantName}
-                isTouch={isTouch}
-                isMobile={isMobile}
-                isStreaming={isStreaming}
-                online={online}
-                input={input}
-                onInputChange={setInput}
-                inputNotice={inputNotice}
-                setInputNotice={setInputNotice}
-                imageAllowance={imageAllowance}
-                perMessage={perMessage}
-                usageNotice={usageNotice}
-                images={images}
-                textareaRef={textareaRef}
-                onSend={submitText}
-                onStop={conversation.handleStop}
-                onCommand={runSlashCommand}
-            />
+            <AssistantComposer {...composerProps} isMobile={isMobile} onCommand={runSlashCommand} />
             <AnimatePresence>
                 {historyOpen ? (
                     <ConversationList

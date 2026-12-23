@@ -1,3 +1,4 @@
+import { imageRefs } from "../domains/ai/persistence/conversation-repo";
 import { eq, and, lt, sql, inArray, isNull, or, notExists } from "drizzle-orm";
 import { getDbClient, type DbClient } from "../platform/db";
 import { withRls } from "../platform/rls";
@@ -88,18 +89,15 @@ export async function pruneAiImages(env: Env, now: Date = new Date(), userIds?: 
     const idleCutoff = new Date(now.getTime() - IMAGE_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
     return forEachUser(db, userIds ?? (await cronUserIds(db, now)), async (tx, userId) => {
-        const rows = await tx
-            .select({ id: aiImages.id, mediaType: aiImages.mediaType })
-            .from(aiImages)
-            .where(
-                and(
-                    eq(aiImages.userId, userId),
-                    or(
-                        and(isNull(aiImages.sentAt), lt(aiImages.createdAt, orphanCutoff)),
-                        lt(aiImages.lastUsedAt, idleCutoff),
-                    ),
+        const rows = await imageRefs(tx).where(
+            and(
+                eq(aiImages.userId, userId),
+                or(
+                    and(isNull(aiImages.sentAt), lt(aiImages.createdAt, orphanCutoff)),
+                    lt(aiImages.lastUsedAt, idleCutoff),
                 ),
-            );
+            ),
+        );
         if (rows.length > 0) {
             const userKey = await hashIdentifier(userId);
             await deleteImageObjects(

@@ -1,3 +1,4 @@
+import { showShared } from "./shared-guard";
 import { localDateSchema } from "@cadence/contracts/common";
 import { tool } from "ai";
 import { z } from "zod";
@@ -9,8 +10,8 @@ import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
 import { clampLimit, readUserSettings, refuse, toolRunner, type AgentContext } from "./index";
 import { taskCoreColumns } from "./tasks";
-import { inDayWindow, overlayPersonalReminders, readTasks } from "../../tasks/tasks.service";
-import { recordSeenSharedTasks, sharedListPeople, sharedTaskMeta } from "./shared-guard";
+import { inDayWindow, readTasks } from "../../tasks/tasks.service";
+import { sharedTaskMeta } from "./shared-guard";
 import { expandScheduleScopedTasks, taskDay } from "@cadence/domain/task-recurrence";
 import { addDays, formatInZone, toZonedIso, type Zone } from "@cadence/domain/time";
 import { canFindTime, dayHoursOf, planDay } from "@cadence/domain/find-time";
@@ -89,12 +90,7 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                     const inRange = [...dated.slice(0, WINDOW_ROW_GUARD), ...expanded].sort((a, b) =>
                         when(a).localeCompare(when(b)),
                     );
-                    const shown = await overlayPersonalReminders(tx, userId, inRange.slice(offset, offset + cap));
-                    const peopleMap = await sharedListPeople(
-                        tx,
-                        shown.map((row) => row.projectId),
-                    );
-                    recordSeenSharedTasks(ctx, shown, peopleMap);
+                    const { shown, peopleMap } = await showShared(ctx, tx, userId, inRange.slice(offset, offset + cap));
                     const idOf = (row: (typeof shown)[number]) => (row as { seriesId?: string }).seriesId ?? row.id;
                     const hints = await taskHints(
                         tx,

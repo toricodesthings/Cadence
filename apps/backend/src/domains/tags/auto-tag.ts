@@ -1,7 +1,8 @@
+import { storedSettings } from "../../platform/user-settings";
 import { OPEN_TASK_STATES } from "@cadence/contracts/task";
 import { and, eq, inArray, notExists } from "drizzle-orm";
 import { foldName, tagsForPlace } from "@cadence/domain/auto-tag";
-import { projects, tags, taskSections, tasks, taskTags, users } from "../../db/schema";
+import { projects, tags, taskSections, tasks, taskTags } from "../../db/schema";
 import { throwIfNotFound } from "../../platform/errors";
 import { assertOwnership, assertTaskOwnership } from "../../platform/ownership";
 import type { Tx } from "../../types/db";
@@ -9,8 +10,7 @@ import type { Tx } from "../../types/db";
 export type Place = { projectId?: string | null; sectionId?: string | null };
 
 export async function autoTagOn(tx: Tx, userId: string): Promise<boolean> {
-    const [user] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
-    return user?.settings?.tasks?.autoTag !== false;
+    return (await storedSettings(tx, userId))?.tasks?.autoTag !== false;
 }
 
 const userTags = (tx: Tx, userId: string) =>

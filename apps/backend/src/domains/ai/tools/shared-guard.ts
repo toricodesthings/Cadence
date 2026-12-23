@@ -6,6 +6,8 @@ import { AppError } from "../../../platform/errors";
 import type { ListAccess } from "../../../platform/list-access";
 import { listPeople } from "../../sharing/sharing.service";
 import type { Tx } from "../../../types/db";
+import { overlayPersonalReminders } from "../../tasks/tasks.service";
+import type { TaskRow } from "@cadence/contracts/task";
 import type { AgentContext } from "./index";
 
 const nonEmpty = (ids?: (string | null | undefined)[]): string[] => [
@@ -197,4 +199,17 @@ export function scopeLiveBroadcasts(
         byList.get(listId)?.changes.push(change);
     }
     return [...byList.values()].filter((entry) => entry.changes.length > 0);
+}
+
+/** The page a tool is about to show: the caller's own reminders laid over, and who shares each list. */
+export async function showShared<
+    T extends Pick<TaskRow, "id" | "userId" | "reminderAt" | "reminderSilenced" | "projectId" | "updatedAt">,
+>(ctx: Parameters<typeof recordSeenSharedTasks>[0], tx: Tx, userId: string, rows: T[]) {
+    const shown = await overlayPersonalReminders(tx, userId, rows);
+    const peopleMap = await sharedListPeople(
+        tx,
+        shown.map((row) => row.projectId),
+    );
+    recordSeenSharedTasks(ctx, shown, peopleMap);
+    return { shown, peopleMap };
 }

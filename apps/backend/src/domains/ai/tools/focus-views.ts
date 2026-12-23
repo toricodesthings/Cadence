@@ -1,6 +1,7 @@
+import { visibleFocusViews } from "../../settings/focus-presets";
 import { tool } from "ai";
 import { z } from "zod";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { savedFocusViews } from "../../../db/schema";
 import { throwIfNotFound } from "../../../platform/errors";
 import type { Env } from "../../../types/env";
@@ -82,16 +83,7 @@ export const focusViewTools = (env: Env, userId: string, _ctx: AgentContext) => 
             execute: async () =>
                 run.read("get_focus_views", async (tx) => {
                     await ensureFocusPresets(tx, userId);
-                    const rawRows = await tx
-                        .select()
-                        .from(savedFocusViews)
-                        .where(and(eq(savedFocusViews.userId, userId), eq(savedFocusViews.isHidden, false)))
-                        .orderBy(
-                            desc(savedFocusViews.isPinned),
-                            asc(savedFocusViews.orderIndex),
-                            asc(savedFocusViews.createdAt),
-                        )
-                        .limit(50);
+                    const rawRows = await visibleFocusViews(tx, userId).limit(50);
                     const rows = await hydrateFocusViews(tx, rawRows);
                     return { views: rows.map(toMinimalFocusView) };
                 }),

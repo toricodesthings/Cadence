@@ -70,74 +70,69 @@ export function ConversationList({
                 </Button>
             }
         >
-            <ScrollArea.Root className="min-h-0 flex-1">
-                <ScrollArea.Viewport className="px-2 py-2">
-                    {isLoading ? (
-                        <div className="space-y-1.5 p-1" aria-busy="true" aria-label="Loading conversations">
-                            {[0, 1, 2].map((i) => (
-                                <div key={i} className="flex items-center justify-between rounded-xl px-3 py-2.5">
-                                    <Skeleton className="h-4 w-40" />
-                                    <Skeleton className="h-3 w-10" />
-                                </div>
-                            ))}
-                        </div>
-                    ) : isError ? (
-                        <button
-                            type="button"
-                            onClick={() => void refetch()}
-                            className="flex w-full items-start gap-2 rounded-xl border border-twilight-border bg-twilight-surface px-3 py-3 text-left text-twilight-text-soft transition-colors hover:bg-twilight-surface-hover cursor-pointer"
-                        >
-                            <CircleAlert size={14} className="mt-0.5 shrink-0 text-feedback-error" />
-                            <span className="text-sm">Couldn’t load your conversations. Tap to try again.</span>
-                        </button>
-                    ) : active.length === 0 && archived.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-14 text-center">
-                            <div className="mb-4 flex h-12 w-12 min-w-12 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary ring-1 ring-accent-primary/25 glow-accent">
-                                <AssistantSigil size={28} />
+            <ScrollArea.Pane className="min-h-0 flex-1" viewportClassName="px-2 py-2">
+                {isLoading ? (
+                    <div className="space-y-1.5 p-1" aria-busy="true" aria-label="Loading conversations">
+                        {[0, 1, 2].map((i) => (
+                            <div key={i} className="flex items-center justify-between rounded-xl px-3 py-2.5">
+                                <Skeleton className="h-4 w-40" />
+                                <Skeleton className="h-3 w-10" />
                             </div>
-                            <p className="text-sm font-medium text-twilight-text">No conversations yet</p>
-                            <p className="mt-2 max-w-[240px] text-[13px] leading-relaxed text-twilight-text-muted">
-                                Every chat is saved here, so you can pick any thread back up right where you left it.
-                            </p>
-                            <Button
-                                variant="cardPrimary"
-                                size="none"
-                                onClick={onNewChat}
-                                className="mt-5 h-9 min-h-9 gap-1.5 rounded-xl px-4 text-xs font-semibold"
-                            >
-                                <Plus size={14} />
-                                Start a chat
-                            </Button>
+                        ))}
+                    </div>
+                ) : isError ? (
+                    <button
+                        type="button"
+                        onClick={() => void refetch()}
+                        className="flex w-full items-start gap-2 rounded-xl border border-twilight-border bg-twilight-surface px-3 py-3 text-left text-twilight-text-soft transition-colors hover:bg-twilight-surface-hover cursor-pointer"
+                    >
+                        <CircleAlert size={14} className="mt-0.5 shrink-0 text-feedback-error" />
+                        <span className="text-sm">Couldn’t load your conversations. Tap to try again.</span>
+                    </button>
+                ) : active.length === 0 && archived.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-14 text-center">
+                        <div className="mb-4 flex h-12 w-12 min-w-12 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary ring-1 ring-accent-primary/25 glow-accent">
+                            <AssistantSigil size={28} />
                         </div>
-                    ) : (
-                        <div className="space-y-0.5 p-1">
-                            {active.map(conversationItem)}
+                        <p className="text-sm font-medium text-twilight-text">No conversations yet</p>
+                        <p className="mt-2 max-w-[240px] text-[13px] leading-relaxed text-twilight-text-muted">
+                            Every chat is saved here, so you can pick any thread back up right where you left it.
+                        </p>
+                        <Button
+                            variant="cardPrimary"
+                            size="none"
+                            onClick={onNewChat}
+                            className="mt-5 h-9 min-h-9 gap-1.5 rounded-xl px-4 text-xs font-semibold"
+                        >
+                            <Plus size={14} />
+                            Start a chat
+                        </Button>
+                    </div>
+                ) : (
+                    <div className="space-y-0.5 p-1">
+                        {active.map(conversationItem)}
 
-                            {archived.length > 0 ? (
-                                <div className="pt-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowArchived((v) => !v)}
-                                        className="flex w-full items-center gap-1 rounded-lg px-3 py-2 text-[12px] text-twilight-text-muted transition-colors hover:text-twilight-text-soft cursor-pointer pointer-coarse:min-h-11 pointer-coarse:text-[13px]"
-                                    >
-                                        {showArchived ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                        Show archived ({archived.length})
-                                    </button>
-                                    <Reveal open={showArchived} className="space-y-0.5">
-                                        {archived.map(conversationItem)}
-                                        <div className="flex justify-center px-2 pb-1 pt-3">
-                                            <ClearArchiveButton />
-                                        </div>
-                                    </Reveal>
-                                </div>
-                            ) : null}
-                        </div>
-                    )}
-                </ScrollArea.Viewport>
-                <ScrollArea.Scrollbar>
-                    <ScrollArea.Thumb />
-                </ScrollArea.Scrollbar>
-            </ScrollArea.Root>
+                        {archived.length > 0 ? (
+                            <div className="pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowArchived((v) => !v)}
+                                    className="flex w-full items-center gap-1 rounded-lg px-3 py-2 text-[12px] text-twilight-text-muted transition-colors hover:text-twilight-text-soft cursor-pointer pointer-coarse:min-h-11 pointer-coarse:text-[13px]"
+                                >
+                                    {showArchived ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                    Show archived ({archived.length})
+                                </button>
+                                <Reveal open={showArchived} className="space-y-0.5">
+                                    {archived.map(conversationItem)}
+                                    <div className="flex justify-center px-2 pb-1 pt-3">
+                                        <ClearArchiveButton />
+                                    </div>
+                                </Reveal>
+                            </div>
+                        ) : null}
+                    </div>
+                )}
+            </ScrollArea.Pane>
         </OverlayPanel>
     );
 }

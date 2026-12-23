@@ -25,16 +25,26 @@ async function decodeImage(file: Blob) {
     }
 }
 
+/** The size that fits `limit` on its long edge without ever scaling up. */
+function fitWithin({ width, height }: { width: number; height: number }, limit: number) {
+    const scale = Math.min(1, limit / Math.max(width, height));
+    return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
+function smoothContext(canvas: HTMLCanvasElement, size: { width: number; height: number }, purpose: string) {
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error(`Canvas is unavailable for ${purpose} that image.`);
+    context.imageSmoothingQuality = "high";
+    return context;
+}
+
 async function encodeWebp(file: Blob, maxDimension: number, qualities: number[], maxBytes = Infinity): Promise<Blob> {
     const image = await decodeImage(file);
     const canvas = document.createElement("canvas");
     try {
-        const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Canvas is unavailable for preparing that image.");
-        context.imageSmoothingQuality = "high";
+        const context = smoothContext(canvas, fitWithin(image, maxDimension), "preparing");
         context.drawImage(image.source, 0, 0, canvas.width, canvas.height);
         let blob!: Blob;
         for (const quality of qualities) {
@@ -123,17 +133,10 @@ function discardCanvas(canvas: HTMLCanvasElement): void {
 export async function loadCropSource(file: File): Promise<CropSource> {
     const image = await decodeImage(file);
     try {
-        const limit = BACKGROUND_IMAGE_LIMITS.maxDimension;
-        const scale = Math.min(1, limit / Math.max(image.width, image.height));
-        const width = Math.max(1, Math.round(image.width * scale));
-        const height = Math.max(1, Math.round(image.height * scale));
-
+        const size = fitWithin(image, BACKGROUND_IMAGE_LIMITS.maxDimension);
+        const { width, height } = size;
         const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Canvas is unavailable for preparing that image.");
-        context.imageSmoothingQuality = "high";
+        const context = smoothContext(canvas, size, "preparing");
         context.drawImage(image.source, 0, 0, width, height);
 
         return { canvas, url: URL.createObjectURL(await canvasToBlob(canvas, 0.92)), width, height };
@@ -153,16 +156,10 @@ export async function cropImage(
     limit: number = BACKGROUND_IMAGE_LIMITS.maxDimension,
     quality = 0.95,
 ): Promise<File> {
-    const scale = Math.min(1, limit / Math.max(rect.width, rect.height));
-    const width = Math.max(1, Math.round(rect.width * scale));
-    const height = Math.max(1, Math.round(rect.height * scale));
-
+    const size = fitWithin(rect, limit);
+    const { width, height } = size;
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Canvas is unavailable for cropping that image.");
-    context.imageSmoothingQuality = "high";
+    const context = smoothContext(canvas, size, "cropping");
     context.drawImage(source.canvas, rect.x, rect.y, rect.width, rect.height, 0, 0, width, height);
 
     try {

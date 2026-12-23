@@ -1,6 +1,17 @@
 import { habitOccurrences, isPausedOn } from "./repeats";
 import { addDays, type LocalDate, type Zone } from "./time";
 
+/** What a shared routine's row says about when it falls and whose turn it is. */
+export interface TurnScheduleFields {
+    recurrenceRule: string;
+    createdAt: string;
+    pausedUntil: string | null;
+    shareMode?: "together" | "turns" | null;
+    turnOrder?: string[] | null;
+    turnsFrom?: string | null;
+    participants?: string[];
+}
+
 export type TurnHabit = {
     userId: string;
     recurrenceRule: string;
@@ -102,21 +113,14 @@ export function isRoutineActiveForCallerOn(
 }
 
 export function routinesDue(
-    rows: {
+    rows: (TurnScheduleFields & {
         id: string;
         userId?: string;
         callerId?: string;
         title: string;
-        recurrenceRule: string;
         targetTime: string | null;
         times?: string[] | null;
-        createdAt: string;
-        pausedUntil: string | null;
-        shareMode?: "together" | "turns" | null;
-        turnOrder?: string[] | null;
-        turnsFrom?: string | null;
-        participants?: string[];
-    }[],
+    })[],
     from: string,
     to: string,
     today: string,

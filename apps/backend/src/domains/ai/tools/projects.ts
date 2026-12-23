@@ -1,3 +1,4 @@
+import { searchWords } from "./drafts";
 import { OPEN_TASK_STATES } from "@cadence/contracts/task";
 import { tool } from "ai";
 import { ACCENT_COLORS } from "@cadence/contracts/constants";
@@ -54,22 +55,12 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                 "partial:true = that list's sections were cut: select its projectId, then search sectionQuery or page.",
             inputSchema: z
                 .object({
-                    query: z
-                        .string()
-                        .trim()
-                        .min(1)
-                        .max(200)
+                    query: searchWords
                         .optional()
                         .describe("Words in the list name or one of its section names, case-insensitive."),
                     projectId: z.uuid().optional().describe("One list with its sections."),
                     offset: offsetSchema.describe("From nextOffset; omit for the first page."),
-                    sectionQuery: z
-                        .string()
-                        .trim()
-                        .min(1)
-                        .max(200)
-                        .optional()
-                        .describe("Words in a section name; requires projectId."),
+                    sectionQuery: searchWords.optional().describe("Words in a section name; requires projectId."),
                 })
                 .refine((v) => v.projectId || v.sectionQuery === undefined, "sectionQuery requires projectId"),
             execute: async ({ query, projectId, offset = 0, sectionQuery }) =>

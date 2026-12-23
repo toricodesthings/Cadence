@@ -3,10 +3,9 @@ import type { AppEnv } from "../../platform/types";
 import { getIdempotencyKey } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
 import { insertProjectSchema, updateProjectSchema } from "@cadence/contracts/project";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import { throwIfNotFound } from "../../platform/errors";
 import { listAccess, ownerChange } from "../../platform/list-access";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import { evictFromPresence } from "../sharing/list-presence";
 import { createProject, deleteProject, readProjects, updateProject } from "./projects.service";
 
@@ -19,7 +18,7 @@ export const projectRoutes = new Hono<AppEnv>()
 
         return c.json({ data: { ...project, access: "owner" as const, members: [] } }, 201);
     })
-    .patch("/:id", apiValidator("param", uuidParamSchema), apiValidator("json", updateProjectSchema), async (c) => {
+    .patch("/:id", idParam, apiValidator("json", updateProjectSchema), async (c) => {
         const { id } = c.req.valid("param");
         const body = c.req.valid("json");
 
@@ -40,7 +39,7 @@ export const projectRoutes = new Hono<AppEnv>()
 
         return c.json({ data: userProjects });
     })
-    .get("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .get("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const [project] = await withCallerRls(c, (tx, userId) => readProjects(tx, userId, id));
@@ -49,7 +48,7 @@ export const projectRoutes = new Hono<AppEnv>()
 
         return c.json({ data: project });
     })
-    .delete("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const { result: deleted } = await ownerChange(

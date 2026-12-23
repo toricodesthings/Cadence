@@ -133,14 +133,7 @@ export class CollabNoteHandle {
 
     private async refreshAndReconnect() {
         this.provider.disconnect();
-        const jwt = await getAuthJwt();
-        if (this.disposed) return;
-        this.token = jwt;
-        if (!jwt) {
-            this.updateStatus("offline");
-            return;
-        }
-        this.provider.connect();
+        await this.start();
     }
 
     private updateStatus(next: CollabStatus) {

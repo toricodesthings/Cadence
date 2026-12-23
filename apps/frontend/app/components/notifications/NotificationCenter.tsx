@@ -1,3 +1,4 @@
+import { ConfirmFooter } from "../shared/ConfirmFooter";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CheckCheck, Settings, ChevronDown, Bell } from "lucide-react";
 import { useOpenNotification } from "../../hooks/notifications/use-open-notification";
@@ -313,26 +314,19 @@ export function NotificationCenter({
                             routines won’t change.
                         </AlertDialog.Description>
                     </AlertDialog.Header>
-                    <AlertDialog.Footer>
-                        <AlertDialog.Cancel asChild>
-                            <Button variant="ghost" size="md">
-                                Keep notifications
-                            </Button>
-                        </AlertDialog.Cancel>
-                        <AlertDialog.Action asChild>
-                            <Button
-                                variant="cardPrimary"
-                                size="md"
-                                onClick={() => {
-                                    didClear.current = true;
-                                    if (clearIds) dismissMany?.(clearIds);
-                                    setAnnouncement("All notifications cleared.");
-                                }}
-                            >
-                                Clear notifications
-                            </Button>
-                        </AlertDialog.Action>
-                    </AlertDialog.Footer>
+                    <ConfirmFooter cancelLabel="Keep notifications">
+                        <Button
+                            variant="cardPrimary"
+                            size="md"
+                            onClick={() => {
+                                didClear.current = true;
+                                if (clearIds) dismissMany?.(clearIds);
+                                setAnnouncement("All notifications cleared.");
+                            }}
+                        >
+                            Clear notifications
+                        </Button>
+                    </ConfirmFooter>
                 </AlertDialog.Content>
             </AlertDialog.Root>
         </div>

@@ -1,3 +1,4 @@
+import { visibleFocusViews } from "./focus-presets";
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { and, desc, eq, sql } from "drizzle-orm";
@@ -12,7 +13,7 @@ import {
     savedFocusViews,
     taskNlpMetadata,
 } from "../../db/schema";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import { throwIfNotFound } from "../../platform/errors";
 import {
     ensureFocusPresets,
@@ -35,7 +36,6 @@ import {
     type NotificationState,
     type NotificationStateRow,
 } from "@cadence/contracts/notification";
-import { uuidParamSchema } from "@cadence/contracts/common";
 
 const toNotificationState = (row: NotificationStateRow): NotificationState => ({
     ...row,
@@ -146,34 +146,29 @@ export const settingsRoutes = new Hono<AppEnv>()
         const { after } = await withCallerRls(c, (tx, userId) => patchSettings(tx, userId, body));
         return c.json({ data: after });
     })
-    .patch(
-        "/focus-views/:id",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", savedFocusViewPatchSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const { definition, ...rest } = c.req.valid("json");
+    .patch("/focus-views/:id", idParam, apiValidator("json", savedFocusViewPatchSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const { definition, ...rest } = c.req.valid("json");
 
-            const view = await withCallerRls(c, async (tx, userId) => {
-                const [updated] = await tx
-                    .update(savedFocusViews)
-                    .set({
-                        ...rest,
-                        ...(definition ? focusViewColumnsOf(definition) : {}),
-                        updatedAt: sql`NOW()`,
-                    })
-                    .where(and(eq(savedFocusViews.id, id), eq(savedFocusViews.userId, userId)))
-                    .returning();
-                if (!updated) return undefined;
-                if (definition) await writeFocusViewChildren(tx, userId, id, definition);
-                return hydrateFocusView(tx, updated);
-            });
+        const view = await withCallerRls(c, async (tx, userId) => {
+            const [updated] = await tx
+                .update(savedFocusViews)
+                .set({
+                    ...rest,
+                    ...(definition ? focusViewColumnsOf(definition) : {}),
+                    updatedAt: sql`NOW()`,
+                })
+                .where(and(eq(savedFocusViews.id, id), eq(savedFocusViews.userId, userId)))
+                .returning();
+            if (!updated) return undefined;
+            if (definition) await writeFocusViewChildren(tx, userId, id, definition);
+            return hydrateFocusView(tx, updated);
+        });
 
-            throwIfNotFound(view, "Focus view");
+        throwIfNotFound(view, "Focus view");
 
-            return c.json({ data: view });
-        },
-    )
+        return c.json({ data: view });
+    })
     .get("/", async (c) => c.json({ data: await withCallerRls(c, (tx, userId) => readSettings(tx, userId)) }))
     .get("/notification-state", async (c) => {
         const items = await withCallerRls(c, (tx, userId) =>
@@ -189,17 +184,13 @@ export const settingsRoutes = new Hono<AppEnv>()
     .get("/focus-views", async (c) => {
         const items = await withCallerRls(c, async (tx, userId) => {
             await ensureFocusPresets(tx, userId);
-            const rows = await tx
-                .select()
-                .from(savedFocusViews)
-                .where(and(eq(savedFocusViews.userId, userId), eq(savedFocusViews.isHidden, false)))
-                .orderBy(desc(savedFocusViews.isPinned), savedFocusViews.orderIndex, savedFocusViews.createdAt);
+            const rows = await visibleFocusViews(tx, userId);
             return hydrateFocusViews(tx, rows);
         });
 
         return c.json({ data: items });
     })
-    .delete("/focus-views/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/focus-views/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
 
         const deleted = await withCallerRls(c, async (tx, userId) => {

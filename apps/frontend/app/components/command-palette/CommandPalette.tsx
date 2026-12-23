@@ -4,7 +4,6 @@ import { SearchField } from "../primitives/SearchField";
 import { Search } from "lucide-react";
 import { useUniversalSearch, type SearchResult } from "../../hooks/search/use-universal-search";
 import { useSearchNavigation } from "../../hooks/search/use-search-navigation";
-import { useNoteRoomStore } from "../../stores/note-room-store";
 import { trackUsageEvent } from "../../lib/api/track-event";
 import { DidYouMean } from "./DidYouMean";
 import { groupSearchResults, SearchResultIcon } from "./search-groups";
@@ -22,7 +21,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     const inputRef = useRef<HTMLInputElement>(null);
 
     const { results, query } = useUniversalSearch(rawQuery, open);
-    const openNoteRoom = useNoteRoomStore((s) => s.open);
 
     useEffect(() => {
         if (open) {
@@ -97,13 +95,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                             {hasQuery ? (
                                 <div className="text-sm text-twilight-text-muted">
                                     No results for &ldquo;{query}&rdquo;
-                                    <DidYouMean
-                                        query={query}
-                                        onOpen={(task) => {
-                                            onOpenChange(false);
-                                            openNoteRoom(task.id, task.title);
-                                        }}
-                                    />
+                                    <DidYouMean query={query} onOpen={() => onOpenChange(false)} />
                                 </div>
                             ) : (
                                 <div className="flex flex-col items-center gap-2 text-twilight-text-muted">

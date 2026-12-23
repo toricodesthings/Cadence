@@ -1,3 +1,4 @@
+import { useEscapeDismiss } from "../../lib/utils/use-escape-dismiss";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Proposal } from "@cadence/domain/find-time";
@@ -12,6 +13,22 @@ const BUTTON =
     "min-h-9 pointer-coarse:min-h-11 cursor-pointer rounded-full border border-accent-primary/30 bg-accent-primary/10 px-3 text-[13px] font-medium text-twilight-text transition-colors hover:bg-accent-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 disabled:cursor-default disabled:opacity-60";
 const QUIET =
     "min-h-9 pointer-coarse:min-h-11 cursor-pointer rounded-full px-3 text-[13px] text-twilight-text-muted hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+
+function UndoButton({ id, onUndo, disabled }: { id: string | number; onUndo: () => void; disabled?: boolean }) {
+    return (
+        <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+                toast.dismiss(id);
+                onUndo();
+            }}
+            className={QUIET}
+        >
+            Undo
+        </button>
+    );
+}
 
 export function FindTimeToast({
     id,
@@ -40,15 +57,7 @@ export function FindTimeToast({
 
     useToastLinger(id, box, CADENCE_UNDO_DURATION, busy, index);
 
-    useEffect(() => {
-        const node = box.current;
-        if (!node) return;
-        const onKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape" && !busy) toast.dismiss(id);
-        };
-        node.addEventListener("keydown", onKeyDown);
-        return () => node.removeEventListener("keydown", onKeyDown);
-    }, [id, busy]);
+    useEscapeDismiss(box, id, busy);
 
     const another = async () => {
         setBusy(true);
@@ -102,17 +111,7 @@ export function FindTimeToast({
                 >
                     Other day
                 </button>
-                <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                        toast.dismiss(id);
-                        onUndo();
-                    }}
-                    className={QUIET}
-                >
-                    Undo
-                </button>
+                <UndoButton id={id} onUndo={onUndo} disabled={busy} />
             </div>
         </div>
     );
@@ -159,16 +158,7 @@ export function PlaceReceiptToast({
                         {offer}?
                     </button>
                 ) : null}
-                <button
-                    type="button"
-                    onClick={() => {
-                        toast.dismiss(id);
-                        onUndo();
-                    }}
-                    className={QUIET}
-                >
-                    Undo
-                </button>
+                <UndoButton id={id} onUndo={onUndo} />
             </div>
         </div>
     );

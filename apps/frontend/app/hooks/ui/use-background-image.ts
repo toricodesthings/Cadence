@@ -53,12 +53,17 @@ export function useBackgroundImageUrl(imageId: string | null | undefined): strin
     return useObjectUrl(data);
 }
 
+/** Whose picture this is, and where their settings live. */
+function useBackgroundOwner() {
+    const settingsCache = useSettingsCache();
+    const { session } = useAuthState();
+    return { settingsCache, userId: session?.user.id };
+}
+
 export function useUploadBackgroundImage() {
     const client = useApiClient();
     const queryClient = useQueryClient();
-    const settingsCache = useSettingsCache();
-    const { session } = useAuthState();
-    const userId = session?.user.id;
+    const { settingsCache, userId } = useBackgroundOwner();
 
     return useMutation({
         mutationFn: async (file: File) => {
@@ -87,9 +92,7 @@ export function useUploadBackgroundImage() {
 
 export function useDeleteBackgroundImage() {
     const client = useApiClient();
-    const settingsCache = useSettingsCache();
-    const { session } = useAuthState();
-    const userId = session?.user.id;
+    const { settingsCache, userId } = useBackgroundOwner();
 
     return useMutation({
         mutationFn: async () => {

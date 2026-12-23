@@ -13,11 +13,11 @@ import {
     updateSubtaskSchema,
     reorderSubtaskSchema,
 } from "@cadence/contracts/subtask";
-import { uuidParamSchema, taskIdParamSchema } from "@cadence/contracts/common";
+import { taskIdParamSchema } from "@cadence/contracts/common";
 import type { Input } from "hono";
 import type { AppContext, AppEnv } from "../../platform/types";
 import { throwIfNotFound } from "../../platform/errors";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 
 async function subtasksByTask<P extends string, I extends Input>(c: AppContext<P, I>, taskIds: string[]) {
     const userId = c.get("userId");
@@ -38,25 +38,34 @@ async function subtasksByTask<P extends string, I extends Input>(c: AppContext<P
     return c.json({ data });
 }
 
-async function updateSubtask<P extends string, I extends Input>(
+async function writeSubtask<P extends string, I extends Input>(
+    c: AppContext<P, I>,
+    id: string,
+    write: (tx: Tx, userId: string) => Promise<(typeof subtasks.$inferSelect)[]>,
+) {
+    const row = await withCallerRls(c, async (tx, userId) => {
+        const { access, ownerId } = await subtaskAccess(tx, userId, id);
+        const [written] = await write(tx, ownerId);
+        noteAudience(c, access);
+        return written;
+    });
+
+    throwIfNotFound(row, "Subtask");
+    return c.json({ data: row });
+}
+
+const updateSubtask = <P extends string, I extends Input>(
     c: AppContext<P, I>,
     id: string,
     values: Partial<typeof subtasks.$inferInsert>,
-) {
-    const updated = await withCallerRls(c, async (tx, userId) => {
-        const { access, ownerId } = await subtaskAccess(tx, userId, id);
-        const [row] = await tx
+) =>
+    writeSubtask(c, id, (tx, userId) =>
+        tx
             .update(subtasks)
             .set(values)
-            .where(and(eq(subtasks.id, id), eq(subtasks.userId, ownerId)))
-            .returning();
-        noteAudience(c, access);
-        return row;
-    });
-
-    throwIfNotFound(updated, "Subtask");
-    return c.json({ data: updated });
-}
+            .where(and(eq(subtasks.id, id), eq(subtasks.userId, userId)))
+            .returning(),
+    );
 
 async function subtaskAccess(
     tx: Tx,
@@ -106,28 +115,18 @@ export const subtaskRoutes = new Hono<AppEnv>()
             return c.json({ data: item }, 201);
         },
     )
-    .patch(
-        "/subtasks/:id",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", updateSubtaskSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const body = c.req.valid("json");
+    .patch("/subtasks/:id", idParam, apiValidator("json", updateSubtaskSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const body = c.req.valid("json");
 
-            return updateSubtask(c, id, body);
-        },
-    )
-    .patch(
-        "/subtasks/:id/reorder",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", reorderSubtaskSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const { orderIndex } = c.req.valid("json");
+        return updateSubtask(c, id, body);
+    })
+    .patch("/subtasks/:id/reorder", idParam, apiValidator("json", reorderSubtaskSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const { orderIndex } = c.req.valid("json");
 
-            return updateSubtask(c, id, { orderIndex });
-        },
-    )
+        return updateSubtask(c, id, { orderIndex });
+    })
     .get("/tasks/:taskId/subtasks", apiValidator("param", taskIdParamSchema), async (c) => {
         const { taskId } = c.req.valid("param");
 
@@ -150,19 +149,12 @@ export const subtaskRoutes = new Hono<AppEnv>()
     .post("/subtasks/bulk", apiValidator("json", bulkSubtasksSchema), (c) =>
         subtasksByTask(c, c.req.valid("json").taskIds),
     )
-    .delete("/subtasks/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/subtasks/:id", idParam, (c) => {
         const { id } = c.req.valid("param");
-
-        const deleted = await withCallerRls(c, async (tx, userId) => {
-            const { access, ownerId } = await subtaskAccess(tx, userId, id);
-            const [row] = await tx
+        return writeSubtask(c, id, (tx, userId) =>
+            tx
                 .delete(subtasks)
-                .where(and(eq(subtasks.id, id), eq(subtasks.userId, ownerId)))
-                .returning();
-            noteAudience(c, access);
-            return row;
-        });
-
-        throwIfNotFound(deleted, "Subtask");
-        return c.json({ data: deleted });
+                .where(and(eq(subtasks.id, id), eq(subtasks.userId, userId)))
+                .returning(),
+        );
     });

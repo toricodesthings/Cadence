@@ -207,17 +207,7 @@ export class NoteSession {
                 continue;
             }
             if (await this.deps.branchAlive(record.branch)) continue;
-            if (
-                this.deps
-                    .walEntries()
-                    .some(
-                        (e) =>
-                            e.op.type === "upsert_note" &&
-                            e.op.taskId === this.deps.ownerId &&
-                            e.op.payload.branch === record.branch,
-                    )
-            )
-                continue;
+            if (this.queuedUpserts(record.branch).length > 0) continue;
             if (record.body !== this.state.body || record.baseVersion !== this.state.baseVersion) {
                 this.adoptDraft(record);
                 await this.writeJournal();
@@ -454,16 +444,19 @@ export class NoteSession {
         return false;
     }
 
-    private waitsForQueue(): boolean {
+    private queuedUpserts(branch: string) {
         return this.deps
             .walEntries()
-            .some(
+            .filter(
                 (e) =>
-                    e.op.type === "upsert_note" &&
-                    e.op.taskId === this.deps.ownerId &&
-                    e.op.payload.branch === this.branch &&
-                    (e.attempted || e.status === "replaying" || (e.status === "failed" && e.conflict)),
+                    e.op.type === "upsert_note" && e.op.taskId === this.deps.ownerId && e.op.payload.branch === branch,
             );
+    }
+
+    private waitsForQueue(): boolean {
+        return this.queuedUpserts(this.branch).some(
+            (e) => e.attempted || e.status === "replaying" || (e.status === "failed" && e.conflict),
+        );
     }
 
     private async onWalChange() {

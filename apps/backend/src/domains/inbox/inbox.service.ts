@@ -28,6 +28,16 @@ import { hydrateInboxItem, hydrateInboxItems, patchInboxAnalysis } from "./inbox
 
 export { hydrateInboxItem, hydrateInboxItems, patchInboxAnalysis };
 
+async function lockCapture(tx: Tx, userId: string, id: string) {
+    const [row] = await tx
+        .select()
+        .from(inboxItems)
+        .where(and(eq(inboxItems.id, id), eq(inboxItems.userId, userId)))
+        .for("update");
+    throwIfNotFound(row, "Inbox item");
+    return row;
+}
+
 export async function processCapture(
     tx: Tx,
     userId: string,
@@ -40,12 +50,7 @@ export async function processCapture(
     const replayed = existingId ? await findTask(tx, userId, existingId) : undefined;
     if (replayed) return { task: replayed, broadcast: undefined, access: null, alreadyProcessed: true };
 
-    const [item] = await tx
-        .select()
-        .from(inboxItems)
-        .where(and(eq(inboxItems.id, id), eq(inboxItems.userId, userId)))
-        .for("update");
-    throwIfNotFound(item, "Inbox item");
+    const item = await lockCapture(tx, userId, id);
     const placed =
         item.captureStatus === "placed" && item.placedTaskId
             ? await findTask(tx, userId, item.placedTaskId)
@@ -256,12 +261,7 @@ async function inferPlacement(
 }
 
 export async function unprocessCapture(tx: Tx, userId: string, id: string) {
-    const [capture] = await tx
-        .select()
-        .from(inboxItems)
-        .where(and(eq(inboxItems.id, id), eq(inboxItems.userId, userId)))
-        .for("update");
-    throwIfNotFound(capture, "Inbox item");
+    const capture = await lockCapture(tx, userId, id);
     if (capture.placedTaskId) {
         const access = await taskAccess(tx, userId, capture.placedTaskId);
         if (access) requireEdit(access);

@@ -1,3 +1,4 @@
+import { InlineRenameInput } from "../shared/InlineRenameInput";
 import { useEffect, useRef, useState } from "react";
 import { Bell, BellOff, LogOut, Trash2, ArrowUpRight, Pencil } from "lucide-react";
 import { Tip } from "../primitives/Tooltip";
@@ -26,15 +27,10 @@ export interface EventActions {
 
 export function EventCard({
     item,
-    onOpen,
-    onEdit,
-    onShare,
-    onDelete,
-    onRemoveFromMyEvents,
-    onToggleReminder,
-    onOpenInSchedule,
     onRename,
+    ...actions
 }: EventActions & { item: PersonalEventViewModel; onRename: (event: MaybeSharedEvent, label: string) => void }) {
+    const { onOpen, onEdit, onDelete, onRemoveFromMyEvents, onToggleReminder, onOpenInSchedule } = actions;
     const isOwner = (item.event.access ?? "owner") === "owner";
     const tinted = Boolean(eventToneColor(item.event.color));
     const cardRef = useRef<HTMLDivElement>(null);
@@ -171,16 +167,7 @@ export function EventCard({
                 </div>
             </ContextMenu.Trigger>
             <ContextMenu.Content>
-                <EventMenuItems
-                    Menu={ContextMenu}
-                    event={item.event}
-                    onEdit={onEdit}
-                    onShare={onShare}
-                    onOpenInSchedule={onOpenInSchedule}
-                    onToggleReminder={onToggleReminder}
-                    onDelete={onDelete}
-                    onRemoveFromMyEvents={onRemoveFromMyEvents}
-                />
+                <EventMenuItems Menu={ContextMenu} event={item.event} {...actions} />
             </ContextMenu.Content>
         </ContextMenu.Root>
     );
@@ -191,23 +178,9 @@ function EventTitle({ label, onRename }: { label: string; onRename: (label: stri
     const draft = useTitleDraft(label, onRename);
     const text = "min-w-0 text-[17px] font-bold tracking-[-0.01em] text-twilight-text";
     return editing ? (
-        <input
-            type="text"
-            autoFocus
-            onFocus={(e) => e.currentTarget.select()}
-            value={draft.value}
-            onChange={(e) => draft.setValue(e.target.value)}
-            onBlur={() => {
-                draft.commit();
-                setEditing(false);
-            }}
-            onKeyDown={(e) => {
-                if (e.key === "Enter") e.currentTarget.blur();
-                if (e.key === "Escape") {
-                    draft.cancel();
-                    e.currentTarget.blur();
-                }
-            }}
+        <InlineRenameInput
+            draft={draft}
+            onDone={() => setEditing(false)}
             aria-label="Event name"
             className={`relative z-10 ${text} w-full rounded-lg bg-white/[0.04] px-1.5 -mx-1.5 outline-none ring-1 ring-[color-mix(in_srgb,var(--event-tone)_35%,transparent)]`}
         />

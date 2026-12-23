@@ -53,16 +53,7 @@ function oauthOptions(env: Env): OAuthProviderOptions<Env> {
         tokenExchangeCallback: async ({ userId, grantId, props }) => {
             const connectionId = (props as McpProps).connectionId;
             const [row] = await withRls(getDbClient(env), userId, (tx) =>
-                tx
-                    .select({ id: mcpConnections.id })
-                    .from(mcpConnections)
-                    .where(
-                        and(
-                            eq(mcpConnections.id, connectionId),
-                            eq(mcpConnections.userId, userId),
-                            isNull(mcpConnections.revokedAt),
-                        ),
-                    ),
+                tx.select({ id: mcpConnections.id }).from(mcpConnections).where(liveConnection(userId, connectionId)),
             );
             if (row) return;
             await oauthApi(env).revokeGrant(grantId, userId);
@@ -307,6 +298,10 @@ async function revokeGrants(
         });
     }
 }
+
+/** This person's connection, unless it has been revoked. */
+export const liveConnection = (userId: string, connectionId: string) =>
+    and(eq(mcpConnections.id, connectionId), eq(mcpConnections.userId, userId), isNull(mcpConnections.revokedAt));
 
 export async function revokeConnection(env: Env, userId: string, connectionId: string): Promise<boolean> {
     const [row] = await withRls(getDbClient(env), userId, (tx) =>

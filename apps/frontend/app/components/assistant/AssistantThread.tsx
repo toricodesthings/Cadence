@@ -233,62 +233,61 @@ export function AssistantThread({
     );
     return (
         <div className="relative flex min-h-0 flex-1 flex-col">
-            <ScrollArea.Root className="flex-1 min-h-0">
-                <ScrollArea.Viewport ref={scrollRef} className={isTouch ? "px-3 py-5" : "px-4 py-6"}>
-                    <div ref={contentRef} className="flex flex-col gap-5">
-                        {conversation.restoring ? (
-                            <RestoringThread reduceMotion={reduceMotion} />
-                        ) : messages.length === 0 ? (
-                            empty
-                        ) : null}
+            <ScrollArea.Pane
+                className="flex-1 min-h-0"
+                viewportRef={scrollRef}
+                viewportClassName={isTouch ? "px-3 py-5" : "px-4 py-6"}
+            >
+                <div ref={contentRef} className="flex flex-col gap-5">
+                    {conversation.restoring ? (
+                        <RestoringThread reduceMotion={reduceMotion} />
+                    ) : messages.length === 0 ? (
+                        empty
+                    ) : null}
 
-                        <AnimatePresence initial={false}>
-                            {messages.map((message, index) => (
-                                <ThreadMessage
-                                    key={message.id}
-                                    message={message}
-                                    index={index}
-                                    conversation={conversation}
-                                    lastUserIndex={lastUserIndex}
-                                    lastAssistantIndex={lastAssistantIndex}
-                                    receiptState={receiptState}
-                                    userImage={userImage}
-                                    userInitial={userInitial}
-                                />
-                            ))}
-                        </AnimatePresence>
-
-                        {streamError ? (
-                            <ChatErrorBubble
-                                error={streamError}
-                                onRetry={streamError.isRetryable ? handleRetry : undefined}
-                                onSendWithoutImages={imageFix === "drop" ? sendWithoutImages : undefined}
-                                onShareImages={imageFix === "share" ? shareImages : undefined}
+                    <AnimatePresence initial={false}>
+                        {messages.map((message, index) => (
+                            <ThreadMessage
+                                key={message.id}
+                                message={message}
+                                index={index}
+                                conversation={conversation}
+                                lastUserIndex={lastUserIndex}
+                                lastAssistantIndex={lastAssistantIndex}
+                                receiptState={receiptState}
+                                userImage={userImage}
+                                userInitial={userInitial}
                             />
-                        ) : null}
+                        ))}
+                    </AnimatePresence>
 
-                        <AnimatePresence>
-                            {awaitingReply ? (
-                                <motion.div
-                                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-                                    animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-                                    className="flex items-start gap-2.5"
-                                >
-                                    <ChatAvatar />
-                                    <div className="rounded-[20px] rounded-tl-md border border-white/[0.06] bg-panel-raised/70 px-4 py-3.5">
-                                        <TypingDots name={assistantName} />
-                                    </div>
-                                </motion.div>
-                            ) : null}
-                        </AnimatePresence>
-                    </div>
-                </ScrollArea.Viewport>
-                <ScrollArea.Scrollbar>
-                    <ScrollArea.Thumb />
-                </ScrollArea.Scrollbar>
-            </ScrollArea.Root>
+                    {streamError ? (
+                        <ChatErrorBubble
+                            error={streamError}
+                            onRetry={streamError.isRetryable ? handleRetry : undefined}
+                            onSendWithoutImages={imageFix === "drop" ? sendWithoutImages : undefined}
+                            onShareImages={imageFix === "share" ? shareImages : undefined}
+                        />
+                    ) : null}
+
+                    <AnimatePresence>
+                        {awaitingReply ? (
+                            <motion.div
+                                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                                animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                                className="flex items-start gap-2.5"
+                            >
+                                <ChatAvatar />
+                                <div className="rounded-[20px] rounded-tl-md border border-white/[0.06] bg-panel-raised/70 px-4 py-3.5">
+                                    <TypingDots name={assistantName} />
+                                </div>
+                            </motion.div>
+                        ) : null}
+                    </AnimatePresence>
+                </div>
+            </ScrollArea.Pane>
 
             {!conversation.restoring && messages.length === 0 && !empty ? (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">

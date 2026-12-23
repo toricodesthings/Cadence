@@ -377,11 +377,11 @@ export async function getConversation(
     return row ?? null;
 }
 
+/** What it takes to find an image's stored object. */
+export const imageRefs = (tx: Tx) => tx.select({ id: aiImages.id, mediaType: aiImages.mediaType }).from(aiImages);
+
 export async function listConversationImageIds(tx: Tx, userId: string, conversationId: string) {
-    return tx
-        .select({ id: aiImages.id, mediaType: aiImages.mediaType })
-        .from(aiImages)
-        .where(and(eq(aiImages.userId, userId), eq(aiImages.conversationId, conversationId)));
+    return imageRefs(tx).where(and(eq(aiImages.userId, userId), eq(aiImages.conversationId, conversationId)));
 }
 
 const archivedIds = (tx: Tx, userId: string) =>
@@ -391,10 +391,9 @@ const archivedIds = (tx: Tx, userId: string) =>
         .where(and(eq(aiConversations.userId, userId), eq(aiConversations.archived, true)));
 
 export async function listArchivedImageIds(tx: Tx, userId: string) {
-    return tx
-        .select({ id: aiImages.id, mediaType: aiImages.mediaType })
-        .from(aiImages)
-        .where(and(eq(aiImages.userId, userId), inArray(aiImages.conversationId, archivedIds(tx, userId))));
+    return imageRefs(tx).where(
+        and(eq(aiImages.userId, userId), inArray(aiImages.conversationId, archivedIds(tx, userId))),
+    );
 }
 
 export async function setActiveStream(tx: Tx, userId: string, conversationId: string, streamId: string): Promise<void> {

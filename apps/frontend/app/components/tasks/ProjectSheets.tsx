@@ -1,12 +1,13 @@
+import { useSectionEditing } from "../../hooks/sections/use-section-editing";
+import { TaskComposerSheet } from "./TaskComposerSheet";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Check, Pencil, Trash2, Columns3 } from "lucide-react";
 import { UtilitySheet } from "../shared/UtilitySheet";
-import { Composer } from "../shared/Composer";
-import { useTaskComposer, tasksIn, UNSECTIONED_ID } from "./TaskComposer";
+
+import { tasksIn, UNSECTIONED_ID } from "./TaskComposer";
 import { Tip } from "../primitives/Tooltip";
 import { Button } from "../primitives/Button";
-import { useSections, useCreateSection, useUpdateSection, useDeleteSection } from "../../hooks/sections/use-sections";
-import { useSectionReorder } from "../../hooks/sections/use-section-reorder";
+
 import type { TaskSection } from "@cadence/contracts/section";
 import type { Task } from "@cadence/contracts/task";
 
@@ -46,21 +47,12 @@ export function ProjectTaskSheet({
     sectionId: string;
     onSectionChange: (id: string) => void;
 }) {
-    const { reset, ...draft } = useTaskComposer({
-        open,
-        tasks,
-        project: { id: projectId, name: projectName, sectionId, onSectionChange },
-        onSaved: () => undefined,
-        onSubmitted: onClose,
-    });
     return (
-        <Composer
+        <TaskComposerSheet
             open={open}
-            onClose={() => {
-                reset();
-                onClose();
-            }}
-            {...draft}
+            onClose={onClose}
+            tasks={tasks}
+            project={{ id: projectId, name: projectName, sectionId, onSectionChange }}
         />
     );
 }
@@ -195,11 +187,7 @@ export function ProjectSectionsSheet({
     tasks: Task[];
     focus?: string | null;
 }) {
-    const { data: sections = [] } = useSections(projectId);
-    const createSection = useCreateSection(projectId);
-    const updateSection = useUpdateSection(projectId);
-    const deleteSection = useDeleteSection(projectId);
-    const reorder = useSectionReorder(projectId, sections);
+    const { sections, createSection, updateSection, deleteSection, reorder } = useSectionEditing(projectId);
     const [newName, setNewName] = useState("");
     const [editingId, setEditingId] = useState<string | null>(null);
     const [wasOpen, setWasOpen] = useState(false);

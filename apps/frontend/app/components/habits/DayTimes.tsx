@@ -2,7 +2,7 @@ import { HABIT_WEEKDAYS } from "@cadence/contracts/habit";
 import { TimePicker } from "../primitives/TimePicker";
 import { formatWallTime } from "../../lib/utils/date-format";
 
-const DAY_LABELS: Record<(typeof HABIT_WEEKDAYS)[number], string> = {
+export const DAY_LABELS: Record<(typeof HABIT_WEEKDAYS)[number], string> = {
     MO: "Mon",
     TU: "Tue",
     WE: "Wed",

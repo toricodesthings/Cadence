@@ -1,3 +1,4 @@
+import { TaskMetadata } from "./TaskMetadata";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import {
     Calendar,
@@ -33,7 +34,6 @@ import { useMoveToSharedGuard } from "../sharing/MoveToSharedConfirm";
 import { useTaskAccess } from "../../hooks/sharing/use-list-access";
 import { usePersonInList } from "../../hooks/sharing/use-list-people";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
-import { CreatedBy } from "../sharing/CreatedBy";
 import { PersonAvatar } from "../sharing/PersonAvatar";
 import { TaskReminderRow } from "./TaskReminderRow";
 import { useSections } from "../../hooks/sections/use-sections";
@@ -327,14 +327,7 @@ function TaskEditorBody({ task, onClose, detailMode = "peek", onDetailModeChange
                 </span>
             </Button>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-1">
-                <CreatedBy task={task} />
-                <CreatedBy task={task} verb="Edited" />
-                <p className="text-xs leading-relaxed text-twilight-text-muted" aria-label="Task metadata">
-                    Created {formatDateTime(task.createdAt)}
-                    {task.updatedAt !== task.createdAt && <> · Updated {formatDateTime(task.updatedAt)}</>}
-                </p>
-            </div>
+            <TaskMetadata task={task} format={formatDateTime} />
         </DetailPanelLayout>
     );
 }

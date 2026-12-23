@@ -15,7 +15,6 @@ import {
     uniqueIndex,
     unique,
     primaryKey,
-    foreignKey,
     check,
     pgPolicy,
 } from "drizzle-orm/pg-core";
@@ -38,6 +37,8 @@ import {
     memberEventEdit,
     memberRoutineView,
     memberRoutineEdit,
+    compositeFk,
+    parentId,
 } from "./columns";
 
 export { userSettingsSchema as UserSettingsSchema, type UserSettings };
@@ -140,10 +141,7 @@ export const users = pgTable(
     () => ownerAccess("users", sql`(id = ${rlsUserId})`),
 ).enableRLS();
 
-export const ownerId = () =>
-    uuid("user_id")
-        .references(() => users.id, { onDelete: "cascade" })
-        .notNull();
+export const ownerId = () => parentId("user_id", () => users.id);
 
 export const createdBy = () =>
     uuid("created_by")
@@ -224,13 +222,13 @@ export const taskSections = pgTable(
     (table) => ({
         idUserUnique: unique("task_sections_id_user_unique").on(table.id, table.userId),
         idProjectUserUnique: unique("task_sections_id_project_user_unique").on(table.id, table.projectId, table.userId),
-        projectUserFk: foreignKey({
-            name: "task_sections_project_user_fk",
-            columns: [table.projectId, table.userId],
-            foreignColumns: [projects.id, projects.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("cascade"),
+        projectUserFk: compositeFk(
+            "task_sections_project_user_fk",
+            [table.projectId, table.userId],
+            [projects.id, projects.userId],
+            "cascade",
+            "cascade",
+        ),
         userIdIdx: index("task_sections_user_id_idx").on(table.userId),
         projectIdIdx: index("task_sections_project_id_idx").on(table.projectId),
         ...listChildPolicies("task_sections"),
@@ -262,12 +260,8 @@ export const projects = pgTable(
 export const listMembers = pgTable(
     "list_members",
     {
-        listId: uuid("list_id")
-            .references(() => projects.id, { onDelete: "cascade" })
-            .notNull(),
-        userId: uuid("user_id")
-            .references(() => users.id, { onDelete: "cascade" })
-            .notNull(),
+        listId: parentId("list_id", () => projects.id),
+        userId: parentId("user_id", () => users.id),
         role: shareRoleEnum("role").default("view").notNull(),
         invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
         joinedAt: createdAt(),
@@ -308,12 +302,8 @@ export const personalEvents = pgTable(
 export const eventMembers = pgTable(
     "event_members",
     {
-        eventId: uuid("event_id")
-            .references(() => personalEvents.id, { onDelete: "cascade" })
-            .notNull(),
-        userId: uuid("user_id")
-            .references(() => users.id, { onDelete: "cascade" })
-            .notNull(),
+        eventId: parentId("event_id", () => personalEvents.id),
+        userId: parentId("user_id", () => users.id),
         role: shareRoleEnum("role").default("edit").notNull(),
         invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
         notify: boolean("notify").default(true).notNull(),
@@ -335,9 +325,7 @@ export const shareInvites = pgTable(
         listId: uuid("list_id").references(() => projects.id, { onDelete: "cascade" }),
         eventId: uuid("event_id").references(() => personalEvents.id, { onDelete: "cascade" }),
         routineId: uuid("routine_id").references(() => habits.id, { onDelete: "cascade" }),
-        createdBy: uuid("created_by")
-            .references(() => users.id, { onDelete: "cascade" })
-            .notNull(),
+        createdBy: parentId("created_by", () => users.id),
         expiresAt: timestamptz("expires_at").notNull(),
         createdAt: createdAt(),
     },
@@ -408,27 +396,27 @@ export const tasks = pgTable(
     },
     (table) => ({
         idUserUnique: unique("tasks_id_user_unique").on(table.id, table.userId),
-        projectUserFk: foreignKey({
-            name: "tasks_project_user_fk",
-            columns: [table.projectId, table.userId],
-            foreignColumns: [projects.id, projects.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
-        sectionUserFk: foreignKey({
-            name: "tasks_section_user_fk",
-            columns: [table.sectionId, table.userId],
-            foreignColumns: [taskSections.id, taskSections.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
-        sectionProjectUserFk: foreignKey({
-            name: "tasks_section_project_user_fk",
-            columns: [table.sectionId, table.projectId, table.userId],
-            foreignColumns: [taskSections.id, taskSections.projectId, taskSections.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
+        projectUserFk: compositeFk(
+            "tasks_project_user_fk",
+            [table.projectId, table.userId],
+            [projects.id, projects.userId],
+            "set null",
+            "cascade",
+        ),
+        sectionUserFk: compositeFk(
+            "tasks_section_user_fk",
+            [table.sectionId, table.userId],
+            [taskSections.id, taskSections.userId],
+            "set null",
+            "cascade",
+        ),
+        sectionProjectUserFk: compositeFk(
+            "tasks_section_project_user_fk",
+            [table.sectionId, table.projectId, table.userId],
+            [taskSections.id, taskSections.projectId, taskSections.userId],
+            "set null",
+            "cascade",
+        ),
         userListIdx: index("tasks_user_list_idx").on(
             table.userId,
             table.state,
@@ -500,9 +488,7 @@ export const tasks = pgTable(
 export const taskPersonal = pgTable(
     "task_personal",
     {
-        taskId: uuid("task_id")
-            .references(() => tasks.id, { onDelete: "cascade" })
-            .notNull(),
+        taskId: parentId("task_id", () => tasks.id),
         userId: ownerId(),
         reminderAt: timestamptz("reminder_at"),
         reminderSilenced: boolean("reminder_silenced").default(false).notNull(),
@@ -541,12 +527,8 @@ export const taskTags = pgTable(
     "task_tags",
     {
         id: id(),
-        taskId: uuid("task_id")
-            .references(() => tasks.id, { onDelete: "cascade" })
-            .notNull(),
-        tagId: uuid("tag_id")
-            .references(() => tags.id, { onDelete: "cascade" })
-            .notNull(),
+        taskId: parentId("task_id", () => tasks.id),
+        tagId: parentId("tag_id", () => tags.id),
     },
     (table) => ({
         uniquePair: uniqueIndex("task_tags_unique_pair").on(table.taskId, table.tagId),
@@ -613,11 +595,12 @@ export const inboxItems = pgTable(
     },
     (table) => ({
         idUserUnique: unique("inbox_items_id_user_unique").on(table.id, table.userId),
-        sectionUserFk: foreignKey({
-            name: "inbox_items_section_user_fk",
-            columns: [table.sectionId, table.userId],
-            foreignColumns: [inboxSections.id, inboxSections.userId],
-        }).onDelete("set null"),
+        sectionUserFk: compositeFk(
+            "inbox_items_section_user_fk",
+            [table.sectionId, table.userId],
+            [inboxSections.id, inboxSections.userId],
+            "set null",
+        ),
         placedStatusCheck: check(
             "inbox_items_placed_status_check",
             sql`placed_task_id IS NULL OR capture_status = 'placed'`,
@@ -658,39 +641,40 @@ export const inboxItemSuggestions = pgTable(
         overrideSectionId: uuid("override_section_id"),
     },
     (table) => ({
-        itemUserFk: foreignKey({
-            name: "inbox_item_suggestions_item_user_fk",
-            columns: [table.inboxItemId, table.userId],
-            foreignColumns: [inboxItems.id, inboxItems.userId],
-        }).onDelete("cascade"),
-        projectUserFk: foreignKey({
-            name: "inbox_item_suggestions_project_user_fk",
-            columns: [table.projectId, table.userId],
-            foreignColumns: [projects.id, projects.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
-        sectionProjectUserFk: foreignKey({
-            name: "inbox_item_suggestions_section_project_user_fk",
-            columns: [table.sectionId, table.projectId, table.userId],
-            foreignColumns: [taskSections.id, taskSections.projectId, taskSections.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
-        overrideProjectUserFk: foreignKey({
-            name: "inbox_item_suggestions_override_project_user_fk",
-            columns: [table.overrideProjectId, table.userId],
-            foreignColumns: [projects.id, projects.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
-        overrideSectionProjectUserFk: foreignKey({
-            name: "inbox_item_suggestions_override_section_project_user_fk",
-            columns: [table.overrideSectionId, table.overrideProjectId, table.userId],
-            foreignColumns: [taskSections.id, taskSections.projectId, taskSections.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("set null"),
+        itemUserFk: compositeFk(
+            "inbox_item_suggestions_item_user_fk",
+            [table.inboxItemId, table.userId],
+            [inboxItems.id, inboxItems.userId],
+            "cascade",
+        ),
+        projectUserFk: compositeFk(
+            "inbox_item_suggestions_project_user_fk",
+            [table.projectId, table.userId],
+            [projects.id, projects.userId],
+            "set null",
+            "cascade",
+        ),
+        sectionProjectUserFk: compositeFk(
+            "inbox_item_suggestions_section_project_user_fk",
+            [table.sectionId, table.projectId, table.userId],
+            [taskSections.id, taskSections.projectId, taskSections.userId],
+            "set null",
+            "cascade",
+        ),
+        overrideProjectUserFk: compositeFk(
+            "inbox_item_suggestions_override_project_user_fk",
+            [table.overrideProjectId, table.userId],
+            [projects.id, projects.userId],
+            "set null",
+            "cascade",
+        ),
+        overrideSectionProjectUserFk: compositeFk(
+            "inbox_item_suggestions_override_section_project_user_fk",
+            [table.overrideSectionId, table.overrideProjectId, table.userId],
+            [taskSections.id, taskSections.projectId, taskSections.userId],
+            "set null",
+            "cascade",
+        ),
         placementProbCheck: check(
             "inbox_item_suggestions_placement_prob_check",
             sql`placement_probability IS NULL OR (placement_probability >= 0 AND placement_probability <= 1)`,
@@ -730,16 +714,18 @@ export const inboxItemOverrideTags = pgTable(
     },
     (table) => ({
         pk: primaryKey({ columns: [table.inboxItemId, table.tagId] }),
-        itemUserFk: foreignKey({
-            name: "inbox_item_override_tags_item_user_fk",
-            columns: [table.inboxItemId, table.userId],
-            foreignColumns: [inboxItems.id, inboxItems.userId],
-        }).onDelete("cascade"),
-        tagUserFk: foreignKey({
-            name: "inbox_item_override_tags_tag_user_fk",
-            columns: [table.tagId, table.userId],
-            foreignColumns: [tags.id, tags.userId],
-        }).onDelete("cascade"),
+        itemUserFk: compositeFk(
+            "inbox_item_override_tags_item_user_fk",
+            [table.inboxItemId, table.userId],
+            [inboxItems.id, inboxItems.userId],
+            "cascade",
+        ),
+        tagUserFk: compositeFk(
+            "inbox_item_override_tags_tag_user_fk",
+            [table.tagId, table.userId],
+            [tags.id, tags.userId],
+            "cascade",
+        ),
         ...ownerAccess("inbox_item_override_tags"),
     }),
 ).enableRLS();
@@ -747,9 +733,7 @@ export const inboxItemOverrideTags = pgTable(
 export const inboxItemDismissedEntities = pgTable(
     "inbox_item_dismissed_entities",
     {
-        inboxItemId: uuid("inbox_item_id")
-            .references(() => inboxItems.id, { onDelete: "cascade" })
-            .notNull(),
+        inboxItemId: parentId("inbox_item_id", () => inboxItems.id),
         entityId: text("entity_id").notNull(),
     },
     (table) => ({
@@ -804,11 +788,12 @@ export const habits = pgTable(
     (table) => ({
         idUserUnique: unique("habits_id_user_unique").on(table.id, table.userId),
         idModeUnique: unique("habits_id_mode_unique").on(table.id, table.scheduleMode),
-        projectUserFk: foreignKey({
-            name: "habits_project_user_fk",
-            columns: [table.projectId, table.userId],
-            foreignColumns: [projects.id, projects.userId],
-        }).onDelete("set null"),
+        projectUserFk: compositeFk(
+            "habits_project_user_fk",
+            [table.projectId, table.userId],
+            [projects.id, projects.userId],
+            "set null",
+        ),
         userIdIdx: index("habits_user_id_idx").on(table.userId),
         projectIdIdx: index("habits_project_id_idx").on(table.projectId),
         linkedUrlCheck: linkedUrlCheck("habits"),
@@ -854,11 +839,12 @@ export const habitSteps = pgTable(
     (table) => ({
         pk: primaryKey({ columns: [table.habitId, table.stepKey] }),
         orderUnique: unique("habit_steps_habit_order_unique").on(table.habitId, table.sortOrder),
-        habitModeFk: foreignKey({
-            name: "habit_steps_habit_mode_fk",
-            columns: [table.habitId, table.scheduleMode],
-            foreignColumns: [habits.id, habits.scheduleMode],
-        }).onDelete("cascade"),
+        habitModeFk: compositeFk(
+            "habit_steps_habit_mode_fk",
+            [table.habitId, table.scheduleMode],
+            [habits.id, habits.scheduleMode],
+            "cascade",
+        ),
         modeCheck: check("habit_steps_mode_check", sql`schedule_mode = 'steps'`),
         keyLenCheck: check("habit_steps_key_len_check", sql`char_length(step_key) BETWEEN 1 AND 64`),
         titleLenCheck: check("habit_steps_title_len_check", sql`char_length(btrim(title)) BETWEEN 1 AND 200`),
@@ -877,11 +863,12 @@ export const habitTimes = pgTable(
     },
     (table) => ({
         pk: primaryKey({ columns: [table.habitId, table.wallTime] }),
-        habitModeFk: foreignKey({
-            name: "habit_times_habit_mode_fk",
-            columns: [table.habitId, table.scheduleMode],
-            foreignColumns: [habits.id, habits.scheduleMode],
-        }).onDelete("cascade"),
+        habitModeFk: compositeFk(
+            "habit_times_habit_mode_fk",
+            [table.habitId, table.scheduleMode],
+            [habits.id, habits.scheduleMode],
+            "cascade",
+        ),
         modeCheck: check("habit_times_mode_check", sql`schedule_mode = 'times'`),
         wallTimeCheck: check("habit_times_wall_time_check", sql`wall_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
         ...habitReadPolicy("habit_times"),
@@ -899,13 +886,13 @@ export const habitWeekdayTimes = pgTable(
     },
     (table) => ({
         pk: primaryKey({ columns: [table.habitId, table.weekday] }),
-        habitModeFk: foreignKey({
-            name: "habit_weekday_times_habit_mode_fk",
-            columns: [table.habitId, table.scheduleMode],
-            foreignColumns: [habits.id, habits.scheduleMode],
-        })
-            .onUpdate("cascade")
-            .onDelete("cascade"),
+        habitModeFk: compositeFk(
+            "habit_weekday_times_habit_mode_fk",
+            [table.habitId, table.scheduleMode],
+            [habits.id, habits.scheduleMode],
+            "cascade",
+            "cascade",
+        ),
         modeCheck: check("habit_weekday_times_mode_check", sql`schedule_mode <> 'times'`),
         wallTimeCheck: check(
             "habit_weekday_times_wall_time_check",
@@ -919,13 +906,9 @@ export const habitWeekdayTimes = pgTable(
 export const habitTurnOrder = pgTable(
     "habit_turn_order",
     {
-        habitId: uuid("habit_id")
-            .references(() => habits.id, { onDelete: "cascade" })
-            .notNull(),
+        habitId: parentId("habit_id", () => habits.id),
         position: integer("position").notNull(),
-        userId: uuid("user_id")
-            .references(() => users.id, { onDelete: "cascade" })
-            .notNull(),
+        userId: parentId("user_id", () => users.id),
     },
     (table) => ({
         pk: primaryKey({ columns: [table.habitId, table.position] }),
@@ -940,12 +923,8 @@ export const habitTurnOrder = pgTable(
 export const routineMembers = pgTable(
     "routine_members",
     {
-        habitId: uuid("habit_id")
-            .references(() => habits.id, { onDelete: "cascade" })
-            .notNull(),
-        userId: uuid("user_id")
-            .references(() => users.id, { onDelete: "cascade" })
-            .notNull(),
+        habitId: parentId("habit_id", () => habits.id),
+        userId: parentId("user_id", () => users.id),
         role: shareRoleEnum("role").notNull(),
         invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
         reminderEnabled: boolean("reminder_enabled").default(false).notNull(),
@@ -964,15 +943,9 @@ export const routineCheers = pgTable(
     "routine_cheers",
     {
         id: id(),
-        habitId: uuid("habit_id")
-            .references(() => habits.id, { onDelete: "cascade" })
-            .notNull(),
-        fromUserId: uuid("from_user_id")
-            .references(() => users.id, { onDelete: "cascade" })
-            .notNull(),
-        toUserId: uuid("to_user_id")
-            .references(() => users.id, { onDelete: "cascade" })
-            .notNull(),
+        habitId: parentId("habit_id", () => habits.id),
+        fromUserId: parentId("from_user_id", () => users.id),
+        toUserId: parentId("to_user_id", () => users.id),
         targetDate: date("target_date", { mode: "string" }).notNull(),
         createdAt: createdAt(),
     },
@@ -1002,16 +975,18 @@ export const habitTags = pgTable(
         userId: ownerId(),
     },
     (table) => ({
-        habitUserFk: foreignKey({
-            name: "habit_tags_habit_user_fk",
-            columns: [table.habitId, table.userId],
-            foreignColumns: [habits.id, habits.userId],
-        }).onDelete("cascade"),
-        tagUserFk: foreignKey({
-            name: "habit_tags_tag_user_fk",
-            columns: [table.tagId, table.userId],
-            foreignColumns: [tags.id, tags.userId],
-        }).onDelete("cascade"),
+        habitUserFk: compositeFk(
+            "habit_tags_habit_user_fk",
+            [table.habitId, table.userId],
+            [habits.id, habits.userId],
+            "cascade",
+        ),
+        tagUserFk: compositeFk(
+            "habit_tags_tag_user_fk",
+            [table.tagId, table.userId],
+            [tags.id, tags.userId],
+            "cascade",
+        ),
         uniquePair: uniqueIndex("habit_tags_unique_pair").on(table.habitId, table.tagId),
         tagIdIdx: index("habit_tags_tag_id_idx").on(table.tagId),
         userIdIdx: index("habit_tags_user_id_idx").on(table.userId),
@@ -1023,9 +998,7 @@ export const habitLogs = pgTable(
     "habit_logs",
     {
         id: id(),
-        habitId: uuid("habit_id")
-            .references(() => habits.id, { onDelete: "cascade" })
-            .notNull(),
+        habitId: parentId("habit_id", () => habits.id),
         userId: ownerId(),
 
         status: habitStatusEnum("status").default("PENDING").notNull(),
@@ -1073,6 +1046,18 @@ export const habitLogs = pgTable(
     }),
 ).enableRLS();
 
+const ownLog = sql`habit_log_id IN (SELECT id FROM habit_logs WHERE user_id = ${rlsUserId})`;
+
+/** A log's rows are readable with the log and writable only by whoever logged it. */
+const habitLogChildPolicies = (name: string) => ({
+    readPolicy: pgPolicy(`${name}_read`, {
+        as: "permissive",
+        for: "select",
+        using: sql`habit_log_id IN (SELECT id FROM habit_logs)`,
+    }),
+    writePolicy: pgPolicy(`${name}_write`, { as: "permissive", for: "all", using: ownLog, withCheck: ownLog }),
+});
+
 export const habitLogSteps = pgTable(
     "habit_log_steps",
     {
@@ -1083,29 +1068,20 @@ export const habitLogSteps = pgTable(
     },
     (table) => ({
         pk: primaryKey({ columns: [table.habitLogId, table.stepKey] }),
-        logHabitFk: foreignKey({
-            name: "habit_log_steps_log_habit_fk",
-            columns: [table.habitLogId, table.habitId],
-            foreignColumns: [habitLogs.id, habitLogs.habitId],
-        }).onDelete("cascade"),
-        habitStepFk: foreignKey({
-            name: "habit_log_steps_habit_step_fk",
-            columns: [table.habitId, table.stepKey],
-            foreignColumns: [habitSteps.habitId, habitSteps.stepKey],
-        })
-            .onUpdate("cascade")
-            .onDelete("cascade"),
-        readPolicy: pgPolicy("habit_log_steps_read", {
-            as: "permissive",
-            for: "select",
-            using: sql`habit_log_id IN (SELECT id FROM habit_logs)`,
-        }),
-        writePolicy: pgPolicy("habit_log_steps_write", {
-            as: "permissive",
-            for: "all",
-            using: sql`habit_log_id IN (SELECT id FROM habit_logs WHERE user_id = ${rlsUserId})`,
-            withCheck: sql`habit_log_id IN (SELECT id FROM habit_logs WHERE user_id = ${rlsUserId})`,
-        }),
+        logHabitFk: compositeFk(
+            "habit_log_steps_log_habit_fk",
+            [table.habitLogId, table.habitId],
+            [habitLogs.id, habitLogs.habitId],
+            "cascade",
+        ),
+        habitStepFk: compositeFk(
+            "habit_log_steps_habit_step_fk",
+            [table.habitId, table.stepKey],
+            [habitSteps.habitId, habitSteps.stepKey],
+            "cascade",
+            "cascade",
+        ),
+        ...habitLogChildPolicies("habit_log_steps"),
     }),
 ).enableRLS();
 
@@ -1120,30 +1096,21 @@ export const habitLogTimeMarks = pgTable(
     },
     (table) => ({
         pk: primaryKey({ columns: [table.habitLogId, table.wallTime] }),
-        logHabitFk: foreignKey({
-            name: "habit_log_time_marks_log_habit_fk",
-            columns: [table.habitLogId, table.habitId],
-            foreignColumns: [habitLogs.id, habitLogs.habitId],
-        }).onDelete("cascade"),
-        habitTimeFk: foreignKey({
-            name: "habit_log_time_marks_habit_time_fk",
-            columns: [table.habitId, table.wallTime],
-            foreignColumns: [habitTimes.habitId, habitTimes.wallTime],
-        })
-            .onUpdate("cascade")
-            .onDelete("cascade"),
+        logHabitFk: compositeFk(
+            "habit_log_time_marks_log_habit_fk",
+            [table.habitLogId, table.habitId],
+            [habitLogs.id, habitLogs.habitId],
+            "cascade",
+        ),
+        habitTimeFk: compositeFk(
+            "habit_log_time_marks_habit_time_fk",
+            [table.habitId, table.wallTime],
+            [habitTimes.habitId, habitTimes.wallTime],
+            "cascade",
+            "cascade",
+        ),
         habitTimeIdx: index("habit_log_time_marks_habit_time_idx").on(table.habitId, table.wallTime),
-        readPolicy: pgPolicy("habit_log_time_marks_read", {
-            as: "permissive",
-            for: "select",
-            using: sql`habit_log_id IN (SELECT id FROM habit_logs)`,
-        }),
-        writePolicy: pgPolicy("habit_log_time_marks_write", {
-            as: "permissive",
-            for: "all",
-            using: sql`habit_log_id IN (SELECT id FROM habit_logs WHERE user_id = ${rlsUserId})`,
-            withCheck: sql`habit_log_id IN (SELECT id FROM habit_logs WHERE user_id = ${rlsUserId})`,
-        }),
+        ...habitLogChildPolicies("habit_log_time_marks"),
     }),
 ).enableRLS();
 
@@ -1177,13 +1144,13 @@ export const subtasks = pgTable(
         createdAt: createdAt(),
     },
     (table) => ({
-        taskUserFk: foreignKey({
-            name: "subtasks_task_user_fk",
-            columns: [table.taskId, table.userId],
-            foreignColumns: [tasks.id, tasks.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("cascade"),
+        taskUserFk: compositeFk(
+            "subtasks_task_user_fk",
+            [table.taskId, table.userId],
+            [tasks.id, tasks.userId],
+            "cascade",
+            "cascade",
+        ),
         taskIdIdx: index("subtasks_task_id_idx").on(table.taskId),
         userIdIdx: index("subtasks_user_id_idx").on(table.userId),
         ...taskChildPolicies("subtasks"),
@@ -1210,13 +1177,13 @@ export const taskNotes = pgTable(
     },
     (table) => ({
         taskUserUnique: unique("task_notes_task_user_unique").on(table.taskId, table.userId),
-        taskUserFk: foreignKey({
-            name: "task_notes_task_user_fk",
-            columns: [table.taskId, table.userId],
-            foreignColumns: [tasks.id, tasks.userId],
-        })
-            .onUpdate("cascade")
-            .onDelete("cascade"),
+        taskUserFk: compositeFk(
+            "task_notes_task_user_fk",
+            [table.taskId, table.userId],
+            [tasks.id, tasks.userId],
+            "cascade",
+            "cascade",
+        ),
         taskIdIdx: uniqueIndex("task_notes_task_id_idx").on(table.taskId),
         userIdIdx: index("task_notes_user_id_idx").on(table.userId),
         learnPendingIdx: index("task_notes_learn_pending_idx")
@@ -1239,11 +1206,12 @@ export const taskMetrics = pgTable(
         createdAt: createdAt(),
     },
     (table) => ({
-        taskUserFk: foreignKey({
-            name: "task_metrics_task_user_fk",
-            columns: [table.taskId, table.userId],
-            foreignColumns: [tasks.id, tasks.userId],
-        }).onDelete("cascade"),
+        taskUserFk: compositeFk(
+            "task_metrics_task_user_fk",
+            [table.taskId, table.userId],
+            [tasks.id, tasks.userId],
+            "cascade",
+        ),
         userIdIdx: index("task_metrics_user_id_idx").on(table.userId),
         taskIdUnique: uniqueIndex("task_metrics_task_id_unique").on(table.taskId),
         countsCheck: check("task_metrics_counts_check", sql`reschedule_count >= 0`),

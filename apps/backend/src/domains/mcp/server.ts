@@ -1,7 +1,8 @@
+import { liveConnection } from "./oauth";
 import { McpServer, createMcpHandler, type CallToolResult } from "@modelcontextprotocol/server";
 import type { OAuthResourceContext } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { McpScope } from "@cadence/contracts/connections";
 import { TOOL_CATALOG, isMemoryTool, type ToolKind, type ToolName, type ToolSpec } from "@cadence/contracts/ai-tools";
 import { mcpConnectionScopes, mcpConnections, users } from "../../db/schema";
@@ -240,13 +241,7 @@ async function openConnection(env: Env, userId: string, connectionId: string) {
         const [row] = await tx
             .update(mcpConnections)
             .set({ lastUsedAt: sql`now()` })
-            .where(
-                and(
-                    eq(mcpConnections.id, connectionId),
-                    eq(mcpConnections.userId, userId),
-                    isNull(mcpConnections.revokedAt),
-                ),
-            )
+            .where(liveConnection(userId, connectionId))
             .returning({ id: mcpConnections.id });
         if (!row) return null;
         const scopeRows = await tx

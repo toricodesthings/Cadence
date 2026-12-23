@@ -1,11 +1,10 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { insertPersonalEventSchema, updatePersonalEventSchema } from "@cadence/contracts/personal-event";
-import { uuidParamSchema } from "@cadence/contracts/common";
 import { getIdempotencyKey } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
 import { eventAccess, noteAudience, noteChange, requireOwner } from "../../platform/list-access";
-import { apiValidator } from "../../platform/validation";
+import { apiValidator, idParam } from "../../platform/validation";
 import {
     createEvent,
     deleteEvent,
@@ -14,6 +13,13 @@ import {
     setEventNotify,
     updateEvent,
 } from "./personal-events.service";
+
+/** Tell the others on a shared event; a private one has nobody to tell. */
+function announceEvent(c: Parameters<typeof noteAudience>[0], access: Parameters<typeof noteAudience>[1]) {
+    if (!access || access.audience.length <= 1) return;
+    noteAudience(c, access);
+    noteChange(c, { type: "event" });
+}
 
 export const personalEventRoutes = new Hono<AppEnv>()
 
@@ -24,51 +30,40 @@ export const personalEventRoutes = new Hono<AppEnv>()
         return c.json({ data }, 201);
     })
 
-    .patch(
-        "/:id",
-        apiValidator("param", uuidParamSchema),
-        apiValidator("json", updatePersonalEventSchema),
-        async (c) => {
-            const { id } = c.req.valid("param");
-            const body = c.req.valid("json");
-            const { data, access } = await withCallerRls(c, async (tx, userId) => {
-                const access = await eventAccess(tx, userId, id);
-                if (access.role === "owner") {
-                    const data =
-                        Object.keys(body).length > 0
-                            ? await updateEvent(tx, access.ownerId, id, body)
-                            : await getEventForCaller(tx, userId, id);
-                    return { data, access };
-                }
-                const { notify, ...rest } = body;
-                if (notify !== undefined) await setEventNotify(tx, id, notify);
-                if (Object.keys(rest).length > 0) await updateEvent(tx, access.ownerId, id, rest);
-                const data = await getEventForCaller(tx, userId, id);
+    .patch("/:id", idParam, apiValidator("json", updatePersonalEventSchema), async (c) => {
+        const { id } = c.req.valid("param");
+        const body = c.req.valid("json");
+        const { data, access } = await withCallerRls(c, async (tx, userId) => {
+            const access = await eventAccess(tx, userId, id);
+            if (access.role === "owner") {
+                const data =
+                    Object.keys(body).length > 0
+                        ? await updateEvent(tx, access.ownerId, id, body)
+                        : await getEventForCaller(tx, userId, id);
                 return { data, access };
-            });
-            if (access.audience.length > 1) {
-                noteAudience(c, access);
-                noteChange(c, { type: "event" });
             }
-            return c.json({ data });
-        },
-    )
+            const { notify, ...rest } = body;
+            if (notify !== undefined) await setEventNotify(tx, id, notify);
+            if (Object.keys(rest).length > 0) await updateEvent(tx, access.ownerId, id, rest);
+            const data = await getEventForCaller(tx, userId, id);
+            return { data, access };
+        });
+        announceEvent(c, access);
+        return c.json({ data });
+    })
 
     .get("/", async (c) => {
         const data = await withCallerRls(c, listEvents);
         return c.json({ data });
     })
 
-    .delete("/:id", apiValidator("param", uuidParamSchema), async (c) => {
+    .delete("/:id", idParam, async (c) => {
         const { id } = c.req.valid("param");
         const { data, access } = await withCallerRls(c, async (tx, userId) => {
             const access = await eventAccess(tx, userId, id);
             requireOwner(access, "event");
             return { data: await deleteEvent(tx, userId, id), access };
         });
-        if (access.audience.length > 1) {
-            noteAudience(c, access);
-            noteChange(c, { type: "event" });
-        }
+        announceEvent(c, access);
         return c.json({ data });
     });

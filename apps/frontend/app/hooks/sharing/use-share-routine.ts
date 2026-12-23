@@ -9,10 +9,23 @@ import { queryKeys } from "../../lib/api/query-keys";
 import { toastError } from "../../lib/utils/error-toast";
 import { isUndone, toastName, undoWindow } from "../../lib/utils/undo-toast";
 import { habitCache } from "../habits/optimistic-helpers";
-import { copyInviteUrl, toastUncopiedLink, useResetLinksMutation, useSharedPeopleQuery } from "./use-share-list";
+import { useCreateLinkMutation, useResetLinksMutation, useSharedPeopleQuery } from "./use-share-list";
 
 export function isSharedRoutine(habit: Pick<Habit, "access" | "members">): boolean {
     return (habit.access !== undefined && habit.access !== "owner") || (habit.members?.length ?? 0) > 0;
+}
+
+/** A sharing change to routines: run it, then refetch them, or say why not. */
+function useRoutineChange<V, R>(mutationFn: (variables: V) => Promise<R>, failed: string, done?: (result: R) => void) {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn,
+        onSuccess: (result) => {
+            done?.(result);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all });
+        },
+        onError: (err) => toastError(err, failed),
+    });
 }
 
 export function useRoutinePeople(habit: Pick<Habit, "id" | "access" | "members"> | undefined) {
@@ -25,19 +38,11 @@ export function useRoutinePeople(habit: Pick<Habit, "id" | "access" | "members">
 export function useCreateRoutineLink() {
     const client = useApiClient();
     const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async ({ habitId, way }: { habitId: string; way: RoutineShareWay }) => {
-            const { url } = await unwrapResponse(
-                await client.api.habits[":id"].invites.$post({ param: { id: habitId }, json: { way } }),
-            );
-            return copyInviteUrl(url);
-        },
-        onSuccess: (result) => {
-            toastUncopiedLink(result);
-            void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all });
-        },
-        onError: (err) => toastError(err, "Couldn't make a link"),
-    });
+    return useCreateLinkMutation(
+        async ({ habitId, way }: { habitId: string; way: RoutineShareWay }) =>
+            unwrapResponse(await client.api.habits[":id"].invites.$post({ param: { id: habitId }, json: { way } })),
+        () => void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all }),
+    );
 }
 
 export function useResetRoutineLinks() {
@@ -49,43 +54,31 @@ export function useResetRoutineLinks() {
 
 export function useSetRoutineMode() {
     const client = useApiClient();
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async ({ habitId, mode }: { habitId: string; mode: RoutineShareMode }) =>
+    return useRoutineChange(
+        async ({ habitId, mode }: { habitId: string; mode: RoutineShareMode }) =>
             unwrapResponse(await client.api.habits[":id"].mode.$patch({ param: { id: habitId }, json: { mode } })),
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all });
-        },
-        onError: (err) => toastError(err, "Couldn't switch sharing mode"),
-    });
+        "Couldn't switch sharing mode",
+    );
 }
 
 export function useSetTurnOrder() {
     const client = useApiClient();
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async ({ habitId, order }: { habitId: string; order: string[] }) =>
+    return useRoutineChange(
+        async ({ habitId, order }: { habitId: string; order: string[] }) =>
             unwrapResponse(await client.api.habits[":id"].turns.$put({ param: { id: habitId }, json: { order } })),
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all });
-        },
-        onError: (err) => toastError(err, "Couldn't update turn order"),
-    });
+        "Couldn't update turn order",
+    );
 }
 
 export function useRemoveFromRoutine() {
     const client = useApiClient();
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async ({ habitId, userId }: { habitId: string; userId: string }) =>
+    return useRoutineChange(
+        async ({ habitId, userId }: { habitId: string; userId: string }) =>
             unwrapResponse(
                 await client.api.habits[":id"].members[":userId"].$delete({ param: { id: habitId, userId } }),
             ),
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all });
-        },
-        onError: (err) => toastError(err, "Couldn't stop sharing with them"),
-    });
+        "Couldn't stop sharing with them",
+    );
 }
 
 export function useLeaveRoutine() {
@@ -111,16 +104,12 @@ export function useLeaveRoutine() {
 
 export function useStopSharingRoutine() {
     const client = useApiClient();
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: async (habitId: string) =>
+    return useRoutineChange(
+        async (habitId: string) =>
             unwrapResponse(await client.api.habits[":id"].members.$delete({ param: { id: habitId } })),
-        onSuccess: () => {
-            toast.success("Not shared any more.");
-            void queryClient.invalidateQueries({ queryKey: queryKeys.habits.all });
-        },
-        onError: (err) => toastError(err, "Couldn't stop sharing"),
-    });
+        "Couldn't stop sharing",
+        () => toast.success("Not shared any more."),
+    );
 }
 
 export function useCheer() {

@@ -44,18 +44,23 @@ export function toastUncopiedLink({ url, copied }: { url: string; copied: boolea
     if (!copied) toast.message("Here's your link. It works for 7 days.", { description: url, duration: 20_000 });
 }
 
-export function useCreateInvite() {
-    const client = useApiClient();
+/** Make an invite link, copy it, and show it if the clipboard refused. */
+export function useCreateLinkMutation<V>(create: (variables: V) => Promise<{ url: string }>, done?: () => void) {
     return useMutation({
-        mutationFn: async ({ listId, role }: { listId: string; role: ShareRole }) => {
-            const { url } = await unwrapResponse(
-                await client.api.lists[":id"].invites.$post({ param: { id: listId }, json: { role } }),
-            );
-            return copyInviteUrl(url);
+        mutationFn: async (variables: V) => copyInviteUrl((await create(variables)).url),
+        onSuccess: (result) => {
+            toastUncopiedLink(result);
+            done?.();
         },
-        onSuccess: toastUncopiedLink,
         onError: (err) => toastError(err, "Couldn't make a link"),
     });
+}
+
+export function useCreateInvite() {
+    const client = useApiClient();
+    return useCreateLinkMutation(async ({ listId, role }: { listId: string; role: ShareRole }) =>
+        unwrapResponse(await client.api.lists[":id"].invites.$post({ param: { id: listId }, json: { role } })),
+    );
 }
 
 export function useResetLinksMutation(

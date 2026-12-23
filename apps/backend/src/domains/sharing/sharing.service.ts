@@ -355,8 +355,16 @@ export function assertCanRemoveMember(access: { role: ListRole }, callerId: stri
     else if (access.role === "owner") throw new AppError(403, "OWNER_ONLY", "The owner can stop sharing, not leave.");
 }
 
-export async function peopleResponse<T>(c: AppContext, load: (tx: Tx, userId: string) => Promise<T>) {
-    const people = await withCallerRls(c, load);
+export async function peopleResponse<T>(
+    c: AppContext,
+    id: string,
+    checkAccess: (tx: Tx, userId: string, id: string) => Promise<unknown>,
+    load: (tx: Tx, id: string) => Promise<T>,
+) {
+    const people = await withCallerRls(c, async (tx, userId) => {
+        await checkAccess(tx, userId, id);
+        return load(tx, id);
+    });
     c.header("Cache-Control", "private, no-store");
     return c.json({ data: people });
 }
@@ -393,12 +401,13 @@ export async function stopSharingResponse<A extends { role: ListRole; audience: 
 
 export async function resetInvitesResponse(
     c: AppContext,
-    loadAccess: (tx: Tx, userId: string) => Promise<{ role: ListRole }>,
-    target: InviteTarget,
+    id: string,
+    checkAccess: (tx: Tx, userId: string, id: string) => Promise<{ role: ListRole }>,
     what: ShareWhat,
 ) {
+    const target: InviteTarget = { list: { listId: id }, event: { eventId: id }, routine: { routineId: id } }[what];
     await withCallerRls(c, async (tx, userId) => {
-        requireOwner(await loadAccess(tx, userId), what);
+        requireOwner(await checkAccess(tx, userId, id), what);
         await resetInvites(tx, userId, target);
     });
     return c.json({ data: { success: true } });

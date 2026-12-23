@@ -1,3 +1,4 @@
+import { ConfirmFooter } from "../shared/ConfirmFooter";
 import { useState } from "react";
 import { ArrowRight, Download, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -214,26 +215,19 @@ export function UpdateDialog(props: UpdateDialogProps) {
 
                 <ReleaseNotesBox body={update.body} />
 
-                <AlertDialog.Footer>
-                    <AlertDialog.Cancel asChild>
-                        <Button variant="ghost" size="md" disabled={installing}>
-                            Later
-                        </Button>
-                    </AlertDialog.Cancel>
-                    <AlertDialog.Action asChild>
-                        <Button
-                            variant="primary"
-                            size="md"
-                            disabled={installing}
-                            onClick={(event) => {
-                                event.preventDefault();
-                                void install(update);
-                            }}
-                        >
-                            {installLabel(installing, progress)}
-                        </Button>
-                    </AlertDialog.Action>
-                </AlertDialog.Footer>
+                <ConfirmFooter cancelLabel="Later" cancelDisabled={installing}>
+                    <Button
+                        variant="primary"
+                        size="md"
+                        disabled={installing}
+                        onClick={(event) => {
+                            event.preventDefault();
+                            void install(update);
+                        }}
+                    >
+                        {installLabel(installing, progress)}
+                    </Button>
+                </ConfirmFooter>
             </AlertDialog.Content>
         </AlertDialog.Root>
     );

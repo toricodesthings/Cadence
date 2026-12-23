@@ -1,3 +1,4 @@
+import { DeleteSharedRoutineConfirm } from "./DeleteSharedRoutineConfirm";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import * as Popover from "../primitives/Popover";
 import { Tip } from "../primitives/Tooltip";
@@ -34,7 +35,6 @@ import { useRoutineActions } from "../../hooks/habits/use-routine-actions";
 import { useHabitsRange } from "../../hooks/habits/use-habits";
 import { useLeaveRoutine } from "../../hooks/sharing/use-share-routine";
 import { useOwnProjects } from "../../hooks/projects/use-own-projects";
-import { ConfirmDanger } from "../shared/ConfirmDanger";
 import { useSettings } from "../../hooks/core/use-settings";
 import { DetailPanelLayout } from "../shared/DetailPanelLayout";
 import { DetailTitle } from "../shared/DetailTitle";
@@ -47,6 +47,7 @@ import {
     FieldBlock,
     FieldRow,
     ValueSelect,
+    RowFace,
 } from "../shared/DetailPanelSections";
 import { Swatches } from "../shared/Swatches";
 import { AppPane } from "../shared/AppPane";
@@ -96,20 +97,6 @@ const VALUE_TIME =
     "border-transparent! bg-transparent! px-0! transition-colors hover:bg-white/[0.06]! focus-within:bg-white/[0.06]! [&_input]:w-[5.5rem] [&_input]:text-right [&_input]:text-[13px] [&_input]:text-twilight-text-soft";
 const MENU_ITEM =
     "flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-[13px] text-twilight-text-soft transition-colors hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
-
-function RowFace({ icon: Icon, title, hint }: { icon: React.ElementType; title: string; hint: string }) {
-    return (
-        <>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-twilight-text-muted">
-                <Icon size={16} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium text-twilight-text">{title}</span>
-                <span className="block text-xs text-twilight-text-muted">{hint}</span>
-            </span>
-        </>
-    );
-}
 
 function PauseMenu({ onPause }: { onPause: (until: LocalDate) => void }) {
     const [open, setOpen] = useState(false);
@@ -773,17 +760,10 @@ export function HabitEditor({
                                 (habit.members?.length ?? 0) > 0 ? setConfirmDelete(true) : actions.requestDelete()
                             }
                         />
-                        <ConfirmDanger
-                            trigger={null}
+                        <DeleteSharedRoutineConfirm
                             open={confirmDelete}
                             onOpenChange={setConfirmDelete}
-                            title="Delete for everyone?"
-                            description="Everyone it's shared with won't see it anymore either."
-                            confirmLabel="Delete"
-                            onConfirm={() => {
-                                actions.requestDelete();
-                                setConfirmDelete(false);
-                            }}
+                            onDelete={actions.requestDelete}
                         />
                     </>
                 ) : (

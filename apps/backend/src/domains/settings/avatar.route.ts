@@ -1,8 +1,8 @@
+import { userinfoFor } from "../../platform/auth";
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
 import { z } from "zod";
 import { avatarFileParamSchema, AVATAR_LIMITS, type SettingsView } from "@cadence/contracts/settings";
-import { fetchMistwoodUserinfo } from "../../platform/auth";
 import { withCallerRls } from "../../platform/rls";
 import { apiValidator } from "../../platform/validation";
 import type { Tx } from "../../types/db";
@@ -64,11 +64,7 @@ export const avatarRoutes = new Hono<AppEnv>()
     })
     .delete("/", async (c) => {
         const userId = c.get("userId");
-        const authorization = c.req.header("Authorization");
-        const info =
-            authorization && c.env.MISTWOOD_ISSUER
-                ? await fetchMistwoodUserinfo(c.env.MISTWOOD_ISSUER, authorization)
-                : null;
+        const info = await userinfoFor(c.env, c.req.header("Authorization"));
         const settings = await withCallerRls(c, (tx) => setPicture(tx, userId, info?.picture?.trim() || null, null));
         await deletePhotos(requireBucket(c.env, "Picture"), avatarPrefix(userId));
         return c.json({ data: settings });

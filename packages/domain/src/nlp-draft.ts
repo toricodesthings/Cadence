@@ -259,18 +259,8 @@ export interface ExplicitTaskFields {
     reminderAt?: Instant | null;
 }
 
-export interface InferredTaskFields {
-    projectId?: string | null;
+export interface InferredTaskFields extends Omit<ExplicitTaskFields, "tagIds" | "scheduledDay"> {
     tagIds: string[];
-    priority?: number;
-    durationEstimate?: number | null;
-    waitingOn?: string | null;
-    recurrenceRule?: string | null;
-    dueDate?: string | null;
-    scheduledStart?: string | null;
-    scheduledEnd?: string | null;
-    notBefore?: string | null;
-    reminderAt?: Instant | null;
 }
 
 const BASE_INFER_FIELDS: readonly DraftField[] = [

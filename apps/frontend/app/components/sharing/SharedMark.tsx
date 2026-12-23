@@ -1,8 +1,9 @@
-import { Users } from "lucide-react";
+import { SharedUsersMark } from "./SharedUsersMark";
+
 import type { Task } from "@cadence/contracts/task";
 import { useTaskAccess } from "../../hooks/sharing/use-list-access";
 import { usePersonInList } from "../../hooks/sharing/use-list-people";
-import { Tip } from "../primitives/Tooltip";
+
 import { AvatarFace, PersonAvatar } from "./PersonAvatar";
 
 type SharedMarkTask = Pick<Task, "projectId" | "createdBy" | "takenBy">;
@@ -76,17 +77,8 @@ function SharedMarkContent({
     }
 
     return (
-        <span
-            data-no-open="true"
-            data-no-dnd="true"
-            className={`inline-flex shrink-0 items-center gap-1 text-twilight-text-muted ${className}`}
-        >
-            <Tip label={tip}>
-                <span className="inline-flex items-center" aria-label={tip}>
-                    <Users size={12} aria-hidden="true" className="shrink-0" />
-                </span>
-            </Tip>
+        <SharedUsersMark tip={tip} className={className} data-no-dnd="true">
             {avatar}
-        </span>
+        </SharedUsersMark>
     );
 }

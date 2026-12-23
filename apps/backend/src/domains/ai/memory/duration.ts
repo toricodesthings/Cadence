@@ -1,3 +1,4 @@
+import { storedSettings } from "../../../platform/user-settings";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type {
     DurationEvidenceRow,
@@ -47,21 +48,20 @@ async function historyOf(tx: Tx, userId: string, group: string, today: LocalDate
     };
 }
 
+const reportSubject = {
+    taskId: sql<string>`coalesce(${durationReports.taskId}, ${durationReports.habitId})`,
+    title: durationReports.title,
+    projectId: durationReports.projectId,
+};
+
 const writeAsk = (tx: Tx, userId: string, settings: UserSettings, value: DurationAskState) =>
     tx
         .update(users)
         .set({ settings: { ...settings, assistant: { ...settings.assistant, durationAsk: value } } })
         .where(eq(users.id, userId));
 
-async function lockedSettings(tx: Tx, userId: string): Promise<UserSettings> {
-    const [row] = await tx
-        .select({ settings: users.settings })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1)
-        .for("update");
-    return row?.settings ?? {};
-}
+const lockedSettings = async (tx: Tx, userId: string): Promise<UserSettings> =>
+    (await storedSettings(tx, userId, "update")) ?? {};
 
 export async function askDuration(
     tx: Tx,
@@ -235,9 +235,7 @@ export async function durationEvidence(
     const since = addDays(resolvedToday, -365);
     return tx
         .select({
-            taskId: sql<string>`coalesce(${durationReports.taskId}, ${durationReports.habitId})`,
-            title: durationReports.title,
-            projectId: durationReports.projectId,
+            ...reportSubject,
             series: sql<boolean>`(${durationReports.habitId} IS NOT NULL OR ${tasks.recurrenceRule} IS NOT NULL)`,
             lowMinutes: durationReports.lowMinutes,
             highMinutes: durationReports.highMinutes,
@@ -394,9 +392,7 @@ export async function setGroupReportsHidden(tx: Tx, userId: string, group: strin
 export async function readReports(tx: Tx, userId: string, today: LocalDate): Promise<ReportRow[]> {
     const rows = await tx
         .select({
-            taskId: sql<string>`coalesce(${durationReports.taskId}, ${durationReports.habitId})`,
-            title: durationReports.title,
-            projectId: durationReports.projectId,
+            ...reportSubject,
             series: sql<boolean>`${durationReports.groupKey} LIKE 'series:%'`,
             low: durationReports.lowMinutes,
             high: durationReports.highMinutes,

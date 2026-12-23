@@ -10,7 +10,7 @@ import {
     type ReminderTask,
 } from "./reminders";
 import { habitDays } from "./repeats";
-import { turnFor, turnOrderOf } from "./routine-turns";
+import { turnFor, turnOrderOf, type TurnScheduleFields } from "./routine-turns";
 import { addDays, atLocal, formatInZone, todayIn, type Zone } from "./time";
 
 const HOUR = 3600_000;
@@ -28,17 +28,11 @@ export interface PlanEntry {
     message: PushMessage;
 }
 
-export type PlanHabitRow = Omit<ReminderHabit, "logs"> & {
-    recurrenceRule: string;
-    createdAt: string;
-    pausedUntil: string | null;
-    shareMode?: "together" | "turns" | null;
-    turnOrder?: string[] | null;
-    turnsFrom?: string | null;
-    participants?: string[];
-    callerId?: string;
-    ownerId?: string;
-};
+export type PlanHabitRow = Omit<ReminderHabit, "logs"> &
+    TurnScheduleFields & {
+        callerId?: string;
+        ownerId?: string;
+    };
 
 type Log = NonNullable<ReminderHabit["logs"]>[number];
 export type AlertState = { dismissedAt: string | null; deferredUntil: string | null };

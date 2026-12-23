@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { getNativeStore, getWebStorage, IS_DESKTOP_RUNTIME } from "../../platform/runtime";
-import { createExternalStore } from "../../lib/utils/external-store";
+import { createPersistedStore } from "../../lib/utils/persisted-store";
 
 interface DesktopCommandPreferences {
     quickCaptureShortcutEnabled: boolean;
@@ -15,10 +15,6 @@ const DEFAULT_DESKTOP_COMMAND_PREFERENCES: DesktopCommandPreferences = {
     quickCaptureShortcutEnabled: false,
     backgroundDelivery: false,
 };
-
-let loaded = false;
-let loadPromise: Promise<void> | null = null;
-const preferencesStore = createExternalStore(DEFAULT_DESKTOP_COMMAND_PREFERENCES);
 
 function isDesktopCommandPreferences(value: unknown): value is DesktopCommandPreferences {
     if (!value || typeof value !== "object") {
@@ -72,40 +68,15 @@ async function persistPreferences(nextPreferences: DesktopCommandPreferences) {
     getWebStorage()?.setItem(DESKTOP_COMMAND_PREFERENCES_FALLBACK_KEY, JSON.stringify(nextPreferences));
 }
 
-async function ensureLoaded() {
-    if (loaded) {
-        return;
-    }
-
-    if (!loadPromise) {
-        loadPromise = (async () => {
-            const stored = await readPreferences();
-            loaded = true;
-            preferencesStore.set(stored);
-        })();
-    }
-
-    await loadPromise;
-}
-
-function subscribe(listener: () => void) {
-    void ensureLoaded();
-    return preferencesStore.subscribe(listener);
-}
-
-function getSnapshot() {
-    void ensureLoaded();
-    return preferencesStore.get();
-}
+const preferencesStore = createPersistedStore(DEFAULT_DESKTOP_COMMAND_PREFERENCES, readPreferences);
 
 function getServerSnapshot() {
     return DEFAULT_DESKTOP_COMMAND_PREFERENCES;
 }
 
 async function updateDesktopCommandPreferences(patch: Partial<DesktopCommandPreferences>) {
-    await ensureLoaded();
+    await preferencesStore.ensureLoaded();
     const next = { ...preferencesStore.get(), ...patch };
-    loaded = true;
     preferencesStore.set(next);
     await persistPreferences(next);
 }
@@ -126,7 +97,11 @@ export async function syncLoginLaunch(enabled: boolean): Promise<boolean> {
 }
 
 export function useDesktopCommandPreferences() {
-    const preferences = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+    const preferences = useSyncExternalStore(
+        preferencesStore.subscribe,
+        preferencesStore.getSnapshot,
+        getServerSnapshot,
+    );
 
     return {
         preferences,

@@ -1,3 +1,4 @@
+import { storedSettings } from "../../../platform/user-settings";
 import { tool } from "ai";
 import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
@@ -65,12 +66,7 @@ export const askTools = (env: Env, userId: string, ctx: AgentContext) => ({
             const field = fieldOf(question, given);
             if (!field) return { asked: true };
             return withRls(getDbClient(env), userId, async (tx) => {
-                const [row] = await tx
-                    .select({ settings: users.settings })
-                    .from(users)
-                    .where(eq(users.id, userId))
-                    .limit(1);
-                const state = fieldAskOf(row?.settings) ?? {};
+                const state = fieldAskOf(await storedSettings(tx, userId)) ?? {};
                 const entry = state[field];
                 if (!fieldAskOpen(entry, ctx.today))
                     return {

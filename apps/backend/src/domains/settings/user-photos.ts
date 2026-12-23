@@ -1,3 +1,4 @@
+import { storedSettings } from "../../platform/user-settings";
 import { eq } from "drizzle-orm";
 import type { Context } from "hono";
 import {
@@ -24,8 +25,7 @@ export const backgroundPrefix = (userId: string) => `backgrounds/${userId}/`;
 export const backgroundObjectKey = (userId: string, id: string) => `${backgroundPrefix(userId)}${id}.webp`;
 
 export async function readSettings(tx: Tx, userId: string): Promise<SettingsView> {
-    const [user] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
-    return normalizeSettings(user?.settings ?? {});
+    return normalizeSettings((await storedSettings(tx, userId)) ?? {});
 }
 
 export async function writeSettings(

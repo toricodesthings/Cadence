@@ -1,3 +1,4 @@
+import { storedSettings } from "../../platform/user-settings";
 import { eq } from "drizzle-orm";
 import {
     deepMerge,
@@ -19,14 +20,7 @@ export async function patchSettings(
     userId: string,
     patch: DeepPartial<UserSettings>,
 ): Promise<{ before: SettingsView; after: SettingsView }> {
-    const [user] = await tx
-        .select({ settings: users.settings })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1)
-        .for("update");
-
-    const before = normalizeSettings(user?.settings ?? {});
+    const before = normalizeSettings((await storedSettings(tx, userId, "update")) ?? {});
     const merged = deepMerge<SettingsView>(before, sanitizeBackgroundPatch(before, patch));
     if (JSON.stringify(merged) === JSON.stringify(before)) return { before, after: before };
 
