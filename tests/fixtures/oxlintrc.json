@@ -2,6 +2,10 @@
     "jsPlugins": ["../../tools/oxlint-cadence.mjs"],
     "categories": { "correctness": "off" },
     "rules": {
+        "cadence/no-doc-comment": "error",
+        "cadence/shortcut-format": "error",
+        "cadence/no-and-export": "error",
+        "cadence/no-pass-through-export": "error",
         "cadence/no-lantern": "error",
         "cadence/no-module-db": "error",
         "cadence/no-inline-rls": "error",

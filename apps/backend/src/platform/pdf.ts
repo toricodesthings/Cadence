@@ -3,7 +3,7 @@ import { AppError } from "./errors";
 
 const latin1 = new TextDecoder("latin1");
 
-/** shortcut: heuristic page count from the raw bytes, misses compressed page trees (then `pages` is null and the file is accepted); upgrade if a PDF ever blows the context window in logs (`ai_stream_error` with a context-length code). */
+// shortcut: heuristic page count from the raw bytes misses compressed page trees (`pages` is null and the file is accepted), upgrade if `ai_stream_error` logs show a context-length code from a PDF.
 export function checkPdf(bytes: Uint8Array): { pages: number | null } {
     if (bytes.length < 5 || latin1.decode(bytes.subarray(0, 5)) !== "%PDF-") {
         throw new AppError(415, "FILE_UNSUPPORTED", "Only PDFs and photos can be sent");

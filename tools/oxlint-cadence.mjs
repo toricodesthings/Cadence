@@ -1,4 +1,4 @@
-// shortcut: jsPlugins is alpha in oxlint 1.x; if an upgrade breaks it, port these visitors to scripts/check-ui.mjs.
+// shortcut: jsPlugins is alpha in oxlint 1.x; if an upgrade breaks it, port these visitors to tools/check-ui.mjs.
 
 const CLASS_HELPERS = new Set(["cn", "clsx", "cva", "twMerge"]);
 const COPY_ATTRS = new Set(["label", "title", "placeholder", "aria-label", "description"]);
@@ -272,9 +272,73 @@ const deterministicGeometry = rule("Scene geometry uses @cadence/geometry, not M
     },
 }));
 
+const exportedFunctions = (node) => {
+    const d = node.declaration;
+    if (d?.type === "FunctionDeclaration") return [d];
+    return (d?.declarations ?? [])
+        .filter((v) => v.init?.type?.endsWith("FunctionExpression"))
+        .map((v) => ({ ...v.init, id: v.id }));
+};
+
+function soleCall(fn) {
+    if (fn.body?.type !== "BlockStatement") return fn.body;
+    const [only, ...rest] = fn.body.body;
+    if (!only || rest.length) return null;
+    return only.type === "ReturnStatement" ? only.argument : only.expression;
+}
+
+// The body only forwards its own parameters, in order, to one other function.
+function forwards(fn) {
+    const call = soleCall(fn);
+    if (call?.type !== "CallExpression" || !fn.params.length) return false;
+    const args = call.arguments.map((a) => a.name);
+    return fn.params.length === args.length && fn.params.every((p, i) => p.name === args[i]);
+}
+
+const exportRule = (message, flags) => ({
+    meta: { type: "suggestion", messages: { flagged: message } },
+    create(context) {
+        return {
+            ExportNamedDeclaration(node) {
+                for (const fn of exportedFunctions(node))
+                    if (flags(fn)) context.report({ node: fn.id ?? node, messageId: "flagged" });
+            },
+        };
+    },
+});
+
+const commentRule = (message, flags) => ({
+    meta: { type: "suggestion", messages: { flagged: message } },
+    create(context) {
+        return {
+            Program() {
+                for (const comment of context.sourceCode.getAllComments())
+                    if (flags(comment)) context.report({ loc: comment.loc, messageId: "flagged" });
+            },
+        };
+    },
+});
+
+const noDocComment = commentRule(
+    "No doc comments: let the name and types say it. An outside constraint or `shortcut:` takes `//`.",
+    (c) => c.type === "Block" && c.value.startsWith("*"),
+);
+const shortcutFormat = commentRule(
+    "Write `shortcut: <limit>, <when to upgrade>`.",
+    (c) => c.value.trim().startsWith("shortcut:") && !/^shortcut: [^,]+, .+/.test(c.value.trim()),
+);
+const noAndExport = exportRule("A name joined with And does two jobs: export one function per job.", (fn) =>
+    /[a-z]And[A-Z]/.test(fn.id?.name ?? ""),
+);
+const noPassThroughExport = exportRule("Only forwards its arguments: export the callee instead.", forwards);
+
 export default {
     meta: { name: "cadence" },
     rules: {
+        "no-doc-comment": noDocComment,
+        "shortcut-format": shortcutFormat,
+        "no-and-export": noAndExport,
+        "no-pass-through-export": noPassThroughExport,
         "ui-words": uiWords,
         "no-dom-title": noDomTitle,
         "focus-visible": focusVisible,

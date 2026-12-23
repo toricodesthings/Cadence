@@ -42,12 +42,22 @@
                 ]
             }
         ],
+        "cadence/no-doc-comment": "error",
+        "cadence/shortcut-format": "error",
+        "cadence/no-and-export": "warn",
+        "cadence/no-pass-through-export": "warn",
+        "typescript/ban-ts-comment": "error",
         "cadence/ui-words": "error",
         "cadence/no-dom-title": "error",
         "cadence/focus-visible": "error",
         "cadence/surface-tokens": "error",
         "cadence/no-z-index": "error",
-        "jsx-a11y/no-noninteractive-tabindex": ["warn", { "roles": ["tabpanel", "separator"] }],
+        "jsx-a11y/no-noninteractive-tabindex": [
+            "warn",
+            {
+                "roles": ["tabpanel", "separator"]
+            }
+        ],
         "react-hooks/rules-of-hooks": "warn",
         "react-hooks/exhaustive-deps": "warn",
         "react/refs": "off",
@@ -954,6 +964,39 @@
             ],
             "rules": {
                 "cadence/platform-only": "off"
+            }
+        },
+        {
+            "files": [
+                "apps/backend/src/domains/settings/user-photos.ts",
+                "apps/frontend/app/lib/api/mutation-executor.ts",
+                "tests/fixtures/lint-bad.tsx"
+            ],
+            "rules": {
+                "cadence/no-and-export": "off"
+            }
+        },
+        {
+            "files": [
+                "apps/backend/src/domains/ai/safety/stream-error.ts",
+                "apps/backend/src/platform/redis.ts",
+                "apps/frontend/app/components/holding/PlaceSheet.tsx",
+                "apps/frontend/app/components/shared/loading/MistPuffs.tsx",
+                "apps/frontend/app/hooks/habits/use-convert-repeat.ts",
+                "apps/frontend/app/hooks/inbox/use-inbox.ts",
+                "apps/frontend/app/lib/api/offline-wal.ts",
+                "apps/frontend/app/lib/api/raw-fetch.ts",
+                "apps/frontend/app/lib/constants/motion.ts",
+                "apps/frontend/app/lib/notes/recurring-note-scope.ts",
+                "apps/frontend/app/lib/themes/background-tokens.ts",
+                "apps/frontend/app/lib/utils/date-format.ts",
+                "apps/frontend/app/lib/utils/index.ts",
+                "apps/frontend/app/platform/desktop-update-state.ts",
+                "tests/fixtures/lint-bad.tsx",
+                "tools/check-repo.mjs"
+            ],
+            "rules": {
+                "cadence/no-pass-through-export": "off"
             }
         }
     ]

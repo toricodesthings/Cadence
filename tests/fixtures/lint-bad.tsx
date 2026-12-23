@@ -20,3 +20,11 @@ export function Bad({ error }) {
         </div>
     );
 }
+
+/** restates the name */
+export function loadAndSave(id: string) {
+    return save(id);
+}
+
+// shortcut: no cache
+export const persist = (id: string) => save(id);

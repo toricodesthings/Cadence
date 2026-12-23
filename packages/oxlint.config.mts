@@ -30,11 +30,17 @@ const globals = [
 
 export default {
     plugins: ["eslint", "typescript", "unicorn", "oxc"],
+    jsPlugins: ["../tools/oxlint-cadence.mjs"],
     categories: { correctness: "warn" },
     // Declared so no-restricted-globals can see (and ban) browser and Node globals.
     env: { browser: true, node: true },
     rules: {
         "eslint/no-console": "error",
+        "cadence/no-doc-comment": "error",
+        "cadence/shortcut-format": "error",
+        "cadence/no-and-export": "warn",
+        "cadence/no-pass-through-export": "warn",
+        "typescript/ban-ts-comment": "error",
         "eslint/no-restricted-globals": ["error", ...globals.map((name) => ({ name, message: pure }))],
         "eslint/no-restricted-properties": [
             "error",
@@ -43,6 +49,11 @@ export default {
         ],
     },
     overrides: [
+        { files: ["nlp/src/resolve/index.ts"], rules: { "cadence/no-and-export": "off" } },
+        {
+            files: ["contracts/src/ai-tools.ts", "search/src/terms.ts"],
+            rules: { "cadence/no-pass-through-export": "off" },
+        },
         {
             // Overrides replace the rule, so the root two are repeated.
             files: ["geometry/src/**/*.ts"],

@@ -2,7 +2,7 @@ import { BACKGROUND_IMAGE_LIMITS } from "@cadence/contracts/settings";
 import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/ai";
 import { log } from "../log";
 
-/** WebKit can display some phone formats that its ImageBitmap decoder rejects. */
+// WebKit can display some phone formats that its ImageBitmap decoder rejects.
 async function decodeImage(file: Blob) {
     try {
         const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
