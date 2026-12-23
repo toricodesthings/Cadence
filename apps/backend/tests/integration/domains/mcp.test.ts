@@ -232,6 +232,18 @@ describe("connection checks", () => {
         expect(headers.get("www-authenticate")).toContain('error="invalid_token"');
     });
 
+    it("disconnects a connection stamped ahead of the database clock (a clock that stepped back)", async () => {
+        const userId = await createUser();
+        const connectionId = await connect(userId, ["cadence:read"]);
+        await asOwner((pg) =>
+            pg.query("UPDATE mcp_connections SET created_at = now() + interval '1 minute' WHERE id = $1", [
+                connectionId,
+            ]),
+        );
+        const connections = apiAs(userId, "/connections", connectionRoutes);
+        expect((await connections("DELETE", `/${connectionId}`)).status).toBe(200);
+    });
+
     it("another user's connection id never opens (RLS)", async () => {
         const owner = await createUser();
         const intruder = await createUser();

@@ -6,6 +6,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Steadier connections and tidier insides.
+
+### Changed
+
+- Internal code cleanup to keep Cadence easy to maintain. Nothing should look or work differently.
+
+### Fixed
+
+- Disconnecting a connected assistant no longer fails if the server clock has shifted.
+
 ## [3.0.3] - 2026-12-22
 
 Up-to-date foundations.

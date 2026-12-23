@@ -223,6 +223,9 @@ async function callback(request: Request, env: Env): Promise<Response> {
     }
 }
 
+// Not plain now(): the database clock can step back, and revoked_at may not precede created_at.
+const revokedNow = sql`greatest(now(), ${mcpConnections.createdAt})`;
+
 async function recordConnection(
     env: Env,
     userId: string,
@@ -232,7 +235,7 @@ async function recordConnection(
     const { id, superseded } = await withRls(getDbClient(env), userId, async (tx) => {
         const old = await tx
             .update(mcpConnections)
-            .set({ revokedAt: sql`now()` })
+            .set({ revokedAt: revokedNow })
             .where(
                 and(
                     eq(mcpConnections.userId, userId),
@@ -307,7 +310,7 @@ export async function revokeConnection(env: Env, userId: string, connectionId: s
     const [row] = await withRls(getDbClient(env), userId, (tx) =>
         tx
             .update(mcpConnections)
-            .set({ revokedAt: sql`now()` })
+            .set({ revokedAt: revokedNow })
             .where(
                 and(
                     eq(mcpConnections.id, connectionId),
