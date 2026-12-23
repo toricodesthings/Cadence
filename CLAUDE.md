@@ -1,2 +1,2 @@
 @AGENTS.md
-@developer-docs/MANIFESTO.md
+@MANIFESTO.md

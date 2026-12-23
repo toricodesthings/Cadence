@@ -4,7 +4,7 @@
     "minTokens": 35,
     "mode": "weak",
     "gitignore": true,
-    "ignore": ["**/tests/**", "**/*.d.ts", "apps/backend/drizzle/**", "**/node_modules/**"],
+    "ignore": ["**/tests/**", "**/*.d.ts", "apps/backend/drizzle/**", "developer-docs/**", "**/node_modules/**"],
     "reporters": ["consoleFull"],
     "absolute": false,
     "threshold": 0.5
