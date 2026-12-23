@@ -42,12 +42,14 @@ describe("DateTimeTab time zone", () => {
         Element.prototype.hasPointerCapture = vi.fn(() => false);
         Element.prototype.releasePointerCapture = vi.fn();
     });
+    // Not getByRole: naming all ~420 zone options in jsdom takes seconds per query.
+    const option = (name: RegExp) => screen.queryByText(name)?.closest('[role="option"]') ?? null;
     const open = () => fireEvent.keyDown(screen.getByRole("combobox", { name: "Time zone" }), { key: "Enter" });
 
     it("saves an IANA zone when one is picked", () => {
         setup();
         open();
-        fireEvent.click(screen.getByRole("option", { name: /^Asia\/Tokyo/ }));
+        fireEvent.click(option(/^Asia\/Tokyo/)!);
         expect(mutate).toHaveBeenCalledWith({ dateTime: { timezone: "Asia/Tokyo" } });
     });
 
@@ -55,17 +57,17 @@ describe("DateTimeTab time zone", () => {
         settings.current = { dateTime: { timezone: "Asia/Tokyo" } };
         setup();
         open();
-        fireEvent.click(screen.getByRole("option", { name: /^Device/ }));
+        fireEvent.click(option(/^Device/)!);
         expect(mutate).toHaveBeenCalledWith({ dateTime: { timezone: "device" } });
     });
 
     it("narrows the list by search and offers UTC", () => {
         setup();
         open();
-        expect(screen.getByRole("option", { name: /^UTC/ })).toBeTruthy();
+        expect(option(/^UTC/)).toBeTruthy();
         fireEvent.change(screen.getByLabelText("Search time zones"), { target: { value: "tokyo" } });
-        expect(screen.getByRole("option", { name: /^Asia\/Tokyo/ })).toBeTruthy();
-        expect(screen.queryByRole("option", { name: /^Europe\/Paris/ })).toBeNull();
+        expect(option(/^Asia\/Tokyo/)).toBeTruthy();
+        expect(option(/^Europe\/Paris/)).toBeNull();
     });
 });
 

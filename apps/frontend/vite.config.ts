@@ -11,6 +11,9 @@ const release = parseReleaseInfo(
 );
 const buildId = Date.now().toString(36);
 
+// A vm context cannot redefine `window.location` or register Node module hooks.
+const REAL_REALM_TESTS = ["tests/app.test.ts", "tests/routes/auth.test.tsx", "tests/lib/auth/session-prefetch.test.ts"];
+
 const vendor = (names: string) =>
     new RegExp(String.raw`node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:${names})[\\/]`);
 
@@ -75,7 +78,20 @@ export default defineConfig(({ mode }) => ({
         environment: "jsdom",
         globals: false,
         setupFiles: ["./tests/setup.ts"],
+        maxWorkers: "50%",
         testTimeout: 15_000,
-        include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
+        // vmThreads builds jsdom once per worker and still gives each file its own window.
+        projects: [
+            {
+                extends: true,
+                test: {
+                    name: "vm",
+                    pool: "vmThreads",
+                    include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
+                    exclude: REAL_REALM_TESTS,
+                },
+            },
+            { extends: true, test: { name: "forks", include: REAL_REALM_TESTS } },
+        ],
     },
 }));

@@ -25,9 +25,21 @@ export const shared = {
     },
 };
 
+// steps.ts needs `instanceof Error` to hold for a DOMException, which is false inside a vm context.
+const REAL_REALM_TESTS = ["tests/integration/domains/ai/steps.test.ts"];
+
+const db = {
+    ...shared.test,
+    globalSetup: ["tests/support/global-setup.ts"],
+    testTimeout: 15_000,
+    hookTimeout: 30_000,
+};
+
 export default defineConfig({
     test: {
         teardownTimeout: 5_000,
+        // One worker per physical core: same wall time as one per thread, at about half the memory.
+        maxWorkers: "50%",
         coverage: {
             provider: "v8",
             include: ["src/**/*.ts"],
@@ -40,6 +52,7 @@ export default defineConfig({
                 test: {
                     ...shared.test,
                     name: "fast",
+                    pool: "vmThreads",
                     include: ["tests/unit/**/*.test.ts", "tests/evals/**/*.test.ts"],
                     testTimeout: 5_000,
                     hookTimeout: 5_000,
@@ -48,14 +61,14 @@ export default defineConfig({
             {
                 ...shared,
                 test: {
-                    ...shared.test,
+                    ...db,
                     name: "db",
+                    pool: "vmThreads",
                     include: ["tests/integration/**/*.test.ts", "tests/e2e/**/*.test.ts"],
-                    globalSetup: ["tests/support/global-setup.ts"],
-                    testTimeout: 15_000,
-                    hookTimeout: 30_000,
+                    exclude: REAL_REALM_TESTS,
                 },
             },
+            { ...shared, test: { ...db, name: "db-forks", include: REAL_REALM_TESTS } },
         ],
     },
 });

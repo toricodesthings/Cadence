@@ -70,7 +70,7 @@ Every change ships its tests in the same change. Test behaviour through public e
 - `tests/integration`: new or changed route, service or query. Real routes on PGlite, running as `api_worker` so RLS applies. Create users with `createUser()` and call routes with `apiAs()`. Only external services are faked.
 - `tests/e2e`: one flow test per user-visible feature: the full user sequence through the API with the integration helpers. Happy path only; edge cases stay in unit/integration.
 - A new user-owned table goes in `USER_SCOPED_TABLES` (`tests/unit/db/schema.test.ts`), and its routes get an integration test proving another user gets 404/empty, never data.
-- `vitest.config.ts` has two projects: `fast` (`unit`, no PGlite) and `db` (`integration` + `e2e`). A test needing the DB goes in `integration`/`e2e`. Timeouts are 5s (`fast`) / 15s (`db`), so a hang fails loudly.
+- `vitest.config.ts` has two main projects: `fast` (`unit` + `evals`, no PGlite) and `db` (`integration` + `e2e`). A test needing the DB goes in `integration`/`e2e`. Timeouts are 5s (`fast`) / 15s (`db`), so a hang fails loudly. Both use `vmThreads`; a file that needs a real Node realm goes in `REAL_REALM_TESTS` (`db-forks`).
 - No real waits: fake `setTimeout` (`vi.useFakeTimers({ toFake: ["setTimeout"] })` + `runAllTimersAsync`) for backoff and delays. Tests use `beforeAll(startTestDb)`, which closes PGlite after the file.
 - Schema and domain-rule tests belong in `packages/tests`.
 - `tests/evals` spend real tokens and never run in `pnpm test` or CI. While iterating, run only affected scenarios. Run the full relevant suite once after the final prompt or tool change.

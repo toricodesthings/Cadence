@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Loading, LoadingHost } from "../../../app/components/shared/Loading";
 import { flyMs } from "../../../app/components/shared/loading/flight";
 
@@ -21,7 +21,8 @@ function mockAnimate() {
 }
 const flights = (animate: ReturnType<typeof mockAnimate>["animate"]) =>
     animate.mock.calls.filter((c) => (c as unknown as [unknown, KeyframeAnimationOptions])[1]?.fill === "both");
-const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const frame = () => act(async () => void vi.advanceTimersToNextFrame());
 
 function Boot({ step }: { step: "fallback" | "session" | "workspace" | "done" }) {
     return (
@@ -39,6 +40,9 @@ function Boot({ step }: { step: "fallback" | "session" | "workspace" | "done" })
 }
 
 describe("loading host", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
     it("keeps one scene through every hand-off and flies out a frame after the last", async () => {
         const { animate } = mockAnimate();
         const view = render(<Boot step="fallback" />);
@@ -56,7 +60,7 @@ describe("loading host", () => {
         view.rerender(<Boot step="done" />);
         expect(document.querySelector(".loading-screen")).toBe(scene);
         expect(flights(animate)).toHaveLength(0);
-        await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+        await frame();
         expect(document.querySelector(".loading-screen")).toBe(scene);
         expect(scene!.hasAttribute("data-leaving")).toBe(true);
         expect(scene!.hasAttribute("inert")).toBe(true);
@@ -73,7 +77,7 @@ describe("loading host", () => {
         view.rerender(<Boot step="workspace" />);
         expect(screen.getByRole("status").textContent).toBe("Preparing your workspace");
         view.rerender(<Boot step="done" />);
-        await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+        await frame();
         await wait(flyMs());
         expect(document.querySelector(".loading-screen")).toBeNull();
     });
@@ -89,7 +93,7 @@ describe("loading host", () => {
         const view = render(<Step on />);
         const scene = document.querySelector(".loading-screen");
         view.rerender(<Step on={false} />);
-        await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+        await frame();
         expect(scene!.hasAttribute("data-leaving")).toBe(true);
 
         view.rerender(<Step on />);
@@ -102,7 +106,7 @@ describe("loading host", () => {
         expect(flights(animate)).toHaveLength(layers);
 
         view.rerender(<Step on={false} />);
-        await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+        await frame();
         expect(reverse).toHaveBeenCalledTimes(2 * layers);
         await wait(flyMs());
         expect(document.querySelector(".loading-screen")).toBeNull();

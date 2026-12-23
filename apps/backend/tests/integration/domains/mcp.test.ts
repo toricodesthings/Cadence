@@ -628,7 +628,10 @@ it("refuses to refresh a grant whose connection row is gone (disconnected, or ac
     expect(issued.refresh_token).toBeTruthy();
     expect((await token({ grant_type: "refresh_token", refresh_token: issued.refresh_token })).status).toBe(200);
 
-    await asOwner((pg) => pg.query("UPDATE mcp_connections SET revoked_at = now() WHERE id = $1", [connectionId]));
+    // greatest(): a host clock that steps back (WSL2) would otherwise trip revoked_at >= created_at.
+    await asOwner((pg) =>
+        pg.query("UPDATE mcp_connections SET revoked_at = greatest(now(), created_at) WHERE id = $1", [connectionId]),
+    );
     const refused = await token({ grant_type: "refresh_token", refresh_token: issued.refresh_token });
     expect(refused.status).toBe(400);
     expect(((await refused.json()) as any).error).toBe("invalid_grant");
