@@ -1,5 +1,5 @@
 import { useEscapeDismiss } from "../../lib/utils/use-escape-dismiss";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Proposal } from "@cadence/domain/find-time";
 import { formatInZone, type Zone } from "@cadence/domain/time";

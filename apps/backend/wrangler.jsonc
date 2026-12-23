@@ -111,8 +111,6 @@
         { "tag": "v3", "new_sqlite_classes": ["ListPresence", "NoteCollab"] },
     ],
 
-    // Hourly only, and it touches Neon only at 06:00 UTC (cron/overdue-check.ts).
-    // Anything more frequent keeps the database from scaling to zero.
     "triggers": {
         "crons": ["0 * * * *"],
     },
@@ -147,7 +145,6 @@
     "env": {
         "dev": {
             "name": "cadence-backend-dev",
-            // Never inherit production's custom domains: a dev deploy would take them over.
             "routes": [],
             "placement": { "region": "aws:us-east-2" },
             "hyperdrive": [

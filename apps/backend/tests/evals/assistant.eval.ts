@@ -371,7 +371,7 @@ const SCENARIOS: Scenario[] = [
                     deadlines.every((task: any) => /^2026-\d\d-\d\d$/.test(task.dueDate ?? "") && !task.scheduledStart),
                     "deadlines are days, not scheduled blocks",
                 ),
-                ...need(/^2026-10-28T14:00/.test(midterm?.scheduledStart ?? ""), "midterm is a timed block at 2 PM"),
+                ...need(!!midterm?.scheduledStart?.startsWith("2026-10-28T14:00"), "midterm is a timed block at 2 PM"),
                 ...need(
                     tasks.every((task: any) => task.priority === undefined && !task.projectId),
                     "no invented priority or list",

@@ -37,8 +37,10 @@ export function CheeringPanel({
     const year = Number(today.slice(0, 4));
     const month = Number(today.slice(5, 7)) - 1;
     const { data: monthHabits } = useHabitsRange({ ...getMonthDateRange(year, month), archived: false });
-    const logs = (monthHabits?.find((h) => h.id === habit.id) ?? habit).logs ?? [];
-    const done = useMemo(() => new Set(logs.filter((l) => l.status === "COMPLETED").map((l) => l.targetDate)), [logs]);
+    const done = useMemo(() => {
+        const logs = (monthHabits?.find((h) => h.id === habit.id) ?? habit).logs ?? [];
+        return new Set(logs.filter((l) => l.status === "COMPLETED").map((l) => l.targetDate));
+    }, [monthHabits, habit]);
     const cells = useMemo(() => {
         const days: Array<string | null> = [
             ...Array(getFirstDayOfWeek(year, month, weekStartsOn)).fill(null),

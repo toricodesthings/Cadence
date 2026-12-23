@@ -3,8 +3,10 @@ import { test } from "node:test";
 import {
     backdropOutOfOrder,
     cspDrift,
+    missingExemptions,
     ratchetProblems,
     rawUuidKeys,
+    shippedBuildProblems,
     ucurdProblem,
     unpermittedPlugins,
     unstoredColumns,
@@ -38,4 +40,31 @@ test("lists only shrink, but a new rule may arrive with its offenders", () => {
     const grown = { overrides: [off("old", "b.ts"), off("cadence/new", "c.ts")] };
     assert.equal(ratchetProblems(base, { jscpd: 0.6, oxlint: grown }).length, 2);
     assert.equal(ratchetProblems(base, { jscpd: 0.5, oxlint: base.oxlint }).length, 0);
+});
+
+test("lint limits only tighten and exemptions name real files", () => {
+    const config = (max, level) => ({
+        rules: { complexity: ["error", { max }] },
+        overrides: [{ files: ["a.ts"], rules: { complexity: level } }],
+    });
+    const run = (now) => ratchetProblems({ jscpd: 0, oxlint: config(10, "error") }, { jscpd: 0, oxlint: now });
+    assert.equal(run(config(10, "error")).length, 0);
+    assert.equal(run(config(99, "error")).length, 1);
+    assert.equal(run(config(10, "warn")).length, 1);
+    assert.equal(missingExemptions(config(10, "off"), () => false).length, 1);
+});
+
+test("shipped builds stay safe", () => {
+    const good = {
+        libRs: ".plugin(runtime) tauri::Builder::default(); .plugin(tauri_plugin_single_instance::init(x)).plugin(other)",
+        releaseWorkflow: "tauri build",
+        wranglers: { w: '"dev": { "name": "d", "routes": [] }' },
+    };
+    assert.equal(shippedBuildProblems(good).length, 0);
+    const bad = {
+        libRs: "tauri::Builder::default().plugin(other)",
+        releaseWorkflow: "--features dhat",
+        wranglers: { w: '"dev": {}' },
+    };
+    assert.equal(shippedBuildProblems(bad).length, 3);
 });

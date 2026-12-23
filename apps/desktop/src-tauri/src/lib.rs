@@ -447,7 +447,6 @@ pub fn run() {
 
     let builder = tauri::Builder::default();
 
-    // single-instance must stay the first plugin registered.
     #[cfg(desktop)]
     let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {

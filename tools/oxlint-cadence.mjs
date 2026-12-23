@@ -13,18 +13,24 @@ const calleeName = (callee) =>
 
 const isComparison = (n) => n.type === "BinaryExpression" && /^[!=]==?$/.test(n.operator);
 
+function literalText(node) {
+    if (node.type === "TemplateElement") return node.value.cooked ?? node.value.raw;
+    if ((node.type === "Literal" || node.type === "JSXText") && typeof node.value === "string") return node.value;
+}
+
+const isMetaKey = (node, key) =>
+    key === "parent" || key === "loc" || key === "range" || (node.type === "Property" && key === "key");
+
+const childValues = (node) =>
+    Object.keys(node)
+        .filter((key) => !isMetaKey(node, key))
+        .flatMap((key) => node[key]);
+
 function strings(node, out = []) {
-    if (!node || typeof node !== "object" || isComparison(node)) return out;
-    if (node.type === "Literal" && typeof node.value === "string") out.push({ node, text: node.value });
-    else if (node.type === "TemplateElement") out.push({ node, text: node.value.cooked ?? node.value.raw });
-    else if (node.type === "JSXText") out.push({ node, text: node.value });
-    for (const key in node) {
-        if (key === "parent" || key === "loc" || key === "range") continue;
-        if (node.type === "Property" && key === "key") continue;
-        const child = node[key];
-        if (Array.isArray(child)) for (const c of child) strings(c, out);
-        else if (child && typeof child.type === "string") strings(child, out);
-    }
+    if (typeof node?.type !== "string" || isComparison(node)) return out;
+    const text = literalText(node);
+    if (text !== undefined) out.push({ node, text });
+    for (const child of childValues(node)) strings(child, out);
     return out;
 }
 
@@ -69,6 +75,13 @@ const tokenRule = (messages, bans) => ({
 
 const UI_WORD = /\b(projects?|habits?)\b/i;
 
+const toastCopy = (arg) =>
+    arg.type !== "ObjectExpression"
+        ? [arg]
+        : arg.properties
+              .filter((p) => p.type === "Property" && p.key.type === "Identifier" && p.key.name === "description")
+              .map((p) => p.value);
+
 const uiWords = {
     meta: {
         type: "suggestion",
@@ -90,13 +103,7 @@ const uiWords = {
             },
             CallExpression(n) {
                 if (!TOAST_FNS.has(calleeName(n.callee))) return;
-                for (const arg of n.arguments) {
-                    if (arg.type !== "ObjectExpression") check(arg);
-                    else
-                        for (const p of arg.properties)
-                            if (p.type === "Property" && p.key.type === "Identifier" && p.key.name === "description")
-                                check(p.value);
-                }
+                for (const arg of n.arguments) toastCopy(arg).forEach(check);
             },
         };
     },
@@ -200,7 +207,6 @@ const noInlineRls = rule(
 );
 
 const RAW_IDS = new Set(["userId", "user_id", "email"]);
-// A variable event is left to review; a literal one must be snake_case.
 const isToken = (event) => typeof event?.value !== "string" || /^[a-z0-9_]+$/.test(event.value);
 const logShape = rule(
     "A log event is a stable snake_case token and never carries a raw user id or email.",

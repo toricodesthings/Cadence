@@ -20,7 +20,6 @@ path = "src/main.rs"
 tauri-build = { version = "2.7.6", features = [] }
 
 [features]
-# Profiling only; never enabled in shipped builds. See AGENTS.md "Profiling memory".
 devtools = ["tauri/devtools"]
 dhat = ["dep:dhat"]
 

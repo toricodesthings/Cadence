@@ -11,7 +11,7 @@
         "preview": "pnpm build && pnpm exec wrangler dev",
         "deploy": "pnpm build && wrangler deploy",
         "typecheck": "react-router typegen && tsc",
-        "lint": "oxlint ."
+        "lint": "oxlint --deny-warnings ."
     },
     "dependencies": {
         "@cadence/contracts": "workspace:*",

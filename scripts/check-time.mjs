@@ -29,7 +29,7 @@ const problems = [];
 const SKIP_DIRS = /(^|[\\/])(node_modules|build|\.react-router)([\\/]|$)/;
 for (const dir of ROOTS) {
     for (const entry of readdirSync(dir, { recursive: true })) {
-        if (SKIP_DIRS.test(entry) || !/\.(ts|tsx|mjs)$/.test(entry) || /\.d\.ts$/.test(entry)) continue;
+        if (SKIP_DIRS.test(entry) || !/\.(ts|tsx|mjs)$/.test(entry) || entry.endsWith(".d.ts")) continue;
         const full = join(dir, entry);
         if (statSync(full).isDirectory()) continue;
         const rel = relative(root, full);

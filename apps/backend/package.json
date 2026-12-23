@@ -24,7 +24,7 @@
         "eval:memory": "node scripts/run-evals.mjs memory",
         "eval:decisions": "node scripts/run-evals.mjs decisions",
         "typecheck": "tsc --noEmit",
-        "lint": "bun scripts/check-domains.mjs && oxlint .",
+        "lint": "bun scripts/check-domains.mjs && oxlint --deny-warnings .",
         "db:generate": "drizzle-kit generate",
         "db:check": "drizzle-kit check",
         "db:migrate": "drizzle-kit migrate",

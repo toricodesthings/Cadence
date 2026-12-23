@@ -1,10 +1,9 @@
-// Repo rules that no linter sees: schema, route order, desktop parity, CSS order and the shrink-only lists.
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// shortcut: both lists only ever shrink; nothing but review enforces that for these two.
+// shortcut: only review stops these two lists growing; move them into ratchetProblems if one ever does.
 const UCURD_LEGACY = [
     "ai/ai.route.ts",
     "ai/memory/memory.route.ts",
@@ -57,6 +56,25 @@ export function unpermittedPlugins(cargoToml, capabilities) {
         .filter((name) => !RUST_ONLY_PLUGINS.has(name) && !capabilities.includes(`"${name}:`));
 }
 
+export const shippedBuildProblems = ({ libRs, releaseWorkflow, wranglers }) => [
+    ...(/tauri::Builder::default\(\)[\s\S]*?\.plugin\((\w+)/.exec(libRs)?.[1] === "tauri_plugin_single_instance"
+        ? []
+        : ["lib.rs: single-instance must be the first plugin registered"]),
+    ...(/\b(dhat|devtools)\b/.test(releaseWorkflow) ? ["the release build must not enable dhat or devtools"] : []),
+    // A dev deploy with routes would take over production's custom domains.
+    ...Object.entries(wranglers)
+        .filter(([, text]) => !/"dev":\s*\{[^[\]]*?"routes":\s*\[\]/.test(text))
+        .map(([file]) => `${file}: env.dev needs "routes": []`),
+];
+const buildProblems = () =>
+    shippedBuildProblems({
+        libRs: read("apps/desktop/src-tauri/src/lib.rs"),
+        releaseWorkflow: read(".github/workflows/cadence-desktop-release.yml"),
+        wranglers: Object.fromEntries(
+            ["apps/backend/wrangler.jsonc", "apps/frontend/wrangler.jsonc"].map((file) => [file, read(file)]),
+        ),
+    });
+
 const offLists = (config) => {
     const lists = {};
     for (const { files = ["*"], rules = {} } of [config, ...(config.overrides ?? [])])
@@ -67,6 +85,32 @@ const offLists = (config) => {
 };
 const ruleNames = (config) =>
     new Set([config, ...(config.overrides ?? [])].flatMap((block) => Object.keys(block.rules ?? {})));
+const SEVERITY = { off: 0, allow: 0, 0: 0, warn: 1, 1: 1, error: 2, deny: 2, 2: 2 };
+// Last block wins, as in oxlint.
+const settings = (config) =>
+    new Map(
+        [config, ...(config.overrides ?? [])].flatMap(({ files = ["*"], rules = {} }) =>
+            Object.entries(rules).flatMap(([rule, value]) =>
+                files.map((file) => [`${rule} for ${file}`, { rule, value: [value].flat() }]),
+            ),
+        ),
+    );
+function loosened(base, now) {
+    const before = settings(base);
+    return [...settings(now)].flatMap(([key, { rule, value }]) => {
+        const was = (before.get(key) ?? before.get(`${rule} for *`))?.value;
+        const level = SEVERITY[value[0]];
+        if (!was || !level) return [];
+        const looser = level < SEVERITY[was[0]] || value[1]?.max > was[1]?.max;
+        return looser ? [`.oxlintrc.json loosens ${key}: fix the file`] : [];
+    });
+}
+export const missingExemptions = (config, exists) =>
+    Object.entries(offLists(config)).flatMap(([rule, files]) =>
+        [...files]
+            .filter((file) => !file.includes("*") && !exists(file))
+            .map((file) => `.oxlintrc.json exempts ${file} from ${rule}, but it does not exist`),
+    );
 // A cadence/* rule new since `base` may arrive with its offenders listed; no other rule may gain an exemption.
 // shortcut: compares with origin/main, so only pre-push bites (CI sees itself); pass CI a base ref if that is bypassed.
 export function ratchetProblems(base, now) {
@@ -78,7 +122,7 @@ export function ratchetProblems(base, now) {
         for (const file of files)
             if (!before[rule]?.has(file)) problems.push(`.oxlintrc.json turns ${rule} off for ${file}: fix the file`);
     }
-    return problems;
+    return [...problems, ...loosened(base.oxlint, now.oxlint)];
 }
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -140,14 +184,18 @@ function listProblems() {
         jscpd: JSON.parse(show(".jscpd.json")).threshold,
         oxlint: JSON.parse(show(".oxlintrc.json")),
     });
-    return ratchetProblems(
-        config((path) => git("show", `${ref}:${path}`)),
-        config(read),
-    );
+    const now = config(read);
+    return [
+        ...ratchetProblems(
+            config((path) => git("show", `${ref}:${path}`)),
+            now,
+        ),
+        ...missingExemptions(now.oxlint, (file) => existsSync(join(root, file))),
+    ];
 }
 
 function main() {
-    const checks = [routeProblems, schemaProblems, cssProblems, desktopProblems, listProblems];
+    const checks = [routeProblems, schemaProblems, cssProblems, desktopProblems, buildProblems, listProblems];
     const problems = checks.flatMap((check) => check());
     if (problems.length) {
         console.error(`check-repo: ${problems.length} problem(s)\n${problems.join("\n")}`);

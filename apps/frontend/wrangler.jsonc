@@ -25,7 +25,6 @@
     "env": {
         "dev": {
             "name": "cadence-frontend-dev",
-            // Never inherit production's custom domain: a dev deploy would take it over.
             "routes": [],
             "services": [{ "binding": "BACKEND", "service": "cadence-backend-dev" }],
         },

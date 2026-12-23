@@ -15,7 +15,7 @@
         "test": "vitest run",
         "test:tz": "bun ../../scripts/test-tz.mjs",
         "typecheck": "react-router typegen && tsc",
-        "lint": "oxlint .",
+        "lint": "oxlint --deny-warnings .",
         "cf-typegen": "wrangler types"
     },
     "dependencies": {
