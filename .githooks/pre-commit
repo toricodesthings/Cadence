@@ -1,0 +1,46 @@
+#!/usr/bin/env sh
+# Cross-harness pre-commit gate for Tori repos (enable via: git config core.hooksPath .githooks).
+set -eu
+
+if [ -f package.json ] && ! command -v pnpm >/dev/null 2>&1; then
+  echo "pre-commit: pnpm not found" >&2
+  exit 1
+fi
+
+if [ -f package.json ]; then
+  pnpm lint
+  if node -e 'process.exit(require("./package.json").scripts?.typecheck ? 0 : 1)'; then
+    pnpm typecheck
+  fi
+  pnpm test
+fi
+
+# Run tori-repo deterministic gates when TORI_STACK_DIR is set (or repo contains skills/tori-repo).
+STACK="${TORI_STACK_DIR:-}"
+if [ -z "$STACK" ] && [ -d skills/tori-repo/scripts ]; then
+  STACK="."
+fi
+
+if [ -n "$STACK" ] && [ -f "$STACK/skills/tori-repo/scripts/scan.mjs" ]; then
+  node "$STACK/skills/tori-repo/scripts/scan.mjs" --fail-on major .
+fi
+
+if [ -n "$STACK" ]; then
+  # shortcut: script files (.ts .js .mjs) are scanned only with a root design-contract.md, nested contracts are not found
+  UI='tsx|jsx|svelte|vue|astro|html|css|scss|pcss'
+  [ -f design-contract.md ] && UI="$UI|ts|js|mjs"
+  # NUL-separated so staged names with spaces stay whole
+  PC="${TMPDIR:-/tmp}/pc.$$"
+  git diff --cached -z --name-only --diff-filter=ACM | grep -z -E "\\.($UI)$" | grep -z -v -E '^developer-docs/' > "$PC.ui" || true
+  git diff --cached -z --name-only --diff-filter=ACM | grep -z -E '\.md$' | grep -z -v -E '^developer-docs/(design/[^/]+/)?archive/' > "$PC.md" || true
+  rc=0
+  if [ -s "$PC.ui" ]; then xargs -0 node "$STACK/skills/tori-review/scripts/scan.mjs" --since HEAD --fail-on hl < "$PC.ui" || rc=1; fi
+  if [ -s "$PC.md" ]; then xargs -0 node "$STACK/skills/tori-agents-writing/scripts/unslop.mjs" < "$PC.md" || rc=1; fi
+  rm -f "$PC.ui" "$PC.md"
+  [ "$rc" = 0 ] || exit 1
+fi
+
+if [ -n "$(git diff --cached --name-only --diff-filter=M -- 'developer-docs/archive/*' 'developer-docs/design/*/archive/*')" ]; then
+  echo "pre-commit: archive is frozen (add or delete files, never modify)" >&2
+  exit 1
+fi

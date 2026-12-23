@@ -24,3 +24,4 @@ engines:
             - "**/package.json"
             - "**/tests/**"
             - "scripts/**"
+            - "tools/**"

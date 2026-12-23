@@ -8,7 +8,7 @@
         "ready": "turbo run dev:ready",
         "preview": "turbo run preview --filter=@cadence/frontend",
         "dev:backend": "pnpm --filter @cadence/backend dev",
-        "e2e:login": "node scripts/e2e-session.mjs",
+        "e2e:login": "node tools/e2e-session.mjs",
         "dev:desktop": "turbo run dev --filter=@cadence/desktop",
         "dev:landing": "pnpm --filter @cadence/landing dev",
         "build": "turbo run build",
@@ -16,8 +16,8 @@
         "test:desktop": "VITE_DESKTOP_E2E=true turbo run e2e:smoke --filter=@cadence/desktop",
         "typecheck": "turbo run typecheck",
         "typecheck:desktop": "pnpm --filter @cadence/desktop typecheck",
-        "lint": "bun scripts/check-time.mjs && node scripts/check-repo.mjs && node --test \"tests/**/*.test.mjs\" && oxfmt --check && oxlint --deny-warnings tools scripts tests --ignore-pattern 'tests/fixtures/**' && jscpd --silent && turbo run lint",
-        "check:time": "bun scripts/check-time.mjs",
+        "lint": "bun tools/check-time.mjs && node tools/check-repo.mjs && node --test \"tests/**/*.test.mjs\" && oxfmt --check && oxlint --deny-warnings tools scripts tests --ignore-pattern 'tests/fixtures/**' && jscpd --silent && turbo run lint",
+        "check:time": "bun tools/check-time.mjs",
         "check:dupes": "jscpd",
         "test": "turbo run test",
         "test:tz": "turbo run test:tz",
@@ -33,7 +33,7 @@
         "release": "release-it",
         "format": "oxfmt",
         "format:check": "oxfmt --check",
-        "prepare": "cp .githooks/pre-push \"$(git rev-parse --git-common-dir)/hooks/\" || true"
+        "prepare": "cp .githooks/pre-commit .githooks/pre-push \"$(git rev-parse --git-common-dir)/hooks/\" || true"
     },
     "devDependencies": {
         "@release-it/keep-a-changelog": "^8.0.1",

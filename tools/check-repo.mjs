@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// shortcut: only review stops these two lists growing; move them into ratchetProblems if one ever does.
+// shortcut: only review stops these two lists growing, move them into ratchetProblems if one ever does.
 const UCURD_LEGACY = [
     "ai/ai.route.ts",
     "ai/memory/memory.route.ts",

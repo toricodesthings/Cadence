@@ -1,5 +1,5 @@
 const urls = process.argv.slice(2);
-if (urls.length === 0) throw new Error("usage: node scripts/wait-for.mjs <url>...");
+if (urls.length === 0) throw new Error("usage: node tools/wait-for.mjs <url>...");
 const deadline = Date.now() + 120_000;
 
 async function answers(url) {

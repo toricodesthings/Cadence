@@ -1,7 +1,7 @@
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
-import { repoRelease } from "../../scripts/release-info";
+import { repoRelease } from "../../tools/release-info";
 
 const release = repoRelease();
 const buildId = Date.now().toString(36);

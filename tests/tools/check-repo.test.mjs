@@ -10,7 +10,7 @@ import {
     ucurdProblem,
     unpermittedPlugins,
     unstoredColumns,
-} from "../../scripts/check-repo.mjs";
+} from "../../tools/check-repo.mjs";
 
 test("route verbs follow UCURD", () => {
     assert.equal(ucurdProblem("\n.post(\n.patch(\n.get(\n.delete("), undefined);
