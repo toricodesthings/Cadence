@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.0.5] - 2026-12-23
+
 ### Changed
 
 - Usage diagnostics are now anonymous: they are no longer saved against your account.
