@@ -145,6 +145,21 @@ describe("usage events", () => {
         expect(await storedEvents(userId)).toEqual([]);
     });
 
+    it("never logs an id or free text a client put in the metadata", async () => {
+        const userId = await createUser();
+        const log = vi.spyOn(logger, "info");
+        const id = "0190a000-0000-7000-8000-000000000000";
+
+        await apiAs(userId, "/events", eventRoutes)("POST", "", {
+            event: "task.complete",
+            metadata: { route: `/project/${id}`, surface: id, outcome: "buy milk" },
+        });
+
+        expect(log.mock.calls[0][2]).toMatchObject({ route: "project", surface: undefined, outcome: undefined });
+        expect(JSON.stringify(log.mock.calls)).not.toContain(id);
+        log.mockRestore();
+    });
+
     it.each([
         ["", { event: "not.a.real.event" }],
         ["", {}],

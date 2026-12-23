@@ -80,7 +80,9 @@ export async function trackBatchCompletion(db: DbClient, taskIds: string[], user
     });
 }
 
-const asText = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : undefined);
+// Clients send free text, and a path carries list and tag ids: log short names only, never an id.
+const asToken = (v: unknown) => (typeof v === "string" && /^[a-z0-9_]{1,40}$/.test(v) ? v : undefined);
+const screenOf = (path: unknown) => (typeof path === "string" ? asToken(path.split("/")[1] || "capture") : undefined);
 
 export function logUsage(
     events: { event: string; metadata?: Record<string, unknown> | null }[],
@@ -90,11 +92,11 @@ export function logUsage(
         logger.info(origin === "frontend" ? "frontend" : "http", "usage_event", {
             origin,
             action: event,
-            surface: asText(meta?.surface),
-            objectType: asText(meta?.object_type),
-            inputMethod: asText(meta?.input_method),
-            outcome: asText(meta?.outcome),
-            route: asText(meta?.route),
+            surface: asToken(meta?.surface),
+            objectType: asToken(meta?.object_type),
+            inputMethod: asToken(meta?.input_method),
+            outcome: asToken(meta?.outcome),
+            route: screenOf(meta?.route),
         });
     }
 }
