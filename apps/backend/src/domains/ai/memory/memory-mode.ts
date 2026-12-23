@@ -7,7 +7,7 @@ import type { Tx } from "../../../types/db";
 export { isLearning, memoryStateOf, planningOn, resolveMode, type MemoryState };
 
 export async function readMemoryState(tx: Tx, userId: string, share = false): Promise<MemoryState> {
-    return memoryStateOf(await storedSettings(tx, userId, share ? "share" : undefined));
+    return memoryStateOf(await storedSettings(tx, userId, share ? "share" : "none"));
 }
 
 export const fenceMemoryState = (tx: Tx, userId: string): Promise<MemoryState> => readMemoryState(tx, userId, true);

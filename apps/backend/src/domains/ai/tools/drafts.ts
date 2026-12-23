@@ -158,5 +158,4 @@ export const subtaskEditSchema = z
     })
     .refine((v) => v.add?.length || v.update?.length || v.remove?.length || v.order?.length, "Nothing to change");
 
-/** A free-text search term. */
 export const searchWords = z.string().trim().min(1).max(200);

@@ -377,7 +377,6 @@ export async function getConversation(
     return row ?? null;
 }
 
-/** What it takes to find an image's stored object. */
 export const imageRefs = (tx: Tx) => tx.select({ id: aiImages.id, mediaType: aiImages.mediaType }).from(aiImages);
 
 export async function listConversationImageIds(tx: Tx, userId: string, conversationId: string) {

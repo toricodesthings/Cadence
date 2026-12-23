@@ -1,6 +1,5 @@
 import { createExternalStore } from "./external-store";
 
-/** An external store that fills itself from async storage the first time anyone looks. */
 export function createPersistedStore<T>(initial: T, read: () => Promise<T>) {
     const store = createExternalStore<T>(initial);
     let loaded = false;

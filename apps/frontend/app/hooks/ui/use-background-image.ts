@@ -53,7 +53,6 @@ export function useBackgroundImageUrl(imageId: string | null | undefined): strin
     return useObjectUrl(data);
 }
 
-/** Whose picture this is, and where their settings live. */
 function useBackgroundOwner() {
     const settingsCache = useSettingsCache();
     const { session } = useAuthState();

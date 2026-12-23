@@ -66,7 +66,7 @@ export const askTools = (env: Env, userId: string, ctx: AgentContext) => ({
             const field = fieldOf(question, given);
             if (!field) return { asked: true };
             return withRls(getDbClient(env), userId, async (tx) => {
-                const state = fieldAskOf(await storedSettings(tx, userId)) ?? {};
+                const state = fieldAskOf(await storedSettings(tx, userId, "none")) ?? {};
                 const entry = state[field];
                 if (!fieldAskOpen(entry, ctx.today))
                     return {

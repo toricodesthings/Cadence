@@ -75,7 +75,6 @@ function reconcileSingleSubtaskCache(
     updateBulkSubtasksCaches(queryClient, taskId, (old) => replaceSubtask(old, nextSubtask, optimisticId));
 }
 
-/** editEnds, plus writing the server's copy of the saved subtask back. */
 const savedEnds = (queryClient: QueryClient, taskId: string) => ({
     onSuccess: (updated: Subtask | undefined) => {
         if (updated) reconcileSingleSubtaskCache(queryClient, taskId, updated);

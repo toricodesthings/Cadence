@@ -201,7 +201,6 @@ export function scopeLiveBroadcasts(
     return [...byList.values()].filter((entry) => entry.changes.length > 0);
 }
 
-/** The page a tool is about to show: the caller's own reminders laid over, and who shares each list. */
 export async function showShared<
     T extends Pick<TaskRow, "id" | "userId" | "reminderAt" | "reminderSilenced" | "projectId" | "updatedAt">,
 >(ctx: Parameters<typeof recordSeenSharedTasks>[0], tx: Tx, userId: string, rows: T[]) {

@@ -362,7 +362,7 @@ describe("deferral and deadline helpers", () => {
         expect(deadlineReminderAt({ dueDate: "2026-10-07", scheduledStart: "2026-10-07T16:00:00.000Z" }, zone)).toBe(
             "2026-10-07T16:00:00.000Z",
         );
-        const now = new Date("2026-10-07T23:30:00.000Z"); // 19:30 EDT
+        const now = new Date("2026-10-07T23:30:00.000Z");
         expect(computeDeferUntil("10_minutes", now, zone)).toBe("2026-10-07T23:40:00.000Z");
         expect(computeDeferUntil("this_evening", now, zone, { eveningTime: "19:00" })).toBe("2026-10-08T23:00:00.000Z");
         expect(computeDeferUntil("tomorrow", now, zone, { morningTime: "08:30" })).toBe("2026-10-08T12:30:00.000Z");

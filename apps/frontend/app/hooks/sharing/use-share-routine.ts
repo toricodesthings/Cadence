@@ -15,7 +15,6 @@ export function isSharedRoutine(habit: Pick<Habit, "access" | "members">): boole
     return (habit.access !== undefined && habit.access !== "owner") || (habit.members?.length ?? 0) > 0;
 }
 
-/** A sharing change to routines: run it, then refetch them, or say why not. */
 function useRoutineChange<V, R>(mutationFn: (variables: V) => Promise<R>, failed: string, done?: (result: R) => void) {
     const queryClient = useQueryClient();
     return useMutation({

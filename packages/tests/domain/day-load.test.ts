@@ -14,7 +14,7 @@ describe("day-load", () => {
                 },
                 {
                     dueDate: null,
-                    scheduledStart: "2026-10-21T02:00:00.000Z", // 2026-10-20 22:00 Toronto
+                    scheduledStart: "2026-10-21T02:00:00.000Z",
                     scheduledEnd: "2026-10-21T03:00:00.000Z",
                     effort: 1,
                     isHabit: false,

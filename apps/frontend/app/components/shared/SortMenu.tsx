@@ -32,7 +32,6 @@ const SORT_OPTIONS: { value: SortMode; label: string; icon: typeof Sparkles }[] 
     { value: "manual", label: "Manual", icon: GripVertical },
 ];
 
-/** The header's "⋮" button and the menu it opens. */
 export function HeaderMenu({
     tip,
     label,

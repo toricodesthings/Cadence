@@ -31,13 +31,11 @@ export const nowTimestamp = (name: string) =>
 export const createdAt = () => nowTimestamp("created_at");
 export const updatedAt = () => nowTimestamp("updated_at");
 
-/** A required key to a parent row that takes this row with it when it goes. */
 export const parentId = (name: string, parent: () => AnyPgColumn) =>
     uuid(name).references(parent, { onDelete: "cascade" }).notNull();
 
 type FkColumns = [AnyPgColumn, ...AnyPgColumn[]];
 
-/** A named composite key, so a child row can only point at a parent of the same owner or mode. */
 export const compositeFk = (
     name: string,
     columns: FkColumns,

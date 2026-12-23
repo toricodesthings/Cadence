@@ -250,7 +250,7 @@ describe("wall-time and calendar math helpers", () => {
         expect(isoDay(2026, 1, 28)).toBe("2026-02-28");
         expect(getDaysInMonth(2024, 1)).toBe(29);
         expect(getDaysInMonth(2026, 1)).toBe(28);
-        expect(getFirstDayOfWeek(2026, 9, 1)).toBe(3); // Oct 1, 2026 is Thursday
+        expect(getFirstDayOfWeek(2026, 9, 1)).toBe(3);
         expect(getYearDateRange(2026)).toEqual({ start: "2026-01-01", end: "2026-12-31" });
         expect(addMonthsToDay("2024-01-31", 1)).toBe("2024-02-29");
         expect(addYearsToDay("2024-02-29", 1)).toBe("2025-02-28");

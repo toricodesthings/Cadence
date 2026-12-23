@@ -1,17 +1,13 @@
-# Local-only developer docs & planning (rules in AGENTS.md)
 /developer-docs/
 /admin/
 /.agents/
 /apps/*/.agents/
 
-# Dependencies
 node_modules
 .pnpm-store
 
-# Turborepo
 .turbo
 
-# Builds and local outputs
 build
 build-desktop
 dist
@@ -19,7 +15,6 @@ dist
 .react-router
 .wrangler
 
-# Environment files
 .env
 .env.*
 !.env.example
@@ -27,11 +22,9 @@ dist
 e2e_credentials.md
 .dev.vars
 
-# Logs
 pnpm-debug.log*
 npm-debug.log*
 
-# OS / editor noise
 .DS_Store
 .idea
 .vscode
@@ -39,14 +32,12 @@ npm-debug.log*
 # Windows alternate-stream metadata accidentally materialized as files on Unix
 *Zone.Identifier
 
-# Local tool output
 output/
 /graphify-out/
 /.playwright-mcp/
 /.playwright-cli/
 /videos/
 
-# Agent skills (installed from skills-lock.json) and editor AI rules
 /.claude/skills/
 /apps/*/.claude/skills/
 .github/instructions/codacy.instructions.md

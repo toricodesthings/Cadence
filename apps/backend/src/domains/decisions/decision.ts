@@ -38,7 +38,7 @@ export function decisionModel(env: Env): string | null {
 }
 
 export async function intelligenceOf(tx: Tx, userId: string) {
-    return (await storedSettings(tx, userId))?.tasks?.intelligence;
+    return (await storedSettings(tx, userId, "none"))?.tasks?.intelligence;
 }
 
 export async function projectNames(tx: Tx, userId: string): Promise<Map<string, string>> {

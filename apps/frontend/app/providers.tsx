@@ -86,7 +86,6 @@ function AccountProviders({ children }: { children: ReactNode }) {
         return Math.min(1000 * 2 ** attempt, 8000);
     };
 
-    // Create QueryClient inside provider to prevent request crossover in SSR when caching
     const [queryClient] = useState(
         () =>
             new QueryClient({

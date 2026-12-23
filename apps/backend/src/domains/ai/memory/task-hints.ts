@@ -25,7 +25,7 @@ type HintRow = Parameters<typeof durationHints>[2][number] & GuessRow;
 export type TaskHint = { takesAbout?: number; took?: number | string; effortGuess?: 1 | 2 | 3 };
 
 async function guessesOn(tx: Tx, userId: string): Promise<boolean> {
-    const settings = await storedSettings(tx, userId);
+    const settings = await storedSettings(tx, userId, "none");
     const intelligence = (
         settings as { tasks?: { intelligence?: { nlpEnabled?: boolean; effortSuggestions?: boolean } } } | null
     )?.tasks?.intelligence;

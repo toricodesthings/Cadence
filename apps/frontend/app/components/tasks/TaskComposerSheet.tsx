@@ -1,7 +1,6 @@
 import { Composer } from "../shared/Composer";
 import { useTaskComposer } from "./TaskComposer";
 
-/** The task composer as its own sheet, for places that only need to say what a new task starts with. */
 export function TaskComposerSheet({
     open,
     onClose,

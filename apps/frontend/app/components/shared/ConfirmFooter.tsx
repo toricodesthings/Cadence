@@ -2,7 +2,6 @@ import type { ReactElement } from "react";
 import * as AlertDialog from "../primitives/AlertDialog";
 import { Button } from "../primitives/Button";
 
-/** The two ways out of an alert: a quiet cancel, and the action button passed as the child. */
 export function ConfirmFooter({
     cancelLabel = "Cancel",
     cancelDisabled,

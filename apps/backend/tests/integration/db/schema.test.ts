@@ -502,7 +502,6 @@ describe("0001_normalize_schema invariants", () => {
                 .where(eq(aiMemoryWhenBuckets.memoryId, saved!.id));
             expect(buckets.map((b) => b.bucket)).toEqual(["morning"]);
 
-            // Deleting a conversation with a linked message must cleanly null both source columns
             await tx
                 .delete(aiConversations)
                 .where(and(eq(aiConversations.id, convo.id), eq(aiConversations.userId, owner)));

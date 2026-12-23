@@ -89,14 +89,12 @@ function dayExtras(data: ScheduleData, day: string) {
     };
 }
 
-/** What the phone's month and day lists share. */
 const agendaProps = ({ actions, drag, swipe }: Pick<ScheduleCalendarProps, "actions" | "drag" | "swipe">) => ({
     dragActive: Boolean(drag.activeDragTask),
     reducedMotion: Boolean(swipe.reducedMotion),
     ...actions.rowHandlers,
 });
 
-/** What the week and day time grids share. */
 const gridProps = ({
     selection,
     actions,

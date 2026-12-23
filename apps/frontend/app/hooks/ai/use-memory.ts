@@ -142,7 +142,6 @@ export function useReportedDuration(taskId: string, completedAt: string | null |
     });
 }
 
-/** Say (or unsay, with null) how long something took, and keep the shown answer in step. */
 function useReportedMutation<T>(
     key: readonly unknown[],
     send: (input: { value: DurationValue; anchored: boolean } | null) => Promise<T | null>,

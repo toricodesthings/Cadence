@@ -25,7 +25,7 @@ export const backgroundPrefix = (userId: string) => `backgrounds/${userId}/`;
 export const backgroundObjectKey = (userId: string, id: string) => `${backgroundPrefix(userId)}${id}.webp`;
 
 export async function readSettings(tx: Tx, userId: string): Promise<SettingsView> {
-    return normalizeSettings((await storedSettings(tx, userId)) ?? {});
+    return normalizeSettings((await storedSettings(tx, userId, "none")) ?? {});
 }
 
 export async function writeSettings(

@@ -2,7 +2,6 @@ import type { GenericMenu } from "../primitives/menu-styles";
 
 export const CURRENT = "bg-white/[0.04] text-accent-primary";
 
-/** The opened half of a move submenu: "Unsectioned" and each section. */
 export function SectionSubContent({
     Menu,
     sections,

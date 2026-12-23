@@ -2,7 +2,6 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { Users } from "lucide-react";
 import { Tip } from "../primitives/Tooltip";
 
-/** The "this is shared" glyph with its tooltip, followed by whoever it's worth naming. */
 export function SharedUsersMark({
     tip,
     className,

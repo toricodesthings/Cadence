@@ -39,5 +39,4 @@ export function apiValidator<T extends keyof ValidationTargets, S extends ZodSch
     });
 }
 
-/** The `:id` path parameter almost every route takes. */
 export const idParam = apiValidator("param", uuidParamSchema);

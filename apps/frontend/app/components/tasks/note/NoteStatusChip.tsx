@@ -1,6 +1,5 @@
 import { CollabNoteStatus, NoteStatus } from "./NoteStatus";
 
-/** Who else is here on a shared note, or whether a private one is saved. */
 export function NoteStatusChip({
     collab,
     status,

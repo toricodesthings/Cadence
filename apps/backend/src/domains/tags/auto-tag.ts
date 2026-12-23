@@ -10,7 +10,7 @@ import type { Tx } from "../../types/db";
 export type Place = { projectId?: string | null; sectionId?: string | null };
 
 export async function autoTagOn(tx: Tx, userId: string): Promise<boolean> {
-    return (await storedSettings(tx, userId))?.tasks?.autoTag !== false;
+    return (await storedSettings(tx, userId, "none"))?.tasks?.autoTag !== false;
 }
 
 const userTags = (tx: Tx, userId: string) =>

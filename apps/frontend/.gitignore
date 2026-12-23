@@ -5,11 +5,9 @@
 
 /node_modules/
 
-# React Router
 /.react-router/
 /build/
 
-# Cloudflare
 /.wrangler/
 
 /docs

@@ -46,7 +46,7 @@ import { scheduleScrub } from "./queue";
 const MAX_REPORTS_PER_DAY = 200;
 
 async function readPage(tx: Tx, userId: string, cursor?: string): Promise<MemoryPage> {
-    const settings = await storedSettings(tx, userId);
+    const settings = await storedSettings(tx, userId, "none");
     const state = memoryStateOf(settings);
     const choiceAt = settings?.assistant?.memoryChoiceAt ?? null;
     const { facts, nextCursor } = await listFacts(tx, userId, cursor);

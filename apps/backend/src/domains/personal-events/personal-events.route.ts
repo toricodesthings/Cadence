@@ -14,7 +14,6 @@ import {
     updateEvent,
 } from "./personal-events.service";
 
-/** Tell the others on a shared event; a private one has nobody to tell. */
 function announceEvent(c: Parameters<typeof noteAudience>[0], access: Parameters<typeof noteAudience>[1]) {
     if (!access || access.audience.length <= 1) return;
     noteAudience(c, access);

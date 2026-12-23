@@ -20,7 +20,6 @@ function initialOf(
     return (chosen?.trim() || user?.name || user?.email || "U")[0]!.toUpperCase();
 }
 
-/** What each side of the thread is called and shown as. */
 function useChatNames() {
     const { session } = useAuthState();
     const { data: settings } = useSettings();
@@ -40,7 +39,6 @@ function useChatScroll() {
     return { stick, scrollToBottom };
 }
 
-/** The chat shared by the side panel and Weekly Reset: who is talking, the draft, the scroll and the turns. */
 export function useAssistantChat({ usageEnabled, open }: { usageEnabled: boolean; open?: boolean }) {
     const activeConversationId = useAssistantStore((s) => s.activeConversationId);
     const { isTouch } = useShellMode();

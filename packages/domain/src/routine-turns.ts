@@ -1,7 +1,6 @@
 import { habitOccurrences, isPausedOn } from "./repeats";
 import { addDays, type LocalDate, type Zone } from "./time";
 
-/** What a shared routine's row says about when it falls and whose turn it is. */
 export interface TurnScheduleFields {
     recurrenceRule: string;
     createdAt: string;

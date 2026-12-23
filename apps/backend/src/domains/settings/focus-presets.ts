@@ -172,7 +172,6 @@ export async function hideOrDeleteFocusView(tx: Tx, userId: string, id: string) 
         .returning();
 }
 
-/** The views on offer, pinned first then in their set order. */
 export const visibleFocusViews = (tx: Tx, userId: string) =>
     tx
         .select()

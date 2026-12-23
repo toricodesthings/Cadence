@@ -44,7 +44,6 @@ export function toastUncopiedLink({ url, copied }: { url: string; copied: boolea
     if (!copied) toast.message("Here's your link. It works for 7 days.", { description: url, duration: 20_000 });
 }
 
-/** Make an invite link, copy it, and show it if the clipboard refused. */
 export function useCreateLinkMutation<V>(create: (variables: V) => Promise<{ url: string }>, done?: () => void) {
     return useMutation({
         mutationFn: async (variables: V) => copyInviteUrl((await create(variables)).url),

@@ -25,7 +25,6 @@ async function decodeImage(file: Blob) {
     }
 }
 
-/** The size that fits `limit` on its long edge without ever scaling up. */
 function fitWithin({ width, height }: { width: number; height: number }, limit: number) {
     const scale = Math.min(1, limit / Math.max(width, height));
     return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };

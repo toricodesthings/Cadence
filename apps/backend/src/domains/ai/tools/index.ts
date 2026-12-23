@@ -184,7 +184,7 @@ export const pageOf = <T>(rows: T[], limit: number, offset: number) => ({
     ...(rows.length > limit && { more: true, nextOffset: offset + limit }),
 });
 
-export const readUserSettings = (tx: Tx, userId: string) => storedSettings(tx, userId);
+export const readUserSettings = (tx: Tx, userId: string) => storedSettings(tx, userId, "none");
 
 export const escapeLike = (query: string) => query.replace(/[\\%_]/g, "\\$&");
 

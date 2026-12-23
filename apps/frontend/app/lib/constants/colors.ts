@@ -20,7 +20,6 @@ export const PROJECT_ACCENT_OPTIONS = [
 
 export const PROJECT_FALLBACK_COLOR = "#e8a44a";
 
-/** The accent swatch row, led by whatever "Default" means for this object. */
 export const accentSwatches = (value: string, color: string) => [
     { value, color, label: "Default" },
     ...PROJECT_ACCENT_OPTIONS.map((option) => ({

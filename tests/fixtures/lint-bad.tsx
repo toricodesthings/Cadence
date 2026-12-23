@@ -1,4 +1,3 @@
-// One violation per cadence/* rule added here; tests/tools/oxlint-cadence.test.mjs expects each to be reported.
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 const db = getDbClient(env);

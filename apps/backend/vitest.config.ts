@@ -38,8 +38,6 @@ const db = {
 export default defineConfig({
     test: {
         teardownTimeout: 5_000,
-        // One worker per physical core: same wall time as one per thread, at about half the memory.
-        // CI runners have few cores, so they keep the default.
         maxWorkers: process.env.CI ? undefined : "50%",
         coverage: {
             provider: "v8",

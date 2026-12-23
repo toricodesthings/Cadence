@@ -2,7 +2,6 @@ import type { InputHTMLAttributes } from "react";
 import type { useTitleDraft } from "../tasks/SubtaskList";
 import { inlineEditKeys } from "../../lib/utils/inline-edit-keys";
 
-/** A title turned into a focused, selected text field; blur saves, Escape puts it back. */
 export function InlineRenameInput({
     draft,
     onDone,

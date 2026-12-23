@@ -33,7 +33,6 @@ export const Thumb = ({
     <RadixScrollArea.Thumb className={`rounded-full bg-white/8 ${className}`} {...props} />
 );
 
-/** A whole scroller with its vertical bar; reach for the parts only when it needs more. */
 export const Pane = ({
     className,
     viewportClassName,

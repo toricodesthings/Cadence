@@ -302,7 +302,6 @@ async function revokeGrants(
     }
 }
 
-/** This person's connection, unless it has been revoked. */
 export const liveConnection = (userId: string, connectionId: string) =>
     and(eq(mcpConnections.id, connectionId), eq(mcpConnections.userId, userId), isNull(mcpConnections.revokedAt));
 

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import * as Popover from "../primitives/Popover";
 
-/** "+N more", opening the chips that did not fit. */
 export function MorePopover({ count, className, children }: { count: number; className: string; children: ReactNode }) {
     return (
         <Popover.Root>

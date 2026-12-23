@@ -73,10 +73,8 @@ export default defineConfig(({ mode }) => ({
         environment: "jsdom",
         globals: false,
         setupFiles: ["./tests/setup.ts"],
-        // CI runners have few cores, so they keep the default.
         maxWorkers: process.env.CI ? undefined : "50%",
         testTimeout: 15_000,
-        // vmThreads builds jsdom once per worker and still gives each file its own window.
         projects: [
             {
                 extends: true,

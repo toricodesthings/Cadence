@@ -217,11 +217,9 @@ export async function ensureUserExists(env: Env, userId: string, authorization?:
     ensuredUsers.add(userId);
 }
 
-/** The identity provider's view of whoever sent this Authorization header, if it can be had. */
 export const userinfoFor = async (env: Env, authorization: string | undefined) =>
     authorization && env.MISTWOOD_ISSUER ? fetchMistwoodUserinfo(env.MISTWOOD_ISSUER, authorization) : null;
 
-/** A first sighting of a person: the id, plus whatever the identity provider already knows. */
 export function newUserRow(userId: string, picture: string | null, name?: string | null) {
     const trimmedName = name?.trim().slice(0, 64) || undefined;
     return {

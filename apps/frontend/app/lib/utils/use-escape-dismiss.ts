@@ -1,7 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import { toast } from "sonner";
 
-/** Escape closes a toast that has focus, unless it is mid-save. */
 export function useEscapeDismiss(box: RefObject<HTMLElement | null>, id: string | number, saving: boolean) {
     useEffect(() => {
         const node = box.current;
