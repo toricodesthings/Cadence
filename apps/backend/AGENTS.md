@@ -41,7 +41,7 @@ One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web,
 ### Migrations
 
 1. Edit the schema.
-2. `pnpm db:generate` → `db:check` → `db:migrate`.
+2. `pnpm db:generate` → `pnpm --filter @cadence/backend db:check` → `pnpm db:migrate`.
 3. `pnpm db:migrate:prod` before pushing. The `pre-push` hook blocks a push while prod is behind.
 
 - Never `drizzle-kit push`.
@@ -78,4 +78,4 @@ Every change ships its tests in the same change. Test behaviour through public e
 ## Deploy
 
 - Pushing to `main` deploys. CI runs afterwards.
-- So `pnpm check` and `wrangler deploy --dry-run` must pass locally first.
+- So `pnpm --filter @cadence/backend check` and `wrangler deploy --dry-run` must pass locally first.

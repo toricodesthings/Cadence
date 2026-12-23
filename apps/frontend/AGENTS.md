@@ -4,7 +4,7 @@ React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static 
 
 - Shared shapes and rules: `packages/AGENTS.md`.
 - Area guides: `app/lib/{api,notes,app-links}/AGENTS.md`, `app/components/{primitives,calendar,habits,settings,assistant,notifications}/AGENTS.md`.
-- Area skills (in root `.agents/skills/`): `apple-design`, `vercel-react-best-practices`.
+- Area skills (in root `.agents/skills/`): `vercel-react-best-practices`.
 
 ## Data
 

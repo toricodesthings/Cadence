@@ -2,7 +2,7 @@
 
 The introduction site on the root domain (`cadenceapp.cloud`). React Router v8 **framework mode, prerendered** to static files and served by Cloudflare Workers Static Assets (no Worker runs), the opposite of the dashboard SPA (`apps/frontend`) on purpose: the first paint is complete HTML. It links into the app (`dashboard.cadenceapp.cloud`) and never calls the API.
 
-- Area skills (in root `.agents/skills/`): `ai-seo`, `copy-editing`, `copywriting`, `programmatic-seo`, `schema`, `seo-audit`, `site-architecture`.
+- Area skills (in root `.agents/skills/`): `ai-seo`, `copy-editing`, `copywriting`, `programmatic-seo`, `seo-audit`, `site-architecture`.
 
 ## 1. Non-Negotiables
 
