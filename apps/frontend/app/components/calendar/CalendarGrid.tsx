@@ -8,6 +8,7 @@ import type { CalendarEventInfo } from "./CalendarEventPopover";
 import type { Task } from "@cadence/contracts/task";
 
 interface CalendarGridProps {
+    weekStartsOn?: 0 | 1 | 6;
     year: number;
     month: number;
     selectedDate: LocalDate | "";
@@ -83,9 +84,9 @@ export function CalendarGrid({
     tasksByDay,
     onSelectTask,
     onContextAdd,
+    weekStartsOn = getDateFormatConfig().weekStartsOn,
 }: CalendarGridProps) {
     const today = useToday();
-    const { weekStartsOn } = getDateFormatConfig();
 
     const cells = useMemo(() => {
         const total = getDaysInMonth(year, month);

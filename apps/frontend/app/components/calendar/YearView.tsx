@@ -10,6 +10,7 @@ import { useToday } from "../../lib/utils/user-zone";
 const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
 
 interface MiniMonthProps {
+    weekStartsOn: 0 | 1 | 6;
     year: number;
     month: number;
     taskDateCounts: Map<LocalDate, number>;
@@ -113,10 +114,10 @@ function MiniMonth({
     today,
     onSelectMonth,
     onSelectDay,
+    weekStartsOn,
 }: MiniMonthProps) {
     const todayStr = today;
     const daysInMonth = getDaysInMonth(year, month);
-    const { weekStartsOn } = getDateFormatConfig();
     const firstOffset = getFirstDayOfWeek(year, month, weekStartsOn);
 
     const cells = useMemo(() => {
@@ -172,6 +173,7 @@ function MiniMonth({
 }
 
 export interface YearViewProps {
+    weekStartsOn?: 0 | 1 | 6;
     year: number;
     tasks: Task[];
     holidayDateSet?: Set<LocalDate>;
@@ -193,6 +195,7 @@ export function YearView({
     onSelectMonth,
     onSelectDay,
     compact = false,
+    weekStartsOn = getDateFormatConfig().weekStartsOn,
 }: YearViewProps) {
     const today = useToday();
 
@@ -205,7 +208,15 @@ export function YearView({
     }, [tasks]);
 
     if (compact) {
-        return <PhoneYear year={year} taskDateCounts={taskDateCounts} today={today} onSelectMonth={onSelectMonth} />;
+        return (
+            <PhoneYear
+                year={year}
+                taskDateCounts={taskDateCounts}
+                today={today}
+                onSelectMonth={onSelectMonth}
+                weekStartsOn={weekStartsOn}
+            />
+        );
     }
 
     return (
@@ -214,6 +225,7 @@ export function YearView({
                 {Array.from({ length: 12 }, (_, m) => (
                     <MiniMonth
                         key={m}
+                        weekStartsOn={weekStartsOn}
                         year={year}
                         month={m}
                         taskDateCounts={taskDateCounts}
@@ -236,7 +248,9 @@ function PhoneYear({
     taskDateCounts,
     today,
     onSelectMonth,
+    weekStartsOn,
 }: {
+    weekStartsOn: 0 | 1 | 6;
     year: number;
     taskDateCounts: Map<LocalDate, number>;
     today: LocalDate;
@@ -244,7 +258,6 @@ function PhoneYear({
 }) {
     const todayStr = today;
     const { y: todayYear, m: todayMonth } = parseYMD(today);
-    const { weekStartsOn } = getDateFormatConfig();
     const currentRef = useRef<HTMLButtonElement | null>(null);
 
     useEffect(() => {

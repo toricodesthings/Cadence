@@ -110,10 +110,14 @@ const gridProps = ({
 
 function MonthPane({ shell, navigation, data, selection, actions, drag, creation, swipe }: ScheduleCalendarProps) {
     const { year, month, currentDate } = navigation;
-    if (data.isLoading) return <ScheduleMonthSkeleton year={year} month={month} phone={shell.isPhone} />;
+    if (data.isLoading)
+        return (
+            <ScheduleMonthSkeleton year={year} month={month} phone={shell.isPhone} weekStartsOn={data.weekStartsOn} />
+        );
     if (shell.isPhone) {
         return (
             <MonthFold
+                weekStartsOn={data.weekStartsOn}
                 year={year}
                 month={month}
                 selectedIso={currentDate}
@@ -130,6 +134,7 @@ function MonthPane({ shell, navigation, data, selection, actions, drag, creation
     return (
         <div className="flex-1 min-h-0 overflow-hidden p-3 sm:p-4">
             <CalendarGrid
+                weekStartsOn={data.weekStartsOn}
                 year={year}
                 month={month}
                 selectedDate={currentDate}
@@ -207,6 +212,7 @@ function YearPane({ shell, navigation, data }: ScheduleCalendarProps) {
     return (
         <div className="flex-1 min-h-0 p-4">
             <YearView
+                weekStartsOn={data.weekStartsOn}
                 year={navigation.year}
                 tasks={data.visibleTasks}
                 holidayDateSet={data.holidayOverlay.enabled ? data.holidayOverlay.holidayDateSet : undefined}

@@ -16,6 +16,7 @@ const FOLD_AT = 12;
 const INTENT = 8;
 
 export interface MonthFoldProps extends ScheduleRowHandlers {
+    weekStartsOn?: 0 | 1 | 6;
     year: number;
     month: number;
     selectedIso: LocalDate;
@@ -115,10 +116,10 @@ export function MonthFold({
     onNextMonth,
     dragActive,
     reducedMotion,
+    weekStartsOn = getDateFormatConfig().weekStartsOn,
     ...handlers
 }: MonthFoldProps) {
     const todayIso = useToday();
-    const { weekStartsOn } = getDateFormatConfig();
     const shareOf = useLoadShare();
     const [folded, setFolded] = useState(false);
     const listRef = useRef<HTMLDivElement | null>(null);

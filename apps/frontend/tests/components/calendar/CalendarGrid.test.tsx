@@ -62,3 +62,18 @@ describe("CalendarGrid", () => {
         expect(onSelect).toHaveBeenCalledWith("2026-10-05");
     });
 });
+
+it("starts the columns on the week day it is given", () => {
+    const { container } = render(
+        <CalendarGrid
+            year={2026}
+            month={11}
+            selectedDate="2026-12-23"
+            datesWithTasks={new Set()}
+            onSelectDate={() => {}}
+            weekStartsOn={0}
+        />,
+    );
+
+    expect(container.querySelector(".grid-cols-7")!.firstElementChild!.textContent).toMatch(/^su/i);
+});

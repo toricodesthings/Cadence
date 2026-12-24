@@ -44,10 +44,19 @@ function ScheduleRowSkeleton({ width }: { width: string }) {
     );
 }
 
-export function ScheduleMonthSkeleton({ year, month, phone }: { year: number; month: number; phone: boolean }) {
+export function ScheduleMonthSkeleton({
+    year,
+    month,
+    phone,
+    weekStartsOn = getDateFormatConfig().weekStartsOn,
+}: {
+    year: number;
+    month: number;
+    phone: boolean;
+    weekStartsOn?: 0 | 1 | 6;
+}) {
     const today = useToday();
     const total = getDaysInMonth(year, month);
-    const { weekStartsOn } = getDateFormatConfig();
     const first = getFirstDayOfWeek(year, month, weekStartsOn);
     const cells: (LocalDate | null)[] = Array.from({ length: first }, () => null);
     for (let d = 1; d <= total; d++) cells.push(isoDay(year, month, d));
