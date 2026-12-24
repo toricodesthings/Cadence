@@ -111,7 +111,6 @@ export const missingExemptions = (config, exists) =>
             .filter((file) => !file.includes("*") && !exists(file))
             .map((file) => `.oxlintrc.json exempts ${file} from ${rule}, but it does not exist`),
     );
-// A cadence/* rule new since `base` may arrive with its offenders listed; no other rule may gain an exemption.
 // shortcut: compares with origin/main, so only pre-push bites (CI sees itself); pass CI a base ref if that is bypassed.
 export function ratchetProblems(base, now) {
     const problems = [];

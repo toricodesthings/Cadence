@@ -6,8 +6,7 @@
     // global_fetch_strictly_public: SSRF guard the OAuth provider needs to fetch CIMD client documents.
     "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
     "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
-    // Run next to Neon (aws-us-east-1): each request makes several sequential queries,
-    // so a nearby Worker turns ~20-100ms per round trip into ~1-3ms.
+    // Next to Neon (aws-us-east-1) because requests query it several times in a row: move both together.
     "placement": { "region": "aws:us-east-1" },
 
     "observability": {

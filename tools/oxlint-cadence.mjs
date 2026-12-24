@@ -1,4 +1,4 @@
-// shortcut: jsPlugins is alpha in oxlint 1.x; if an upgrade breaks it, port these visitors to tools/check-ui.mjs.
+// shortcut: jsPlugins is alpha in oxlint 1.x, if an upgrade breaks it port these visitors to a script that pnpm lint runs.
 
 const CLASS_HELPERS = new Set(["cn", "clsx", "cva", "twMerge"]);
 const COPY_ATTRS = new Set(["label", "title", "placeholder", "aria-label", "description"]);
@@ -85,7 +85,7 @@ const toastCopy = (arg) =>
 const uiWords = {
     meta: {
         type: "suggestion",
-        messages: { word: 'Say "List(s)" / "Routine(s)" in UI copy, not "{{word}}": the user\'s words (law 7).' },
+        messages: { word: 'Say "List(s)" / "Routine(s)" in UI copy, not "{{word}}": the user\'s words.' },
     },
     create(context) {
         const check = (node) => {
@@ -287,7 +287,6 @@ function soleCall(fn) {
     return only.type === "ReturnStatement" ? only.argument : only.expression;
 }
 
-// The body only forwards its own parameters, in order, to one other function.
 function forwards(fn) {
     const call = soleCall(fn);
     if (call?.type !== "CallExpression" || !fn.params.length) return false;

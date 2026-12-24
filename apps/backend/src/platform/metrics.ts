@@ -80,7 +80,6 @@ export async function trackBatchCompletion(db: DbClient, taskIds: string[], user
     });
 }
 
-// Clients send free text, and a path carries list and tag ids: log short names only, never an id.
 const asToken = (v: unknown) => (typeof v === "string" && /^[a-z0-9_]{1,40}$/.test(v) ? v : undefined);
 const screenOf = (path: unknown) => (typeof path === "string" ? asToken(path.split("/")[1] || "capture") : undefined);
 

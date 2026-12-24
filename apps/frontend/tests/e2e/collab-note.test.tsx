@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { CollabNoteHandle, collabColorFor } from "~/lib/notes/collab-session";

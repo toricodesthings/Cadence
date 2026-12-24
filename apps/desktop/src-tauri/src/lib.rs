@@ -74,8 +74,7 @@ fn take_launch_command(state: tauri::State<PendingLaunch>) -> Option<DesktopComm
     state.0.lock().ok()?.take()
 }
 
-/// Native Save As for an export. Rust owns the dialog and the write, so the webview never gets a
-/// path or general file access. Resolves false when the person cancels.
+// Resolves false when the person cancels; the webview gets no path or file access.
 #[tauri::command]
 async fn save_text_as(
     app: tauri::AppHandle,
@@ -282,8 +281,7 @@ fn is_valid_json(path: &std::path::Path) -> bool {
     std::fs::read(path).is_ok_and(|b| serde_json::from_slice::<serde_json::Value>(&b).is_ok())
 }
 
-/// Run before a store loads: the plugin rewrites the whole file in place, so a crash mid-write can
-/// leave it unreadable. If it is, put the last good copy (`.bak`) back instead of losing the data.
+// Call before a store loads: the plugin rewrites the file in place, so a crash mid-write can corrupt it.
 #[tauri::command]
 fn store_restore_if_corrupt(app: tauri::AppHandle, name: String) -> Result<bool, String> {
     restore_if_corrupt(&store_path(&app, &name)?).map_err(|e| e.to_string())
