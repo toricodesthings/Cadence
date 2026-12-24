@@ -71,7 +71,7 @@ export function DetailTitle({
                         onDraftChange?.(value);
                     }
                 }}
-                className="min-h-0 w-full resize-none overflow-hidden bg-transparent font-display text-[1.3rem] font-semibold leading-[1.25] tracking-[-0.025em] text-twilight-text"
+                className="-mx-1.5 -my-0.5 block min-h-0 w-[calc(100%+0.75rem)] resize-none overflow-hidden rounded-lg bg-transparent px-1.5 py-0.5 font-display text-[1.3rem] font-semibold leading-[1.25] tracking-[-0.025em] text-twilight-text"
             />
             {children}
         </section>

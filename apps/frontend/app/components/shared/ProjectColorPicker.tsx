@@ -23,7 +23,7 @@ export function ProjectColorPicker({ value, onChange }: { value: string; onChang
             ))}
             <Tip label="Custom Hex Color" side="top">
                 <div
-                    className="relative flex h-5 w-5 cursor-pointer items-center justify-center overflow-hidden rounded-full ring-1 ring-twilight-border"
+                    className="relative flex h-5 w-5 cursor-pointer items-center justify-center overflow-hidden rounded-full ring-1 ring-twilight-border has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-primary"
                     style={isCustom ? { backgroundColor: value } : undefined}
                 >
                     <input

@@ -831,7 +831,8 @@
     outline-offset: 2px;
 }
 input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible,
-textarea:focus-visible {
+/* :not([type]) only lifts specificity over the base rule. */
+textarea:not([type]):focus-visible {
     outline-offset: 0;
 }
 /* A focus container shows the focus itself, so its text field drops the box. */

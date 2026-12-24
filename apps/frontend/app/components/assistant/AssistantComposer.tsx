@@ -260,6 +260,7 @@ export function AssistantComposer({
             </AnimatePresence>
 
             <div
+                data-focus-container
                 className="rounded-[24px] border border-wash/[0.08] bg-panel-raised/85 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.7)] transition-colors focus-within:border-accent-primary/35"
                 onDragOver={(e) => {
                     if (e.dataTransfer.types.includes("Files")) e.preventDefault();
