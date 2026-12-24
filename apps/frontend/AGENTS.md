@@ -80,5 +80,5 @@ A toast answers "where did it go?":
 - Sign-in redirects to Mistwood, which the owner runs. Then `browser_close`, run `pnpm e2e:login` (it reads the root `e2e_credentials.md`) and navigate again. If either fails, stop and ask; never read the file or type credentials.
 - Profile is pinned by `PLAYWRIGHT_MCP_USER_DATA_DIR` in `.claude/settings.local.json`. After a branch reset, sign up via Mistwood (dev branch) and add the user id to `ADMIN_USER_IDS` in `apps/backend/.dev.vars`.
 - `browser_run_code_unsafe` runs `filename` only from inside the repo (`.playwright-mcp/`, git-ignored) and has no `require` or `import()`; return a small JSON summary.
-- Pass `{ timeout: 5000 }` to locator actions and close leftover dialogs between steps, or the next click waits 30s.
+- For a phone, run `filename: tools/browser-phone.js` (touch emulation, fresh build, 5 s timeouts) instead of writing that setup; close leftover dialogs between steps.
 - Measure motion on `pnpm preview`, because Vite dev reloads mid-run. Restart it to rebuild, then unregister `sw.js`, which serves the old bundle.
