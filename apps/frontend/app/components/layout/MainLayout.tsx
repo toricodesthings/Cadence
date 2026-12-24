@@ -527,7 +527,8 @@ function sideNavigation({
                 <IconRail
                     className="h-auto min-h-full"
                     onSearchOpen={openSearch}
-                    onQuickAddOpen={openQuickAdd}
+                    // Beside a narrow window's add orb, which knows the page, a second + is a duplicate.
+                    onQuickAddOpen={shell.isCompact && !railOnly ? undefined : openQuickAdd}
                     onAssistantOpen={onAssistantOpen}
                 />
             </aside>

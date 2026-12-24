@@ -398,15 +398,17 @@ export function IconRail({
                 </button>
             </Tip>
 
-            <Tip label="Quick add" side="right">
-                <button
-                    onClick={onQuickAddOpen}
-                    aria-label="Quick add task"
-                    className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim "
-                >
-                    <Plus size={18} aria-hidden="true" />
-                </button>
-            </Tip>
+            {onQuickAddOpen ? (
+                <Tip label="Quick add" side="right">
+                    <button
+                        onClick={onQuickAddOpen}
+                        aria-label="Quick add task"
+                        className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim "
+                    >
+                        <Plus size={18} aria-hidden="true" />
+                    </button>
+                </Tip>
+            ) : null}
 
             <div className="flex-1" />
 

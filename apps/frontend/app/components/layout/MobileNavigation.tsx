@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Bell, Calendar, Flame, Inbox, LayoutGrid, Search } from "lucide-react";
 import { AssistantSigil } from "../assistant/AssistantSigil";
 import { Tip } from "../primitives/Tooltip";
+import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useNotificationCenter } from "../../hooks/notifications/use-notification-center";
 
 import { useAssistantStore } from "../../stores/assistant-store";
@@ -106,6 +107,7 @@ export function MobileHeaderActions({ onSearch, children }: { onSearch: () => vo
     const { pathname } = useLocation();
     const { unreadCount } = useNotificationCenter();
     const { openNotifications } = useUtilityNavigation();
+    const { isCompact, isTouch } = useShellMode();
     return (
         <div className="flex shrink-0 items-center gap-2">
             {children}
@@ -116,17 +118,20 @@ export function MobileHeaderActions({ onSearch, children }: { onSearch: () => vo
                     </button>
                 </Tip>
             )}
-            <Tip label="Notifications">
-                <button
-                    type="button"
-                    onClick={openNotifications}
-                    aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-                    className="mobile-icon-button relative"
-                >
-                    <Bell size={20} aria-hidden="true" />
-                    {unreadCount > 0 && <ActivityBadge count={unreadCount} className="absolute right-1 top-1" />}
-                </button>
-            </Tip>
+            {/* A mouse gets the icon rail, which carries the bell. */}
+            {isCompact && !isTouch ? null : (
+                <Tip label="Notifications">
+                    <button
+                        type="button"
+                        onClick={openNotifications}
+                        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                        className="mobile-icon-button relative"
+                    >
+                        <Bell size={20} aria-hidden="true" />
+                        {unreadCount > 0 && <ActivityBadge count={unreadCount} className="absolute right-1 top-1" />}
+                    </button>
+                </Tip>
+            )}
         </div>
     );
 }

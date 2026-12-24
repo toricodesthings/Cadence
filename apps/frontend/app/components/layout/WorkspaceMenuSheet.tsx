@@ -2,7 +2,8 @@ import { useCaptureFeed } from "../../hooks/inbox/use-capture-feed";
 import { useState, type ReactNode } from "react";
 import { useMatch, useNavigate } from "react-router";
 import { motion, useReducedMotionConfig } from "framer-motion";
-import { CalendarRange, Inbox, Plus, Sun } from "lucide-react";
+import { CalendarRange, CheckCircle2, Inbox, Plus, Sun, Trash2 } from "lucide-react";
+import { useSettings } from "../../hooks/core/use-settings";
 import { UtilitySheet } from "../shared/UtilitySheet";
 import { EmojiPickerPopover } from "../shared/EmojiPickerPopover";
 import { NAV_GROUP, NAV_GROUP_LABEL, NavigationRow } from "./NavigationRow";
@@ -106,11 +107,33 @@ function SectionHeading({ label, onAdd, addLabel }: { label: string; onAdd: () =
     );
 }
 
+function secondaryViews(
+    tasks: NonNullable<ReturnType<typeof useSettings>["data"]>["tasks"] | undefined,
+    close: () => void,
+) {
+    if (tasks?.hideCompleted && tasks.hideTrash) return null;
+    return (
+        <nav aria-label="Secondary navigation" className={NAV_GROUP}>
+            {!tasks?.hideCompleted && (
+                <NavigationRow to="/completed" icon={CheckCircle2} onClick={close}>
+                    Completed
+                </NavigationRow>
+            )}
+            {!tasks?.hideTrash && (
+                <NavigationRow to="/trash" icon={Trash2} onClick={close}>
+                    Trash
+                </NavigationRow>
+            )}
+        </nav>
+    );
+}
+
 export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     const navigate = useNavigate();
     const { count: captureCount } = useCaptureFeed();
     const { data: projects, isLoading: projectsLoading } = useProjects();
     const { data: tags = [] } = useTags();
+    const { data: settings } = useSettings();
     const activeTagId = useMatch("/tag/:tagId")?.params.tagId;
     const [view, setView] = useState<View>("menu");
     const reduceMotion = useReducedMotionConfig();
@@ -277,6 +300,8 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
                                 </div>
                             )}
                         </section>
+
+                        {secondaryViews(settings?.tasks, close)}
                     </>
                 )}
             </motion.div>
