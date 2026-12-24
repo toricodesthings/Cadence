@@ -1,4 +1,4 @@
-# Tasks, Subtasks & Notes — Agent Instructions
+# apps/backend/src/domains/tasks — tasks, subtasks and notes
 
 Part of the backend: `apps/backend/AGENTS.md` (envelope, idempotency, ownership, RLS) applies to every route here.
 

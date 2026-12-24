@@ -1,4 +1,4 @@
-# MCP — Agent Instructions
+# apps/backend/src/domains/mcp — outside assistants
 
 Outside-assistant boundary dispatched in Worker `fetch` before Hono (`isMcpRequest` in `src/index.ts`): no app JWT, CORS, or `{ data }` envelope.
 

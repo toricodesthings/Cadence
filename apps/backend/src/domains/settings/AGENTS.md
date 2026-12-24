@@ -1,6 +1,6 @@
-# Settings — Agent Instructions
+# apps/backend/src/domains/settings — user settings
 
-Part of the backend: `apps/backend/AGENTS.md` applies.
+The `users.settings` document and the person's two pictures. `PATCH` never writes server-owned keys, so a stale client can't clobber them.
 
 ## Routes
 

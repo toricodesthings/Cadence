@@ -1,12 +1,12 @@
-# Cadence Desktop — Agent Rules
+# apps/desktop — the Tauri shell
 
 Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA and adds OS features: keyring, global shortcuts, native menu, tray, notifications, auto-update.
 
 - No product UI or logic here. It lives in the frontend under `app/platform/`; see `apps/frontend/AGENTS.md`.
+- Keep new behaviour as web code behind `app/platform/` when it can be.
 - Rust lives in `src-tauri/src/lib.rs`. `main.rs` is the entry only; never remove its Windows console-hiding attribute.
 - Never hand-edit `src-tauri/gen/` (generated).
 - oxlint doesn't cover Rust. `typecheck` runs `cargo fmt --check` and `cargo clippy -D warnings`; treat any warning as a failure.
-- Area skills (in root `.agents/skills/`): `tauri-v2`.
 
 ## Version
 
@@ -37,7 +37,7 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 
 ## Release
 
-- Release only via `pnpm release` at the repo root. Never hand-roll an artifact.
+- Never hand-roll an artifact.
 - The `vX.Y.Z` tag runs `.github/workflows/cadence-desktop-release.yml`. It builds Windows (NSIS) and Linux (AppImage, deb, rpm) and signs the update.
 - Linux builds on ubuntu-22.04 to keep the glibc floor low.
 - The updater installs quietly on Windows (per-user installer, no elevation).
@@ -62,12 +62,3 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 - `--features devtools` opens the WebView inspector for heap snapshots; the default release build has none.
 - `--features dhat` swaps in the dhat allocator and writes a dhat heap profile (dhat-heap.json) on exit, for future RAM instrumentation.
 - Profile the WebView separately (WebView2 on Windows, WebKitGTK on Linux); the Rust shell is thin.
-
-## New native behaviour
-
-1. Can it stay web code behind `app/platform/`? Prefer that.
-2. Add the plugin to `Cargo.toml` and register it in `lib.rs`, with the right `cfg`.
-3. Add the exact permission to `capabilities/`.
-4. Menu item or shortcut: Rust emit plus frontend handler.
-5. New external host: both CSPs.
-6. Run `typecheck`. If behaviour changed, run `e2e:smoke` too.

@@ -1,4 +1,4 @@
-# Cadence Packages — Agent Rules
+# packages — shared schemas and pure rules
 
 Shared, dependency-light packages used by every app. A break here breaks every surface.
 
@@ -49,6 +49,9 @@ Type names: `X`, `XRow`, `InsertX`, `UpdateX`. Use `CreateXInput` / `UpdateXInpu
 
 - Errors are `DomainError(code, message, status)`. Each app maps it at its boundary (backend: `formatErrorResponse`).
 - Human-facing formatting stays in the frontend.
+- Only a title is required: a task with everything else empty is valid.
+- Due is when it matters and scheduled is when it is planned; either exists alone.
+- A missed Fixed block passes, a routine lets go and a task carries over, so only tasks go overdue.
 
 Each rule has one home. Reuse it; never re-derive it in an app.
 
@@ -73,6 +76,14 @@ Each rule has one home. Reuse it; never re-derive it in an app.
 | `sharing.ts` | `roleIn`, `audienceOf`, `shapeFor`, `accessOf`, `isOwnList`, `isSharedList`, `memberIdsOf` |
 | `capture-placement.ts` | `overridesOf`, `storedSuggestion`, `placementFor`, `priorityFromWords` |
 | `ordering.ts` | fractional order indexes, `placementBounds`, `computePlacementIndices` |
+| `ai-title.ts` | `deriveFallbackTitle`, `normalizeTitle` |
+| `auto-tag.ts` | `foldName`, `tagsForPlace` |
+| `duration-ask.ts`, `duration-chips.ts` | `shouldAsk`, `relativeReference`, `relativeChips`, `parseAnswer`, `formatMinutes` |
+| `effort-evidence.ts`, `effort-guess.ts` | `projectEffortSuggestion`, `effortGuessOf` |
+| `errors.ts`, `field-ask.ts` | `DomainError`, `fieldAskOpen`, `settleFieldAsk` |
+| `notes.ts` | `countWords`, `countHeadings` |
+| `planning-offers.ts`, `slot-preference.ts` | `eligibleOffers`, `leaveUntil`, `learnedPreference`, `preferredBuckets` |
+| `task-instruction.ts` | `resolveSection`, `instructionPatch`, `undoPatch` |
 
 ## Dependencies
 

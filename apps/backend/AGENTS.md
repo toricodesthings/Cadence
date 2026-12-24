@@ -1,4 +1,4 @@
-# Cadence Backend — Agent Rules
+# apps/backend — API, data, assistant and jobs
 
 One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web, desktop and future clients. It owns data, auth, the assistant and jobs, and never renders product UI, so every client gets the same rules.
 
@@ -18,8 +18,6 @@ One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web,
 - `src/domains/mcp/AGENTS.md`: outside assistants.
 - `src/domains/decisions/AGENTS.md`: suggestions.
 - `src/domains/ai/AGENTS.md`: the assistant.
-- `src/domains/ai/memory/AGENTS.md`: memory.
-- `src/domains/ai/tools/AGENTS.md`: assistant tools.
 
 ## Structure
 
@@ -37,6 +35,7 @@ One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web,
 ## Database
 
 - User work runs inside `withRls(db, userId, fn)`.
+- Removing user work is reversible where it can be (Trash, archive, snooze, Undo), never a silent erase.
 - Never trust a `userId` sent by the client.
 - Another user's row is a 404 under RLS, except rows in a list shared with the caller (`cadence_member_lists`).
 - A route touching a shared list, event or routine resolves `listAccess`/`tasksByOwner`/`eventAccess`/`routineAccess`/`ownerChange` (`platform/list-access.ts`), enforces the role and passes `ownerId` to services. Never relax a service's `user_id` filter. Check referenced ids with the `platform/ownership.ts` asserts.
@@ -45,7 +44,7 @@ One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web,
 - `task_personal` holds members' reminders; tags are per person via `task_tags` RLS; `cadence_transfer_list` and `cadence_move_task_to_list` are the only paths that re-own rows.
 - New shareable things get their own `<thing>_members` table on `share_role`, and a target column on `share_invites`.
 - Live list presence (`ListPresence` DO) and shared note co-editing (`NoteCollab` DO via `y-partyserver`) live on per-resource Durable Objects and never wake Neon on idle.
-- Every new create path calls `assertRowRoom`, and `assertStorageRoom` for long text (`platform/storage-ceiling.ts`).
+- Every new create path calls `assertRowRoom`, and `assertStorageRoom` for long text (`platform/storage-ceiling.ts`). These are abuse ceilings, never tiers or nudges: the message says so plainly and blames nobody.
 - Every write that creates a row (creates, duplicate, process) honours `Idempotency-Key`: `checkIdempotency` → mutate → `recordMutation`. PATCH, PUT, DELETE and set-style action POSTs (resolve, link, reschedule, batch) are idempotent by nature and take no key. Usage telemetry is exempt.
 - A replayed key returns the first result whatever the new body says; keys are per queued mutation, so a mismatch is a client bug.
 - Creates that accept a client `id` insert through `insertWithClientId`.
@@ -71,12 +70,13 @@ One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web,
 
 - Never log 2xx/3xx responses.
 - Never log raw user ids or emails. Use `hashIdentifier`.
+- Telemetry carries no account id or content, and one tap turns it off.
 - HTTP failures are logged centrally. Don't add per-route failure logs.
 - Pass failure details as `issues` (`issuesFromError`).
 
 ## Tests
 
-Every change ships its tests in the same change. Test behaviour through public entry points, not internals.
+Ship a change's tests with it (root **Proof**). Test behaviour through public entry points, not internals.
 
 - `tests/unit`: new or changed logic (validation, transforms, time math, branching). Pure, no HTTP or DB. Never mock the DB to unit-test a query.
 - `tests/integration`: new or changed route, service or query. Real routes on PGlite, running as `api_worker` so RLS applies. Create users with `createUser()` and call routes with `apiAs()`. Only external services are faked.

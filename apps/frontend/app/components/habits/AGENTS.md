@@ -1,10 +1,9 @@
-# Routines — Agent Instructions
-
-Loaded with `apps/frontend/AGENTS.md`. Edit routine rules here, not there.
+# apps/frontend/app/components/habits — routine views
 
 - **Query & cache:** one range query (`useHabitsRange` → `/habits/weekly`, under `weeklyAll`, keyed by start/end/timezone/archive state) feeds week, month, and History so optimistic resolves cover all three; week start comes from settings.
 - **Today band:** `RoutineTodayBand` (ring + `RoutineAgendaList` from `shared/RoutineAgendaRow`, current period only) leads month and compact views; on desktop week the grid's today column is the check-in instead, never both.
 - **Order:** `sortRoutines` uses this device's choice (Date added default, Time of day, Name, Custom), never today's progress, so a check-in never moves a row. Dragging a grip (`habits/SortableRoutines`) switches to Custom and saves `sortOrder`.
+- **Streaks:** quiet and hideable; a break is never announced or mourned, the count just restarts.
 - **Views & cells:** Week is `RoutineWeekRow` (done count only, never "of N"); month is `RoutineMonthGrid` (footer shows check-ins and longest run when streaks show; never misses). `RoutineDayCell` allows logging any past scheduled day: click/tap toggles done (touch adds Undo), right-click/long-press opens Done, Skip, Clear.
   - Grids use one roving tab stop (`hooks/ui/use-roving-grid.ts`: arrows, Space, `S` skip, `E` edit).
 - **Colours & actions:** `colorAccent` uses the list palette via `routineTone` (default moonlit); personal events use `eventToneStyle` (`--event-ink` stays AA). Pauses run from today (`isRoutinePaused`), never hiding logged days. Menus and editor share `useRoutineActions`.

@@ -1,6 +1,4 @@
-# AI Assistant — Agent Instructions
-
-Loaded with `apps/frontend/AGENTS.md`. Edit assistant rules here, not there.
+# apps/frontend/app/components/assistant — assistant panel
 
 - **Shell & lifecycle (`components/assistant/`, `hooks/ai/`, `lib/ai/`, `stores/assistant-store.ts`):** `AssistantSidePanel` composes header, thread, composer, and overlays. Live chat state lives in `lib/ai/live-chat.ts` (not the panel) so closing never drops an active stream. While loading the last thread, show `RestoringThread` skeleton (never empty welcome).
   - Unseen replies set `replyUnread` (`use-assistant-reply-watcher`), feeding `ActivityBadge` and dock sigil. Touch full-screen (`assistantFullscreen`, unpersisted) switches `ResponsiveOverlayPanel` to `mode="focus"`.
@@ -8,7 +6,6 @@ Loaded with `apps/frontend/AGENTS.md`. Edit assistant rules here, not there.
 - **Approvals & writes:** every write runs on the server; `ApprovalCard` renders from `part.input` and answers `approval-requested` (latest reply only) via `addToolApprovalResponse` (unticked rows decline naming them). `useChat` auto-sends only `approvalAnswers`; `refreshAfterWrites` refreshes caches once per write.
   - Older unanswered parts show "Not answered"; retired `propose_*` parts render read-only (`RetiredProposal`). `capture_to_inbox` never waits. `ask_user` renders `AskCard` (latest reply only) and sends via `replyToQuestion`.
 - **Modes & surfaces:** `approvalMode` (`ask|auto|full`) sends on every turn; server decides what waits. `surface` (unpersisted) supports embedded chats like `weekly-review/ResetChat` (`surface: "weekly_reset"`). Assistant markdown never renders images; `/…` and `?settings=<tab>` navigate in-app, everything else opens externally.
-  - Edit `apps/backend/src/prompts/help/*.md` with user-visible changes.
 - **Attachments (`use-chat-attachments`):** photos compress on device (`compressChatImage`: 1600px WebP ≤ 1 MB, EXIF stripped); PDFs upload raw (≤ 5 MB) to `POST /ai/images`. Turns carry only `cadence-image:<id>` parts (no filename). `ChatImages` fetches authenticated or shows expired states; `AI_IMAGE_LIMITED`/`IMAGE_NOT_FOUND` offer "Send without files".
 - **Slash commands (`lib/ai/slash-commands.ts`):** exact match only (`/usage`, `/clear`, `/history`, `/memory`, `/settings`); anything else sends. `UsageMeters` is shared by `UsageOverlay` and Settings › Assistant.
 - **Memory & duration (`hooks/ai/use-memory.ts`, `lib/ai/duration-prompt.tsx`):** memory mode is server-owned (`POST /ai/memory/mode`, never settings PATCH); `MemoryCard` shows while stored mode is `null` (default Basic); `MemoryOverlay` pages 30 facts at a time; `RememberReceipt` supports Undo (except `kept`).

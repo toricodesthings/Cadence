@@ -1,6 +1,4 @@
-# Offline Queue — Agent Instructions
-
-Loaded with `apps/frontend/AGENTS.md`. Edit API rules here, not there.
+# apps/frontend/app/lib/api — offline queue
 
 - **Offline:**
   - everyday writes go through `withOfflineSupport(toOp, apiFn)` (`lib/api/offline-mutation.ts`): offline, on a network failure, or while earlier changes wait, the op is queued in the per-account WAL (`offline-wal.ts`: Web Lock + BroadcastChannel across tabs) and the call resolves `undefined`, so `onSuccess` guards it and `onSettled` skips refetches via `wasQueued`.

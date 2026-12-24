@@ -1,6 +1,6 @@
 # Cadence — repo rules for agents
 
-Personal planning, tasks, routines, calendar, notes, and assistant app (React, Cloudflare Workers, Tauri v2). `MANIFESTO.md` holds the product's golden rules; when a request would break one, name the rule and stop.
+Personal planning, tasks, routines, calendar, notes, and assistant app (React, Cloudflare Workers, Tauri v2). `MANIFESTO.md` holds the app's core vision; when a request works against it, name the line and stop.
 
 ## Where to go
 
@@ -10,13 +10,14 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
 | API, Postgres, AI, MCP, push | `apps/backend/AGENTS.md` |
 | Desktop shell (Tauri v2) | `apps/desktop/AGENTS.md` |
 | Marketing site | `apps/landing/AGENTS.md` |
-| Shared packages (`domain`, `contracts`, `geometry`) | `packages/AGENTS.md` |
+| Shared schemas, pure rules, NLP, search, geometry | `packages/AGENTS.md` |
 | Plans, design, changelog, releasing | `developer-docs/AGENTS.md` |
 
 ## Terms
 
 - List = `project` (_Avoid_: folder, category, board). User-facing copy says List; code, routes, and tables use `project`.
 - Routine = `habit` (_Avoid_: habit in UI copy, recurring task). User-facing copy says Routine; code and tables use `habit`.
+- Capture = inbox item (_Avoid_: inbox in UI copy). Code and routes use `inbox`.
 - Instant = `instantSchema` / `timestamptz` (_Avoid_: bare `Date`, local ISO). Timed starts/ends, reminders, and audit times.
 - LocalDate = `localDateSchema` / `date` (_Avoid_: Instant, UTC midnight timestamp). All-day days, deadlines, multi-day ends, hide-until, and routine days.
 - WallTime = `HH:MM` (_Avoid_: bare time without day and zone). Always paired with a day and `users.time_zone` (server-read only via `userZone`).
@@ -24,19 +25,20 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
 ## Principles
 
 - **Time:** every date/time is one type; name it in the contract and convert only in `@cadence/domain/time` (`todayIn`, `dayOf`, `atLocal`, `expandSeries`, `formatInZone`), never storing or comparing a `LocalDate` as an instant.
+- **Identity:** a feature deepens a task, routine or capture and never replaces it, so no shadow models.
 
 ## Gotchas
 
-- **Skills & graph:** repo skills live in root `.agents/skills/` (symlinked from `.claude/skills/`). Use `graphify query|explain|path` when a graph exists.
-- **Videos:** `videos/` (Remotion) is outside pnpm and gates; render via `videos/render.sh <Composition> "<out folder>"` (`videos/src/stage.tsx`).
+- **Help prompts:** the assistant answers how-to questions from `apps/backend/src/prompts/help/`; edit them with any user-visible change.
+- **Videos:** `videos/` (Remotion) is outside pnpm and gates; render via `videos/render.sh <Composition> "<out folder>"` (`videos/src/stage.tsx`). It is git-ignored, so it exists only on this machine.
 
 ## Commands and gates
 
-- **Run to test:** start one root command as one background task, then run `pnpm ready` in the foreground. It returns once every server answers, or names the one that didn't within 120 s. Turbo starts each piece after the one it needs is ready and stops them together.
-  - `pnpm dev`: web app (8788) and API (8787). `pnpm preview`: the same on a production build, cached by turbo.
+- **Run to test:** start one root command as one background task, then run `pnpm ready` in the foreground. It returns once every server answers, or names the one that didn't within 120 s.
+  - `pnpm dev`: web app (8788) and API (8787). `pnpm preview`: the same on a production build.
   - `pnpm dev:desktop`: Tauri window, desktop frontend (8790), web app (8788, for the sign-in hand-off) and API. `pnpm test:desktop`: builds the debug app and runs its WebView smoke suite; no `ready` needed.
 - Never start the pieces one by one or call an app's own `dev` script, because nothing then waits for the API. Ports are strict, so a leftover server fails the run: stop the old task by id, because `pkill` misses wrangler's `workerd` children. Give `curl` a `--max-time`; a wedged Worker hangs it.
-- Gates: `pnpm format`, `pnpm typecheck`, `pnpm lint` (time guard, repo checks, `oxfmt --check`, `jscpd`), `pnpm test`; `pre-commit` runs lint, typecheck and test on every commit; `pre-push` repeats them on `main`. On duplication failure, extract to the nearest shared home (`@cadence/geometry` for app/landing scene math). Lower `.jscpd.json` `threshold` when duplication drops.
+- Gates: `pnpm format`, `pnpm typecheck`, `pnpm lint`, `pnpm test`; `pre-commit` runs lint, typecheck and test on every commit. On duplication failure, extract to the nearest shared home (`@cadence/geometry` for app/landing scene math).
 - Version lives in root `package.json`; release via `pnpm release`.
 
 ## Working rules

@@ -1,9 +1,9 @@
-# Push, Reminders & Live Sync — Agent Instructions
+# apps/backend/src/domains/push — reminders and live sync
 
 Part of the backend: `apps/backend/AGENTS.md` covers background jobs and why nothing may wake Postgres on a short timer.
 
-- **Reminders (`domains/push`):** `ReminderClock` (`reminder-clock.ts`, one SQLite Durable Object per person, binding `REMINDER_CLOCK`) holds a 7-day plan built by `plan.ts` (one RLS read of settings, devices, tasks, routines + logs, personal events, and `notification_state`), evaluated via `deriveReminders` + `dueAlert` (`@cadence/domain/reminders`) at each state-change
-  - instant. The DO alarm is the next alert.
+- **Reminders (`domains/push`):** `ReminderClock` (`reminder-clock.ts`, one SQLite Durable Object per person, binding `REMINDER_CLOCK`) holds a 7-day plan built by `plan.ts` (one RLS read of settings, devices, tasks, routines + logs, personal events, and `notification_state`).
+  - The plan is evaluated via `deriveReminders` + `dueAlert` (`@cadence/domain/reminders`) at each state-change instant. The DO alarm is the next alert.
 - **`alarm()`:** makes no Postgres query. Dedupes `(occurrence, device)` in DO storage for 3 days, retries failures each minute (≤ 3 while timely), drops `gone` devices immediately, and merges sent state after re-reading storage (a rebuild may land mid-send). Failures re-arm at 5, 15, 60, then 240 min and mark the plan `stale`.
   - Device outcomes (`lastSuccessAt`, `failureCount`, 404/410 delete, 10 failures drop) flush on the next rebuild.
 - **Rebuilds (`replanReminders`, `waitUntil`, never throws):** run after every non-GET `/api/v1` write (`replanAfterWrites`, except `/ai/*` other than `/ai/memory/*`, `/events`, `/search`), each MCP write, chat turns whose tools wrote, and plan expiry.
@@ -15,5 +15,6 @@ Part of the backend: `apps/backend/AGENTS.md` covers background jobs and why not
 
 ## Routes (`/push`)
 
-- `GET /config` (public VAPID key or null), `PUT /devices` (keyed by `installId`, validates HTTPS known push host and key sizes, supports desktop devices without subscription, hands endpoints via `push_release_endpoint`), `GET /devices` (never returns endpoints/keys), `PATCH/DELETE /devices/:installId`, `POST /test` (ignores quiet hours; 409 if no subscription).
-- Returns 503 `PUSH_UNAVAILABLE` without VAPID keys; max 15 devices.
+- `GET /devices` never returns endpoints or keys. `PUT /devices` validates a known HTTPS push host and key sizes and hands endpoints over via `push_release_endpoint`.
+- `POST /test` ignores quiet hours (409 without a subscription). 503 `PUSH_UNAVAILABLE` without VAPID keys; max 15 devices.
+- Notifications stay rare, meaningful and deferrable in one tap, because every interruption costs something.

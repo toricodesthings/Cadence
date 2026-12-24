@@ -1,9 +1,7 @@
-# Cadence Frontend — Agent Rules
+# apps/frontend — product UI for web and desktop
 
 React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static assets and embedded in the desktop app. Reaches the backend only through the typed Hono RPC client. It owns product UI for web and desktop, never data rules, so both behave alike.
 
-- Shared shapes and rules: `packages/AGENTS.md`.
-- Area skill: `vercel-react-best-practices`.
 
 ## Where to go
 
@@ -33,6 +31,7 @@ React Router SPA (`ssr: false`, on purpose) served as Cloudflare Workers static 
 - Creation uses `shared/Composer` + a `use…Composer` hook. Typed words go through `useNlpParse` during render; writes carrying `nlp.resolved` store as sent.
 - Per-device view state uses `useDeviceValue` / `useDeviceFlag` (never settings). Sorts and focus views also sync to URL via `useUrlState` (priority: URL → device → default).
 - Register every shortcut once in `lib/constants/shortcuts.ts`.
+- Ask for a permission when its feature is used and say what it reads; a refusal leaves other features working.
 - Show failures with `toastError(err, "Couldn't …")`. Never log tokens, OAuth URLs, or callback query strings.
 - Sign-in delegates to Mistwood (`/api/v1/session/*` on web, PKCE + `/api/v1/session/desktop` on desktop). Cadence edits only username (`settings.profile.name`) and picture (`settings.profile.picture`, preferred by `useMyPicture`); email, sign-in methods, and deletion live in Mistwood. Leave for MCP origin only via the consent hook's URL (`location.assign`).
 
@@ -44,13 +43,13 @@ A toast answers "where did it go?":
 
 ## Design
 
-- `tools/oxlint-cadence.mjs` enforces the `cadence/*` rules (UI words, `Tip`, focus, surface tokens, `.layer-*`, primitive inputs). Legacy files sit in `.oxlintrc.json` `"off"` overrides; clean and remove.
-- **Hierarchy & agency:** one obvious next step; no eyebrows/kickers repeating titles; empty states use `tasks/EmptyState`. Every essential action works without hover, drag, gesture, or shortcut. Actions keep their name, icon, and outcome across surfaces; closing returns focus to the trigger.
+- `tools/oxlint-cadence.mjs` enforces the `cadence/*` rules. Legacy files sit in `.oxlintrc.json` `"off"` overrides; clean and remove.
+- **Hierarchy & agency:** one obvious next step; no eyebrows/kickers repeating titles; empty states use `tasks/EmptyState`; each thing is said once. No forced onboarding or required setup. Every essential action works without hover, drag, gesture, or shortcut. Actions keep their name, icon, and outcome across surfaces; closing returns focus to the trigger.
 - **One meaning, one Lucide icon:**
 
 | Meaning | Icon | Meaning | Icon |
 |---|---|---|---|
-| page options (one per page) | `EllipsisVertical` | Settings | `Settings` |
+| page options | `EllipsisVertical` | Settings | `Settings` |
 | details | `SlidersHorizontal` | edit / add / sort | `Pencil` / `Plus` / `ArrowUpDown` |
 | complete / task | `CheckCircle2` / `CheckSquare` | thought / note | `MessageSquare` / `StickyNote` |
 | list / section / tag | `FolderOpen` / `Columns3` / `Tag` | routine (`Repeat` = repeating task only) | `Flame` |
@@ -63,11 +62,10 @@ A toast answers "where did it go?":
 - **Tokens & surfaces:** tokens live in `app.css` only (no one-off hex; use accent tokens; text on accent fill is `text-[var(--primary-foreground)]`). Every surface must work across all `data-theme`, `data-accent`, `data-theme-preset`, `data-bg-mode`/`data-bg-image`, `data-density`, and `data-motion` combinations.
   - Ladder: ground → `capture-surface` → `surface-shell` → `surface-card` → `surface-item` → `surface-row` → `surface-control` → floating (`surface-dialog`, `surface-floating`, `.glass-surface`).
   - Row states set `--row-tint` / `--row-wash`; tints come from `panel` / `panel-raised`. Corners are concentric squircles from `app.css` (`--corner-shape`); pills stay `rounded-full`.
-  - Overlays that pop in (dialogs, sheets, menus, popovers, tooltips, toasts) fake the squircle on purpose: round corners at 0.855× radius, scoped in `app.css`. Never give them a real `corner-shape` back; Chromium rasterizes it as a path and their opening stutters.
   - Inside overlays use named radii (`rounded-xl`, `rounded-[var(--radius-dialog)]`) or `rounded-[calc(Npx*var(--squircle-fit,1))]`; a bare `rounded-[Npx]` misses the 0.855× fit.
-- **Shell & compact:** adapt only via `useShellMode()` (`wide`, `laptop`, `tablet`, `phone`, `isTouch`); no raw breakpoint classes in components; a mouse gets desktop UX at any width.
+- **Shell & compact:** drafts and place survive a resize; adapt only via `useShellMode()` (`wide`, `laptop`, `tablet`, `phone`, `isTouch`); no raw breakpoint classes in components; a mouse gets desktop UX at any width.
   - Compact creation is the bottom-right orb; bottom sheets are touch-only (`isPhone && isTouch`) via `UtilitySheet` over `ResponsiveOverlayPanel` (X left, heading centred, ✓ right, drag via `use-sheet-gesture.ts`). Pickers use `shared/PickerSurface`; headers use `PageHeader` / `PhonePageHeader`.
-- **Accessibility:** twilight-muted text ≥ `/90` opacity; visible focus; touch targets ≥ 44×44px; icon-only controls get `aria-label` + `Tip`; tooltips never sole touch explanation; `cursor-pointer` on custom interactive surfaces. Entered text survives failure; distinguish "saved on device" from "synced".
+- **Accessibility:** twilight-muted text ≥ `/90` opacity; visible focus; touch targets ≥ 44×44px; icon-only controls get `aria-label` + `Tip`; tooltips never sole touch explanation; `cursor-pointer` on custom interactive surfaces. Colour, motion or sound never carries meaning alone. Entered text survives failure; distinguish "saved on device" from "synced".
 
 ## Startup & Loading
 
@@ -77,13 +75,9 @@ A toast answers "where did it go?":
 
 ## Browser E2E
 
-- Drive the browser with Playwright MCP, never a CLI or Node script, against the dev Neon branch on `localhost:8788`.
+- Drive the app with Playwright MCP rather than a script of your own, against the dev Neon branch on `localhost:8788`.
 - Sign-in redirects to Mistwood, which the owner runs. Then `browser_close`, run `pnpm e2e:login` (it reads the root `e2e_credentials.md`) and navigate again. If either fails, stop and ask; never read the file or type credentials.
 - Profile is pinned by `PLAYWRIGHT_MCP_USER_DATA_DIR` in `.claude/settings.local.json`. After a branch reset, sign up via Mistwood (dev branch) and add the user id to `ADMIN_USER_IDS` in `apps/backend/.dev.vars`.
 - `browser_run_code_unsafe` runs `filename` only from inside the repo (`.playwright-mcp/`, git-ignored) and has no `require` or `import()`; return a small JSON summary.
 - Pass `{ timeout: 5000 }` to locator actions and close leftover dialogs between steps, or the next click waits 30s.
 - Measure motion on `pnpm preview`, because Vite dev reloads mid-run. Restart it to rebuild, then unregister `sw.js`, which serves the old bundle.
-
-## Checklist
-
-- Run `modern-web-guidance` before writing HTML, CSS, or client JS. Verify keyboard/touch access, focus restoration, empty/pending/offline/error states, Undo/recovery, and all theme/density/background modes.

@@ -6,7 +6,7 @@ One job: hold the implementation-ready plan for each upcoming release, one file 
 
 - Reference (every plan): `../_templates/update.md`, `../../MANIFESTO.md`, the root `AGENTS.md`, and every area `AGENTS.md` the plan touches.
 - Reference (design work): the approved option under `../design/<subject>/final/<feature>/`.
-- Code: only the files the plan touches. A sweep across many files goes to a read-only subagent started with a fresh context window that returns paths and conclusions, not file contents.
+- Code: only the files the plan touches.
 
 Skip: `../archive/` unless the plan continues one; other plans in this folder.
 
@@ -27,7 +27,7 @@ Skip: `../archive/` unless the plan continues one; other plans in this folder.
    - A step it cannot finish holds back only the steps that depend on it. Record the reason under `## Notes`, build the rest, and report it.
    - Every other open choice is made without asking and recorded as `Assumed: …` under `## Notes`; refinements come after the build.
 3. **Build review.** The builder never reviews its own work: a second agent in a fresh context window always does.
-   - A user-visible change is checked in a real browser (Playwright via `tori-review` `qa` for live behavior, plus its `design` playbook for visual changes).
+   - A user-visible change is checked in a real browser (Playwright MCP).
    - Every change runs the plan's `## Check` and compares the diff with every step.
    - Findings go under `### YYYY-MM-DD — Build review` and are fixed, each in its own commit.
 4. **Ship** only when asked, with `pnpm release` (`../AGENTS.md`); its push deploys. Then `status: shipped YYYY-MM-DD`, and move the file to `../archive/X.Y.Z/X.Y.Z.md`.

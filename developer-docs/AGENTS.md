@@ -36,7 +36,3 @@ Major = a breaking change. Internal-only work gets no bullet.
 2. The tree must be clean on `main`.
 3. `pnpm release` (or `minor` / `patch` / `major`); try `--dry-run` first. It stamps the changelog, bumps and syncs the version, commits, tags and pushes (the tag builds desktop installers as a draft GitHub release).
 4. Set the plan's `status: shipped YYYY-MM-DD` and move it to `archive/X.Y.Z/`.
-
-## Checks
-
-- `python3 -I <tori-repo>/scripts/links.py developer-docs --skip archive`: every link inside resolves.
