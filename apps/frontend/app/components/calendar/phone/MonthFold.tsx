@@ -252,7 +252,7 @@ export function MonthFold({
                     onClick={() => setFolded((value) => !value)}
                     aria-expanded={!folded}
                     aria-label={folded ? "Show the whole month" : "Fold the month into this week"}
-                    className="mx-auto flex h-6 w-16 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="hit-area mx-auto flex h-6 w-16 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                 >
                     {folded ? (
                         <ChevronDown size={16} className="text-twilight-text-soft" aria-hidden="true" />

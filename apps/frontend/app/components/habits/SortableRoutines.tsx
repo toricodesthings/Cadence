@@ -91,7 +91,7 @@ export function useSortableRoutine(habit: Habit) {
             {...listeners}
             data-dnd-handle="true"
             aria-label={`Drag to reorder ${habit.title}`}
-            className="-ml-1 flex h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-twilight-text-muted/90 opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--routine-tone)]/60 active:cursor-grabbing group-hover:opacity-100 lg:h-8 lg:w-5"
+            className="hit-area -ml-1 flex h-11 w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-twilight-text-muted/90 opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--routine-tone)]/60 active:cursor-grabbing group-hover:opacity-100 lg:h-8 lg:w-5"
         >
             <GripVertical size={16} aria-hidden="true" />
         </span>

@@ -4,8 +4,8 @@ import type { ListPerson } from "@cadence/contracts/sharing";
 import { pictureSrc } from "../../lib/env";
 
 const SIZES = {
-    16: "size-4 text-[9px]",
-    18: "size-[18px] text-[10px]",
+    16: "size-4 text-[11px] leading-none",
+    18: "size-[18px] text-[11px] leading-none",
     24: "size-6 text-[11px]",
     32: "size-8 text-xs",
 } as const;

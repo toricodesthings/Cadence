@@ -93,7 +93,7 @@ function MiniDay({
 function MiniEventMark({ count }: { count: number }) {
     if (count > 1) {
         return (
-            <span className="absolute left-1/2 top-[3px] inline-flex min-w-4 -translate-x-1/2 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/18 px-1 text-[8px] font-semibold text-accent-nav-schedule">
+            <span className="absolute left-1/2 top-[3px] inline-flex min-w-4 -translate-x-1/2 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/18 px-1 text-[11px] leading-none font-semibold text-accent-nav-schedule">
                 {count}
             </span>
         );

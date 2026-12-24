@@ -45,7 +45,7 @@ export function ProfileFace({
                     aria-label={`${label}, view profile`}
                     onClick={(event) => event.stopPropagation()}
                     onPointerDown={(event) => event.stopPropagation()}
-                    className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] [@media(pointer:coarse)]:p-3 [@media(pointer:coarse)]:-m-3 ${className}`}
+                    className={`hit-area inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] ${className}`}
                 >
                     <AvatarFace person={person} size={size} />
                 </button>

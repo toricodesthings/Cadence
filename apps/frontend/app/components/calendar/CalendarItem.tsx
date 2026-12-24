@@ -92,7 +92,7 @@ export function RoutineRing({ task, size = 24 }: { task: Task; size?: number }) 
                 backgroundColor: done ? `color-mix(in srgb, ${tone} 22%, transparent)` : "transparent",
             }}
         >
-            <RoutineMark emoji={(task as VirtualHabitTask).habitEmoji} size={Math.round(size * 0.42)} />
+            <RoutineMark emoji={(task as VirtualHabitTask).habitEmoji} size={Math.max(12, Math.round(size * 0.42))} />
             {done ? (
                 <Check
                     size={Math.round(size * 0.4)}

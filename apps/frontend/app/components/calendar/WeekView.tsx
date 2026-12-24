@@ -47,7 +47,7 @@ function EventMark({ events }: { events: PersonalEvent[] | undefined }) {
                 aria-label={`Event: ${events.map((e) => e.label).join(", ")}`}
             >
                 {events.length > 1 ? (
-                    <span className="inline-flex min-w-4 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/12 px-1 text-[9px] font-semibold text-accent-nav-schedule">
+                    <span className="inline-flex min-w-4 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/12 px-1 text-[11px] font-semibold text-accent-nav-schedule">
                         {events.length}
                     </span>
                 ) : (

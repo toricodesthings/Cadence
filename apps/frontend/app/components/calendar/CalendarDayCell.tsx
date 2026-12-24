@@ -107,7 +107,7 @@ function CompactDayCell({
 function CompactEventMark({ count }: { count: number }) {
     if (count > 1) {
         return (
-            <span className="inline-flex min-w-4 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/15 px-1 text-[9px] font-semibold text-accent-nav-schedule">
+            <span className="inline-flex min-w-4 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/15 px-1 text-[11px] font-semibold text-accent-nav-schedule">
                 {count}
             </span>
         );

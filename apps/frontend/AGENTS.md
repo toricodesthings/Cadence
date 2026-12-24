@@ -66,7 +66,7 @@ A toast answers "where did it go?":
 - **Shell & compact:** drafts and place survive a resize; adapt only via `useShellMode()` (`wide`, `laptop`, `tablet`, `phone`, `isTouch`); no raw breakpoint classes in components; a mouse gets desktop UX at any width.
   - The phone dock is touch-only; a narrow window with a mouse gets the icon rail. Touch glass comes from `.glass-button` (or a `.header-glass` wrapper), never from guessing at markup.
   - Compact creation is the bottom-right orb; bottom sheets are touch-only (`isPhone && isTouch`) via `UtilitySheet` over `ResponsiveOverlayPanel` (X left, heading centred, ✓ right, drag via `use-sheet-gesture.ts`). Pickers use `shared/PickerSurface`; headers use `PageHeader` / `PhonePageHeader`.
-- **Accessibility:** twilight-muted text ≥ `/90` opacity; visible focus; touch targets ≥ 44×44px; icon-only controls get `aria-label` + `Tip`; tooltips never sole touch explanation; `cursor-pointer` on custom interactive surfaces. Colour, motion or sound never carries meaning alone. Entered text survives failure; distinguish "saved on device" from "synced".
+- **Accessibility:** twilight-muted text ≥ `/90` opacity; visible focus; touch targets ≥ 44×44px (`.hit-area` reaches it without growing the visual); icon-only controls get `aria-label` + `Tip`; tooltips never sole touch explanation; `cursor-pointer` on custom interactive surfaces. Colour, motion or sound never carries meaning alone. Entered text survives failure; distinguish "saved on device" from "synced".
 
 ## Startup & Loading
 

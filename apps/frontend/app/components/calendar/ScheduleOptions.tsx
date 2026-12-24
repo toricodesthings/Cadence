@@ -40,7 +40,7 @@ export function ScheduleOptions({
             <button
                 type="button"
                 aria-label={label}
-                className="press inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text"
+                className="hit-area press inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text"
                 onClick={(event) => {
                     event.preventDefault();
                     navigate(to);

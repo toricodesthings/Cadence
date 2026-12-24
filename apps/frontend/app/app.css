@@ -1109,6 +1109,22 @@ textarea:focus-visible {
         min-height: 44px;
     }
 
+    /* A 44px hit area on touch that leaves the visuals alone. */
+    @media (pointer: coarse) {
+        .hit-area {
+            position: relative;
+        }
+        .hit-area::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: max(100%, 44px);
+            height: max(100%, 44px);
+            translate: -50% -50%;
+        }
+    }
+
     .btn-icon {
         min-width: 44px;
         min-height: 44px;
