@@ -6,6 +6,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Sheets, menus and buttons that feel right under your hand.
+
+### Changed
+
+- Phones and tablets: round glass header and close buttons, and X is on the left in every sheet.
+- A narrow window used with a mouse now shows the icon rail instead of the phone dock.
+- The phone task menu has Reschedule, and every page menu is now called "Page options".
+- Arrow keys now move through view switchers and colour choices.
+
+### Fixed
+
+- A sheet can be caught while it moves, no longer jumps when interrupted, and an upward flick keeps it.
+- On touch screens a menu no longer picks an item with the click that opened it.
+- Keyboard focus is now a clear ring everywhere, and returns to where you were when a dialog closes.
+- Faint text is easier to read on light and custom backgrounds, and tiny text and touch targets are bigger.
+- The add button closes with Escape, stays clear of your last row, and the add sheet fits small phones.
+- Reduced motion is followed everywhere, including dialogs.
+
 ## [3.0.6] - 2026-12-23
 
 Quick edits are kept, calendars start on your day, and our privacy page now matches the app.
