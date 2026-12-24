@@ -51,12 +51,15 @@ export function dropPatterns(node: unknown): unknown {
 
 const BOUNDS = new Set(["minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems", "default"]);
 
+const isSlimmedAway = (key: string, value: unknown) =>
+    BOUNDS.has(key) || (key === "additionalProperties" && value === false);
+
 export function slimSchema(node: unknown): unknown {
     if (Array.isArray(node)) return node.map(slimSchema);
     if (!node || typeof node !== "object") return node;
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(node)) {
-        if (BOUNDS.has(key) || (key === "additionalProperties" && value === false)) continue;
+        if (isSlimmedAway(key, value)) continue;
         out[key] =
             key === "properties" && value && typeof value === "object"
                 ? Object.fromEntries(Object.entries(value).map(([name, schema]) => [name, slimSchema(schema)]))
@@ -65,18 +68,20 @@ export function slimSchema(node: unknown): unknown {
     return foldAnyOf(out);
 }
 
+function literalTypeOf(anyOf: Record<string, unknown>[]): string | null {
+    const first = anyOf[0];
+    const type = isRecord(first) && typeof first.type === "string" ? first.type : null;
+    const literals =
+        type !== null &&
+        anyOf.every((b) => isRecord(b) && "const" in b && b.type === type && Object.keys(b).length === 2);
+    return literals ? type : null;
+}
+
 function foldAnyOf(node: Record<string, unknown>): Record<string, unknown> {
     const { anyOf, ...rest } = node;
     if (!Array.isArray(anyOf) || anyOf.length < 2) return node;
-    const first = anyOf[0];
-    const firstType = isRecord(first) && typeof first.type === "string" ? first.type : null;
-    const literals =
-        firstType !== null &&
-        anyOf.every(
-            (b): b is Record<string, unknown> =>
-                isRecord(b) && "const" in b && b.type === firstType && Object.keys(b).length === 2,
-        );
-    if (literals) return { ...rest, type: firstType, enum: anyOf.map((b) => b.const) };
+    const literalType = literalTypeOf(anyOf);
+    if (literalType !== null) return { ...rest, type: literalType, enum: anyOf.map((b) => b.const) };
     const nonNull = anyOf.filter((b) => !isRecord(b) || b.type !== "null");
     const [only] = nonNull;
     if (
@@ -151,6 +156,37 @@ function withoutNilIds(value: unknown, path: string, ignored: string[]): unknown
     return out;
 }
 
+const valueAt = (input: unknown, path: PropertyKey[]): unknown =>
+    path.reduce<unknown>(
+        (node, key) => (node && typeof node === "object" ? (node as Record<string, unknown>)[String(key)] : undefined),
+        input,
+    );
+
+function issuePaths(error: unknown, input: unknown): PropertyKey[][] {
+    const err = error as { cause?: { issues?: unknown }; issues?: unknown } | undefined;
+    const issues = (err?.cause?.issues ?? err?.issues ?? []) as { path?: PropertyKey[] }[];
+    const paths = issues.map((issue) => issue.path ?? []);
+    const initialLength = paths.length;
+    for (let i = 0; i < initialLength; i++) {
+        const path = paths[i]!;
+        const target = valueAt(input, path);
+        if (isRecord(target))
+            paths.push(
+                ...Object.entries(target)
+                    .filter(([, v]) => v !== null && !isRecord(v) && isPlaceholder(v))
+                    .map(([key]) => [...path, key]),
+            );
+    }
+    return paths;
+}
+
+const placeholderPaths = (paths: PropertyKey[][], input: unknown) =>
+    paths.filter((path, i) => {
+        if (!path.length || paths.findIndex((p) => p.join(".") === path.join(".")) !== i) return false;
+        const parent = valueAt(input, path.slice(0, -1));
+        return isRecord(parent) && String(path.at(-1)) in parent && isPlaceholder(parent[String(path.at(-1))]);
+    });
+
 export async function validateLenient<R extends { success: boolean; value?: unknown; error?: unknown }>(
     validate: (value: unknown) => PromiseLike<R> | R,
     value: unknown,
@@ -163,38 +199,8 @@ export async function validateLenient<R extends { success: boolean; value?: unkn
             if (ignored.length && isRecord(result.value)) (result.value as Record<symbol, unknown>)[IGNORED] = ignored;
             return result;
         }
-        const err = result.error as { cause?: { issues?: unknown }; issues?: unknown } | undefined;
-        const issues = (err?.cause?.issues ?? err?.issues ?? []) as { path?: PropertyKey[] }[];
-        const at = (path: PropertyKey[]): unknown =>
-            path.reduce<unknown>(
-                (node, key) =>
-                    node && typeof node === "object" ? (node as Record<string, unknown>)[String(key)] : undefined,
-                input,
-            );
-        const paths = issues.map((issue) => issue.path ?? []);
-        const initialLength = paths.length;
-        for (let i = 0; i < initialLength; i++) {
-            const path = paths[i]!;
-            const target = at(path);
-            if (isRecord(target))
-                paths.push(
-                    ...Object.entries(target)
-                        .filter(([, v]) => v !== null && !isRecord(v) && isPlaceholder(v))
-                        .map(([key]) => [...path, key]),
-                );
-        }
-        const fixes =
-            pass < 2
-                ? paths.filter((path, i) => {
-                      if (!path.length || paths.findIndex((p) => p.join(".") === path.join(".")) !== i) return false;
-                      const parent = at(path.slice(0, -1));
-                      return (
-                          isRecord(parent) &&
-                          String(path.at(-1)) in parent &&
-                          isPlaceholder(parent[String(path.at(-1))])
-                      );
-                  })
-                : [];
+        const paths = issuePaths(result.error, input);
+        const fixes = pass < 2 ? placeholderPaths(paths, input) : [];
         if (!fixes.length) return result;
         input = structuredClone(input);
         for (const path of fixes) {

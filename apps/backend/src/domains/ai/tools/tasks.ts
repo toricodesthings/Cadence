@@ -151,6 +151,237 @@ const buildTaskPatch = (
     }),
 });
 
+const listFilters = (args: {
+    state?: Parameters<typeof buildTaskWhereClause>[1]["state"];
+    projectId?: string;
+    pinned?: boolean;
+    noDate?: boolean;
+    missingStructure?: boolean;
+}) => ({
+    state: args.state,
+    projectId: args.projectId,
+    isPinned: args.pinned || undefined,
+    hasNoDate: args.missingStructure || args.noDate || undefined,
+    hasNoProject: args.missingStructure || undefined,
+});
+
+type TaskDraftEntry = z.infer<typeof taskDraftSchema> & { inboxItemId?: string };
+type DraftSource = {
+    draft: Omit<TaskDraftEntry, "fromImage" | "said" | "tagNames" | "hideUntil" | "tagIds" | "inboxItemId"> & {
+        effortOrigin?: "manual";
+    };
+    allTagIds: string[];
+    hideUntil: TaskDraftEntry["hideUntil"];
+    destAccess: ListAccess | undefined;
+    changes: LiveChange[];
+};
+type CreatedTask = { taskId: string; title: string; subtaskIds?: string[]; inboxItemId?: string };
+type Placement = Parameters<typeof reorderTasks>[3];
+type TaskPatch = z.infer<typeof taskPatchSchema>;
+
+const sameTitleRefusal = (dupes: Awaited<ReturnType<typeof sharedCreateDuplicates>>) => ({
+    result: {
+        created: [],
+        placed: [],
+        sameTitle: dupes,
+        note: "Nothing created: an open task with this title already exists in the shared list. Ask if they still want to add another, or call again with sameTitleOk: true.",
+    },
+    id: dupes[0].id,
+});
+
+const isShared = (access: ListAccess | null | undefined): access is ListAccess =>
+    !!access && access.audience.length > 1;
+
+async function draftAccesses(tx: Tx, userId: string, drafts: TaskDraftEntry[]) {
+    const accessByList = new Map<string, ListAccess>();
+    for (const d of drafts) {
+        if (d.projectId && !accessByList.has(d.projectId)) {
+            const access = await listAccess(tx, userId, d.projectId);
+            requireEdit(access);
+            if (access.audience.length > 1) await assertListRoom(tx, access.listId);
+            accessByList.set(d.projectId, access);
+        }
+    }
+    return accessByList;
+}
+
+async function placedBetween(
+    tx: Tx,
+    userId: string,
+    byList: Map<string | null, string[]>,
+    accessByList: Map<string, ListAccess>,
+    placement: Placement,
+) {
+    const ownerOf = (projectId: string | null) =>
+        (projectId ? accessByList.get(projectId)?.ownerId : undefined) ?? userId;
+    for (const [projectId, ids] of byList) await reorderTasks(tx, ownerOf(projectId), ids, placement);
+    const placed = [];
+    for (const [projectId, ids] of byList) {
+        const rows = await tx
+            .select({ id: tasks.id, title: tasks.title })
+            .from(tasks)
+            .where(
+                and(
+                    eq(tasks.userId, ownerOf(projectId)),
+                    projectId ? eq(tasks.projectId, projectId) : isNull(tasks.projectId),
+                    inArray(tasks.state, OPEN_TASK_STATES),
+                ),
+            )
+            .orderBy(asc(tasks.orderIndex), asc(tasks.id));
+        const first = rows.findIndex((row) => row.id === ids[0]);
+        const last = rows.findIndex((row) => row.id === ids.at(-1));
+        placed.push({
+            projectId,
+            after: rows[first - 1]?.title ?? null,
+            before: rows[last + 1]?.title ?? null,
+        });
+    }
+    return placed;
+}
+
+async function editableSources(tx: Tx, userId: string, taskIds: string[]) {
+    const groups = await tasksByOwner(tx, userId, taskIds);
+    const accessByTask = new Map<string, { ownerId: string; access: ListAccess | null }>();
+    for (const group of groups) {
+        requireEdit(group.access);
+        if (isShared(group.access)) await assertListRoom(tx, group.access.listId);
+        const ownerId = group.access?.ownerId ?? userId;
+        for (const id of group.ids) accessByTask.set(id, { ownerId, access: group.access });
+    }
+    return { groups, accessByTask };
+}
+
+async function copyTask(tx: Tx, ownerId: string, source: { taskId: string; title?: string; targetDate?: string }) {
+    const copy = await duplicateTask(tx, ownerId, source.taskId, source.title);
+    if (!source.targetDate) return copy;
+    const [moved] = await rescheduleTasks(tx, ownerId, { taskIds: [copy.id], date: source.targetDate });
+    return moved ? toTask(moved, copy.tagIds) : copy;
+}
+
+const changesNothing = (fields: object, patch: TaskPatch) =>
+    [
+        ...Object.values(fields),
+        patch.checkInAt,
+        patch.hideUntil,
+        patch.fixed,
+        patch.note,
+        patch.appendNote,
+        patch.addTagNames?.length || undefined,
+        patch.removeTagNames?.length || undefined,
+        patch.addTagIds?.length || undefined,
+        patch.removeTagIds?.length || undefined,
+    ].every((v) => v === undefined);
+
+interface TaskEdit {
+    fields: Record<string, unknown> & {
+        reminderAt?: string | null;
+        projectId?: string | null;
+        sectionId?: string | null;
+    };
+    extra: { checkInAt?: string | null; hideUntil?: string | null; fixed?: boolean };
+    note?: string;
+    appendNote?: string;
+    destAccess: ListAccess | null;
+    tags: { addTagIds: string[]; removeTagIds: string[]; tagOwnerId: string };
+}
+
+type EditedRows = Awaited<ReturnType<typeof updateTasks>>;
+type OwnerGroup = Awaited<ReturnType<typeof tasksByOwner>>[number];
+
+const changesTask = (shared: object, { extra, note, appendNote }: TaskEdit) =>
+    Object.keys(shared).length > 0 ||
+    extra.checkInAt !== undefined ||
+    extra.hideUntil !== undefined ||
+    extra.fixed !== undefined ||
+    note !== undefined ||
+    Boolean(appendNote);
+
+async function editAsGuest(
+    tx: Tx,
+    userId: string,
+    ownerId: string,
+    group: OwnerGroup,
+    edit: TaskEdit,
+): Promise<EditedRows> {
+    const { reminderAt, ...shared } = edit.fields;
+    if (reminderAt !== undefined && !changesTask(shared, edit)) {
+        await applyPersonalReminders(tx, userId, group.ids, reminderAt);
+        if (edit.tags.addTagIds.length || edit.tags.removeTagIds.length) {
+            await updateTasks(tx, ownerId, { taskIds: group.ids, patch: {}, ...edit.tags });
+        }
+        return tx.select().from(tasks).where(inArray(tasks.id, group.ids));
+    }
+    requireEdit(group.access);
+    if (edit.fields.projectId !== undefined && edit.fields.projectId !== group.access?.listId) {
+        throw new AppError(403, "OWNER_ONLY", "Only the owner of this list can move its tasks to another list.");
+    }
+    const rows = await updateTasks(tx, ownerId, {
+        taskIds: group.ids,
+        patch: buildTaskPatch(shared, edit.extra),
+        ...edit.tags,
+    });
+    if (reminderAt !== undefined) await applyPersonalReminders(tx, userId, group.ids, reminderAt);
+    return rows;
+}
+
+async function moveIntoList(
+    tx: Tx,
+    userId: string,
+    taskIds: string[],
+    destAccess: ListAccess,
+    edit: TaskEdit,
+): Promise<EditedRows> {
+    const { reminderAt, projectId: _p, sectionId: _s, ...remaining } = edit.fields;
+    await assertListRoom(tx, destAccess.listId);
+    for (const id of taskIds)
+        throwIfNotFound(
+            await moveTaskToSharedList(tx, id, destAccess.listId, edit.fields.sectionId ?? null),
+            "Task or list",
+        );
+    const rows = await updateTasks(tx, destAccess.ownerId, {
+        taskIds,
+        patch: buildTaskPatch(remaining, edit.extra),
+        ...edit.tags,
+    });
+    if (reminderAt !== undefined) await applyPersonalReminders(tx, userId, taskIds, reminderAt);
+    return rows;
+}
+
+async function editAsOwner(tx: Tx, userId: string, group: OwnerGroup, edit: TaskEdit): Promise<EditedRows> {
+    requireEdit(group.access);
+    const { destAccess } = edit;
+    if (destAccess && destAccess.ownerId !== userId) return moveIntoList(tx, userId, group.ids, destAccess, edit);
+    if (isShared(destAccess)) {
+        await assertListRoom(tx, destAccess.listId);
+        for (const id of group.ids) await dropTaskLearningRows(tx, userId, id);
+    }
+    return updateTasks(tx, userId, {
+        taskIds: group.ids,
+        patch: buildTaskPatch(edit.fields, edit.extra),
+        ...edit.tags,
+    });
+}
+
+function editGroup(tx: Tx, userId: string, group: OwnerGroup, edit: TaskEdit) {
+    const ownerId = group.access?.ownerId ?? userId;
+    return ownerId !== userId ? editAsGuest(tx, userId, ownerId, group, edit) : editAsOwner(tx, userId, group, edit);
+}
+
+async function destinationAccess(tx: Tx, userId: string, projectId: string | null | undefined) {
+    const access = projectId ? await listAccess(tx, userId, projectId) : null;
+    if (access) requireEdit(access);
+    return access;
+}
+
+function viewLimits(view: NonNullable<ReturnType<typeof readFocusView>>) {
+    const limits: (SQL | undefined)[] = [];
+    if (view.priorityMin !== null) limits.push(gte(tasks.priority, view.priorityMin));
+    if (view.effortMin !== null) limits.push(or(isNull(tasks.effort), gte(tasks.effort, view.effortMin)));
+    if (view.effortMax !== null) limits.push(or(isNull(tasks.effort), lte(tasks.effort, view.effortMax)));
+    if (view.durationMaxMinutes !== null) limits.push(lte(tasks.durationEstimate, view.durationMaxMinutes));
+    return limits;
+}
+
 async function taskLive(tx: Tx, accesses: (ListAccess | null)[], rows: Awaited<ReturnType<typeof updateTasks>>) {
     const sharedAccesses = accesses.filter((a) => a && a.audience.length > 1);
     if (!sharedAccesses.length) return [];
@@ -204,6 +435,23 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
         if (args.minPriority) conditions.push(gte(tasks.priority, args.minPriority));
         return conditions;
     };
+
+    async function viewFilters(
+        tx: Tx,
+        args: { focusViewId?: string; state?: unknown; sort?: "priority" | "list" | "date" },
+    ) {
+        const openOnly = inArray(tasks.state, OPEN_TASK_STATES);
+        if (!args.focusViewId) {
+            return { view: undefined, sort: args.sort, conditions: args.state ? [] : [openOnly] };
+        }
+        const applied = await focusViewConditions(tx, args.focusViewId);
+        const unstated = !args.state && !applied.hasStates;
+        return {
+            view: { name: applied.name },
+            sort: args.sort ?? applied.sort,
+            conditions: unstated ? [...applied.conditions, openOnly] : applied.conditions,
+        };
+    }
 
     return {
         get_tasks: tool({
@@ -260,31 +508,11 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                 let suggestionScope: SQL | undefined;
                 const result = await run.read("get_tasks", async (tx) => {
                     const conditions: (SQL | undefined)[] = [
-                        ...buildTaskWhereClause(
-                            userId,
-                            {
-                                state: args.state,
-                                projectId: args.projectId,
-                                isPinned: args.pinned || undefined,
-                                hasNoDate: args.missingStructure || args.noDate || undefined,
-                                hasNoProject: args.missingStructure || undefined,
-                            },
-                            zone,
-                            { shared: true },
-                        ),
+                        ...buildTaskWhereClause(userId, listFilters(args), zone, { shared: true }),
                         ne(tasks.interactionMode, "timetable"),
                     ];
-                    let sort = args.sort;
-                    let view: { name: string } | undefined;
-                    if (args.focusViewId) {
-                        const applied = await focusViewConditions(tx, args.focusViewId);
-                        conditions.push(...applied.conditions);
-                        view = { name: applied.name };
-                        sort ??= applied.sort;
-                        if (!args.state && !applied.hasStates) conditions.push(inArray(tasks.state, OPEN_TASK_STATES));
-                    } else if (!args.state) {
-                        conditions.push(inArray(tasks.state, OPEN_TASK_STATES));
-                    }
+                    const { view, sort, ...viewed } = await viewFilters(tx, args);
+                    conditions.push(...viewed.conditions);
                     conditions.push(...narrowingFilters(args));
                     if (args.query) {
                         const search = taskSearch(args.query, Object.values(taskPlaceColumns));
@@ -455,7 +683,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                 ),
             execute: async ({ tasks: drafts, to, beforeTaskId, afterTaskId, sameTitleOk }, { toolCallId }) => {
                 const result = await write<{
-                    created: { taskId: string; title: string; subtaskIds?: string[]; inboxItemId?: string }[];
+                    created: CreatedTask[];
                     placed: { projectId: string | null; after: string | null; before: string | null }[];
                     ignored?: string[];
                     sameTitle?: { id: string; title: string; projectId: string; createdBy?: string }[];
@@ -463,136 +691,31 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                 }>("create_tasks", toolCallId, async (tx) => {
                     if (!sameTitleOk) {
                         const dupes = await sharedCreateDuplicates(tx, drafts);
-                        if (dupes.length) {
-                            return {
-                                result: {
-                                    created: [],
-                                    placed: [],
-                                    sameTitle: dupes,
-                                    note: "Nothing created: an open task with this title already exists in the shared list. Ask if they still want to add another, or call again with sameTitleOk: true.",
-                                },
-                                id: dupes[0].id,
-                            };
-                        }
+                        if (dupes.length) return sameTitleRefusal(dupes);
                     }
-                    const accessByList = new Map<string, ListAccess>();
-                    for (const d of drafts) {
-                        if (d.projectId && !accessByList.has(d.projectId)) {
-                            const access = await listAccess(tx, userId, d.projectId);
-                            requireEdit(access);
-                            if (access.audience.length > 1) await assertListRoom(tx, access.listId);
-                            accessByList.set(d.projectId, access);
-                        }
-                    }
+                    const accessByList = await draftAccesses(tx, userId, drafts);
                     const named = await tagIdsByName(
                         tx,
                         drafts.flatMap((draft) => draft.tagNames ?? []),
                     );
-                    const created: { taskId: string; title: string; subtaskIds?: string[]; inboxItemId?: string }[] =
-                        [];
+                    const created: CreatedTask[] = [];
                     const liveChanges: LiveChange[] = [];
                     const ignored: string[] = [];
                     const efforts: (number | null)[] = [];
-                    for (const {
-                        fromImage,
-                        said,
-                        tagNames = [],
-                        hideUntil,
-                        tagIds = [],
-                        inboxItemId,
-                        ...unchecked
-                    } of drafts) {
-                        const checked = checkSaid(unchecked, said, ctx, !!fromImage?.priority);
-                        const draft = {
-                            ...checked.fields,
-                            ...(checked.effortOrigin && { effortOrigin: checked.effortOrigin }),
-                        };
-                        ignored.push(...(checked.ignored ?? []).map((reason) => `${unchecked.title}: ${reason}`));
-                        efforts.push(checked.fields.effort ?? null);
-                        const allTagIds = [...tagIds, ...tagNames.map((name) => named.get(name.trim().toLowerCase())!)];
-                        const destAccess = draft.projectId ? accessByList.get(draft.projectId) : undefined;
-                        const ownerId = destAccess?.ownerId ?? userId;
-                        if (!inboxItemId) {
-                            const made = await createTasks(
-                                tx,
-                                ownerId,
-                                [{ ...draft, tagIds: allTagIds, notBefore: hideUntil }],
-                                { createdBy: userId, tagOwnerId: userId },
-                            );
-                            created.push(
-                                ...made.map(({ taskId, title, subtaskIds }) => ({ taskId, title, subtaskIds })),
-                            );
-                            if (destAccess && destAccess.audience.length > 1) {
-                                liveChanges.push(
-                                    ...made.map((item) => ({
-                                        type: "task" as const,
-                                        task: toTask(item.row, item.tagIds),
-                                    })),
-                                );
-                            }
-                            continue;
-                        }
-                        const { subtasks: steps, note, fixed: _fixed, ...fields } = draft;
-                        const { task, broadcast } = await processCapture(
-                            tx,
-                            userId,
-                            inboxItemId,
-                            {
-                                ...fields,
-                                dueDate: fields.dueDate ?? null,
-                                scheduledStart: fields.scheduledStart ?? null,
-                                scheduledEnd: fields.scheduledEnd ?? null,
-                                projectId: fields.projectId ?? null,
-                                sectionId: fields.sectionId ?? null,
-                                reminderAt: fields.reminderAt ?? null,
-                                notBefore: hideUntil ?? null,
-                                tagIds: allTagIds,
-                            },
-                            { subtasks: steps, note },
-                        );
-                        created.push({ inboxItemId, taskId: task.id, title: task.title });
-                        if (destAccess && destAccess.audience.length > 1 && broadcast) {
-                            liveChanges.push({ type: "task", task: broadcast });
-                        }
+                    for (const entry of drafts) {
+                        const made = await createFromDraft(tx, entry, named, accessByList);
+                        ignored.push(...made.ignored);
+                        efforts.push(made.effort);
+                        created.push(...made.created);
+                        liveChanges.push(...made.changes);
                     }
-                    const placement = to
-                        ? { to }
-                        : beforeTaskId
-                          ? { beforeTaskId }
-                          : afterTaskId
-                            ? { afterTaskId }
-                            : { to: (await newTaskPlacement(tx)) ?? ("bottom" as const) };
+                    const placement = await placementFor(tx, { to, beforeTaskId, afterTaskId });
                     const byList = new Map<string | null, string[]>();
                     created.forEach((c, i) => {
                         const list = drafts[i].projectId ?? null;
                         byList.set(list, [...(byList.get(list) ?? []), c.taskId]);
                     });
-                    for (const [projectId, ids] of byList) {
-                        const ownerId = (projectId ? accessByList.get(projectId)?.ownerId : undefined) ?? userId;
-                        await reorderTasks(tx, ownerId, ids, placement);
-                    }
-                    const placed = [];
-                    for (const [projectId, ids] of byList) {
-                        const ownerId = (projectId ? accessByList.get(projectId)?.ownerId : undefined) ?? userId;
-                        const rows = await tx
-                            .select({ id: tasks.id, title: tasks.title })
-                            .from(tasks)
-                            .where(
-                                and(
-                                    eq(tasks.userId, ownerId),
-                                    projectId ? eq(tasks.projectId, projectId) : isNull(tasks.projectId),
-                                    inArray(tasks.state, OPEN_TASK_STATES),
-                                ),
-                            )
-                            .orderBy(asc(tasks.orderIndex), asc(tasks.id));
-                        const first = rows.findIndex((row) => row.id === ids[0]);
-                        const last = rows.findIndex((row) => row.id === ids.at(-1));
-                        placed.push({
-                            projectId,
-                            after: rows[first - 1]?.title ?? null,
-                            before: rows[last + 1]?.title ?? null,
-                        });
-                    }
+                    const placed = await placedBetween(tx, userId, byList, accessByList, placement);
                     const guesses = await effortGuesses(
                         tx,
                         userId,
@@ -649,39 +772,18 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
             }),
             execute: async ({ tasks: sources }, { toolCallId }) =>
                 write("duplicate_tasks", toolCallId, async (tx) => {
-                    const groups = await tasksByOwner(
+                    const { groups, accessByTask } = await editableSources(
                         tx,
                         userId,
                         sources.map((s) => s.taskId),
                     );
-                    const accessByTask = new Map<string, { ownerId: string; access: ListAccess | null }>();
-                    for (const group of groups) {
-                        requireEdit(group.access);
-                        if (group.access && group.access.audience.length > 1) {
-                            await assertListRoom(tx, group.access.listId);
-                        }
-                        const ownerId = group.access?.ownerId ?? userId;
-                        for (const id of group.ids) {
-                            accessByTask.set(id, { ownerId, access: group.access });
-                        }
-                    }
                     const created: { taskId: string; title: string; from: string }[] = [];
                     const liveChanges: LiveChange[] = [];
-                    for (const { taskId, title, targetDate } of sources) {
-                        const info = accessByTask.get(taskId);
-                        const ownerId = info?.ownerId ?? userId;
-                        let copy = await duplicateTask(tx, ownerId, taskId, title);
-                        if (targetDate) {
-                            const [moved] = await rescheduleTasks(tx, ownerId, {
-                                taskIds: [copy.id],
-                                date: targetDate,
-                            });
-                            if (moved) copy = toTask(moved, copy.tagIds);
-                        }
-                        created.push({ taskId: copy.id, title: copy.title, from: taskId });
-                        if (info?.access && info.access.audience.length > 1) {
-                            liveChanges.push({ type: "task", task: copy });
-                        }
+                    for (const source of sources) {
+                        const info = accessByTask.get(source.taskId);
+                        const copy = await copyTask(tx, info?.ownerId ?? userId, source);
+                        created.push({ taskId: copy.id, title: copy.title, from: source.taskId });
+                        if (isShared(info?.access)) liveChanges.push({ type: "task", task: copy });
                     }
                     const live = scopeLiveBroadcasts(
                         groups.map((g) => g.access),
@@ -728,13 +830,12 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                 const result = await write("update_tasks", toolCallId, async (tx) => {
                     await assertTasksNotStale(tx, taskIds, ctx, expectedUpdatedAt);
                     const groups = await tasksByOwner(tx, userId, taskIds);
-                    const destAccess = patch.projectId ? await listAccess(tx, userId, patch.projectId) : null;
-                    if (destAccess) requireEdit(destAccess);
+                    const destAccess = await destinationAccess(tx, userId, patch.projectId);
                     const {
-                        addTagIds = [],
-                        addTagNames,
-                        removeTagIds = [],
-                        removeTagNames,
+                        addTagIds: _addTagIds,
+                        addTagNames: _addTagNames,
+                        removeTagIds: _removeTagIds,
+                        removeTagNames: _removeTagNames,
                         note,
                         appendNote,
                         noteVersion,
@@ -749,110 +850,28 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                         ...checked.fields,
                         ...(checked.effortOrigin && { effortOrigin: checked.effortOrigin }),
                     };
-                    const rest = [
-                        checkInAt,
-                        hideUntil,
-                        fixed,
-                        note,
-                        appendNote,
-                        addTagNames?.length || undefined,
-                        removeTagNames?.length || undefined,
-                        addTagIds.length || undefined,
-                        removeTagIds.length || undefined,
-                    ];
-                    if (checked.ignored && [...Object.values(checked.fields), ...rest].every((v) => v === undefined)) {
+                    if (checked.ignored && changesNothing(checked.fields, patch)) {
                         return { result: { updated: 0, ignored: checked.ignored }, id: taskIds[0] };
                     }
-                    const resolvedAddTags = [
-                        ...addTagIds,
-                        ...(addTagNames?.length ? await findOrCreateTags(tx, userId, addTagNames) : []),
-                    ];
-                    const resolvedRemoveTags = [
-                        ...removeTagIds,
-                        ...(removeTagNames?.length ? await existingTagIds(tx, removeTagNames) : []),
-                    ];
-                    const allRows: Awaited<ReturnType<typeof updateTasks>> = [];
+                    const edit: TaskEdit = {
+                        fields,
+                        extra: { checkInAt, hideUntil, fixed },
+                        note,
+                        appendNote,
+                        destAccess,
+                        tags: await tagEditFor(tx, patch),
+                    };
+                    const allRows: EditedRows = [];
                     const touchedAccesses: (ListAccess | null)[] = [destAccess];
-                    let resetNoteTaskId: string | undefined;
 
                     for (const group of groups) {
                         touchedAccesses.push(group.access);
-                        const ownerId = group.access?.ownerId ?? userId;
-                        const guest = ownerId !== userId;
-                        const { reminderAt, ...nonReminderFields } = fields;
-                        const hasSharedChanges =
-                            Object.keys(nonReminderFields).length > 0 ||
-                            checkInAt !== undefined ||
-                            hideUntil !== undefined ||
-                            fixed !== undefined ||
-                            note !== undefined ||
-                            Boolean(appendNote);
-                        if (guest && !hasSharedChanges && reminderAt !== undefined) {
-                            await applyPersonalReminders(tx, userId, group.ids, reminderAt);
-                            if (resolvedAddTags.length || resolvedRemoveTags.length) {
-                                await updateTasks(tx, ownerId, {
-                                    taskIds: group.ids,
-                                    patch: {},
-                                    addTagIds: resolvedAddTags,
-                                    removeTagIds: resolvedRemoveTags,
-                                    tagOwnerId: userId,
-                                });
-                            }
-                            const rows = await tx.select().from(tasks).where(inArray(tasks.id, group.ids));
-                            allRows.push(...rows);
-                            continue;
-                        }
-                        requireEdit(group.access);
-                        if (guest && fields.projectId !== undefined && fields.projectId !== group.access?.listId) {
-                            throw new AppError(
-                                403,
-                                "OWNER_ONLY",
-                                "Only the owner of this list can move its tasks to another list.",
-                            );
-                        }
-                        if (!guest && destAccess && destAccess.ownerId !== userId) {
-                            await assertListRoom(tx, destAccess.listId);
-                            for (const id of group.ids)
-                                throwIfNotFound(
-                                    await moveTaskToSharedList(tx, id, destAccess.listId, fields.sectionId ?? null),
-                                    "Task or list",
-                                );
-                            const { projectId: _p, sectionId: _s, ...remaining } = nonReminderFields;
-                            const rows = await updateTasks(tx, destAccess.ownerId, {
-                                taskIds: group.ids,
-                                patch: buildTaskPatch(remaining, { checkInAt, hideUntil, fixed }),
-                                addTagIds: resolvedAddTags,
-                                removeTagIds: resolvedRemoveTags,
-                                tagOwnerId: userId,
-                            });
-                            if (reminderAt !== undefined) {
-                                await applyPersonalReminders(tx, userId, group.ids, reminderAt);
-                            }
-                            allRows.push(...rows);
-                            continue;
-                        }
-                        if (!guest && destAccess && destAccess.audience.length > 1) {
-                            await assertListRoom(tx, destAccess.listId);
-                            for (const id of group.ids) await dropTaskLearningRows(tx, userId, id);
-                        }
-                        const rows = await updateTasks(tx, ownerId, {
-                            taskIds: group.ids,
-                            patch: buildTaskPatch(guest ? nonReminderFields : fields, { checkInAt, hideUntil, fixed }),
-                            addTagIds: resolvedAddTags,
-                            removeTagIds: resolvedRemoveTags,
-                            tagOwnerId: userId,
-                        });
-                        if (guest && reminderAt !== undefined) {
-                            await applyPersonalReminders(tx, userId, group.ids, reminderAt);
-                        }
-                        allRows.push(...rows);
+                        allRows.push(...(await editGroup(tx, userId, group, edit)));
                     }
-                    if (note !== undefined || appendNote) {
-                        const firstOwner = destAccess?.ownerId ?? groups[0]?.access?.ownerId ?? userId;
-                        await changeNote(tx, firstOwner, taskIds[0], { note, appendNote, noteVersion }, noteLimit);
-                        const isSharedNote = touchedAccesses.some((a) => a && a.audience.length > 1);
-                        if (isSharedNote) resetNoteTaskId = taskIds[0];
-                    }
+                    const resetNoteTaskId = await editNote(tx, taskIds[0], edit, noteVersion, {
+                        groups,
+                        touchedAccesses,
+                    });
                     const changes = hasTaskTemporalMutation(fields) ? { rescheduled: allRows } : undefined;
                     const live = await taskLive(tx, touchedAccesses, allRows);
                     return {
@@ -957,19 +976,12 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                     "set_task_state",
                     toolCallId,
                     async (tx) => {
-                        const { taskIds, state, waitingOn, checkInAt, sameTitleOk, expectedUpdatedAt } = input;
+                        const { taskIds, state, waitingOn, checkInAt, expectedUpdatedAt } = input;
                         await assertTasksNotStale(tx, taskIds, ctx, expectedUpdatedAt);
                         const before = await tasksBefore(tx, taskIds);
                         const groups = await tasksByOwner(tx, userId, taskIds);
                         for (const group of groups) requireEdit(group.access);
-                        const tapped =
-                            !ctx.approvalMode ||
-                            approvalFor(ctx.approvalMode)({ toolCall: { toolName: "set_task_state", input } }) !==
-                                undefined;
-                        const twins =
-                            (state === "COMPLETE" || state === "ARCHIVED") && !tapped && !sameTitleOk
-                                ? await sameTitled(tx, before)
-                                : [];
+                        const twins = await heldTwins(tx, input, before);
                         if (twins.length) {
                             return {
                                 result: {
@@ -1200,6 +1212,113 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
             ?.tasks?.newTaskPlacement;
     }
 
+    async function createFromDraft(
+        tx: Tx,
+        entry: TaskDraftEntry,
+        named: Map<string, string>,
+        accessByList: Map<string, ListAccess>,
+    ) {
+        const { fromImage, said, tagNames = [], hideUntil, tagIds = [], inboxItemId, ...unchecked } = entry;
+        const checked = checkSaid(unchecked, said, ctx, !!fromImage?.priority);
+        const draft = {
+            ...checked.fields,
+            ...(checked.effortOrigin && { effortOrigin: checked.effortOrigin }),
+        };
+        const ignored = (checked.ignored ?? []).map((reason) => `${unchecked.title}: ${reason}`);
+        const effort = checked.fields.effort ?? null;
+        const allTagIds = [...tagIds, ...tagNames.map((name) => named.get(name.trim().toLowerCase())!)];
+        const destAccess = draft.projectId ? accessByList.get(draft.projectId) : undefined;
+        const changes: LiveChange[] = [];
+        const from = { draft, allTagIds, hideUntil, destAccess, changes };
+        const created = inboxItemId ? await createFromCapture(tx, inboxItemId, from) : await createPlain(tx, from);
+        return { created, changes, ignored, effort };
+    }
+
+    async function createPlain(tx: Tx, from: DraftSource): Promise<CreatedTask[]> {
+        const { draft, allTagIds, hideUntil, destAccess, changes } = from;
+        const made = await createTasks(
+            tx,
+            destAccess?.ownerId ?? userId,
+            [{ ...draft, tagIds: allTagIds, notBefore: hideUntil }],
+            { createdBy: userId, tagOwnerId: userId },
+        );
+        if (isShared(destAccess)) {
+            changes.push(...made.map((item) => ({ type: "task" as const, task: toTask(item.row, item.tagIds) })));
+        }
+        return made.map(({ taskId, title, subtaskIds }) => ({ taskId, title, subtaskIds }));
+    }
+
+    async function createFromCapture(tx: Tx, inboxItemId: string, from: DraftSource): Promise<CreatedTask[]> {
+        const { draft, allTagIds, hideUntil, destAccess, changes } = from;
+        const { subtasks: steps, note, fixed: _fixed, ...fields } = draft;
+        const { task, broadcast } = await processCapture(
+            tx,
+            userId,
+            inboxItemId,
+            {
+                ...fields,
+                dueDate: fields.dueDate ?? null,
+                scheduledStart: fields.scheduledStart ?? null,
+                scheduledEnd: fields.scheduledEnd ?? null,
+                projectId: fields.projectId ?? null,
+                sectionId: fields.sectionId ?? null,
+                reminderAt: fields.reminderAt ?? null,
+                notBefore: hideUntil ?? null,
+                tagIds: allTagIds,
+            },
+            { subtasks: steps, note },
+        );
+        if (isShared(destAccess) && broadcast) changes.push({ type: "task", task: broadcast });
+        return [{ inboxItemId, taskId: task.id, title: task.title }];
+    }
+
+    async function placementFor(
+        tx: Tx,
+        { to, beforeTaskId, afterTaskId }: { to?: "top" | "bottom"; beforeTaskId?: string; afterTaskId?: string },
+    ): Promise<Placement> {
+        if (to) return { to };
+        if (beforeTaskId) return { beforeTaskId };
+        if (afterTaskId) return { afterTaskId };
+        return { to: (await newTaskPlacement(tx)) ?? "bottom" };
+    }
+
+    async function editNote(
+        tx: Tx,
+        taskId: string,
+        { note, appendNote, destAccess }: TaskEdit,
+        noteVersion: number | undefined,
+        { groups, touchedAccesses }: { groups: OwnerGroup[]; touchedAccesses: (ListAccess | null)[] },
+    ) {
+        if (note === undefined && !appendNote) return undefined;
+        const firstOwner = destAccess?.ownerId ?? groups[0]?.access?.ownerId ?? userId;
+        await changeNote(tx, firstOwner, taskId, { note, appendNote, noteVersion }, noteLimit);
+        return touchedAccesses.some(isShared) ? taskId : undefined;
+    }
+
+    async function tagEditFor(tx: Tx, patch: TaskPatch) {
+        const { addTagIds = [], addTagNames, removeTagIds = [], removeTagNames } = patch;
+        return {
+            addTagIds: [...addTagIds, ...(addTagNames?.length ? await findOrCreateTags(tx, userId, addTagNames) : [])],
+            removeTagIds: [
+                ...removeTagIds,
+                ...(removeTagNames?.length ? await existingTagIds(tx, removeTagNames) : []),
+            ],
+            tagOwnerId: userId,
+        };
+    }
+
+    async function heldTwins(
+        tx: Tx,
+        input: { state: string; sameTitleOk?: boolean },
+        before: Awaited<ReturnType<typeof tasksBefore>>,
+    ) {
+        const tapped =
+            !ctx.approvalMode ||
+            approvalFor(ctx.approvalMode)({ toolCall: { toolName: "set_task_state", input } }) !== undefined;
+        const closing = input.state === "COMPLETE" || input.state === "ARCHIVED";
+        return closing && !tapped && !input.sameTitleOk ? await sameTitled(tx, before) : [];
+    }
+
     async function tagIdsByName(tx: Tx, names: string[]) {
         const clean = names.map((name) => name.trim()).filter(Boolean);
         const ids = await findOrCreateTags(tx, userId, clean);
@@ -1222,6 +1341,11 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
         );
     }
 
+    function dueCondition(window: NonNullable<NonNullable<ReturnType<typeof readFocusView>>["dueWindow"]>) {
+        if (window === "overdue") return onOrBefore(addDays(ctx.today, -1), zone);
+        return or(hasNoDay(), onOrBefore(resolveDueWindow(window, ctx.today, weekStartsOn).to, zone));
+    }
+
     async function focusViewConditions(tx: Tx, id: string) {
         const [raw] = await tx
             .select()
@@ -1237,17 +1361,10 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
         if (view.tagIds.length) conditions.push(hasAnyTag(view.tagIds));
         if (view.needsDate) conditions.push(hasNoDay());
         if (view.needsProject) conditions.push(isNull(tasks.projectId));
-        if (view.priorityMin !== null) conditions.push(gte(tasks.priority, view.priorityMin));
-        if (view.effortMin !== null) conditions.push(or(isNull(tasks.effort), gte(tasks.effort, view.effortMin)));
-        if (view.effortMax !== null) conditions.push(or(isNull(tasks.effort), lte(tasks.effort, view.effortMax)));
-        if (view.durationMaxMinutes !== null) conditions.push(lte(tasks.durationEstimate, view.durationMaxMinutes));
+        conditions.push(...viewLimits(view));
         if (view.waitingOnly) conditions.push(eq(tasks.state, "WAITING"));
         if (view.missingStructureOnly) conditions.push(or(hasNoDay(), isNull(tasks.projectId)));
-        if (view.dueWindow === "overdue") conditions.push(onOrBefore(addDays(ctx.today, -1), zone));
-        else if (view.dueWindow)
-            conditions.push(
-                or(hasNoDay(), onOrBefore(resolveDueWindow(view.dueWindow, ctx.today, weekStartsOn).to, zone)),
-            );
+        if (view.dueWindow) conditions.push(dueCondition(view.dueWindow));
         const sort = ({ smart: "date", priority: "priority", manual: "list" } as const)[view.sortMode];
         return { name: row.name, conditions, sort, hasStates: view.states.length > 0 };
     }

@@ -63,6 +63,11 @@ const writeAsk = (tx: Tx, userId: string, settings: UserSettings, value: Duratio
 const lockedSettings = async (tx: Tx, userId: string): Promise<UserSettings> =>
     (await storedSettings(tx, userId, "update")) ?? {};
 
+const blockMinutesOf = (task: { scheduledStart: string | null; scheduledEnd: string | null }) =>
+    task.scheduledStart && task.scheduledEnd
+        ? Math.round((new Date(task.scheduledEnd).getTime() - new Date(task.scheduledStart).getTime()) / 60_000)
+        : null;
+
 export async function askDuration(
     tx: Tx,
     userId: string,
@@ -90,10 +95,7 @@ export async function askDuration(
         token,
         shownToken: state?.shownToken,
     });
-    const blockMinutes =
-        task.scheduledStart && task.scheduledEnd
-            ? Math.round((new Date(task.scheduledEnd).getTime() - new Date(task.scheduledStart).getTime()) / 60_000)
-            : null;
+    const blockMinutes = blockMinutesOf(task);
     return {
         token,
         completedAt: task.completedAt,
@@ -140,6 +142,13 @@ const reportValues = (
     return { lowMinutes, highMinutes, anchored, title: title.slice(0, 200), projectId, groupKey, saidOn };
 };
 
+async function clearMisses(tx: Tx, userId: string, token: string): Promise<void> {
+    const settings = await lockedSettings(tx, userId);
+    const state = askStateOf(settings);
+    if (state && state.token === token && state.misses > 0)
+        await writeAsk(tx, userId, settings, { ...state, misses: 0 });
+}
+
 export async function reportDuration(
     tx: Tx,
     userId: string,
@@ -174,12 +183,7 @@ export async function reportDuration(
         })
         .returning();
 
-    if (body.token) {
-        const settings = await lockedSettings(tx, userId);
-        const state = askStateOf(settings);
-        if (state && state.token === body.token && state.misses > 0)
-            await writeAsk(tx, userId, settings, { ...state, misses: 0 });
-    }
+    if (body.token) await clearMisses(tx, userId, body.token);
     return viewOf(row);
 }
 
@@ -412,6 +416,25 @@ export interface DurationHint {
     took?: number | string;
 }
 
+async function addTakesAbout(
+    tx: Tx,
+    userId: string,
+    open: readonly { id: string; title: string; projectId: string | null; recurrenceRule: string | null }[],
+    { now, today }: { now: Date; today?: LocalDate },
+    hints: Map<string, DurationHint>,
+): Promise<void> {
+    const resolvedToday = today ?? todayIn(await userZone(tx, userId), now);
+    const evidence = toDurationEvidence(await durationEvidence(tx, userId, now, true, resolvedToday));
+    for (const r of open) {
+        const guess = estimateDuration(
+            { taskId: r.recurrenceRule ? r.id : null, title: r.title, projectId: r.projectId },
+            evidence,
+            resolvedToday,
+        );
+        if (guess?.state === "supported") hints.set(r.id, { ...hints.get(r.id), takesAbout: guess.minutes });
+    }
+}
+
 export async function durationHints(
     tx: Tx,
     userId: string,
@@ -463,17 +486,6 @@ export async function durationHints(
             !r.durationEstimate &&
             r.interactionMode !== "timetable",
     );
-    if (open.length) {
-        const resolvedToday = today ?? todayIn(await userZone(tx, userId), now);
-        const evidence = toDurationEvidence(await durationEvidence(tx, userId, now, true, resolvedToday));
-        for (const r of open) {
-            const guess = estimateDuration(
-                { taskId: r.recurrenceRule ? r.id : null, title: r.title, projectId: r.projectId },
-                evidence,
-                resolvedToday,
-            );
-            if (guess?.state === "supported") hints.set(r.id, { ...hints.get(r.id), takesAbout: guess.minutes });
-        }
-    }
+    if (open.length) await addTakesAbout(tx, userId, open, { now, today }, hints);
     return hints;
 }

@@ -60,6 +60,25 @@ export function stepsPromptFor(input: StepsInput, smaller?: string[]): string {
         .join("\n\n");
 }
 
+const tidySteps = (drafted: string[]) =>
+    drafted
+        .map((s) => s.replace(/\s+/g, " ").trim())
+        .filter(Boolean)
+        .map((s) => (s.length > STEP_MAX_CHARS ? `${s.slice(0, STEP_MAX_CHARS - 1).trimEnd()}…` : s))
+        .slice(0, 7);
+
+function stepsFailure(error: unknown, userHash: string, startedAt: number): AppError {
+    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    logger.warn("ai", "ai_steps_failed", {
+        userHash,
+        reason: error instanceof Error ? error.name : "unknown",
+        ms: Date.now() - startedAt,
+    });
+    return timedOut
+        ? new AppError(504, "AI_TIMEOUT", "Couldn't suggest steps in time", true)
+        : new AppError(502, "AI_UPSTREAM_UNAVAILABLE", "Couldn't suggest steps", true);
+}
+
 export async function suggestSteps(
     env: Env,
     userHash: string,
@@ -87,22 +106,10 @@ export async function suggestSteps(
             ...spend,
         });
         await addDailySpend(env, spend.costUsd);
-        const steps = output.steps
-            .map((s) => s.replace(/\s+/g, " ").trim())
-            .filter(Boolean)
-            .map((s) => (s.length > STEP_MAX_CHARS ? `${s.slice(0, STEP_MAX_CHARS - 1).trimEnd()}…` : s))
-            .slice(0, 7);
+        const steps = tidySteps(output.steps);
         if (!steps.length) throw new Error("no steps");
         return { steps, tokens: (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0) };
     } catch (error) {
-        const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-        logger.warn("ai", "ai_steps_failed", {
-            userHash,
-            reason: error instanceof Error ? error.name : "unknown",
-            ms: Date.now() - startedAt,
-        });
-        throw timedOut
-            ? new AppError(504, "AI_TIMEOUT", "Couldn't suggest steps in time", true)
-            : new AppError(502, "AI_UPSTREAM_UNAVAILABLE", "Couldn't suggest steps", true);
+        throw stepsFailure(error, userHash, startedAt);
     }
 }

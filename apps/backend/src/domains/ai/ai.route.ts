@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import type { z } from "zod";
 import type { AppEnv } from "../../platform/types";
 import {
     createAgentUIStream,
@@ -336,6 +337,111 @@ function continuationOf(kept: boolean, edited: boolean, isRerun: boolean) {
     return isRerun ? "rerun" : "message";
 }
 
+function abandonTurn(
+    c: Context<AppEnv>,
+    turn: {
+        rlRedis: ReturnType<typeof getRateLimitRedis>;
+        admitted: Awaited<ReturnType<typeof admitChatTurn>>["admitted"];
+        redis: ReturnType<typeof getRedis>;
+        conversationId: string | undefined;
+        userId: string;
+        userKey: string;
+        userHash: string;
+        requestId: string;
+        reserved: number;
+        streamId: string;
+    },
+) {
+    const { rlRedis, admitted, redis, conversationId, userId, userKey, userHash, requestId, reserved, streamId } = turn;
+    if (rlRedis && admitted) {
+        c.executionCtx.waitUntil(settleTurn(c, rlRedis, admitted, userKey, reserved, 0, { requestId, userHash }));
+    }
+    if (redis && conversationId) {
+        c.executionCtx.waitUntil(closeActiveStream(c, redis, userId, userKey, conversationId, streamId, "failed"));
+    }
+}
+
+async function rewindToAnchor(tx: Tx, userId: string, conversationId: string, anchorId: string | null) {
+    if (anchorId === null) await deleteAllMessages(tx, userId, conversationId);
+    else await truncateMessagesAfter(tx, userId, conversationId, anchorId);
+}
+
+function isFirstTurnAfter(isRerun: boolean, kept: boolean, priorCount: number) {
+    if (!isRerun) return priorCount === 0;
+    return priorCount <= (kept ? 2 : 1);
+}
+
+function turnStatus(isAborted: boolean, failed: boolean) {
+    if (isAborted) return "aborted";
+    return failed ? "failed" : "complete";
+}
+
+function calledWrite(responseMessage: unknown): boolean {
+    return ((responseMessage as { parts?: Array<{ type: string }> }).parts ?? []).some(({ type }) => {
+        if (!type.startsWith("tool-")) return false;
+        const kind = (TOOL_CATALOG as Record<string, { kind: string } | undefined>)[type.slice(5)]?.kind;
+        return kind !== "read" && kind !== "ask";
+    });
+}
+
+function billedTokens(
+    status: string,
+    responseMessage: unknown,
+    { stepTokens, started, reserved }: { stepTokens: number; started: boolean; reserved: number },
+) {
+    if (status === "complete") return readMeteredTokens(responseMessage) || stepTokens;
+    return stepTokens + (started ? reserved : 0);
+}
+
+function tokensPerSecond(outputTokens: number | undefined, ttftMs: number | undefined, totalMs: number) {
+    const streamS = ttftMs === undefined ? 0 : (totalMs - ttftMs) / 1000;
+    return outputTokens && streamS > 0 ? Math.round(outputTokens / streamS) : undefined;
+}
+
+function usageFields(message: UIMessage, ttftMs: number | undefined, totalMs: number) {
+    const usage = (message.metadata as { totalUsage?: LanguageModelUsage } | undefined)?.totalUsage;
+    const outputTokens = usage?.outputTokens;
+    return {
+        inputTokens: usage?.inputTokens,
+        cachedInputTokens: usage?.inputTokenDetails?.cacheReadTokens,
+        cacheWriteTokens: usage?.inputTokenDetails?.cacheWriteTokens,
+        outputTokens,
+        reasoningTokens: usage?.outputTokenDetails?.reasoningTokens,
+        tokensPerSec: tokensPerSecond(outputTokens, ttftMs, totalMs),
+    };
+}
+
+async function saveStoppedReply(
+    c: Context<AppEnv>,
+    stop: {
+        redis: NonNullable<ReturnType<typeof getRedis>>;
+        userKey: string;
+        streamId: string;
+        userId: string;
+        conversationId: string;
+        message: NonNullable<z.infer<typeof stopStreamSchema>["assistantMessage"]>;
+    },
+) {
+    const { redis, userKey, streamId, userId, conversationId, message } = stop;
+    const meta = await readMeta(redis, userKey, streamId).catch(() => null);
+    if (meta?.userId !== userId || meta.messageId !== message.id) return;
+    try {
+        assertMessageWithinCaps(message);
+        const parts = message.parts.filter((part) => SNAPSHOT_PART_TYPES.has(part.type));
+        if (parts.length > 0) {
+            await withCallerRls(c, (tx) =>
+                saveAssistantMessage(
+                    tx,
+                    userId,
+                    conversationId,
+                    { ...message, parts },
+                    { status: "aborted", metadata: {}, onlyIfAbsent: true },
+                ),
+            );
+        }
+    } catch {}
+}
+
 async function deleteStoredImages(
     env: Env,
     userId: string,
@@ -463,10 +569,7 @@ export const aiRoutes = new Hono<AppEnv>()
                     model: modelId,
                 });
                 await assertNoLiveTurn(activeStreamId);
-                if (body.editAnchorId !== undefined) {
-                    if (body.editAnchorId === null) await deleteAllMessages(tx, userId, id);
-                    else await truncateMessagesAfter(tx, userId, id, body.editAnchorId);
-                }
+                if (body.editAnchorId !== undefined) await rewindToAnchor(tx, userId, id, body.editAnchorId);
                 const firstRows =
                     body.editAnchorId === undefined
                         ? await loadConversationMessages(tx, userId, id, { historyWindow: true })
@@ -479,7 +582,7 @@ export const aiRoutes = new Hono<AppEnv>()
                         : await loadConversationMessages(tx, userId, id, { historyWindow: true });
                 await appendUserMessage(tx, userId, id, message, { clientMessageId });
                 await markSent(tx, userId, imageIds);
-                const isFirstTurn = isRerun ? priorRows.length <= (kept ? 2 : 1) : priorRows.length === 0;
+                const isFirstTurn = isFirstTurnAfter(isRerun, !!kept, priorRows.length);
                 const history = priorRows.map((row) => (row.id === kept?.id ? kept : rowToUIMessage(row)));
                 return prepareHistory(tx, {
                     conversationId: id,
@@ -627,11 +730,7 @@ export const aiRoutes = new Hono<AppEnv>()
                 onEnd: async ({ responseMessage, isAborted, finishReason, outcome }) => {
                     const totalMs = since();
                     abortController.abort();
-                    const status = isAborted
-                        ? "aborted"
-                        : outcome.status === "failed" || finishReason === "error"
-                          ? "failed"
-                          : "complete";
+                    const status = turnStatus(isAborted, outcome.status === "failed" || finishReason === "error");
                     const titleSpend = (await titlePromise)?.spend;
                     c.executionCtx.waitUntil(addDailySpend(c.env, (spend.costUsd ?? 0) + (titleSpend?.costUsd ?? 0)));
                     try {
@@ -650,23 +749,13 @@ export const aiRoutes = new Hono<AppEnv>()
                         logger.warn("ai", "ai_persist_failed", { requestId, userHash, conversationId });
                     }
                     const learns = isLearning(memoryStateOf((await settingsReady).settings).mode);
-                    const wrote = ((responseMessage as { parts?: Array<{ type: string }> }).parts ?? []).some(
-                        ({ type }) => {
-                            if (!type.startsWith("tool-")) return false;
-                            const kind = (TOOL_CATALOG as Record<string, { kind: string } | undefined>)[type.slice(5)]
-                                ?.kind;
-                            return kind !== "read" && kind !== "ask";
-                        },
-                    );
+                    const wrote = calledWrite(responseMessage);
                     c.executionCtx.waitUntil(
                         Promise.all([wrote && replanReminders(c.env, userId), learns && scheduleLearn(c.env, userId)]),
                     );
                     if (redis) await closeActiveStream(c, redis, userId, userKey, conversationId, streamId, status);
                     const started = turnTiming.ttftMs !== undefined;
-                    const actualTokens =
-                        status === "complete"
-                            ? readMeteredTokens(responseMessage) || stepTokens
-                            : stepTokens + (started ? reserved : 0);
+                    const actualTokens = billedTokens(status, responseMessage, { stepTokens, started, reserved });
                     await settleTurn(c, rlRedis, admitted, userKey, reserved, actualTokens, { requestId, userHash });
                     logTurn(responseMessage, status, totalMs);
                 },
@@ -687,9 +776,6 @@ export const aiRoutes = new Hono<AppEnv>()
                 }),
             );
             function logTurn(message: UIMessage, outcome: string, totalMs: number) {
-                const usage = (message.metadata as { totalUsage?: LanguageModelUsage } | undefined)?.totalUsage;
-                const outputTokens = usage?.outputTokens;
-                const streamS = turnTiming.ttftMs === undefined ? 0 : (totalMs - turnTiming.ttftMs) / 1000;
                 logger.info("ai", "ai_turn", {
                     requestId,
                     userHash,
@@ -708,12 +794,7 @@ export const aiRoutes = new Hono<AppEnv>()
                     images: imageCount || undefined,
                     ...turnTiming,
                     totalMs,
-                    inputTokens: usage?.inputTokens,
-                    cachedInputTokens: usage?.inputTokenDetails?.cacheReadTokens,
-                    cacheWriteTokens: usage?.inputTokenDetails?.cacheWriteTokens,
-                    outputTokens,
-                    reasoningTokens: usage?.outputTokenDetails?.reasoningTokens,
-                    tokensPerSec: outputTokens && streamS > 0 ? Math.round(outputTokens / streamS) : undefined,
+                    ...usageFields(message, turnTiming.ttftMs, totalMs),
                     ...spend,
                 });
             }
@@ -736,16 +817,18 @@ export const aiRoutes = new Hono<AppEnv>()
             });
         } catch (error) {
             abortController.abort();
-            if (rlRedis && admitted) {
-                c.executionCtx.waitUntil(
-                    settleTurn(c, rlRedis, admitted, userKey, reserved, 0, { requestId, userHash }),
-                );
-            }
-            if (redis && publishedConversationId) {
-                c.executionCtx.waitUntil(
-                    closeActiveStream(c, redis, userId, userKey, publishedConversationId, streamId, "failed"),
-                );
-            }
+            abandonTurn(c, {
+                rlRedis,
+                admitted,
+                redis,
+                conversationId: publishedConversationId,
+                userId,
+                userKey,
+                userHash,
+                requestId,
+                reserved,
+                streamId,
+            });
             throw error;
         }
     })
@@ -812,23 +895,8 @@ export const aiRoutes = new Hono<AppEnv>()
         await requestAbort(redis, userKey, sid).catch(() => {});
 
         const message = body.assistantMessage;
-        const meta = message ? await readMeta(redis, userKey, sid).catch(() => null) : null;
-        if (message && meta?.userId === userId && meta.messageId === message.id) {
-            try {
-                assertMessageWithinCaps(message);
-                const parts = message.parts.filter((part) => SNAPSHOT_PART_TYPES.has(part.type));
-                if (parts.length > 0) {
-                    await withCallerRls(c, (tx) =>
-                        saveAssistantMessage(
-                            tx,
-                            userId,
-                            id,
-                            { ...message, parts },
-                            { status: "aborted", metadata: {}, onlyIfAbsent: true },
-                        ),
-                    );
-                }
-            } catch {}
+        if (message) {
+            await saveStoppedReply(c, { redis, userKey, streamId: sid, userId, conversationId: id, message });
         }
         return c.json({ data: { success: true } });
     })

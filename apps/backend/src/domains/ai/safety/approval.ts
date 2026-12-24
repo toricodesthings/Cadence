@@ -12,18 +12,22 @@ function isFree(toolName: string) {
     );
 }
 
+type TapInput = {
+    taskIds?: unknown[];
+    tasks?: unknown[];
+    items?: unknown[];
+    remove?: unknown[];
+    patch?: { note?: unknown };
+};
+
+const batchSize = (args: TapInput) => args.taskIds?.length ?? args.tasks?.length ?? args.items?.length ?? 0;
+
 export function needsTap(toolName: string, input: unknown): boolean {
-    const args = (input ?? {}) as {
-        taskIds?: unknown[];
-        tasks?: unknown[];
-        items?: unknown[];
-        remove?: unknown[];
-        patch?: { note?: unknown };
-    };
+    const args = (input ?? {}) as TapInput;
     if (toolName.startsWith("delete_")) return true;
     if (toolName === "edit_subtasks" && args.remove?.length) return true;
     if (toolName === "update_tasks" && args.patch?.note !== undefined) return true;
-    return (args.taskIds?.length ?? args.tasks?.length ?? args.items?.length ?? 0) > AUTO_TASK_LIMIT;
+    return batchSize(args) > AUTO_TASK_LIMIT;
 }
 
 export function approvalFor(

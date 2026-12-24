@@ -35,35 +35,44 @@ const selectInboxPage = (tx: Tx, userId: string, includeProcessed: boolean, limi
 
 type CaptureResult = { inboxItemId: string; status: string; taskId?: string };
 
+async function assertRewritable(tx: Tx, userId: string, inboxItemId: string): Promise<void> {
+    const [current] = await tx
+        .select({ length: sql<number>`length(${inboxItems.rawText})` })
+        .from(inboxItems)
+        .where(and(eq(inboxItems.id, inboxItemId), eq(inboxItems.userId, userId)));
+    if (current && current.length > NOTE_READ_LIMIT) {
+        throw new AppError(400, "VALIDATION_ERROR", "That capture is too long to rewrite whole");
+    }
+}
+
+async function finishCapture(tx: Tx, userId: string, inboxItemId: string, text?: string): Promise<CaptureResult> {
+    const [capture] = await tx
+        .select({ rawText: inboxItems.rawText })
+        .from(inboxItems)
+        .where(and(eq(inboxItems.id, inboxItemId), eq(inboxItems.userId, userId)));
+    throwIfNotFound(capture, "Inbox item");
+    if (text !== undefined) await updateCapture(tx, userId, inboxItemId, { rawText: text });
+    const { task } = await processCapture(tx, userId, inboxItemId, {
+        title: text ?? capture.rawText,
+        complete: true,
+    });
+    return { inboxItemId, status: "done", taskId: task.id };
+}
+
+function statusFor(action: "note" | "discard" | "done" | "new" | undefined) {
+    if (action === "note") return "kept" as const;
+    return action === "discard" ? ("discarded" as const) : undefined;
+}
+
 async function updateOneCapture(
     tx: Tx,
     userId: string,
     { inboxItemId, text, action }: { inboxItemId: string; text?: string; action?: "note" | "discard" | "done" | "new" },
 ): Promise<CaptureResult> {
-    if (text !== undefined) {
-        const [current] = await tx
-            .select({ length: sql<number>`length(${inboxItems.rawText})` })
-            .from(inboxItems)
-            .where(and(eq(inboxItems.id, inboxItemId), eq(inboxItems.userId, userId)));
-        if (current && current.length > NOTE_READ_LIMIT) {
-            throw new AppError(400, "VALIDATION_ERROR", "That capture is too long to rewrite whole");
-        }
-    }
+    if (text !== undefined) await assertRewritable(tx, userId, inboxItemId);
     if (action === "new") await unprocessCapture(tx, userId, inboxItemId);
-    if (action === "done") {
-        const [capture] = await tx
-            .select({ rawText: inboxItems.rawText })
-            .from(inboxItems)
-            .where(and(eq(inboxItems.id, inboxItemId), eq(inboxItems.userId, userId)));
-        throwIfNotFound(capture, "Inbox item");
-        if (text !== undefined) await updateCapture(tx, userId, inboxItemId, { rawText: text });
-        const { task } = await processCapture(tx, userId, inboxItemId, {
-            title: text ?? capture.rawText,
-            complete: true,
-        });
-        return { inboxItemId, status: "done", taskId: task.id };
-    }
-    const status = action === "note" ? ("kept" as const) : action === "discard" ? ("discarded" as const) : undefined;
+    if (action === "done") return finishCapture(tx, userId, inboxItemId, text);
+    const status = statusFor(action);
     const change = { ...(text !== undefined && { rawText: text }), ...(status && { captureStatus: status }) };
     const row = Object.keys(change).length ? await updateCapture(tx, userId, inboxItemId, change) : undefined;
     return { inboxItemId, status: row?.captureStatus ?? "clarifying" };

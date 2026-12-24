@@ -37,13 +37,14 @@ export function checkSaid<T extends { priority?: number | null; effort?: number 
     const texts = userTexts.map(fold);
     const out = { ...fields };
     const ignored: string[] = [];
-    if (out.priority && !imagePriority && !quoted("priority", said?.priority, texts, answeredField === "priority")) {
+    const heard = (field: keyof typeof CUES) => quoted(field, said?.[field], texts, answeredField === field);
+    if (out.priority && !imagePriority && !heard("priority")) {
         delete out.priority;
         ignored.push("priority: not in their words (words from a photo or PDF go in fromImage on create_tasks)");
     }
     let effortOrigin: "manual" | undefined;
     if (out.effort) {
-        if (quoted("effort", said?.effort, texts, answeredField === "effort")) effortOrigin = "manual";
+        if (heard("effort")) effortOrigin = "manual";
         else {
             delete out.effort;
             ignored.push("effort: not in their words");

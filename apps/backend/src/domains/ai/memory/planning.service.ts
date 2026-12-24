@@ -11,7 +11,7 @@ import type {
 import { bucketOf, dayHoursOf, feasibleBuckets, busyBlocks } from "@cadence/domain/find-time";
 import { eligibleOffers, type OfferDecline, type OfferTask } from "@cadence/domain/planning-offers";
 import { learnedPreference, type SlotRecord } from "@cadence/domain/slot-preference";
-import { addDays, dayOf, formatInZone, todayIn, type LocalDate } from "@cadence/domain/time";
+import { addDays, dayOf, formatInZone, todayIn, type LocalDate, type Zone } from "@cadence/domain/time";
 import { taskMinutes } from "@cadence/domain/task-length";
 import {
     aiMemories,
@@ -70,6 +70,66 @@ export interface SlotChange {
     queuedAt?: string | null;
 }
 
+async function openBuckets(
+    tx: Tx,
+    userId: string,
+    change: SlotChange,
+    slot: {
+        start: string;
+        chosen: TimeOfDay;
+        zone: Zone;
+        now: Date;
+        settings: Awaited<ReturnType<typeof storedSettings>>;
+    },
+): Promise<TimeOfDay[] | null> {
+    const { start, chosen, zone, now, settings } = slot;
+    if (change.before.scheduledStart) return null;
+    if (change.queuedAt && now.getTime() - Date.parse(change.queuedAt) > MAX_REPLAY_AGE_MS) return null;
+    const day = dayOf(start, zone);
+    const busy = busyBlocks(await readTasks(tx, userId, { from: day, to: day }), change.taskId);
+    const minutes = taskMinutes({
+        scheduledStart: start,
+        scheduledEnd: change.after.scheduledEnd,
+        durationEstimate: change.after.durationEstimate,
+    });
+    return [
+        ...new Set([
+            ...feasibleBuckets({
+                task: { minutes, notBefore: null, currentStart: null },
+                day,
+                zone,
+                now: now.toISOString(),
+                ...dayHoursOf(settings),
+                busy,
+                preferred: [],
+            }),
+            chosen,
+        ]),
+    ];
+}
+
+async function saveSlot(
+    tx: Tx,
+    record: typeof planningRecords.$inferInsert,
+    feasible: TimeOfDay[],
+    chosen: TimeOfDay,
+): Promise<void> {
+    const [inserted] = await tx.insert(planningRecords).values(record).returning({ id: planningRecords.id });
+    if (inserted) {
+        const uniqueBuckets = [...new Set(feasible)];
+        await tx
+            .insert(planningRecordFeasibleBuckets)
+            .values(
+                uniqueBuckets.map((bucket) => ({
+                    planningRecordId: inserted.id,
+                    bucket,
+                    isChosen: bucket === chosen,
+                })),
+            )
+            .onConflictDoNothing();
+    }
+}
+
 export async function recordSlot(env: Env, userId: string, change: SlotChange, now: Date = new Date()): Promise<void> {
     try {
         await withRls(getDbClient(env), userId, async (tx) => {
@@ -93,39 +153,17 @@ export async function recordSlot(env: Env, userId: string, change: SlotChange, n
             if (!start) return;
             const chosen = bucketOf(start, zone);
 
-            let feasible: TimeOfDay[];
+            let feasible: TimeOfDay[] | null;
             if (change.findTime) {
                 feasible = [...new Set([...(change.findTime.shown ?? []), chosen])];
                 await tx.delete(planningRecords).where(suggestedToday);
             } else {
-                if (change.before.scheduledStart) return;
-                if (change.queuedAt && now.getTime() - Date.parse(change.queuedAt) > MAX_REPLAY_AGE_MS) return;
-                const day = dayOf(start, zone);
-                const busy = busyBlocks(await readTasks(tx, userId, { from: day, to: day }), change.taskId);
-                const minutes = taskMinutes({
-                    scheduledStart: start,
-                    scheduledEnd: change.after.scheduledEnd,
-                    durationEstimate: change.after.durationEstimate,
-                });
-                feasible = [
-                    ...new Set([
-                        ...feasibleBuckets({
-                            task: { minutes, notBefore: null, currentStart: null },
-                            day,
-                            zone,
-                            now: now.toISOString(),
-                            ...dayHoursOf(settings),
-                            busy,
-                            preferred: [],
-                        }),
-                        chosen,
-                    ]),
-                ];
+                feasible = await openBuckets(tx, userId, change, { start, chosen, zone, now, settings });
             }
-            if (feasible.length < 2) return;
-            const [inserted] = await tx
-                .insert(planningRecords)
-                .values({
+            if (!feasible || feasible.length < 2) return;
+            await saveSlot(
+                tx,
+                {
                     userId,
                     taskId: change.taskId,
                     kind: "slot",
@@ -133,21 +171,10 @@ export async function recordSlot(env: Env, userId: string, change: SlotChange, n
                     suggested: !!change.findTime,
                     outcome: "chosen",
                     saidOn: today,
-                })
-                .returning({ id: planningRecords.id });
-            if (inserted) {
-                const uniqueBuckets = [...new Set(feasible)];
-                await tx
-                    .insert(planningRecordFeasibleBuckets)
-                    .values(
-                        uniqueBuckets.map((bucket) => ({
-                            planningRecordId: inserted.id,
-                            bucket,
-                            isChosen: bucket === chosen,
-                        })),
-                    )
-                    .onConflictDoNothing();
-            }
+                },
+                feasible,
+                chosen,
+            );
         });
     } catch (error) {
         logger.warn("ai", "planning_record_failed", { issues: issuesFromError(error) });

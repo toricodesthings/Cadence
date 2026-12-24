@@ -225,6 +225,16 @@ function buildRemaining(
     };
 }
 
+function retryAfterFor(
+    dimension: Dimension | "concurrency" | "",
+    window: Window,
+    { pttl5h, pttl7d, pttl24h }: { pttl5h: number; pttl7d: number; pttl24h: number },
+): number {
+    if (dimension === "concurrency") return 5;
+    if (window === "24h") return ttlSec(pttl24h, WINDOW_24H_S);
+    return window === "5h" ? ttlSec(pttl5h, WINDOW_5H_S) : ttlSec(pttl7d, WINDOW_7D_S);
+}
+
 export async function admit(
     redis: Redis,
     userKey: string,
@@ -268,12 +278,7 @@ export async function admit(
     if (admitted) return { ok: true, reserved: reserve, remaining };
 
     const breachWindow = (window || "5h") as Window;
-    const retryAfterS =
-        dimension === "concurrency"
-            ? 5
-            : breachWindow === "24h"
-              ? ttlSec(pttl24h, WINDOW_24H_S)
-              : ttlSec(breachWindow === "5h" ? pttl5h : pttl7d, breachWindow === "5h" ? WINDOW_5H_S : WINDOW_7D_S);
+    const retryAfterS = retryAfterFor(dimension, breachWindow, { pttl5h, pttl7d, pttl24h });
     return {
         ok: false,
         code: dimension === "img" ? "AI_IMAGE_LIMITED" : "AI_RATE_LIMITED",

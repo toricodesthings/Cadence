@@ -259,14 +259,29 @@ const askedUser: StopCondition<ToolSet> = ({ steps }) =>
                 result.toolName === "ask_user" && (result.output as { asked?: boolean } | undefined)?.asked !== false,
         ) ?? false;
 
+function assertApprovalSecret(env: Env): void {
+    if (!env.TOOL_APPROVAL_SECRET && getDeploymentStage(env) === "production") {
+        throw new AppError(500, "AUTH_MISCONFIGURED", "TOOL_APPROVAL_SECRET must be configured in production");
+    }
+}
+
+function composeTurnPrompt(
+    diagnostics: RunDiagnostics | undefined,
+    context: Parameters<typeof composePrompt>[1],
+    nonce: Parameters<typeof composePrompt>[2],
+) {
+    const endPrompt = diagnostics?.beginPhase("prompt");
+    const prompt = composePrompt(PROMPT_BLOCKS, context, nonce);
+    endPrompt?.();
+    return prompt;
+}
+
 export async function getAgentInstance(
     env: Env,
     userId: string,
     opts: AgentBuildOptions,
 ): Promise<{ agent: ToolLoopAgent<never, ChatTools>; modelId: string; promptHash: string; turnContext: string }> {
-    if (!env.TOOL_APPROVAL_SECRET && getDeploymentStage(env) === "production") {
-        throw new AppError(500, "AUTH_MISCONFIGURED", "TOOL_APPROVAL_SECRET must be configured in production");
-    }
+    assertApprovalSecret(env);
     const locale = opts.locale ?? "en";
     const modelId = opts.modelId ?? getModelId(env);
     const userHash = await hashIdentifier(userId);
@@ -316,9 +331,8 @@ export async function getAgentInstance(
               ),
     ]);
 
-    const endPrompt = opts.diagnostics?.beginPhase("prompt");
-    const { instructions, turnContext } = composePrompt(
-        PROMPT_BLOCKS,
+    const { instructions, turnContext } = composeTurnPrompt(
+        opts.diagnostics,
         {
             timezone: clock.timezone,
             now: clock.localTime,
@@ -334,7 +348,6 @@ export async function getAgentInstance(
         },
         opts.nonce,
     );
-    endPrompt?.();
 
     const visibleTools = chatTools(tools, memoryOn);
     const agent = new ToolLoopAgent({

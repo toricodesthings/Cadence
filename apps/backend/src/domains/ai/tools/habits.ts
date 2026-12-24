@@ -119,24 +119,42 @@ async function routineDays(
             return [
                 row.id,
                 habitDays(row, picked, from, to, timeZone, today).map(({ date, log }) => {
-                    if (row.access === "view") {
-                        return { date, status: (log?.status === "COMPLETED" ? "done" : "open") as DayStatus };
-                    }
-                    const status: DayStatus =
-                        log?.status === "COMPLETED"
-                            ? "done"
-                            : log?.status === "SKIPPED"
-                              ? "skipped"
-                              : date >= today
-                                ? "open"
-                                : Object.keys(log?.stepStatus ?? log?.timeMarks ?? {}).length
-                                  ? "partial"
-                                  : "missed";
-                    return { date, status };
+                    return { date, status: dayStatus(log, date, today, row.access === "view") };
                 }),
             ];
         }),
     );
+}
+
+const unloggedStatus = (log: { stepStatus?: object | null; timeMarks?: object | null } | undefined): DayStatus =>
+    Object.keys(log?.stepStatus ?? log?.timeMarks ?? {}).length ? "partial" : "missed";
+
+function dayStatus(
+    log: { status: string; stepStatus?: object | null; timeMarks?: object | null } | undefined,
+    date: string,
+    today: string,
+    viewOnly: boolean,
+): DayStatus {
+    if (log?.status === "COMPLETED") return "done";
+    if (viewOnly) return "open";
+    if (log?.status === "SKIPPED") return "skipped";
+    if (date >= today) return "open";
+    return unloggedStatus(log);
+}
+
+function stepStatuses(steps: { id: string; title: string }[], log: Parameters<typeof stepMarksOn>[1]) {
+    const marks = stepMarksOn(
+        steps.map((step) => step.id),
+        log,
+    );
+    return steps.length
+        ? steps.map((step) => ({ id: step.id, title: step.title, status: marks[step.id] ?? "PENDING" }))
+        : undefined;
+}
+
+function timeStatuses(times: string[], log: Parameters<typeof timeMarksOn>[1]) {
+    const marks = timeMarksOn(times, log);
+    return times.length ? times.map((time) => ({ time, status: marks[time]?.status ?? "PENDING" })) : undefined;
 }
 
 const pickRoutineLog = <L extends { userId: string; status: string }>(
@@ -165,6 +183,31 @@ const routinePatchBody = (
 });
 
 const routineLive = (audience: string[]) => sharedLive(audience, [{ type: "routine" }]);
+
+async function updateAsMember(
+    tx: Tx,
+    userId: string,
+    habitId: string,
+    access: Awaited<ReturnType<typeof routineAccess>>,
+    edit: {
+        patch: Record<string, unknown> & { reminderEnabled?: boolean; pausedUntil?: string | null };
+        dayTimes: Parameters<typeof routinePatchBody>[1];
+        steps: Parameters<typeof routinePatchBody>[2];
+    },
+): Promise<string> {
+    const { patch, dayTimes, steps } = edit;
+    if (patch.archived !== undefined || patch.projectId !== undefined || patch.tagIds !== undefined) {
+        requireOwner(access, "routine");
+    }
+    const { reminderEnabled, pausedUntil, ...defPatch } = patch;
+    if (reminderEnabled !== undefined || pausedUntil !== undefined) {
+        await setRoutineMemberPrefs(tx, habitId, { reminderEnabled, pausedUntil });
+    }
+    const body = routinePatchBody(defPatch, dayTimes, steps);
+    if (Object.keys(body).length > 0) await updateHabit(tx, access.ownerId, habitId, body, userId);
+    const { rows } = await loadHabitsForCaller(tx, userId, { habitId });
+    return rows[0]?.title ?? "";
+}
 
 function shareMeta(row: ResolvedHabitRow, turn?: string) {
     const isShared = row.access !== "owner" || row.members.length > 0;
@@ -288,27 +331,12 @@ export const habitTools = (env: Env, userId: string, ctx: AgentContext, readRout
                         statuses: active.map((h) => {
                             const row = byId.get(h.id);
                             const log = pickRoutineLog(grouped.get(h.id) ?? [], userId, undefined, row?.shareMode);
-                            const steps = row?.steps ?? [];
-                            const marks = stepMarksOn(
-                                steps.map((step) => step.id),
-                                log,
-                            );
-                            const times = row?.times ?? [];
-                            const timeMarks = timeMarksOn(times, log);
                             return {
                                 habitId: h.id,
                                 title: h.title,
                                 status: log?.status ?? "PENDING",
-                                steps: steps.length
-                                    ? steps.map((step) => ({
-                                          id: step.id,
-                                          title: step.title,
-                                          status: marks[step.id] ?? "PENDING",
-                                      }))
-                                    : undefined,
-                                times: times.length
-                                    ? times.map((time) => ({ time, status: timeMarks[time]?.status ?? "PENDING" }))
-                                    : undefined,
+                                steps: stepStatuses(row?.steps ?? [], log),
+                                times: timeStatuses(row?.times ?? [], log),
                             };
                         }),
                     };
@@ -486,21 +514,8 @@ export const habitTools = (env: Env, userId: string, ctx: AgentContext, readRout
                     }
                     const live = routineLive(access.audience);
                     if (access.role !== "owner") {
-                        if (
-                            patch.archived !== undefined ||
-                            patch.projectId !== undefined ||
-                            patch.tagIds !== undefined
-                        ) {
-                            requireOwner(access, "routine");
-                        }
-                        const { reminderEnabled, pausedUntil, ...defPatch } = patch;
-                        if (reminderEnabled !== undefined || pausedUntil !== undefined) {
-                            await setRoutineMemberPrefs(tx, habitId, { reminderEnabled, pausedUntil });
-                        }
-                        const body = routinePatchBody(defPatch, dayTimes, steps);
-                        if (Object.keys(body).length > 0) await updateHabit(tx, access.ownerId, habitId, body, userId);
-                        const { rows } = await loadHabitsForCaller(tx, userId, { habitId });
-                        return { result: { habitId, title: rows[0]?.title ?? "" }, id: habitId, live };
+                        const title = await updateAsMember(tx, userId, habitId, access, { patch, dayTimes, steps });
+                        return { result: { habitId, title }, id: habitId, live };
                     }
                     const row = await updateHabit(tx, userId, habitId, routinePatchBody(patch, dayTimes, steps));
                     if (position !== undefined) await moveHabit(tx, userId, habitId, position);

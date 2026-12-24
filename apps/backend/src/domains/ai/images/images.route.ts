@@ -32,6 +32,18 @@ function tooLarge(kind = "file"): AppError {
     return new AppError(413, "IMAGE_TOO_LARGE", `That ${kind} is too large`);
 }
 
+async function prepareUpload(file: File, isPdf: boolean) {
+    if (file.size > (isPdf ? CHAT_FILE_LIMITS.pdfMaxBytes : CHAT_IMAGE_LIMITS.maxBytes))
+        throw tooLarge(isPdf ? "PDF" : "photo");
+    const raw = new Uint8Array(await file.arrayBuffer());
+    return isPdf
+        ? { bytes: raw, width: null, height: null, ...checkPdf(raw) }
+        : {
+              ...sanitizeStillWebp(raw, { maxDimension: CHAT_IMAGE_LIMITS.serverMaxDimension, label: "Image" }),
+              pages: null,
+          };
+}
+
 export const aiImageRoutes = new Hono<AppEnv>()
     .post(
         "/",
@@ -57,18 +69,7 @@ export const aiImageRoutes = new Hono<AppEnv>()
                 pages: number | null;
             };
             try {
-                if (file.size > (isPdf ? CHAT_FILE_LIMITS.pdfMaxBytes : CHAT_IMAGE_LIMITS.maxBytes))
-                    throw tooLarge(isPdf ? "PDF" : "photo");
-                const raw = new Uint8Array(await file.arrayBuffer());
-                stored = isPdf
-                    ? { bytes: raw, width: null, height: null, ...checkPdf(raw) }
-                    : {
-                          ...sanitizeStillWebp(raw, {
-                              maxDimension: CHAT_IMAGE_LIMITS.serverMaxDimension,
-                              label: "Image",
-                          }),
-                          pages: null,
-                      };
+                stored = await prepareUpload(file, isPdf);
             } catch (error) {
                 logger.warn("ai", "ai_image_rejected", {
                     requestId: getRequestId(c),

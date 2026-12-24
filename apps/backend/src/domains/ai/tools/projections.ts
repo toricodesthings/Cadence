@@ -72,6 +72,13 @@ const EFFORT_WORDS = { 1: "low", 2: "medium", 3: "high" } as const;
 
 const unset = <T>(value: T | null | undefined): T | undefined => value ?? undefined;
 const nonEmpty = <T>(list: T[] | null | undefined): T[] | undefined => (list?.length ? list : undefined);
+const flag = (value: unknown): true | undefined => (value ? true : undefined);
+const effortWord = (level: 1 | 2 | 3 | undefined) => level && EFFORT_WORDS[level];
+
+function sharedStamp(row: TaskRow): string | undefined {
+    if (!row.shared || !row.updatedAt) return undefined;
+    return typeof row.updatedAt === "string" ? row.updatedAt : row.updatedAt.toISOString();
+}
 
 export function toMinimalTask(
     row: TaskRow,
@@ -96,25 +103,20 @@ export function toMinimalTask(
         list: unset(row.listName),
         section: unset(row.sectionName),
         waitingOn: unset(row.waitingOn),
-        fixedBlock: fixedBlock || undefined,
-        repeats: !!row.recurrenceRule || undefined,
+        fixedBlock: flag(fixedBlock),
+        repeats: flag(row.recurrenceRule),
         tags: nonEmpty(row.tagNames),
-        pinned: row.isPinned || undefined,
+        pinned: flag(row.isPinned),
         reminderAt: show(row.reminderAt),
         checkInAt: show(row.waitingReminder),
         hiddenUntil: unset(row.notBefore),
         takesAbout: hint?.takesAbout,
         took: hint?.took,
-        effortGuess: hint?.effortGuess && EFFORT_WORDS[hint.effortGuess],
-        shared: row.shared || undefined,
+        effortGuess: effortWord(hint?.effortGuess),
+        shared: flag(row.shared),
         createdBy: unset(row.createdByName),
         takenBy: unset(row.takenByName),
-        updatedAt:
-            row.shared && row.updatedAt
-                ? typeof row.updatedAt === "string"
-                    ? row.updatedAt
-                    : row.updatedAt.toISOString()
-                : undefined,
+        updatedAt: sharedStamp(row),
     };
 }
 
@@ -187,12 +189,19 @@ export type HabitRow = Pick<
         Pick<HabitRecord, "emoji" | "targetTime" | "steps" | "targetTimes" | "times" | "colorAccent" | "projectId">
     > & { tagIds?: string[] };
 
+function adherenceOf(recent?: { done: number; missed: number }): number | undefined {
+    const counted = recent ? recent.done + recent.missed : 0;
+    return counted ? Math.round((recent!.done / counted) * 100) / 100 : undefined;
+}
+
+const ownDayTimes = (dayTimes: HabitRow["targetTimes"]) =>
+    dayTimes && Object.keys(dayTimes).length ? dayTimes : undefined;
+
 export function toMinimalHabit(
     row: HabitRow,
     currentDate: string,
     recent?: { done: number; missed: number },
 ): MinimalHabit {
-    const counted = recent ? recent.done + recent.missed : 0;
     const paused = isPausedOn(row.pausedUntil, currentDate, currentDate);
     const times = nonEmpty(row.times);
     return {
@@ -201,7 +210,7 @@ export function toMinimalHabit(
         emoji: unset(row.emoji),
         recurrenceRule: row.recurrenceRule,
         targetTime: times ? undefined : row.targetTime || undefined,
-        dayTimes: !times && row.targetTimes && Object.keys(row.targetTimes).length ? row.targetTimes : undefined,
+        dayTimes: times ? undefined : ownDayTimes(row.targetTimes),
         times,
         colorAccent: row.colorAccent && row.colorAccent !== "lantern" ? row.colorAccent : undefined,
         projectId: unset(row.projectId),
@@ -209,7 +218,7 @@ export function toMinimalHabit(
         steps: nonEmpty(row.steps)?.map(({ id, title }) => ({ id, title })),
         currentStreak: row.currentStreak,
         longestStreak: row.longestStreak,
-        adherence: counted ? Math.round((recent!.done / counted) * 100) / 100 : undefined,
+        adherence: adherenceOf(recent),
         missedLast30: recent?.missed || undefined,
         archived: row.archived,
         paused,

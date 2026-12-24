@@ -29,10 +29,17 @@ const eventInput = z.object({
     color: z.enum(ACCENT_COLORS).nullable().optional().describe("Its card tint; null = none."),
 });
 
+function sharingOf(event: PersonalEvent | SharedEvent, sharedBy?: string) {
+    const isShared = "access" in event && (event.members.length > 0 || event.access !== "owner");
+    return {
+        shared: isShared ? true : undefined,
+        sharedBy: isShared && "access" in event && event.access !== "owner" && sharedBy ? sharedBy : undefined,
+    };
+}
+
 export function toMinimalEvent(event: PersonalEvent | SharedEvent, today: string, sharedBy?: string) {
     const next = nextPersonalEventDay(event.monthDay, today);
     const years = event.startedOn ? Number(next.slice(0, 4)) - Number(event.startedOn.slice(0, 4)) : undefined;
-    const isShared = "access" in event && (event.members.length > 0 || event.access !== "owner");
     return {
         id: event.id,
         label: event.label,
@@ -41,8 +48,7 @@ export function toMinimalEvent(event: PersonalEvent | SharedEvent, today: string
         notify: event.notify ? undefined : false,
         startedOn: event.startedOn ?? undefined,
         color: event.color ?? undefined,
-        shared: isShared ? true : undefined,
-        sharedBy: isShared && "access" in event && event.access !== "owner" && sharedBy ? sharedBy : undefined,
+        ...sharingOf(event, sharedBy),
         next,
         daysUntil: Math.round((Date.parse(next) - Date.parse(today)) / 86_400_000),
         years: years && years > 0 ? years : undefined,

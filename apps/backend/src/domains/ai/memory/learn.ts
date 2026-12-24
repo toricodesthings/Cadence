@@ -88,6 +88,62 @@ export interface Reading {
     conversationId: string | null;
 }
 
+interface CandidateWrite {
+    candidate: ReturnType<typeof acceptCandidates>[number];
+    match: string | null;
+    near: NearFact[];
+    embedding: Awaited<ReturnType<typeof embedTexts>>[number];
+    model: string;
+    today: string;
+    reading: Reading;
+    conversationByMessage: Map<string, string>;
+}
+
+async function applyCandidate(
+    tx: Tx,
+    userId: string,
+    write: CandidateWrite,
+): Promise<"saved" | "reinforced" | "updated" | null> {
+    const { candidate, match, near, embedding, model, today } = write;
+    if (match && near.find((n) => n.id === match)!.distance <= SAME_FACT_DISTANCE) {
+        await reinforceFact(tx, userId, match, today);
+        return "reinforced";
+    }
+    if (match) {
+        const ok = await updateFact(tx, userId, match, {
+            content: candidate.content,
+            ...(candidate.value && { value: candidate.value }),
+            embedding,
+            embeddingModel: model,
+            today,
+            validThrough: candidate.validThrough,
+        });
+        return ok ? "updated" : null;
+    }
+    return saveCandidate(tx, userId, write);
+}
+
+async function saveCandidate(tx: Tx, userId: string, write: CandidateWrite): Promise<"saved" | null> {
+    const { candidate, embedding, model, today, reading, conversationByMessage } = write;
+    if (await isForgotten(tx, userId, embedding, model, candidate.kind)) return null;
+    const saved = await insertFact(tx, userId, {
+        kind: candidate.kind,
+        content: candidate.content,
+        value: candidate.value,
+        embedding,
+        embeddingModel: model,
+        saidOn: today,
+        validThrough: candidate.validThrough,
+        source: reading.source,
+        confidence: reading.source === "chat" ? "stated" : "observed",
+        conversationId:
+            (candidate.messageId ? conversationByMessage.get(candidate.messageId) : undefined) ??
+            reading.conversationId,
+        messageId: candidate.messageId,
+    });
+    return saved?.created ? "saved" : null;
+}
+
 export async function learnFromReading(
     env: Env,
     userId: string,
@@ -136,39 +192,17 @@ export async function learnFromReading(
             if (current.epoch !== state.epoch || !isLearning(current.mode)) return;
             if (!(await advance(tx))) return;
             for (const [i, candidate] of facts.entries()) {
-                const match = matches[i];
-                if (match && near[i].find((n) => n.id === match)!.distance <= SAME_FACT_DISTANCE) {
-                    await reinforceFact(tx, userId, match, today);
-                    result.reinforced++;
-                } else if (match) {
-                    const ok = await updateFact(tx, userId, match, {
-                        content: candidate.content,
-                        ...(candidate.value && { value: candidate.value }),
-                        embedding: vectors[i],
-                        embeddingModel: model,
-                        today,
-                        validThrough: candidate.validThrough,
-                    });
-                    if (ok) result.updated++;
-                } else {
-                    if (await isForgotten(tx, userId, vectors[i], model, candidate.kind)) continue;
-                    const saved = await insertFact(tx, userId, {
-                        kind: candidate.kind,
-                        content: candidate.content,
-                        value: candidate.value,
-                        embedding: vectors[i],
-                        embeddingModel: model,
-                        saidOn: today,
-                        validThrough: candidate.validThrough,
-                        source: reading.source,
-                        confidence: reading.source === "chat" ? "stated" : "observed",
-                        conversationId:
-                            (candidate.messageId ? conversationByMessage.get(candidate.messageId) : undefined) ??
-                            reading.conversationId,
-                        messageId: candidate.messageId,
-                    });
-                    if (saved?.created) result.saved++;
-                }
+                const outcome = await applyCandidate(tx, userId, {
+                    candidate,
+                    match: matches[i],
+                    near: near[i],
+                    embedding: vectors[i],
+                    model,
+                    today,
+                    reading,
+                    conversationByMessage,
+                });
+                if (outcome) result[outcome]++;
             }
         });
         logger.info("ai", "ai_memory_learned", {

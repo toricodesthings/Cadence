@@ -50,6 +50,23 @@ export const TIME_OF_DAY_PHRASE: Record<TimeOfDay, string> = {
 const PHRASE: Record<string, string> = { ...TIME_OF_DAY_PHRASE, day: "" };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+const recurs = (group: SignalRow[]) =>
+    group.length >= MIN_EVENTS &&
+    new Set(group.map((r) => r.on)).size >= MIN_DAYS &&
+    new Set(group.map((r) => weekOf(r.on))).size >= MIN_WEEKS;
+
+function patternContent(group: SignalRow[], bucket: string, n: number): string {
+    const [weekday, slot] = bucket.split("|");
+    const tally = `${n} of ${group.length}`;
+    const subject = (group[0].subject ?? "").slice(0, 40);
+    if (group[0].kind === "reschedule") {
+        return `Plans set for ${cap(weekday)}${slot === "day" ? "" : ` ${PHRASE[slot]}`} often get moved (${tally} recent changes)`;
+    }
+    return group[0].kind === "complete"
+        ? `Tends to finish things ${PHRASE[weekday]} (${tally} in the last 4 weeks)`
+        : `Usually does ${subject} on ${cap(weekday)}s (${tally} times in the last 4 weeks)`;
+}
+
 export function derivePatterns(rows: SignalRow[], today: LocalDate): DerivedFact[] {
     const from = addDays(today, -(PATTERN_WINDOW_DAYS - 1));
     const inWindow = rows.filter((r) => r.on >= from && r.on <= today);
@@ -61,23 +78,14 @@ export function derivePatterns(rows: SignalRow[], today: LocalDate): DerivedFact
 
     const out: DerivedFact[] = [];
     for (const [groupKey, group] of groups) {
-        if (group.length < MIN_EVENTS || new Set(group.map((r) => r.on)).size < MIN_DAYS) continue;
-        if (new Set(group.map((r) => weekOf(r.on))).size < MIN_WEEKS) continue;
+        if (!recurs(group)) continue;
         const counts = new Map<string, number>();
         for (const row of group) counts.set(row.bucket, (counts.get(row.bucket) ?? 0) + 1);
         const [bucket, n] = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
         if (n / group.length < MIN_SHARE) continue;
 
         const kind = group[0].kind;
-        const [weekday, slot] = bucket.split("|");
-        const tally = `${n} of ${group.length}`;
-        const subject = (group[0].subject ?? "").slice(0, 40);
-        const content =
-            kind === "reschedule"
-                ? `Plans set for ${cap(weekday)}${slot === "day" ? "" : ` ${PHRASE[slot]}`} often get moved (${tally} recent changes)`
-                : kind === "complete"
-                  ? `Tends to finish things ${PHRASE[weekday]} (${tally} in the last 4 weeks)`
-                  : `Usually does ${subject} on ${cap(weekday)}s (${tally} times in the last 4 weeks)`;
+        const content = patternContent(group, bucket, n);
         out.push({
             kind: "pattern",
             key: `pattern|${groupKey}|${bucket}`,

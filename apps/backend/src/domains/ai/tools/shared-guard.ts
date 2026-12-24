@@ -75,6 +75,9 @@ export function recordSeenSharedTasks(
     }
 }
 
+const editorName = (people: ListPerson[], row: { updatedBy: string | null; userId: string }) =>
+    people.find((p) => p.userId === (row.updatedBy ?? row.userId))?.name ?? "Someone";
+
 export async function assertTasksNotStale(
     tx: Tx,
     taskIds: string[],
@@ -118,7 +121,7 @@ export async function assertTasksNotStale(
         if (expectedMs === undefined || Number.isNaN(expectedMs)) continue;
         const actualMs = new Date(row.updatedAt).getTime();
         if (Math.floor(actualMs) > Math.floor(expectedMs)) {
-            const editor = people.find((p) => p.userId === (row.updatedBy ?? row.userId))?.name ?? "Someone";
+            const editor = editorName(people, row);
             throw new AppError(
                 409,
                 "STALE_WRITE",
@@ -175,6 +178,15 @@ export async function sharedCreateDuplicates(
 
 export type ScopedBroadcast = { audience: string[]; changes: import("@cadence/contracts/live").LiveChange[] };
 
+function listIdOf(
+    change: import("@cadence/contracts/live").LiveChange,
+    goneListById?: Map<string, string>,
+): string | null | undefined {
+    if (change.type === "task") return change.task.projectId;
+    if (change.type === "list") return change.listId;
+    return change.type === "task.gone" ? goneListById?.get(change.id) : undefined;
+}
+
 export function scopeLiveBroadcasts(
     accesses: (ListAccess | null | undefined)[],
     changes: import("@cadence/contracts/live").LiveChange[],
@@ -187,14 +199,7 @@ export function scopeLiveBroadcasts(
     }
     if (!byList.size) return [];
     for (const change of changes) {
-        const listId =
-            change.type === "task"
-                ? change.task.projectId
-                : change.type === "list"
-                  ? change.listId
-                  : change.type === "task.gone"
-                    ? goneListById?.get(change.id)
-                    : undefined;
+        const listId = listIdOf(change, goneListById);
         if (!listId) continue;
         byList.get(listId)?.changes.push(change);
     }

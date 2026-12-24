@@ -42,6 +42,60 @@ async function findSection(tx: Tx, sectionId: string) {
 const listLive = (access: ListAccess | null) =>
     access ? { live: sharedLive(access.audience, [{ type: "list", listId: access.listId }]) } : {};
 
+const sectionFilter = (userId: string, ids: string[], sectionQuery: string | undefined) =>
+    ids.length
+        ? and(
+              or(eq(taskSections.userId, userId), inArray(taskSections.projectId, memberView)),
+              inArray(taskSections.projectId, ids),
+              sectionQuery ? ilike(taskSections.name, namePattern(sectionQuery)) : undefined,
+          )
+        : undefined;
+
+async function openCounts(tx: Tx, userId: string, ids: string[]) {
+    const counted = ids.length
+        ? await tx
+              .select({ projectId: tasks.projectId, sectionId: tasks.sectionId, n: count() })
+              .from(tasks)
+              .where(
+                  and(
+                      or(eq(tasks.userId, userId), inArray(tasks.projectId, memberView)),
+                      inArray(tasks.projectId, ids),
+                      inArray(tasks.state, OPEN_TASK_STATES),
+                      ne(tasks.interactionMode, "timetable"),
+                  ),
+              )
+              .groupBy(tasks.projectId, tasks.sectionId)
+        : [];
+    const counts = new Map<string, number>();
+    for (const { projectId: list, sectionId, n } of counted) {
+        counts.set(list!, (counts.get(list!) ?? 0) + n);
+        if (sectionId) counts.set(`${list}|${sectionId}`, n);
+    }
+    return counts;
+}
+
+async function sectionTotalsByList(tx: Tx, sectionWhere: ReturnType<typeof sectionFilter>) {
+    const rows = await tx
+        .select({ projectId: taskSections.projectId, n: count() })
+        .from(taskSections)
+        .where(sectionWhere)
+        .groupBy(taskSections.projectId);
+    return new Map(rows.map((row) => [row.projectId, row.n]));
+}
+
+const pageOffsets = (projectId: string | undefined, offset: number) =>
+    projectId ? { listOffset: 0, sectionOffset: offset } : { listOffset: offset, sectionOffset: 0 };
+
+function nextPage(
+    projectId: string | undefined,
+    cut: boolean,
+    listCount: number,
+    { listOffset, sectionOffset }: { listOffset: number; sectionOffset: number },
+) {
+    if (projectId) return cut && { more: true, nextOffset: sectionOffset + SECTION_LIMIT };
+    return listCount > MAX_LIST_LIMIT && { more: true, nextOffset: listOffset + MAX_LIST_LIMIT };
+}
+
 export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
     const run = toolRunner(env, userId, ctx);
     const runWrite = run.write;
@@ -65,8 +119,7 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                 .refine((v) => v.projectId || v.sectionQuery === undefined, "sectionQuery requires projectId"),
             execute: async ({ query, projectId, offset = 0, sectionQuery }) =>
                 run.read("get_projects", async (tx) => {
-                    const listOffset = projectId ? 0 : offset;
-                    const sectionOffset = projectId ? offset : 0;
+                    const { listOffset, sectionOffset } = pageOffsets(projectId, offset);
                     const rows = await tx
                         .select({
                             id: projects.id,
@@ -105,13 +158,7 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                         .limit(MAX_LIST_LIMIT + 1)
                         .offset(listOffset);
                     const ids = rows.slice(0, MAX_LIST_LIMIT).map((row) => row.id);
-                    const sectionWhere = ids.length
-                        ? and(
-                              or(eq(taskSections.userId, userId), inArray(taskSections.projectId, memberView)),
-                              inArray(taskSections.projectId, ids),
-                              sectionQuery ? ilike(taskSections.name, namePattern(sectionQuery)) : undefined,
-                          )
-                        : undefined;
+                    const sectionWhere = sectionFilter(userId, ids, sectionQuery);
                     const sections = sectionWhere
                         ? await tx
                               .select({
@@ -125,36 +172,10 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                               .limit(SECTION_LIMIT + 1)
                               .offset(sectionOffset)
                         : [];
-                    const counted = ids.length
-                        ? await tx
-                              .select({ projectId: tasks.projectId, sectionId: tasks.sectionId, n: count() })
-                              .from(tasks)
-                              .where(
-                                  and(
-                                      or(eq(tasks.userId, userId), inArray(tasks.projectId, memberView)),
-                                      inArray(tasks.projectId, ids),
-                                      inArray(tasks.state, OPEN_TASK_STATES),
-                                      ne(tasks.interactionMode, "timetable"),
-                                  ),
-                              )
-                              .groupBy(tasks.projectId, tasks.sectionId)
-                        : [];
-                    const counts = new Map<string, number>();
-                    for (const { projectId: list, sectionId, n } of counted) {
-                        counts.set(list!, (counts.get(list!) ?? 0) + n);
-                        if (sectionId) counts.set(`${list}|${sectionId}`, n);
-                    }
+                    const counts = await openCounts(tx, userId, ids);
                     const sectionTotals =
                         !projectId && sectionWhere && sections.length > SECTION_LIMIT
-                            ? new Map(
-                                  (
-                                      await tx
-                                          .select({ projectId: taskSections.projectId, n: count() })
-                                          .from(taskSections)
-                                          .where(sectionWhere)
-                                          .groupBy(taskSections.projectId)
-                                  ).map((row) => [row.projectId, row.n]),
-                              )
+                            ? await sectionTotalsByList(tx, sectionWhere)
                             : undefined;
                     const peopleMap = await sharedListPeople(tx, ids);
                     const cut = sections.length > SECTION_LIMIT;
@@ -170,9 +191,7 @@ export const projectTools = (env: Env, userId: string, ctx?: AgentContext) => {
                                 ? { ...project, partial: true as const }
                                 : project;
                         }),
-                        ...(projectId
-                            ? cut && { more: true, nextOffset: sectionOffset + SECTION_LIMIT }
-                            : rows.length > MAX_LIST_LIMIT && { more: true, nextOffset: listOffset + MAX_LIST_LIMIT }),
+                        ...nextPage(projectId, cut, rows.length, { listOffset, sectionOffset }),
                     };
                 }),
         }),

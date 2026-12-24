@@ -17,6 +17,12 @@ const BASIC_INTENT: RegExp[] = [
 const COMPLEX_CUE =
     /\b(?:my|plan|reschedul\w*|reorgani[sz]\w*|prioriti[sz]\w*|summari[sz]\w*|analy[sz]\w*|compare|review|suggest\w*|recommend\w*|should|balance|workload|burnout|break ?down|help me|why|then|every|each|all|today|tomorrow|tonight|week|month|\w+day|in \d+\s*(?:days?|weeks?|months?))\b/i;
 
+const isBasicText = (text: string) =>
+    !text.includes("\n") &&
+    text.split(/\s+/).length <= BASIC_MAX_WORDS &&
+    BASIC_INTENT.some((intent) => intent.test(text)) &&
+    !COMPLEX_CUE.test(text);
+
 export function pickChatModel(
     env: Env,
     turn: { text: string; attachmentCount: number },
@@ -30,9 +36,6 @@ export function pickChatModel(
         (!previousModel || previousModel === basic) &&
         !!text &&
         turn.attachmentCount === 0 &&
-        !text.includes("\n") &&
-        text.split(/\s+/).length <= BASIC_MAX_WORDS &&
-        BASIC_INTENT.some((intent) => intent.test(text)) &&
-        !COMPLEX_CUE.test(text);
+        isBasicText(text);
     return isBasic ? basic : standard;
 }

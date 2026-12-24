@@ -71,6 +71,21 @@ export interface ConsolidationItem {
     near: NearFact[];
 }
 
+function matchedIds(
+    matches: z.infer<typeof replySchema>["matches"],
+    withNear: { item: ConsolidationItem; i: number }[],
+    byKey: Map<string, string>,
+    none: (string | null)[],
+): (string | null)[] {
+    const out = [...none];
+    for (const m of matches) {
+        const target = withNear[m.new - 1];
+        const id = m.known ? byKey.get(m.known) : undefined;
+        if (target && id && target.item.near.some((k) => k.id === id)) out[target.i] = id;
+    }
+    return out;
+}
+
 export async function consolidate(env: Env, userHash: string, items: ConsolidationItem[]): Promise<(string | null)[]> {
     const none: (string | null)[] = items.map(() => null);
     const withNear = items.map((item, i) => ({ item, i })).filter(({ item }) => item.near.length > 0);
@@ -105,13 +120,7 @@ export async function consolidate(env: Env, userHash: string, items: Consolidati
             timeoutMs: TIMEOUT_MS,
             extra: { items: withNear.length },
         });
-        const out = [...none];
-        for (const m of output?.matches ?? []) {
-            const target = withNear[m.new - 1];
-            const id = m.known ? byKey.get(m.known) : undefined;
-            if (target && id && target.item.near.some((k) => k.id === id)) out[target.i] = id;
-        }
-        return out;
+        return matchedIds(output?.matches ?? [], withNear, byKey, none);
     } catch (error) {
         logger.warn("ai", "memory_match_failed", { userHash, reason: error instanceof Error ? error.name : "unknown" });
         return none;

@@ -178,26 +178,29 @@ const valueOf = (input: RememberInput) =>
           ? { avoid: input.avoid }
           : null;
 
-async function writeFact(tx: Tx, userId: string, input: RememberInput, today: string, fact: Fact): Promise<Written> {
+async function amendFact(tx: Tx, userId: string, input: RememberInput, today: string, fact: Fact): Promise<Written> {
     const { text, embedding, model, near, match } = fact;
-    if (input.action === "update" || match) {
-        const id = input.id ?? match!;
-        const same = !input.id && near.find((n) => n.id === id)!.distance <= SAME_FACT_DISTANCE;
-        if (same) {
-            await reinforceFact(tx, userId, id, today);
-            return { result: { ok: true, action: "kept", id, text }, id };
-        }
-        const ok = await updateFact(tx, userId, id, {
-            content: text,
-            ...(valueOf(input) && { value: valueOf(input) }),
-            embedding,
-            embeddingModel: model,
-            today,
-            validThrough: input.validThrough,
-        });
-        if (!ok) return { result: nothingChanged("That isn't remembered."), id: userId };
-        return { result: { ok: true, action: "updated", id, text }, id };
+    const id = input.id ?? match!;
+    const same = !input.id && near.find((n) => n.id === id)!.distance <= SAME_FACT_DISTANCE;
+    if (same) {
+        await reinforceFact(tx, userId, id, today);
+        return { result: { ok: true, action: "kept", id, text }, id };
     }
+    const ok = await updateFact(tx, userId, id, {
+        content: text,
+        ...(valueOf(input) && { value: valueOf(input) }),
+        embedding,
+        embeddingModel: model,
+        today,
+        validThrough: input.validThrough,
+    });
+    if (!ok) return { result: nothingChanged("That isn't remembered."), id: userId };
+    return { result: { ok: true, action: "updated", id, text }, id };
+}
+
+async function writeFact(tx: Tx, userId: string, input: RememberInput, today: string, fact: Fact): Promise<Written> {
+    const { text, embedding, model, match } = fact;
+    if (input.action === "update" || match) return amendFact(tx, userId, input, today, fact);
     const forgotten = await isForgotten(tx, userId, embedding, model, input.kind as never);
     if (forgotten)
         return {

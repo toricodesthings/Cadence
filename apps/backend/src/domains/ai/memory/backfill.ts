@@ -84,6 +84,115 @@ async function patchBackfill(
     });
 }
 
+interface BackfillWindow {
+    backfill: Backfill;
+    state: ReturnType<typeof memoryStateOf>;
+    today: ReturnType<typeof todayIn>;
+    liveFrom: string;
+}
+
+async function chatStep(tx: Tx, userId: string, { backfill, state, today, liveFrom }: BackfillWindow) {
+    const rows = await tx
+        .select({
+            id: aiMessages.id,
+            conversationId: aiMessages.conversationId,
+            parts: aiMessages.parts,
+            at: aiMessages.createdAt,
+        })
+        .from(aiMessages)
+        .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
+        .where(
+            and(
+                eq(aiMessages.userId, userId),
+                eq(aiMessages.role, "user"),
+                gte(aiMessages.createdAt, backfill.since),
+                lt(aiMessages.createdAt, backfill.before),
+                state.notBefore ? gt(aiMessages.createdAt, state.notBefore) : undefined,
+                lt(aiConversations.lastMessageAt, liveFrom),
+                eq(aiConversations.learn, true),
+                or(
+                    isNull(aiConversations.memoryCursor),
+                    sql`${aiMessages.createdAt} > ${aiConversations.memoryCursor}`,
+                ),
+            ),
+        )
+        .orderBy(desc(aiMessages.createdAt))
+        .limit(300);
+    const taken = await takeWithinBudget(rows, (r) => {
+        const text = textOf(r.parts);
+        return text ? { id: r.id, conversationId: r.conversationId, text, at: r.at } : null;
+    });
+    if (taken.length === 0) {
+        await saveBackfill(tx, userId, { ...backfill, chats: "done" });
+        return { kind: "advanced" as const };
+    }
+    const oldest = taken.at(-1)!.at;
+    return {
+        kind: "read" as const,
+        state,
+        today,
+        messages: taken.map(({ id, conversationId, text }) => ({ id, conversationId, text })),
+        source: "backfill" as const,
+        advance: async (t: Tx): Promise<boolean> => {
+            await saveBackfill(t, userId, { ...backfill, before: oldest });
+            return true;
+        },
+    };
+}
+
+async function noteStep(
+    tx: Tx,
+    userId: string,
+    { backfill, state, today, liveFrom }: BackfillWindow,
+    now: Date,
+    onFinished: () => void,
+) {
+    const notes = await tx
+        .select({ taskId: taskNotes.taskId, body: taskNotes.body })
+        .from(taskNotes)
+        .where(
+            and(
+                eq(taskNotes.userId, userId),
+                gte(taskNotes.updatedAt, backfill.since),
+                lt(taskNotes.updatedAt, liveFrom),
+                state.notBefore ? gt(taskNotes.updatedAt, state.notBefore) : undefined,
+                gt(taskNotes.wordCount, 3),
+                sql`NOT EXISTS (SELECT 1 FROM ${aiMemoryNotes} n WHERE n.user_id = ${taskNotes.userId} AND n.task_id = ${taskNotes.taskId})`,
+            ),
+        )
+        .orderBy(desc(taskNotes.updatedAt))
+        .limit(40);
+    const taken = await takeWithinBudget(notes, async (note) => {
+        const { lines, hashes } = await hashNoteLines(note.body);
+        return { taskId: note.taskId, text: lines.join("\n"), hashes };
+    });
+    if (taken.length === 0) {
+        await saveBackfill(tx, userId, { ...backfill, notes: "done", doneAt: now.toISOString() });
+        onFinished();
+        return { kind: "advanced" as const };
+    }
+    return {
+        kind: "read" as const,
+        state,
+        today,
+        messages: taken.filter((n) => n.text).map((n) => ({ id: n.taskId, text: n.text })),
+        source: "note" as const,
+        advance: async (t: Tx): Promise<boolean> => {
+            for (const n of taken) {
+                await t.insert(aiMemoryNotes).values({ userId, taskId: n.taskId }).onConflictDoNothing();
+                const unique = [...new Set(n.hashes)];
+                if (unique.length > 0) {
+                    await t
+                        .insert(aiMemoryNoteLines)
+                        .values(unique.map((lineHash) => ({ userId, taskId: n.taskId, lineHash })))
+                        .onConflictDoNothing();
+                }
+            }
+            return true;
+        },
+    };
+}
+
 export async function backfillForUser(env: Env, userId: string, now: Date = new Date()): Promise<number> {
     const db = getDbClient(env);
     const userHash = await hashIdentifier(userId);
@@ -102,99 +211,11 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
                 const today = todayIn(zone, now);
                 const liveFrom = agoIso(now, LIVE_DAYS * 24 * 60);
 
-                if (backfill!.chats === "pending") {
-                    const rows = await tx
-                        .select({
-                            id: aiMessages.id,
-                            conversationId: aiMessages.conversationId,
-                            parts: aiMessages.parts,
-                            at: aiMessages.createdAt,
-                        })
-                        .from(aiMessages)
-                        .innerJoin(aiConversations, eq(aiConversations.id, aiMessages.conversationId))
-                        .where(
-                            and(
-                                eq(aiMessages.userId, userId),
-                                eq(aiMessages.role, "user"),
-                                gte(aiMessages.createdAt, backfill!.since),
-                                lt(aiMessages.createdAt, backfill!.before),
-                                state.notBefore ? gt(aiMessages.createdAt, state.notBefore) : undefined,
-                                lt(aiConversations.lastMessageAt, liveFrom),
-                                eq(aiConversations.learn, true),
-                                or(
-                                    isNull(aiConversations.memoryCursor),
-                                    sql`${aiMessages.createdAt} > ${aiConversations.memoryCursor}`,
-                                ),
-                            ),
-                        )
-                        .orderBy(desc(aiMessages.createdAt))
-                        .limit(300);
-                    const taken = await takeWithinBudget(rows, (r) => {
-                        const text = textOf(r.parts);
-                        return text ? { id: r.id, conversationId: r.conversationId, text, at: r.at } : null;
-                    });
-                    if (taken.length === 0) {
-                        await saveBackfill(tx, userId, { ...backfill!, chats: "done" });
-                        return { kind: "advanced" as const };
-                    }
-                    const oldest = taken.at(-1)!.at;
-                    return {
-                        kind: "read" as const,
-                        state,
-                        today,
-                        messages: taken.map(({ id, conversationId, text }) => ({ id, conversationId, text })),
-                        source: "backfill" as const,
-                        advance: async (t: Tx): Promise<boolean> => {
-                            await saveBackfill(t, userId, { ...backfill!, before: oldest });
-                            return true;
-                        },
-                    };
-                }
-
-                const notes = await tx
-                    .select({ taskId: taskNotes.taskId, body: taskNotes.body })
-                    .from(taskNotes)
-                    .where(
-                        and(
-                            eq(taskNotes.userId, userId),
-                            gte(taskNotes.updatedAt, backfill!.since),
-                            lt(taskNotes.updatedAt, liveFrom),
-                            state.notBefore ? gt(taskNotes.updatedAt, state.notBefore) : undefined,
-                            gt(taskNotes.wordCount, 3),
-                            sql`NOT EXISTS (SELECT 1 FROM ${aiMemoryNotes} n WHERE n.user_id = ${taskNotes.userId} AND n.task_id = ${taskNotes.taskId})`,
-                        ),
-                    )
-                    .orderBy(desc(taskNotes.updatedAt))
-                    .limit(40);
-                const taken = await takeWithinBudget(notes, async (note) => {
-                    const { lines, hashes } = await hashNoteLines(note.body);
-                    return { taskId: note.taskId, text: lines.join("\n"), hashes };
-                });
-                if (taken.length === 0) {
-                    await saveBackfill(tx, userId, { ...backfill!, notes: "done", doneAt: now.toISOString() });
+                const window = { backfill: backfill!, state, today, liveFrom };
+                if (backfill!.chats === "pending") return chatStep(tx, userId, window);
+                return noteStep(tx, userId, window, now, () => {
                     finished = true;
-                    return { kind: "advanced" as const };
-                }
-                return {
-                    kind: "read" as const,
-                    state,
-                    today,
-                    messages: taken.filter((n) => n.text).map((n) => ({ id: n.taskId, text: n.text })),
-                    source: "note" as const,
-                    advance: async (t: Tx): Promise<boolean> => {
-                        for (const n of taken) {
-                            await t.insert(aiMemoryNotes).values({ userId, taskId: n.taskId }).onConflictDoNothing();
-                            const unique = [...new Set(n.hashes)];
-                            if (unique.length > 0) {
-                                await t
-                                    .insert(aiMemoryNoteLines)
-                                    .values(unique.map((lineHash) => ({ userId, taskId: n.taskId, lineHash })))
-                                    .onConflictDoNothing();
-                            }
-                        }
-                        return true;
-                    },
-                };
+                });
             });
             if (!step) break;
             if (step.kind === "advanced") continue;
