@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-24
+
 Sheets, menus and buttons that feel right under your hand.
 
 ### Changed
