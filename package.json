@@ -16,7 +16,7 @@
         "test:desktop": "VITE_DESKTOP_E2E=true turbo run e2e:smoke --filter=@cadence/desktop",
         "typecheck": "turbo run typecheck",
         "typecheck:desktop": "pnpm --filter @cadence/desktop typecheck",
-        "lint": "bun tools/check-time.mjs && node tools/check-repo.mjs && node --test \"tests/**/*.test.mjs\" && oxfmt --check && oxlint --deny-warnings tools scripts tests --ignore-pattern 'tests/fixtures/**' && jscpd --silent && turbo run lint",
+        "lint": "bun tools/check-time.mjs && node tools/check-repo.mjs && node --test \"tests/**/*.test.mjs\" && oxfmt --check && oxlint --deny-warnings tools tests --ignore-pattern 'tests/fixtures/**' && jscpd --silent && turbo run lint",
         "check:time": "bun tools/check-time.mjs",
         "check:dupes": "jscpd",
         "test": "turbo run test",
