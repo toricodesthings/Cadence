@@ -13,7 +13,7 @@ export function DidYouMean({ query, onOpen }: { query: string; onOpen: () => voi
                 onOpen();
                 openNoteRoom(task.id, task.title);
             }}
-            className="mx-auto mt-3 flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-2xl px-4 py-2 text-left text-sm text-twilight-text-soft transition-colors hover:bg-white/[0.04] hover:text-twilight-text"
+            className="mx-auto mt-3 flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-2xl px-4 py-2 text-left text-sm text-twilight-text-soft transition-colors hover:bg-wash/[0.04] hover:text-twilight-text"
         >
             <Sparkles size={14} className="shrink-0 text-accent-primary" aria-hidden />
             <span className="line-clamp-2 break-words">

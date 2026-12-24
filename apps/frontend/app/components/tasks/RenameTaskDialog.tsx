@@ -54,7 +54,7 @@ export function RenameTaskDialog({ taskId, currentName, onClose }: RenameTaskDia
                         if (e.key === "Escape") onClose();
                     }}
                     placeholder="Task name…"
-                    className="w-full bg-white/[0.04] border border-twilight-border rounded-xl px-4 py-3 text-[15px] text-twilight-text placeholder:text-twilight-text-muted/80 outline-none focus:border-accent-primary/30 transition-colors"
+                    className="w-full bg-wash/[0.04] border border-twilight-border rounded-xl px-4 py-3 text-[15px] text-twilight-text placeholder:text-twilight-text-muted/80 outline-none focus:border-accent-primary/30 transition-colors"
                 />
                 <DialogFooter>
                     <Button variant="ghost" size="md" onClick={onClose}>

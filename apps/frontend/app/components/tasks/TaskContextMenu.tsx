@@ -363,7 +363,7 @@ function SubviewHeader({ title, onBack, onClose }: SubviewHeaderProps) {
             <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-twilight-text-muted transition-colors hover:bg-white/[0.05] hover:text-twilight-text"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-twilight-text-muted transition-colors hover:bg-wash/[0.05] hover:text-twilight-text"
             >
                 <ChevronLeft aria-hidden="true" size={13} />
                 Back
@@ -372,7 +372,7 @@ function SubviewHeader({ title, onBack, onClose }: SubviewHeaderProps) {
             <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 text-twilight-text-muted transition-colors hover:bg-white/[0.05] hover:text-twilight-text"
+                className="inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 text-twilight-text-muted transition-colors hover:bg-wash/[0.05] hover:text-twilight-text"
                 aria-label="Close task menu"
             >
                 <X aria-hidden="true" size={14} />
@@ -382,7 +382,7 @@ function SubviewHeader({ title, onBack, onClose }: SubviewHeaderProps) {
 }
 
 const PRESET_BUTTON =
-    "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-twilight-border/35 bg-white/[0.02] px-3 py-3 text-xs font-medium text-twilight-text-soft transition-colors hover:bg-white/[0.05] hover:text-twilight-text";
+    "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border border-twilight-border/35 bg-wash/[0.02] px-3 py-3 text-xs font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text";
 
 type Preset = { label: string; icon: LucideIcon; outcome: string; day: (now: LocalDate) => LocalDate };
 
@@ -441,7 +441,7 @@ function ReschedulePresets({ onPick, onCustom, onClear }: ReschedulePresetsProps
                 <button
                     type="button"
                     onClick={onClear}
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-red-400/80 transition-colors hover:bg-red-500/10 hover:text-red-300"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-feedback-error/80 transition-colors hover:bg-feedback-error/10 hover:text-feedback-error"
                 >
                     <X aria-hidden="true" size={14} />
                     <span>Remove date</span>
@@ -485,7 +485,7 @@ function ChoiceGrid<T>({ title, choices, current, onSelect }: ChoiceGridProps<T>
                                 className={`group flex h-9 w-full cursor-pointer items-center justify-center rounded-lg border transition-[background-color,border-color] duration-200 ${
                                     isActive
                                         ? "border-accent-primary bg-accent-primary/10"
-                                        : "border-twilight-border bg-white/[0.04] hover:border-twilight-text-muted/30"
+                                        : "border-twilight-border bg-wash/[0.04] hover:border-twilight-text-muted/30"
                                 }`}
                                 aria-label={label}
                             >

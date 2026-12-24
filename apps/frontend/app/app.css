@@ -37,6 +37,15 @@
     --color-twilight-border-interactive: rgba(255, 255, 255, 0.2);
     --color-twilight-border-light: rgba(255, 255, 255, 0.15);
 
+    /* wash lightens a dark surface and darkens a light one; scrim and on-photo never flip. */
+    --color-wash: white;
+    --color-scrim: black;
+    --color-on-photo: white;
+    --color-preview-dark: #111827;
+    --color-preview-light: #f8fafc;
+    --color-caution: #fcd34d;
+    --color-dev-tool: #60a5fa;
+
     --color-feedback-success: #5dba72;
     --color-feedback-error: #d97756;
 
@@ -237,6 +246,10 @@
     --color-violet: #7129de;
     --color-personal: #b40255;
     --color-personal-soft: rgba(180, 2, 85, 0.1);
+
+    --color-wash: black;
+    --color-caution: #92400e;
+    --color-dev-tool: #1d4ed8;
 
     --color-feedback-success: #00692e;
     --color-feedback-error: #dc2626;
@@ -2921,70 +2934,21 @@ button.surface-control:not(:disabled):hover {
 }
 
 @layer utilities {
-    [data-theme="daylight"] .bg-white\/\[0\.02\] {
-        background-color: rgba(0, 0, 0, 0.02);
-    }
-    [data-theme="daylight"] .bg-white\/\[0\.03\] {
-        background-color: rgba(0, 0, 0, 0.03);
-    }
-    [data-theme="daylight"] .bg-white\/\[0\.035\] {
-        background-color: rgba(0, 0, 0, 0.035);
-    }
-    [data-theme="daylight"] .bg-white\/\[0\.04\] {
-        background-color: rgba(0, 0, 0, 0.04);
-    }
-    [data-theme="daylight"] .bg-white\/\[0\.05\] {
-        background-color: rgba(0, 0, 0, 0.05);
-    }
-    [data-theme="daylight"] .bg-white\/\[0\.06\] {
+    [data-theme="daylight"] .bg-wash\/\[0\.08\] {
         background-color: rgba(0, 0, 0, 0.06);
     }
-    [data-theme="daylight"] .bg-white\/\[0\.08\] {
-        background-color: rgba(0, 0, 0, 0.06);
-    }
-    [data-theme="daylight"] .bg-white\/\[0\.015\] {
-        background-color: rgba(0, 0, 0, 0.015);
-    }
-    [data-theme="daylight"] .bg-white\/5 {
-        background-color: rgba(0, 0, 0, 0.05);
-    }
-    [data-theme="daylight"] .bg-white\/10 {
+    [data-theme="daylight"] .bg-wash\/10 {
         background-color: rgba(0, 0, 0, 0.08);
     }
 
-    [data-theme="daylight"] .hover\:bg-white\/\[0\.03\]:hover {
-        background-color: rgba(0, 0, 0, 0.03);
-    }
-    [data-theme="daylight"] .hover\:bg-white\/\[0\.04\]:hover {
-        background-color: rgba(0, 0, 0, 0.04);
-    }
-    [data-theme="daylight"] .hover\:bg-white\/\[0\.05\]:hover {
-        background-color: rgba(0, 0, 0, 0.05);
-    }
-    [data-theme="daylight"] .hover\:bg-white\/\[0\.06\]:hover {
-        background-color: rgba(0, 0, 0, 0.06);
-    }
-    [data-theme="daylight"] .hover\:bg-white\/5:hover {
-        background-color: rgba(0, 0, 0, 0.05);
-    }
-    [data-theme="daylight"] .hover\:bg-white\/10:hover {
+    [data-theme="daylight"] .hover\:bg-wash\/10:hover {
         background-color: rgba(0, 0, 0, 0.08);
     }
 
-    [data-theme="daylight"] .data-\[highlighted\]\:bg-white\/\[0\.05\][data-highlighted] {
-        background-color: rgba(0, 0, 0, 0.05);
-    }
-
-    [data-theme="daylight"] .border-white\/\[0\.04\] {
-        border-color: rgba(0, 0, 0, 0.04);
-    }
-    [data-theme="daylight"] .border-white\/\[0\.06\] {
-        border-color: rgba(0, 0, 0, 0.06);
-    }
-    [data-theme="daylight"] .border-white\/\[0\.10\] {
+    [data-theme="daylight"] .border-wash\/\[0\.10\] {
         border-color: rgba(0, 0, 0, 0.08);
     }
-    [data-theme="daylight"] .border-white\/10 {
+    [data-theme="daylight"] .border-wash\/10 {
         border-color: rgba(0, 0, 0, 0.08);
     }
 
@@ -2998,21 +2962,18 @@ button.surface-control:not(:disabled):hover {
         box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.04);
     }
 
-    [data-theme="daylight"] .bg-black\/20 {
+    [data-theme="daylight"] .bg-scrim\/20 {
         background-color: rgba(0, 0, 0, 0.04);
     }
-    [data-theme="daylight"] .bg-black\/40 {
+    [data-theme="daylight"] .bg-scrim\/40 {
         background-color: rgba(0, 0, 0, 0.06);
     }
-    [data-theme="daylight"] .hover\:bg-black\/20:hover {
+    [data-theme="daylight"] .hover\:bg-scrim\/20:hover {
         background-color: rgba(0, 0, 0, 0.04);
     }
 
     [data-theme="daylight"] .fill-white {
         fill: var(--color-twilight-text);
-    }
-    [data-theme="daylight"] .hover\:border-white\/5:hover {
-        border-color: rgba(0, 0, 0, 0.05);
     }
 }
 

@@ -67,7 +67,7 @@ function MiniDay({
                 ${
                     isToday
                         ? "bg-accent-primary/20 text-accent-primary ring-1 ring-accent-primary font-bold"
-                        : "text-twilight-text-muted/90 hover:bg-white/[0.05] hover:text-twilight-text-soft"
+                        : "text-twilight-text-muted/90 hover:bg-wash/[0.05] hover:text-twilight-text-soft"
                 }
             `}
             style={

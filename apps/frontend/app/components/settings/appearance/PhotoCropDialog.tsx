@@ -36,7 +36,7 @@ const KINDS = {
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
 const CROP_AREA = { border: "1px solid var(--color-moonlit-soft)", boxShadow: "none", color: "transparent" } as const;
-const CROP_AREA_CLASS = "before:!border-white/15 after:!border-white/15 opacity-40";
+const CROP_AREA_CLASS = "before:!border-on-photo/15 after:!border-on-photo/15 opacity-40";
 
 interface PhotoCropDialogProps {
     kind?: keyof typeof KINDS;
@@ -138,7 +138,7 @@ export function PhotoCropDialog({ kind = "background", file, isUploading, onCanc
 
                 <div
                     data-sheet-no-drag
-                    className={`relative ${kind === "picture" ? "aspect-square sm:mx-auto sm:max-w-sm" : "aspect-[16/9]"} w-full touch-none select-none overflow-hidden rounded-2xl bg-twilight-deep ring-1 ring-white/10`}
+                    className={`relative ${kind === "picture" ? "aspect-square sm:mx-auto sm:max-w-sm" : "aspect-[16/9]"} w-full touch-none select-none overflow-hidden rounded-2xl bg-twilight-deep ring-1 ring-on-photo/10`}
                 >
                     {source ? (
                         <Cropper

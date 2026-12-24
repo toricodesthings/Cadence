@@ -171,7 +171,7 @@ export function LoadingScenePicker({ value, onChange }: LoadingScenePickerProps)
                             opt.value === "auto" && "col-span-2 sm:col-span-1",
                             selected
                                 ? "border-[color:var(--accent-primary)]/40 bg-[color:var(--accent-primary)]/[0.06]"
-                                : "border-twilight-border-light bg-white/[0.02] hover:bg-white/[0.04]",
+                                : "border-twilight-border-light bg-wash/[0.02] hover:bg-wash/[0.04]",
                         )}
                     >
                         <div className="relative flex h-16 w-full overflow-hidden rounded-lg">
@@ -183,7 +183,7 @@ export function LoadingScenePicker({ value, onChange }: LoadingScenePickerProps)
                                 <MiniScene season={opt.value} />
                             )}
                             {selected && (
-                                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                                <div className="absolute inset-0 flex items-center justify-center bg-scrim/20">
                                     <Check size={18} className="text-white drop-shadow-md" />
                                 </div>
                             )}

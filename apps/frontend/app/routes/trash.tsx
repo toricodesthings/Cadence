@@ -70,7 +70,9 @@ function TrashActions({ task, stacked = false, onDone }: { task: Task; stacked?:
                 size={size}
                 onClick={() => setConfirmDelete(true)}
                 className={
-                    stacked ? `${wide} text-red-400 hover:text-red-300` : "text-twilight-text-muted hover:text-red-400"
+                    stacked
+                        ? `${wide} text-feedback-error hover:text-feedback-error`
+                        : "text-twilight-text-muted hover:text-feedback-error"
                 }
                 aria-label={`Permanently delete "${task.title}"`}
             >
@@ -127,7 +129,7 @@ function EmptyTrashButton({ compact }: { compact: boolean }) {
                     variant={compact ? "ghost" : "danger"}
                     size="sm"
                     disabled={!online || emptyTrash.isPending}
-                    className={compact ? "text-sm text-red-400 hover:text-red-300" : "gap-1.5"}
+                    className={compact ? "text-sm text-feedback-error hover:text-feedback-error" : "gap-1.5"}
                 >
                     {compact ? null : <Trash2 size={14} aria-hidden="true" />}
                     Empty Trash

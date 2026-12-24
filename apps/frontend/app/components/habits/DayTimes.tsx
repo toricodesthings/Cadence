@@ -49,7 +49,7 @@ export function DayTimes({
                             type="button"
                             aria-pressed={anyTime}
                             onClick={() => set(day, anyTime ? undefined : "")}
-                            className={`min-h-10 shrink-0 cursor-pointer rounded-xl border px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${anyTime ? "border-accent-primary/30 bg-accent-primary/15 text-accent-primary" : "border-white/[0.06] bg-white/[0.02] text-twilight-text-soft hover:bg-white/[0.05]"}`}
+                            className={`min-h-10 shrink-0 cursor-pointer rounded-xl border px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${anyTime ? "border-accent-primary/30 bg-accent-primary/15 text-accent-primary" : "border-wash/[0.06] bg-wash/[0.02] text-twilight-text-soft hover:bg-wash/[0.05]"}`}
                         >
                             Any time
                         </button>

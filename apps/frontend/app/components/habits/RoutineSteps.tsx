@@ -135,7 +135,7 @@ export function RoutineCheckList({
                                 ? "bg-[color-mix(in_srgb,var(--routine-tone,var(--color-moonlit))_80%,transparent)]"
                                 : item.state === "SKIPPED"
                                   ? "bg-twilight-border/60"
-                                  : "bg-white/[0.08]"
+                                  : "bg-wash/[0.08]"
                         }`}
                     />
                 ))}
@@ -147,7 +147,7 @@ export function RoutineCheckList({
                     return (
                         <li
                             key={item.id}
-                            className={`group flex items-center rounded-2xl transition-colors ${done ? "bg-[color-mix(in_srgb,var(--routine-tone,var(--color-moonlit))_12%,transparent)]" : "hover:bg-white/[0.04]"}`}
+                            className={`group flex items-center rounded-2xl transition-colors ${done ? "bg-[color-mix(in_srgb,var(--routine-tone,var(--color-moonlit))_12%,transparent)]" : "hover:bg-wash/[0.04]"}`}
                         >
                             <button
                                 type="button"

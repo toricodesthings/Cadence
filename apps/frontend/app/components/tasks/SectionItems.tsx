@@ -1,6 +1,6 @@
 import type { GenericMenu } from "../primitives/menu-styles";
 
-export const CURRENT = "bg-white/[0.04] text-accent-primary";
+export const CURRENT = "bg-wash/[0.04] text-accent-primary";
 
 export function SectionSubContent({
     Menu,

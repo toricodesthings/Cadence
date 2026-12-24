@@ -5,7 +5,7 @@ import { ImmersiveDetailLayout } from "./ImmersiveDetailLayout";
 import { Button } from "../primitives/Button";
 
 const ICON_BUTTON =
-    "btn-icon shrink-0 cursor-pointer text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "btn-icon shrink-0 cursor-pointer text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
 
 export function DetailPanelLayout({
     children,

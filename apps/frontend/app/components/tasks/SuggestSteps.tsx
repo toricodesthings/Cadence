@@ -92,7 +92,7 @@ export function SuggestedSteps({ s }: { s: SuggestSteps }) {
                                     type="button"
                                     onClick={s.discard}
                                     aria-label="Discard suggested steps"
-                                    className="touch-target inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                    className="touch-target inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-wash/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                                 >
                                     <X size={15} aria-hidden="true" />
                                 </button>

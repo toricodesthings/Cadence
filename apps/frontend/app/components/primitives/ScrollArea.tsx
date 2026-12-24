@@ -30,7 +30,7 @@ export const Thumb = ({
     className = "",
     ...props
 }: RadixScrollArea.ScrollAreaThumbProps & { ref?: React.Ref<HTMLDivElement> }) => (
-    <RadixScrollArea.Thumb className={`rounded-full bg-white/8 ${className}`} {...props} />
+    <RadixScrollArea.Thumb className={`rounded-full bg-wash/8 ${className}`} {...props} />
 );
 
 export const Pane = ({

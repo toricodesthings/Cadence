@@ -191,7 +191,7 @@ export function AssistantComposer({
             </AnimatePresence>
 
             <div
-                className="rounded-[24px] border border-white/[0.08] bg-panel-raised/85 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.7)] transition-colors focus-within:border-accent-primary/35"
+                className="rounded-[24px] border border-wash/[0.08] bg-panel-raised/85 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.7)] transition-colors focus-within:border-accent-primary/35"
                 onDragOver={(e) => {
                     if (e.dataTransfer.types.includes("Files")) e.preventDefault();
                 }}
@@ -260,7 +260,7 @@ export function AssistantComposer({
                                 attachments.length >= Math.min(perMessage, imageAllowance.left)
                             }
                             aria-label={imageAllowance.label}
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:bg-white/[0.06] hover:text-twilight-text disabled:opacity-40 cursor-pointer"
+                            className="flex h-9 w-9 items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text disabled:opacity-40 cursor-pointer"
                         >
                             <ImagePlus size={17} aria-hidden />
                         </button>
@@ -276,7 +276,7 @@ export function AssistantComposer({
                             className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
                                 slashCommands.length > 0
                                     ? "bg-accent-primary/15 text-accent-primary"
-                                    : "text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text"
+                                    : "text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
                             }`}
                         >
                             <Slash size={15} aria-hidden />
@@ -312,7 +312,7 @@ function AttachmentStrip({ images }: { images: ChatAttachments }) {
                 <div key={a.id} className="relative shrink-0">
                     {a.mediaType === "application/pdf" ? (
                         <div
-                            className={`flex h-16 w-24 flex-col items-center justify-center gap-1 rounded-xl bg-panel/60 text-[11px] text-twilight-text-soft ring-1 ${a.status === "failed" ? "ring-feedback-error/60 opacity-50" : "ring-white/10"}`}
+                            className={`flex h-16 w-24 flex-col items-center justify-center gap-1 rounded-xl bg-panel/60 text-[11px] text-twilight-text-soft ring-1 ${a.status === "failed" ? "ring-feedback-error/60 opacity-50" : "ring-wash/10"}`}
                         >
                             <FileText size={18} aria-hidden />
                             {a.pages ? `PDF · ${a.pages} page${a.pages === 1 ? "" : "s"}` : "PDF"}
@@ -327,7 +327,7 @@ function AttachmentStrip({ images }: { images: ChatAttachments }) {
                             <img
                                 src={a.url}
                                 alt={`Attachment ${i + 1}`}
-                                className={`h-16 w-16 rounded-xl object-cover ring-1 ${a.status === "failed" ? "ring-feedback-error/60 opacity-50" : "ring-white/10"}`}
+                                className={`h-16 w-16 rounded-xl object-cover ring-1 ${a.status === "failed" ? "ring-feedback-error/60 opacity-50" : "ring-wash/10"}`}
                             />
                         </button>
                     )}
@@ -341,7 +341,7 @@ function AttachmentStrip({ images }: { images: ChatAttachments }) {
                         type="button"
                         onClick={() => removeAttachment(a.id)}
                         aria-label={`Remove attachment ${i + 1}`}
-                        className="glass-none absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-twilight-deep text-twilight-text-soft ring-1 ring-white/15 transition-colors hover:text-twilight-text cursor-pointer"
+                        className="glass-none absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-twilight-deep text-twilight-text-soft ring-1 ring-wash/15 transition-colors hover:text-twilight-text cursor-pointer"
                     >
                         <X size={12} aria-hidden />
                     </button>
@@ -388,7 +388,7 @@ function ApprovalModeMenu({ assistantName }: { assistantName: string }) {
                     className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-colors cursor-pointer ${
                         approvalMode !== "ask"
                             ? "bg-accent-primary/15 text-accent-primary hover:bg-accent-primary/22"
-                            : "text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text"
+                            : "text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
                     }`}
                 >
                     {APPROVAL_MODES[approvalMode].icon}
@@ -444,7 +444,7 @@ function SendButton({
             <button
                 type="submit"
                 disabled={disabled}
-                className="flex h-9 w-9 min-w-9 shrink-0 items-center justify-center rounded-full accent-fill press disabled:pointer-events-none disabled:border-transparent disabled:bg-none disabled:bg-white/[0.06] disabled:text-twilight-text-muted disabled:shadow-none cursor-pointer"
+                className="flex h-9 w-9 min-w-9 shrink-0 items-center justify-center rounded-full accent-fill press disabled:pointer-events-none disabled:border-transparent disabled:bg-none disabled:bg-wash/[0.06] disabled:text-twilight-text-muted disabled:shadow-none cursor-pointer"
                 aria-label="Send message"
             >
                 <ArrowUp size={18} strokeWidth={2.4} aria-hidden />

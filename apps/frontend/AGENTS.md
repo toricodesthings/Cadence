@@ -59,7 +59,7 @@ A toast answers "where did it go?":
 | cheer / take turns | `HandHeart` / `Repeat2` | | |
 
 - **Motion:** interruptible, never delays input. Springs from `SPRINGS` in `lib/constants/motion.ts` (bounce ≤ 0.15). Menus/popovers/sheets use CSS eases (`--morph-*`, `--sheet-*`), never JS springs. Expand/collapse uses `shared/Reveal`; press uses `press`.
-- **Tokens & surfaces:** tokens live in `app.css` only (no one-off hex; use accent tokens; text on accent fill is `text-[var(--primary-foreground)]`). Every surface must work across all `data-theme`, `data-accent`, `data-theme-preset`, `data-bg-mode`/`data-bg-image`, `data-density`, and `data-motion` combinations.
+- **Tokens & surfaces:** tokens live in `app.css` only (no one-off hex or `white`/`black` utilities; use accent tokens; text on accent fill is `text-[var(--primary-foreground)]`). Tints are `wash` (flips with the theme), dimming is `scrim`, ink over photos is `on-photo`. Every surface must work across all `data-theme`, `data-accent`, `data-theme-preset`, `data-bg-mode`/`data-bg-image`, `data-density`, and `data-motion` combinations.
   - Ladder: ground → `capture-surface` → `surface-shell` → `surface-card` → `surface-item` → `surface-row` → `surface-control` → floating (`surface-dialog`, `surface-floating`, `.glass-surface`).
   - Row states set `--row-tint` / `--row-wash`; tints come from `panel` / `panel-raised`. Corners are concentric squircles from `app.css` (`--corner-shape`); pills stay `rounded-full`.
   - Inside overlays use named radii (`rounded-xl`, `rounded-[var(--radius-dialog)]`) or `rounded-[calc(Npx*var(--squircle-fit,1))]`; a bare `rounded-[Npx]` misses the 0.855× fit.

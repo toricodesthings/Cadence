@@ -66,7 +66,7 @@ function DuplicateHint() {
     if (!duplicateHint) return null;
     const appAlso = duplicateHint.kind === "app-also";
     return (
-        <div className="mx-1 flex flex-wrap items-center gap-3 rounded-2xl bg-white/[0.03] px-4 py-3 text-sm text-twilight-text-soft">
+        <div className="mx-1 flex flex-wrap items-center gap-3 rounded-2xl bg-wash/[0.03] px-4 py-3 text-sm text-twilight-text-soft">
             <p className="min-w-0 flex-1">
                 {appAlso
                     ? `“${duplicateHint.device.label}” also shows these, but only while it's running. If you see each reminder twice on one screen, turn it off.`
@@ -133,7 +133,7 @@ function DeviceLine({ device, isThis, setEnabled, forget }: { device: Device; is
     const Icon = DEVICE_ICON[device.kind] ?? Monitor;
     const reach = device.push ? "Reminders arrive even when closed" : "Reminders appear while Cadence is open";
     return (
-        <li className="flex items-center gap-3 rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02] p-4">
+        <li className="flex items-center gap-3 rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02] p-4">
             <Icon size={20} className="shrink-0 text-twilight-text-soft" aria-hidden="true" />
             <div className="min-w-0 flex-1">
                 <p className="truncate text-base font-medium text-twilight-text">

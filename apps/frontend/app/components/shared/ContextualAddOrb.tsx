@@ -66,7 +66,7 @@ export function ContextualAddOrb({
                                 }}
                                 className="inline-flex min-h-12 items-center gap-3 rounded-full border border-twilight-border/40 bg-twilight-deep/96 px-4 text-sm font-medium text-twilight-text shadow-[0_18px_48px_rgba(0,0,0,0.28)] backdrop-blur-xl"
                             >
-                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.05] text-accent-primary">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-wash/[0.05] text-accent-primary">
                                     <Icon size={15} aria-hidden="true" />
                                 </span>
                                 <span>{label}</span>

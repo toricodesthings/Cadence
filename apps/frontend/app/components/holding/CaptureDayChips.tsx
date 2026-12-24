@@ -9,7 +9,7 @@ export const DAY_PILL = "min-h-9 shrink-0 whitespace-nowrap rounded-full border 
 export const DAY_PILL_SUGGESTED =
     "border-accent-primary/25 bg-accent-primary/10 text-accent-primary hover:bg-accent-primary/15";
 export const DAY_PILL_PLAIN =
-    "border-white/[0.07] bg-white/[0.03] text-twilight-text-soft hover:bg-white/[0.06] hover:text-twilight-text";
+    "border-wash/[0.07] bg-wash/[0.03] text-twilight-text-soft hover:bg-wash/[0.06] hover:text-twilight-text";
 
 export const placeFields = (when: LocalDate | Instant) =>
     isLocalDate(when) ? { scheduledDay: when } : { scheduledStart: when };

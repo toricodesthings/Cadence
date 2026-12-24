@@ -303,7 +303,7 @@ export function RoutineDayCell({
                                     "PENDING",
                                     "Clear",
                                     RotateCcw,
-                                    "bg-white/[0.08] text-twilight-text",
+                                    "bg-wash/[0.08] text-twilight-text",
                                     "border border-dashed border-twilight-border/60 text-twilight-text-soft",
                                 ],
                             ] as const

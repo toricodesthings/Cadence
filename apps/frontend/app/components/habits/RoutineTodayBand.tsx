@@ -76,7 +76,7 @@ export function RoutineTodayBand({
                     aria-expanded={!collapsed}
                     aria-controls="routine-today-band"
                     aria-label={collapsed ? "Show today's routines" : "Hide today's routines"}
-                    className="btn-icon cursor-pointer rounded-xl text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text"
+                    className="btn-icon cursor-pointer rounded-xl text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
                 >
                     <ChevronDown
                         size={16}

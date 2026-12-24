@@ -137,7 +137,7 @@ function EventRow({
             ? "bg-[color-mix(in_srgb,var(--event-tone)_9%,transparent)]"
             : isToday
               ? "bg-[color-mix(in_srgb,var(--event-tone)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--event-tone)_8%,transparent)]"
-              : "hover:bg-white/[0.025]"
+              : "hover:bg-wash/[0.025]"
     }`;
 
     if (stacked) {

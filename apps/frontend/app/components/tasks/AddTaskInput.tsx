@@ -181,10 +181,10 @@ export function AddTaskInput({ projectId, sectionId, tasks, compact = false, pla
                 flex flex-wrap items-center border
                 ${compact ? "gap-2 rounded-[10px] px-3 py-2 shadow-none" : "gap-4 rounded-[28px] px-5 py-[13px]"}
                 transition-[color,background-color,border-color,box-shadow] duration-200
-                ${compact && !isFocused ? "border-transparent bg-transparent hover:bg-white/[0.02]" : ""}
+                ${compact && !isFocused ? "border-transparent bg-transparent hover:bg-wash/[0.02]" : ""}
                 ${!compact && !isFocused ? "border-twilight-border bg-transparent hover:border-twilight-border-light" : ""}
-                ${isFocused && !compact ? "border-accent-primary/20 bg-white/[0.03] shadow-[0_0_0_1px_color-mix(in_srgb,var(--accent-primary)_8%,transparent),0_4px_24px_color-mix(in_srgb,var(--accent-primary)_4%,transparent)]" : ""}
-                ${isFocused && compact ? "border-accent-primary/40 bg-white/[0.04]" : ""}
+                ${isFocused && !compact ? "border-accent-primary/20 bg-wash/[0.03] shadow-[0_0_0_1px_color-mix(in_srgb,var(--accent-primary)_8%,transparent),0_4px_24px_color-mix(in_srgb,var(--accent-primary)_4%,transparent)]" : ""}
+                ${isFocused && compact ? "border-accent-primary/40 bg-wash/[0.04]" : ""}
             `}
             aria-label="Add new task"
             data-focus-container

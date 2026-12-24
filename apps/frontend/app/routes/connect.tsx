@@ -137,8 +137,8 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
                     Access goes to <strong className="font-medium text-twilight-text">{client.redirectHost}</strong>.
                 </p>
                 {email && (
-                    <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.03] px-2.5 py-0.5 text-xs text-twilight-text-muted">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" aria-hidden />
+                    <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-wash/[0.06] bg-wash/[0.03] px-2.5 py-0.5 text-xs text-twilight-text-muted">
+                        <span className="h-1.5 w-1.5 rounded-full bg-feedback-success/80" aria-hidden />
                         Signed in as {email}
                     </p>
                 )}
@@ -147,9 +147,9 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
             {client.localRedirect && (
                 <motion.p
                     variants={rise}
-                    className="flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-xs leading-5 text-twilight-text"
+                    className="flex items-start gap-2 rounded-xl border border-caution/20 bg-caution/[0.06] px-3 py-2 text-xs leading-5 text-twilight-text"
                 >
-                    <TriangleAlert size={14} className="mt-0.5 shrink-0 text-amber-300" aria-hidden />
+                    <TriangleAlert size={14} className="mt-0.5 shrink-0 text-caution" aria-hidden />
                     Access goes to an app on this computer. Continue only if you just started connecting from it.
                 </motion.p>
             )}
@@ -166,7 +166,7 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
                             className={`flex cursor-pointer items-center justify-between gap-4 rounded-2xl border py-1.5 pl-4 pr-2 transition-colors duration-300 ${
                                 on
                                     ? "border-accent-primary/25 bg-accent-primary/[0.06]"
-                                    : "border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]"
+                                    : "border-wash/[0.06] bg-wash/[0.02] hover:bg-wash/[0.04]"
                             }`}
                         >
                             <span>
@@ -203,7 +203,7 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
             </motion.p>
 
             {failed && (
-                <p role="alert" className="text-center text-sm text-red-300">
+                <p role="alert" className="text-center text-sm text-feedback-error">
                     {"That didn't go through. Try again."}
                 </p>
             )}

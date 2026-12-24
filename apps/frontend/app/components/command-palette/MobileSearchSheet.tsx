@@ -88,9 +88,9 @@ export function MobileSearchSheet({ open, onOpenChange }: MobileSearchSheetProps
                                     key={item.id}
                                     type="button"
                                     onClick={() => handleSelect(item)}
-                                    className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-twilight-text transition-colors hover:bg-white/[0.04] active:bg-white/[0.06]"
+                                    className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-twilight-text transition-colors hover:bg-wash/[0.04] active:bg-wash/[0.06]"
                                 >
-                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-twilight-text-muted">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-wash/[0.04] text-twilight-text-muted">
                                         <SearchResultIcon result={item} size={18} />
                                     </span>
                                     <span className="flex min-w-0 flex-1 flex-col">
@@ -128,7 +128,7 @@ export function MobileSearchSheet({ open, onOpenChange }: MobileSearchSheetProps
                                             setRawQuery(q);
                                             requestAnimationFrame(() => inputRef.current?.focus());
                                         }}
-                                        className="flex min-h-[48px] w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-twilight-text-soft transition-colors hover:bg-white/[0.04] active:bg-white/[0.06]"
+                                        className="flex min-h-[48px] w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-twilight-text-soft transition-colors hover:bg-wash/[0.04] active:bg-wash/[0.06]"
                                     >
                                         <Clock
                                             size={16}
@@ -163,7 +163,7 @@ export function MobileSearchSheet({ open, onOpenChange }: MobileSearchSheetProps
                                             setRawQuery(chip);
                                             requestAnimationFrame(() => inputRef.current?.focus());
                                         }}
-                                        className="rounded-full border border-twilight-border bg-white/[0.03] px-3.5 py-1.5 text-[13px] text-twilight-text-soft transition-colors hover:border-twilight-border-interactive hover:bg-white/[0.05]"
+                                        className="rounded-full border border-twilight-border bg-wash/[0.03] px-3.5 py-1.5 text-[13px] text-twilight-text-soft transition-colors hover:border-twilight-border-interactive hover:bg-wash/[0.05]"
                                     >
                                         {chip}
                                     </button>

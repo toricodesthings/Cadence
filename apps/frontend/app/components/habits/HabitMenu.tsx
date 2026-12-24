@@ -48,7 +48,7 @@ export function HabitMenu({ habit, onEdit }: { habit: Habit; onEdit: () => void 
                     <DropdownMenu.Trigger asChild>
                         <button
                             type="button"
-                            className="btn-icon shrink-0 cursor-pointer text-twilight-text-muted opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 touch-reveal hover:bg-white/[0.06] hover:text-twilight-text focus-visible:opacity-100"
+                            className="btn-icon shrink-0 cursor-pointer text-twilight-text-muted opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 touch-reveal hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:opacity-100"
                             aria-label={`Actions for ${habit.title}`}
                             onClick={(e) => e.stopPropagation()}
                         >

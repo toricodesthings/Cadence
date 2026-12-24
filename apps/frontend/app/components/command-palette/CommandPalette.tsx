@@ -123,11 +123,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                                             aria-selected={flatIndex === selectedIndex}
                                             onClick={() => navigateToResult(item)}
                                             className={`flex min-h-14 w-full cursor-pointer items-center gap-3.5 rounded-2xl px-3 py-2.5 text-[15px] text-twilight-text transition-colors
-                                            ${flatIndex === selectedIndex ? "bg-accent-primary/10" : "hover:bg-white/[0.04]"}
+                                            ${flatIndex === selectedIndex ? "bg-accent-primary/10" : "hover:bg-wash/[0.04]"}
                                         `}
                                         >
                                             <div
-                                                className={`flex size-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.03] ${flatIndex === selectedIndex ? "text-accent-primary" : "text-twilight-text-muted"}`}
+                                                className={`flex size-9 shrink-0 items-center justify-center rounded-xl border border-wash/[0.06] bg-wash/[0.03] ${flatIndex === selectedIndex ? "text-accent-primary" : "text-twilight-text-muted"}`}
                                             >
                                                 <SearchResultIcon result={item} size={16} />
                                             </div>
@@ -157,7 +157,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                         ] as const
                     ).map(([key, label]) => (
                         <span key={label} className="flex items-center gap-1.5">
-                            <kbd className="rounded-md border border-twilight-border bg-white/[0.04] px-1.5 py-0.5 font-sans text-[11px]">
+                            <kbd className="rounded-md border border-twilight-border bg-wash/[0.04] px-1.5 py-0.5 font-sans text-[11px]">
                                 {key}
                             </kbd>
                             {label}

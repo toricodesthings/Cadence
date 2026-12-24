@@ -153,7 +153,7 @@ export function FloatingActionBar() {
                             <button
                                 type="button"
                                 onClick={() => void handleMove(null)}
-                                className="flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm text-twilight-text-soft hover:bg-white/[0.05]"
+                                className="flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm text-twilight-text-soft hover:bg-wash/[0.05]"
                             >
                                 Capture
                             </button>
@@ -188,7 +188,7 @@ export function FloatingActionBar() {
                     variant="ghost"
                     size="sm"
                     onClick={handleDelete}
-                    className="shrink-0 text-rose-400 opacity-90 hover:opacity-100"
+                    className="shrink-0 text-feedback-error opacity-90 hover:opacity-100"
                 >
                     <Trash2 size={14} />
                     Delete forever

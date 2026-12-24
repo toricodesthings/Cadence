@@ -448,7 +448,7 @@ export function MainLayout({
         <>
             {desktopStatus}
             {desktopStatus && (headerCenter || headerRight) ? (
-                <div className="h-4 w-px bg-white/[0.08]" aria-hidden="true" />
+                <div className="h-4 w-px bg-wash/[0.08]" aria-hidden="true" />
             ) : null}
             {headerCenter}
             {headerRight}

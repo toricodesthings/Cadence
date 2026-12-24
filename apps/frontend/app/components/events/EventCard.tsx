@@ -119,7 +119,7 @@ export function EventCard({
                                             ? `Delete ${item.event.label}`
                                             : `Remove ${item.event.label} from my events`
                                     }
-                                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-transparent text-twilight-text-muted transition-colors hover:border-red-400/20 hover:bg-red-500/10 hover:text-red-400"
+                                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-transparent text-twilight-text-muted transition-colors hover:border-feedback-error/20 hover:bg-feedback-error/10 hover:text-feedback-error"
                                 >
                                     {isOwner ? (
                                         <Trash2 size={16} aria-hidden="true" />
@@ -182,14 +182,14 @@ function EventTitle({ label, onRename }: { label: string; onRename: (label: stri
             draft={draft}
             onDone={() => setEditing(false)}
             aria-label="Event name"
-            className={`relative z-10 ${text} w-full rounded-lg bg-white/[0.04] px-1.5 -mx-1.5 ring-1 ring-[color-mix(in_srgb,var(--event-tone)_35%,transparent)]`}
+            className={`relative z-10 ${text} w-full rounded-lg bg-wash/[0.04] px-1.5 -mx-1.5 ring-1 ring-[color-mix(in_srgb,var(--event-tone)_35%,transparent)]`}
         />
     ) : (
         <button
             type="button"
             onClick={() => setEditing(true)}
             aria-label={`Rename ${label}`}
-            className={`relative z-10 ${text} line-clamp-2 cursor-text rounded-lg px-1.5 -mx-1.5 text-left transition-colors hover:bg-white/[0.05] hover:text-[var(--event-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`}
+            className={`relative z-10 ${text} line-clamp-2 cursor-text rounded-lg px-1.5 -mx-1.5 text-left transition-colors hover:bg-wash/[0.05] hover:text-[var(--event-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`}
         >
             {label}
         </button>

@@ -97,7 +97,7 @@ export function SortMenu({ mode, onModeChange, view, onViewChange, actions = [] 
                             key={label}
                             onSelect={onSelect}
                             disabled={!!disabledReason}
-                            className={`flex items-center gap-2 ${danger ? "text-red-400 focus:text-red-400 focus:bg-red-500/10" : ""}`}
+                            className={`flex items-center gap-2 ${danger ? "text-feedback-error focus:text-feedback-error focus:bg-feedback-error/10" : ""}`}
                         >
                             <Icon size={14} aria-hidden="true" className="shrink-0" />
                             <span className="flex flex-col">

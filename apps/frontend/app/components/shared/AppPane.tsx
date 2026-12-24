@@ -69,7 +69,7 @@ export function AppPane({
                     aria-expanded={false}
                     aria-label={`App: ${name}. Change app`}
                     onClick={() => onOpenChange(true)}
-                    className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-2 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl px-2 text-left transition-colors hover:bg-wash/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                 >
                     {tile}
                     <span className="min-w-0 flex-1">
@@ -105,7 +105,7 @@ export function AppPane({
         )
     ) : (
         row(
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-twilight-text-muted">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-wash/[0.04] text-twilight-text-muted">
                 <Smartphone size={16} aria-hidden="true" />
             </span>,
             value ? "App unavailable" : "Website unavailable",

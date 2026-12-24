@@ -53,7 +53,7 @@ function ColorSwatch({
             aria-pressed={selected}
             className={cn(
                 "relative h-11 w-11 rounded-xl transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
-                "ring-1 ring-white/10 hover:ring-white/20",
+                "ring-1 ring-wash/10 hover:ring-wash/20",
                 selected && "ring-2 ring-[color:var(--accent-primary)]",
             )}
             style={{ background: hex }}
@@ -80,7 +80,7 @@ function GradientSwatch({
             aria-pressed={selected}
             className={cn(
                 "group relative flex h-24 w-full flex-col justify-end overflow-hidden rounded-xl p-2 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
-                "ring-1 ring-white/10 hover:ring-white/20",
+                "ring-1 ring-wash/10 hover:ring-wash/20",
                 selected && "ring-2 ring-[color:var(--accent-primary)]",
             )}
             style={{

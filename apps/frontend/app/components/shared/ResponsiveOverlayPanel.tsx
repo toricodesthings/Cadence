@@ -93,7 +93,7 @@ function SheetHeader({ title, onClose }: { title: string; onClose: () => void })
                 type="button"
                 onClick={onClose}
                 aria-label={`Close ${title}`}
-                className="btn-icon text-twilight-text-muted hover:bg-white/[0.05] hover:text-twilight-text"
+                className="btn-icon text-twilight-text-muted hover:bg-wash/[0.05] hover:text-twilight-text"
             >
                 <X size={18} aria-hidden="true" />
             </button>

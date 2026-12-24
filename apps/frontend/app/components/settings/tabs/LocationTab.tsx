@@ -174,7 +174,7 @@ function ModePicker({ location }: { location: UserLocation }) {
                             "flex min-h-11 cursor-pointer flex-col gap-1.5 rounded-[1.4rem] border p-4 text-left transition-colors disabled:cursor-wait disabled:opacity-60",
                             selected
                                 ? "border-accent-primary/30 bg-accent-primary/10"
-                                : "border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]",
+                                : "border-wash/[0.06] bg-wash/[0.02] hover:bg-wash/[0.04]",
                         )}
                     >
                         <span
@@ -216,13 +216,13 @@ function LocationCard({
                 : "Not set yet";
 
     return (
-        <div className="flex flex-col divide-y divide-white/[0.04] rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02]">
+        <div className="flex flex-col divide-y divide-white/[0.04] rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02]">
             <div className="p-4">
                 <div className="flex flex-wrap items-center gap-2 text-sm text-twilight-text">
                     <MapPin size={14} aria-hidden="true" className="text-twilight-text-soft" />
                     <span className="font-medium">{label}</span>
                     {place ? (
-                        <span className="rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-0.5 text-xs text-twilight-text-soft">
+                        <span className="rounded-full border border-wash/[0.08] bg-wash/[0.03] px-2.5 py-0.5 text-xs text-twilight-text-soft">
                             {SOURCE_LABELS[place.source]}
                         </span>
                     ) : null}
@@ -398,7 +398,7 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
             <div>
                 <p className={FIELD_LABEL}>City, for weather</p>
                 {location.savedCity && !changing ? (
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] py-1 pl-3 pr-1 text-sm text-twilight-text">
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-wash/[0.06] bg-wash/[0.03] py-1 pl-3 pr-1 text-sm text-twilight-text">
                         <span className="inline-flex items-center gap-2">
                             <MapPin size={13} aria-hidden="true" />
                             {location.savedCity.name}
@@ -463,7 +463,7 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
                                         <button
                                             type="button"
                                             onClick={() => void chooseCity(city)}
-                                            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-twilight-text transition-colors hover:bg-white/[0.05]"
+                                            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-twilight-text transition-colors hover:bg-wash/[0.05]"
                                         >
                                             <span>{city.name}</span>
                                             <span className="text-xs text-twilight-text-muted">

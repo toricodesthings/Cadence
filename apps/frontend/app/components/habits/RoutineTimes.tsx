@@ -55,7 +55,7 @@ export function RoutineTimes({
                             type="button"
                             aria-label={`Remove ${formatWallTime(time)}`}
                             onClick={() => set(times.filter((t) => t !== time))}
-                            className="touch-target flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="touch-target flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                         >
                             <X size={15} aria-hidden="true" />
                         </button>
@@ -66,7 +66,7 @@ export function RoutineTimes({
                 <button
                     type="button"
                     onClick={() => set([...times, nextTime(times)])}
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl px-2 text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl px-2 text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                 >
                     <Plus size={14} aria-hidden="true" />
                     Add time
@@ -155,7 +155,7 @@ export function RoutineTimeChecklist({
                 <button
                     type="button"
                     onClick={checkAll}
-                    className="mt-1 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="mt-1 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                 >
                     <CheckCheck size={14} aria-hidden="true" />
                     Check all

@@ -366,7 +366,7 @@ function WaitingFields({ task, waitingOn, onWaitingOnChange: handleWaitingOnChan
     const updateTask = useUpdateTask();
     return (
         <>
-            <div className="mt-1 flex flex-col gap-1 rounded-xl bg-white/[0.03] px-3 py-2">
+            <div className="mt-1 flex flex-col gap-1 rounded-xl bg-wash/[0.03] px-3 py-2">
                 <div
                     data-focus-container
                     className="flex min-h-10 items-center gap-2 border-b border-transparent transition-colors focus-within:border-accent-primary/50"

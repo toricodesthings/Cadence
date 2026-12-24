@@ -40,7 +40,7 @@ import {
 } from "../../../platform/desktop-update-state";
 
 const PILL =
-    "inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-twilight-text-soft";
+    "inline-flex items-center gap-1.5 rounded-full border border-wash/[0.08] bg-wash/[0.04] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-twilight-text-soft";
 
 function detectPlatform() {
     if (IS_DESKTOP_RUNTIME) return { label: "Desktop app", Icon: Monitor };
@@ -101,9 +101,9 @@ function DesktopUpdatePanel() {
 
     return (
         <SettingsSection title="Desktop app" className="mb-0">
-            <div className="flex flex-col items-center gap-4 rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02] p-5 text-center sm:flex-row sm:text-left">
+            <div className="flex flex-col items-center gap-4 rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02] p-5 text-center sm:flex-row sm:text-left">
                 <span
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${update ? "border-accent-primary/25 bg-accent-primary/10 text-accent-primary" : "border-white/[0.08] bg-white/[0.04] text-twilight-text-soft"}`}
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${update ? "border-accent-primary/25 bg-accent-primary/10 text-accent-primary" : "border-wash/[0.08] bg-wash/[0.04] text-twilight-text-soft"}`}
                 >
                     <Icon size={22} className={checking ? "sync-spin" : undefined} aria-hidden="true" />
                 </span>
@@ -183,7 +183,7 @@ export function AboutTab() {
             {IS_DESKTOP_RUNTIME && <DesktopUpdatePanel />}
 
             <SettingsSection title="Product" className="mb-0">
-                <div className="flex flex-col gap-3 rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02] p-5 text-sm leading-6 text-twilight-text-soft">
+                <div className="flex flex-col gap-3 rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02] p-5 text-sm leading-6 text-twilight-text-soft">
                     <p className={expanded ? undefined : "line-clamp-3"}>
                         Cadence is built on the principle of being cozy, warm, and focused on the essentials. Cadence
                         was born from a spark, a struggle with day-to-day planning. Every other app I've used just

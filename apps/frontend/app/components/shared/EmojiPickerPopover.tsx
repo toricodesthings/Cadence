@@ -19,7 +19,7 @@ export function EmojiPickerPopover({ emoji, onSelect, children, onClear, tip }: 
         <button
             type="button"
             aria-label="Pick an emoji"
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-white/[0.04] text-lg text-twilight-text transition-colors hover:border-twilight-border-interactive focus:border-twilight-border-interactive"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-wash/[0.04] text-lg text-twilight-text transition-colors hover:border-twilight-border-interactive focus:border-twilight-border-interactive"
         >
             {emoji || <Smile size={16} className="text-twilight-text-muted" />}
         </button>
@@ -41,7 +41,7 @@ export function EmojiPickerPopover({ emoji, onSelect, children, onClear, tip }: 
                         onClear();
                         setOpen(false);
                     }}
-                    className="flex min-h-11 w-full cursor-pointer items-center justify-center border-b border-white/[0.06] text-sm text-twilight-text-soft transition-colors hover:bg-white/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-primary/50"
+                    className="flex min-h-11 w-full cursor-pointer items-center justify-center border-b border-wash/[0.06] text-sm text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-primary/50"
                 >
                     Remove emoji
                 </button>

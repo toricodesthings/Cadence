@@ -347,7 +347,7 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
                     placeholder="Tell me what to change"
                     aria-label="Tell me what to change"
                     maxLength={500}
-                    className="min-h-11 min-w-0 flex-1 rounded-full border border-white/[0.08] bg-panel-raised/85 px-4 text-sm text-twilight-text outline-none placeholder:text-twilight-text-muted focus-visible:border-accent-primary/35"
+                    className="min-h-11 min-w-0 flex-1 rounded-full border border-wash/[0.08] bg-panel-raised/85 px-4 text-sm text-twilight-text outline-none placeholder:text-twilight-text-muted focus-visible:border-accent-primary/35"
                 />
                 <Tip label="Send" side="top">
                     <button

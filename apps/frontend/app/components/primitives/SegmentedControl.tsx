@@ -22,7 +22,7 @@ const SIZES = {
 const SEGMENT_FILL =
     "border-[color-mix(in_srgb,var(--segment-tone)_25%,transparent)] bg-[color-mix(in_srgb,var(--segment-tone)_18%,transparent)]";
 export const SEGMENT_ACTIVE = `${SEGMENT_FILL} text-[var(--segment-tone)]`;
-export const SEGMENT_IDLE = "border-transparent text-twilight-text-soft hover:bg-white/[0.04] hover:text-twilight-text";
+export const SEGMENT_IDLE = "border-transparent text-twilight-text-soft hover:bg-wash/[0.04] hover:text-twilight-text";
 
 export function SegmentedControl<T extends string>({
     value,

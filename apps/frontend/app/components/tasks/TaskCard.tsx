@@ -413,7 +413,7 @@ export function TaskCard({
                                         {visibleSignals.map((signal) => (
                                             <span
                                                 key={signal.key}
-                                                className={`inline-flex items-center gap-1.5 rounded-full border border-white/[0.06] bg-white/[0.03] px-3 py-1.5 text-[11px] font-medium ${signal.className}`}
+                                                className={`inline-flex items-center gap-1.5 rounded-full border border-wash/[0.06] bg-wash/[0.03] px-3 py-1.5 text-[11px] font-medium ${signal.className}`}
                                                 style={signal.style}
                                             >
                                                 {signal.accentDots?.length ? (

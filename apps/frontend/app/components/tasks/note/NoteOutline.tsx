@@ -30,9 +30,9 @@ export function NoteOutline({
                     title={heading.text}
                     style={{ paddingLeft: `${(Math.min(heading.level, 4) - 1) * 12 + 12}px` }}
                     className={cn(
-                        "min-h-11 w-full cursor-pointer truncate rounded-xl pr-3 text-left text-[14px] transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 [[data-density=compact]_&]:min-h-9",
+                        "min-h-11 w-full cursor-pointer truncate rounded-xl pr-3 text-left text-[14px] transition-colors hover:bg-wash/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 [[data-density=compact]_&]:min-h-9",
                         heading.id === currentId
-                            ? "bg-white/[0.05] font-medium text-twilight-text"
+                            ? "bg-wash/[0.05] font-medium text-twilight-text"
                             : "text-twilight-text-soft hover:text-twilight-text",
                     )}
                 >

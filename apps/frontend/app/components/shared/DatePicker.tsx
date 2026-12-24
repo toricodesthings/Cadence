@@ -9,7 +9,7 @@ import { formatMonthName, formatMonthYear, formatShortDateLabel } from "../../li
 import { today } from "../../lib/utils/user-zone";
 
 const NAV_BTN =
-    "glass-none touch-target flex cursor-pointer items-center justify-center rounded-lg text-accent-primary transition-colors hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "glass-none touch-target flex cursor-pointer items-center justify-center rounded-lg text-accent-primary transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
 const NO_MARKS = new Set<number>();
 
 export function MonthCalendar({
@@ -51,7 +51,7 @@ export function MonthCalendar({
                             aria-label="Year"
                             value={year}
                             onChange={(e) => onViewDayChange(isoMonthStart(Number(e.target.value), month))}
-                            className="min-h-8 cursor-pointer rounded-lg border border-white/[0.08] bg-white/[0.04] px-2 text-[12px] font-semibold text-twilight-text transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="min-h-8 cursor-pointer rounded-lg border border-wash/[0.08] bg-wash/[0.04] px-2 text-[12px] font-semibold text-twilight-text transition-colors hover:bg-wash/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                         >
                             {yearOptions.map((y) => (
                                 <option key={y} value={y}>
@@ -117,7 +117,7 @@ function DateFieldButton({
             type="button"
             aria-label={label}
             {...rest}
-            className={`flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-left text-sm transition-colors hover:border-white/[0.10] hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 disabled:cursor-not-allowed disabled:opacity-30 ${className ?? ""}`}
+            className={`flex min-h-11 w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-wash/[0.06] bg-wash/[0.03] px-3 py-2 text-left text-sm transition-colors hover:border-wash/[0.10] hover:bg-wash/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 disabled:cursor-not-allowed disabled:opacity-30 ${className ?? ""}`}
         >
             <Calendar size={15} className="shrink-0 text-moonlit" aria-hidden="true" />
             <span className={value ? "truncate font-medium text-twilight-text" : "truncate text-twilight-text-muted"}>
@@ -209,7 +209,7 @@ function DesktopDatePicker({
                         <button
                             type="button"
                             onClick={() => pick(null)}
-                            className="min-h-10 w-full cursor-pointer rounded-xl px-3 text-center text-[13px] text-twilight-text-muted transition-colors hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="min-h-10 w-full cursor-pointer rounded-xl px-3 text-center text-[13px] text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                         >
                             {clearLabel}
                         </button>

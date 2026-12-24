@@ -10,7 +10,7 @@ export const morphFrom = (fromRadius: string | undefined, sideOffset: number, st
 
 export const MENU_ROW = "px-3 py-2.5 text-[15px] rounded-lg cursor-pointer outline-none transition-colors";
 export const MENU_ITEM = `flex items-center gap-2 ${MENU_ROW}`;
-export const MENU_ITEM_DANGER = "text-red-400 hover:bg-red-500/10 focus:bg-red-500/10";
+export const MENU_ITEM_DANGER = "text-feedback-error hover:bg-feedback-error/10 focus:bg-feedback-error/10";
 export const MENU_SURFACE = `${FLOATING_SURFACE} glass-edge relative min-w-[200px] rounded-xl p-1`;
 export const MENU_SUB_SLIDE =
     "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in data-[state=closed]:fade-out data-[state=open]:slide-in-from-left-2 data-[state=closed]:slide-out-to-left-2 duration-200";

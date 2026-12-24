@@ -115,7 +115,7 @@ export function LightenTodaySheet({
                                 role="checkbox"
                                 aria-checked={on}
                                 onClick={() => toggle(task.id)}
-                                className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-2 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-2 text-left transition-colors hover:bg-wash/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                             >
                                 <span
                                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-[1.5px] transition-colors ${on ? "border-accent-primary bg-accent-primary text-twilight-void" : "border-twilight-text-muted/70"}`}

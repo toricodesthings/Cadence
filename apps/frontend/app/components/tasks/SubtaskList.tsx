@@ -69,7 +69,7 @@ export function EditableSubtaskRow<T extends EditableItem>({
                 ref={dragHandleProps.ref}
                 {...dragHandleProps.attributes}
                 {...dragHandleProps.listeners}
-                className="shrink-0 rounded-xl p-0.5 text-twilight-text-muted/50 opacity-60 transition-opacity hover:bg-white/[0.04] hover:text-twilight-text-muted group-hover:opacity-100 touch-reveal cursor-grab"
+                className="shrink-0 rounded-xl p-0.5 text-twilight-text-muted/50 opacity-60 transition-opacity hover:bg-wash/[0.04] hover:text-twilight-text-muted group-hover:opacity-100 touch-reveal cursor-grab"
                 data-no-dnd="true"
                 data-no-open="true"
             >
@@ -91,7 +91,7 @@ export function EditableSubtaskRow<T extends EditableItem>({
             <button
                 type="button"
                 onClick={() => onDelete(subtask.id)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-twilight-text-muted/50 opacity-0 transition-opacity hover:bg-red-500/10 hover:text-red-400 group-hover:opacity-100 touch-reveal"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-twilight-text-muted/50 opacity-0 transition-opacity hover:bg-feedback-error/10 hover:text-feedback-error group-hover:opacity-100 touch-reveal"
                 aria-label={deleteLabel}
             >
                 <X size={16} />

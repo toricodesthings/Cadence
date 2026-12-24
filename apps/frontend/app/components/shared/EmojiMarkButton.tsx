@@ -22,7 +22,7 @@ export function EmojiMarkButton({
             <button
                 type="button"
                 aria-label={label}
-                className="group/emoji relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.04] text-xl leading-none text-twilight-text-soft transition-colors hover:border-white/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="group/emoji relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-wash/[0.06] bg-wash/[0.04] text-xl leading-none text-twilight-text-soft transition-colors hover:border-wash/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
             >
                 {emoji || fallback}
                 <span

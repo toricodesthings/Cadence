@@ -19,7 +19,7 @@ const STEP = 15;
 const MIN = 60_000;
 
 const ROW_BUTTON =
-    "touch-target inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "touch-target inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
 
 function shifted(p: FitPlacement, minutes: number, window: { from: number; to: number }): FitPlacement {
     const length = Date.parse(p.end) - Date.parse(p.start);

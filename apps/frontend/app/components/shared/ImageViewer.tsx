@@ -14,7 +14,7 @@ export function formatBytes(bytes: number): string {
 }
 
 const NAV_BUTTON =
-    "mobile-icon-button cursor-pointer rounded-full bg-twilight-surface text-twilight-text-soft ring-1 ring-white/10 transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "mobile-icon-button cursor-pointer rounded-full bg-twilight-surface text-twilight-text-soft ring-1 ring-wash/10 transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
 
 export function ImageViewer({
     images,
@@ -48,7 +48,7 @@ export function ImageViewer({
                         <div className="mx-auto flex w-full max-w-5xl shrink-0 items-center gap-2.5 pl-1">
                             <DialogTitle className="min-w-0 flex-1 truncate text-[15px]">{current.title}</DialogTitle>
                             {current.bytes !== undefined ? (
-                                <span className="shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] tabular-nums text-twilight-text-muted ring-1 ring-white/10">
+                                <span className="shrink-0 rounded-full bg-wash/[0.06] px-2 py-0.5 text-[11px] tabular-nums text-twilight-text-muted ring-1 ring-wash/10">
                                     {formatBytes(current.bytes)}
                                 </span>
                             ) : null}
@@ -68,7 +68,7 @@ export function ImageViewer({
                                     key={current.key}
                                     src={current.src}
                                     alt={current.title}
-                                    className="block max-h-full max-w-full rounded-[20px] object-contain shadow-[0_24px_60px_-24px_color-mix(in_srgb,var(--accent-primary)_45%,transparent)] ring-1 ring-white/10"
+                                    className="block max-h-full max-w-full rounded-[20px] object-contain shadow-[0_24px_60px_-24px_color-mix(in_srgb,var(--accent-primary)_45%,transparent)] ring-1 ring-wash/10"
                                 />
                             ) : current.failed ? (
                                 <span className="flex flex-col items-center gap-2 text-[12px] text-twilight-text-muted">

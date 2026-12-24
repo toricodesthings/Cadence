@@ -19,9 +19,9 @@ import { ViewToggle } from "./ViewToggle";
 const LazyFocusViewBar = lazyNamed(() => import("../focus-views/FocusViewBar"), "FocusViewBar");
 
 const COMPACT_ACTION =
-    "touch-target flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-twilight-border/40 bg-white/[0.03] px-4 text-sm font-medium text-twilight-text-soft";
+    "touch-target flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-twilight-border/40 bg-wash/[0.03] px-4 text-sm font-medium text-twilight-text-soft";
 const COMPACT_DANGER =
-    "touch-target flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-red-500/20 bg-red-500/10 px-4 text-sm font-medium text-red-400";
+    "touch-target flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-feedback-error/20 bg-feedback-error/10 px-4 text-sm font-medium text-feedback-error";
 
 export interface RouteAction {
     label: string;

@@ -41,7 +41,7 @@ export function UsageMeters({
         return (
             <p
                 className={cn(
-                    "rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02] p-4 text-sm leading-relaxed text-twilight-text-soft",
+                    "rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02] p-4 text-sm leading-relaxed text-twilight-text-soft",
                     className,
                 )}
             >
@@ -58,7 +58,7 @@ export function UsageMeters({
                 return (
                     <li
                         key={meter.id}
-                        className="flex flex-col gap-3 rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02] p-4"
+                        className="flex flex-col gap-3 rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02] p-4"
                     >
                         <div className="flex items-center gap-3">
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-primary/10 text-accent-primary">

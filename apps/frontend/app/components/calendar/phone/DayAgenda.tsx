@@ -89,7 +89,7 @@ function GapRow({ gap, onAddAt }: { gap: FreeGap; onAddAt: DayAgendaProps["onAdd
                 <span className="text-twilight-text-muted"> · {formatDuration(gap.minutes)}</span>
             </span>
             <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-twilight-text-soft transition-colors group-hover:bg-white/[0.06] group-hover:text-accent-primary"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-twilight-text-soft transition-colors group-hover:bg-wash/[0.06] group-hover:text-accent-primary"
                 aria-hidden="true"
             >
                 <Plus size={16} />
@@ -171,7 +171,7 @@ function EmptyDay({ dateIso, isToday, now, onAddAt }: EmptyDayProps) {
             <button
                 type="button"
                 onClick={addAtNine}
-                className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-twilight-border/40 px-4 text-sm font-medium text-twilight-text-soft transition-colors hover:bg-white/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-twilight-border/40 px-4 text-sm font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
             >
                 <Plus size={15} aria-hidden="true" />
                 Add something

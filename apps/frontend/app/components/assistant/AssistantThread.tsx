@@ -280,7 +280,7 @@ export function AssistantThread({
                                 className="flex items-start gap-2.5"
                             >
                                 <ChatAvatar />
-                                <div className="rounded-[20px] rounded-tl-md border border-white/[0.06] bg-panel-raised/70 px-4 py-3.5">
+                                <div className="rounded-[20px] rounded-tl-md border border-wash/[0.06] bg-panel-raised/70 px-4 py-3.5">
                                     <TypingDots name={assistantName} />
                                 </div>
                             </motion.div>

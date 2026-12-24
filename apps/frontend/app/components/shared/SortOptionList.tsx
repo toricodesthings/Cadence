@@ -18,7 +18,7 @@ export function SortOptionList({ mode, onModeChange }: { mode: SortMode; onModeC
                     className={`touch-target flex min-h-11 w-full items-center justify-between rounded-2xl border px-4 text-sm font-medium ${
                         mode === option.value
                             ? "border-accent-primary/30 bg-accent-primary/14 text-accent-primary"
-                            : "border-twilight-border/40 bg-white/[0.03] text-twilight-text-soft"
+                            : "border-twilight-border/40 bg-wash/[0.03] text-twilight-text-soft"
                     }`}
                 >
                     {option.label}

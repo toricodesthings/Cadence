@@ -84,7 +84,7 @@ export default function DesktopQuickCaptureRoute() {
                             onClick={() => {
                                 void closeCurrentDesktopWindow();
                             }}
-                            className="rounded-xl border border-white/[0.08] px-4 py-2 text-sm text-twilight-text-soft transition-colors hover:bg-white/[0.05] hover:text-twilight-text"
+                            className="rounded-xl border border-wash/[0.08] px-4 py-2 text-sm text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text"
                         >
                             Close
                         </button>

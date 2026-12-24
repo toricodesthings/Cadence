@@ -11,7 +11,7 @@ function ActionButton({ label, onClick, children }: { label: string; onClick: ()
                 type="button"
                 onClick={onClick}
                 aria-label={label}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:bg-white/[0.06] hover:text-twilight-text [@media(hover:none)]:h-9 [@media(hover:none)]:w-9 cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text [@media(hover:none)]:h-9 [@media(hover:none)]:w-9 cursor-pointer"
             >
                 {children}
             </button>

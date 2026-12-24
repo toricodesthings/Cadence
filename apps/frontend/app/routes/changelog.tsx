@@ -66,7 +66,7 @@ function ReleaseGroups({ groups }: { groups: ChangelogGroup[] }) {
 
 function LatestRelease({ entry }: { entry: ChangelogEntry }) {
     return (
-        <article className="surface-utility relative overflow-hidden rounded-[2rem] border border-white/[0.06] px-6 py-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:px-8 sm:py-8">
+        <article className="surface-utility relative overflow-hidden rounded-[2rem] border border-wash/[0.06] px-6 py-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:px-8 sm:py-8">
             <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--accent-primary)_14%,transparent),transparent_70%)]"
@@ -85,7 +85,7 @@ function LatestRelease({ entry }: { entry: ChangelogEntry }) {
                     {entry.version}
                 </h2>
                 <p className="mt-2 text-lg leading-snug text-twilight-text">{entry.title}</p>
-                <div className="mt-7 border-t border-white/[0.06] pt-6">
+                <div className="mt-7 border-t border-wash/[0.06] pt-6">
                     <ReleaseGroups groups={entry.groups} />
                 </div>
             </div>
@@ -96,7 +96,7 @@ function LatestRelease({ entry }: { entry: ChangelogEntry }) {
 function EarlierRelease({ entry }: { entry: ChangelogEntry }) {
     return (
         <details className="group">
-            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-4 rounded-2xl px-3 py-3.5 transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary/60 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-4 rounded-2xl px-3 py-3.5 transition-colors hover:bg-wash/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary/60 [&::-webkit-details-marker]:hidden">
                 <Glyph glyph={entry.glyph} />
                 <div className="min-w-0 flex-1">
                     <h3 className="font-display text-base font-semibold tracking-tight text-twilight-text">
@@ -150,7 +150,7 @@ export default function ChangelogRoute() {
                             <h2 className="px-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-twilight-text-soft">
                                 Earlier releases
                             </h2>
-                            <div className="surface-utility mt-3 divide-y divide-white/[0.05] rounded-[1.75rem] border border-white/[0.06] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
+                            <div className="surface-utility mt-3 divide-y divide-white/[0.05] rounded-[1.75rem] border border-wash/[0.06] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
                                 {earlier.map((entry) => (
                                     <EarlierRelease key={entry.version} entry={entry} />
                                 ))}

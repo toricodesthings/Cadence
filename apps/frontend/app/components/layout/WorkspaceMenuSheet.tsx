@@ -21,7 +21,7 @@ import { Swatches, TAG_SWATCHES } from "../shared/Swatches";
 import { resolveAccentColor } from "../../lib/utils/color-resolver";
 
 const INPUT =
-    "min-h-12 w-full min-w-0 flex-1 rounded-2xl border border-twilight-border bg-white/[0.04] px-4 text-base text-twilight-text outline-none placeholder:text-twilight-text-muted/80 focus:border-accent-primary/40";
+    "min-h-12 w-full min-w-0 flex-1 rounded-2xl border border-twilight-border bg-wash/[0.04] px-4 text-base text-twilight-text outline-none placeholder:text-twilight-text-muted/80 focus:border-accent-primary/40";
 
 type View = "menu" | "project" | "tag";
 
@@ -61,7 +61,7 @@ function SectionHeading({ label, onAdd, addLabel }: { label: string; onAdd: () =
                 size="icon"
                 onClick={onAdd}
                 aria-label={addLabel}
-                className="rounded-full text-twilight-text-soft hover:bg-white/[0.04] hover:text-twilight-text"
+                className="rounded-full text-twilight-text-soft hover:bg-wash/[0.04] hover:text-twilight-text"
             >
                 <Plus size={18} aria-hidden="true" />
             </Button>

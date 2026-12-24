@@ -18,7 +18,7 @@ const SIZE: Record<SearchFieldSize, { box: string; text: string; icon: number; c
 };
 
 const FIELD_SURFACE =
-    "rounded-xl border border-twilight-border-light bg-white/[0.05] shadow-sm transition-colors focus-within:border-accent-primary/40 focus-within:ring-1 focus-within:ring-accent-primary/40";
+    "rounded-xl border border-twilight-border-light bg-wash/[0.05] shadow-sm transition-colors focus-within:border-accent-primary/40 focus-within:ring-1 focus-within:ring-accent-primary/40";
 
 export interface SearchFieldProps extends Omit<
     InputHTMLAttributes<HTMLInputElement>,
@@ -101,7 +101,7 @@ export function SearchField({
                         onClear?.();
                     }}
                     className={cn(
-                        "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
+                        "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
                         dims.clear,
                     )}
                 >
@@ -132,7 +132,7 @@ export function SearchTrigger({
         <button
             type={type}
             className={cn(
-                "flex w-full min-w-0 cursor-pointer items-center text-left text-twilight-text-muted hover:border-twilight-border hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
+                "flex w-full min-w-0 cursor-pointer items-center text-left text-twilight-text-muted hover:border-twilight-border hover:bg-wash/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
                 dims.box,
                 dims.text,
                 FIELD_SURFACE,

@@ -111,7 +111,7 @@ type EmptyEventsProps = { onAdd: () => void };
 
 function EmptyEvents({ onAdd }: EmptyEventsProps) {
     return (
-        <section className="rounded-[1.9rem] border border-white/[0.08] bg-white/[0.03] px-6 py-16">
+        <section className="rounded-[1.9rem] border border-wash/[0.08] bg-wash/[0.03] px-6 py-16">
             <div className="mx-auto flex max-w-md flex-col items-center text-center">
                 <EventsBadge />
                 <p className="mt-6 text-base font-medium text-twilight-text">No personal events yet.</p>

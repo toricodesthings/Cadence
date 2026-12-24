@@ -292,7 +292,7 @@ export function MonthFold({
                 <button
                     type="button"
                     onClick={onNextMonth}
-                    className="mx-auto mt-4 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] text-twilight-text-soft transition-colors hover:bg-white/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="mx-auto mt-4 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                 >
                     On to {MONTH_NAMES[(month + 1) % 12]}
                     <ChevronRight size={14} aria-hidden="true" />

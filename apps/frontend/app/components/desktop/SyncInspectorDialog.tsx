@@ -23,12 +23,12 @@ export function SyncInspectorDialog({ open, onOpenChange }: { open: boolean; onO
                 </div>
 
                 <div className="grid gap-4 px-6 py-6 md:grid-cols-2">
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+                    <div className="rounded-2xl border border-wash/[0.08] bg-wash/[0.03] p-4">
                         <div className="flex items-center gap-2 text-sm font-semibold text-twilight-text">
                             {isOnline ? (
                                 <CheckCircle2 size={16} className="text-accent-primary" />
                             ) : (
-                                <WifiOff size={16} className="text-amber-300" />
+                                <WifiOff size={16} className="text-caution" />
                             )}
                             Connectivity
                         </div>
@@ -39,7 +39,7 @@ export function SyncInspectorDialog({ open, onOpenChange }: { open: boolean; onO
                         </p>
                     </div>
 
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+                    <div className="rounded-2xl border border-wash/[0.08] bg-wash/[0.03] p-4">
                         <div className="flex items-center gap-2 text-sm font-semibold text-twilight-text">
                             <Clock size={16} className="text-moonlit" />
                             Last activity
@@ -51,7 +51,7 @@ export function SyncInspectorDialog({ open, onOpenChange }: { open: boolean; onO
                         </p>
                     </div>
 
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 md:col-span-2">
+                    <div className="rounded-2xl border border-wash/[0.08] bg-wash/[0.03] p-4 md:col-span-2">
                         <div className="flex flex-wrap items-center gap-3 text-sm font-semibold text-twilight-text">
                             <RefreshCw
                                 size={16}
@@ -65,19 +65,19 @@ export function SyncInspectorDialog({ open, onOpenChange }: { open: boolean; onO
                         </div>
 
                         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                            <div className="rounded-2xl border border-white/[0.06] bg-black/20 p-3">
+                            <div className="rounded-2xl border border-wash/[0.06] bg-scrim/20 p-3">
                                 <p className="text-[11px] uppercase tracking-[0.16em] text-twilight-text-muted">
                                     Pending
                                 </p>
                                 <p className="mt-2 text-2xl font-semibold text-twilight-text">{outbox.pending}</p>
                             </div>
-                            <div className="rounded-2xl border border-white/[0.06] bg-black/20 p-3">
+                            <div className="rounded-2xl border border-wash/[0.06] bg-scrim/20 p-3">
                                 <p className="text-[11px] uppercase tracking-[0.16em] text-twilight-text-muted">
                                     Replaying
                                 </p>
                                 <p className="mt-2 text-2xl font-semibold text-twilight-text">{outbox.replaying}</p>
                             </div>
-                            <div className="rounded-2xl border border-white/[0.06] bg-black/20 p-3">
+                            <div className="rounded-2xl border border-wash/[0.06] bg-scrim/20 p-3">
                                 <p className="text-[11px] uppercase tracking-[0.16em] text-twilight-text-muted">
                                     Failed
                                 </p>
@@ -86,9 +86,9 @@ export function SyncInspectorDialog({ open, onOpenChange }: { open: boolean; onO
                         </div>
 
                         {outbox.failed.length > 0 ? (
-                            <div className="mt-4 rounded-2xl border border-red-400/20 bg-red-500/[0.06] p-4 text-sm text-twilight-text-soft">
+                            <div className="mt-4 rounded-2xl border border-feedback-error/20 bg-feedback-error/[0.06] p-4 text-sm text-twilight-text-soft">
                                 <div className="flex items-center gap-2 font-medium text-twilight-text">
-                                    <TriangleAlert size={16} className="text-red-300" />
+                                    <TriangleAlert size={16} className="text-feedback-error" />
                                     Failed sync attempts need attention
                                 </div>
                                 <p className="mt-2">
@@ -99,7 +99,7 @@ export function SyncInspectorDialog({ open, onOpenChange }: { open: boolean; onO
                         ) : null}
                     </div>
 
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 md:col-span-2">
+                    <div className="rounded-2xl border border-wash/[0.08] bg-wash/[0.03] p-4 md:col-span-2">
                         <div className="flex items-center gap-2 text-sm font-semibold text-twilight-text">
                             <CheckCircle2 size={16} className="text-accent-primary" />
                             Updates

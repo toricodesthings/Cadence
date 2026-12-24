@@ -61,7 +61,7 @@ import { useUrlState } from "../hooks/ui/use-url-state";
 
 const HABITS_ACCENT = "var(--accent-nav-habits, var(--accent-primary))";
 const NAV_BUTTON =
-    "btn-icon cursor-pointer rounded-xl text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text";
+    "btn-icon cursor-pointer rounded-xl text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text";
 
 type DisplayMode = "week" | "month";
 
@@ -103,7 +103,7 @@ function RoutinesMenu({
                     aria-label="Routine view and sort options"
                     className={
                         phone
-                            ? "btn-icon touch-target rounded-full text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text"
+                            ? "btn-icon touch-target rounded-full text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
                             : HEADER_ICON_BUTTON
                     }
                 >

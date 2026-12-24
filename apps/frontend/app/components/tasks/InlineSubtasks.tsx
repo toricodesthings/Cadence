@@ -44,8 +44,7 @@ export function useInlineSubtasks(taskId: string) {
     };
 }
 
-export const SUBTASK_RAIL =
-    "pointer-events-none w-px bg-gradient-to-b from-white/[0.14] via-white/[0.08] to-transparent";
+export const SUBTASK_RAIL = "pointer-events-none w-px bg-gradient-to-b from-wash/[0.14] via-wash/[0.08] to-transparent";
 
 const ICON_COLUMN = "flex w-5 shrink-0 items-center justify-center";
 
@@ -78,7 +77,7 @@ export function SubtaskChip({
             aria-expanded={open}
             aria-controls={controls}
             aria-label={`${open ? "Hide" : "Show"} subtasks, ${done} of ${subtasks.length} done`}
-            className="-mx-1.5 flex min-h-9 w-[calc(100%+0.75rem)] min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5 text-left text-[12px] font-medium tabular-nums text-twilight-text-soft transition-colors hover:bg-white/[0.03] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="-mx-1.5 flex min-h-9 w-[calc(100%+0.75rem)] min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5 text-left text-[12px] font-medium tabular-nums text-twilight-text-soft transition-colors hover:bg-wash/[0.03] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
         >
             <span className={ICON_COLUMN} aria-hidden="true">
                 <ChevronRight size={13} className={`transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
@@ -89,7 +88,7 @@ export function SubtaskChip({
                 <Check size={13} aria-hidden="true" className="shrink-0 text-feedback-success" />
             ) : (
                 <span
-                    className="flex h-1.5 w-6 shrink-0 overflow-hidden rounded-full bg-white/[0.06]"
+                    className="flex h-1.5 w-6 shrink-0 overflow-hidden rounded-full bg-wash/[0.06]"
                     aria-hidden="true"
                 >
                     <span
@@ -136,7 +135,7 @@ function InlineSubtaskItem({
         <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
-            className={`group/sub flex items-center rounded-xl px-1 py-0.5 transition-colors hover:bg-white/[0.03] ${
+            className={`group/sub flex items-center rounded-xl px-1 py-0.5 transition-colors hover:bg-wash/[0.03] ${
                 isDragging ? "opacity-50" : "opacity-100"
             }`}
         >
@@ -178,7 +177,7 @@ function InlineSubtaskItem({
                 onClick={() => onDelete(subtask.id)}
                 data-no-dnd="true"
                 data-no-open="true"
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-red-400/70 transition-[opacity,color,background-color] hover:bg-red-500/10 hover:text-red-300 ${reveal}`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-feedback-error/70 transition-[opacity,color,background-color] hover:bg-feedback-error/10 hover:text-feedback-error ${reveal}`}
                 aria-label={`Delete subtask ${subtask.title}`}
             >
                 <X size={14} aria-hidden="true" />
@@ -280,7 +279,7 @@ export function InlineSubtaskPanel({
                             onClick={() => onAddingChange(true)}
                             data-no-dnd="true"
                             data-no-open="true"
-                            className="flex min-w-0 flex-1 cursor-pointer items-center rounded-xl px-1 py-0.5 text-left text-sm leading-5 text-twilight-text-muted transition-colors hover:bg-white/[0.03] hover:text-twilight-text-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                            className="flex min-w-0 flex-1 cursor-pointer items-center rounded-xl px-1 py-0.5 text-left text-sm leading-5 text-twilight-text-muted transition-colors hover:bg-wash/[0.03] hover:text-twilight-text-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
                         >
                             <span className="w-[18px] shrink-0" aria-hidden="true" />
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">

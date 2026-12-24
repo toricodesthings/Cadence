@@ -67,7 +67,7 @@ export function BucketedSectionHeader({
             <span className="text-[12px] tabular-nums text-twilight-text-soft/90">{count}</span>
             <span
                 aria-hidden="true"
-                className={`h-px flex-1 ${lineTint ? "" : "bg-gradient-to-r from-white/[0.08] via-twilight-border/20 to-transparent"}`}
+                className={`h-px flex-1 ${lineTint ? "" : "bg-gradient-to-r from-wash/[0.08] via-twilight-border/20 to-transparent"}`}
                 style={
                     lineTint
                         ? {

@@ -4,8 +4,8 @@ import { Button } from "../primitives/Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../primitives/Select";
 import { FIELD_LABEL } from "../tasks/task-choice-options";
 
-export const CARD = "rounded-[1.25rem] border border-twilight-border/35 bg-white/[0.02]";
-export const PANEL_TRIGGER = `${CARD} flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:border-twilight-border/50 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`;
+export const CARD = "rounded-[1.25rem] border border-twilight-border/35 bg-wash/[0.02]";
+export const PANEL_TRIGGER = `${CARD} flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:border-twilight-border/50 hover:bg-wash/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`;
 
 export function RowFace({
     icon: Icon,
@@ -20,7 +20,7 @@ export function RowFace({
 }) {
     return (
         <>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-twilight-text-muted">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-wash/[0.04] text-twilight-text-muted">
                 <Icon size={16} aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ export function PanelHeader({ title, summary, onDone }: { title: string; summary
 }
 
 export const VALUE_BTN =
-    "flex min-h-10 max-w-full cursor-pointer items-center rounded-lg px-2.5 text-right text-[13px] text-twilight-text-soft transition-colors hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "flex min-h-10 max-w-full cursor-pointer items-center rounded-lg px-2.5 text-right text-[13px] text-twilight-text-soft transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
 
 export function DetailGroup({ title, children }: { title: string; children: React.ReactNode }) {
     return (
@@ -158,7 +158,7 @@ export function ValueSelect({
         <Select value={value || NONE} onValueChange={(next) => onChange(next === NONE ? "" : next)}>
             <SelectTrigger
                 aria-label={label}
-                className={`${VALUE_BTN} h-auto w-auto gap-1.5 border-0 bg-transparent py-0 shadow-none focus:ring-2 focus:ring-accent-primary/50 data-[state=open]:bg-white/[0.06] ${tone}`}
+                className={`${VALUE_BTN} h-auto w-auto gap-1.5 border-0 bg-transparent py-0 shadow-none focus:ring-2 focus:ring-accent-primary/50 data-[state=open]:bg-wash/[0.06] ${tone}`}
             >
                 <SelectValue />
             </SelectTrigger>

@@ -26,7 +26,7 @@ export function CompactPageControls({
             data-sticky={sticky ? "true" : "false"}
             data-compressed-on-scroll={compressedOnScroll ? "true" : "false"}
             className={[
-                "flex min-h-11 items-center gap-2 overflow-hidden rounded-[1.35rem] border border-twilight-border/40 bg-white/[0.03] p-1.5 backdrop-blur-xl",
+                "flex min-h-11 items-center gap-2 overflow-hidden rounded-[1.35rem] border border-twilight-border/40 bg-wash/[0.03] p-1.5 backdrop-blur-xl",
                 sticky ? "supports-[backdrop-filter]:bg-twilight-deep/55" : "",
                 className,
             ]

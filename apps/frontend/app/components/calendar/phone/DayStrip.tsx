@@ -47,7 +47,7 @@ function StripDay({
                     ? "bg-moonlit/20 ring-1 ring-moonlit/50"
                     : selected
                       ? "bg-accent-primary text-twilight-void"
-                      : "hover:bg-white/[0.05]"
+                      : "hover:bg-wash/[0.05]"
             }`}
         >
             <span

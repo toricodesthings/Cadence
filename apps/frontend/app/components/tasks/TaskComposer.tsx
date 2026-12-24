@@ -43,7 +43,7 @@ export const chipClass = (active: boolean) =>
     `touch-target inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
         active
             ? "border-accent-primary/30 bg-accent-primary/14 text-accent-primary"
-            : "border-twilight-border/45 bg-white/[0.03] text-twilight-text-soft"
+            : "border-twilight-border/45 bg-wash/[0.03] text-twilight-text-soft"
     }`;
 
 const REPEAT_CHOICES = REPEAT_PRESETS.map((p) => ({ value: p.rrule ?? "", label: p.rrule ? p.label : "Never" }));

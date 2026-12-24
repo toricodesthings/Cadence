@@ -152,7 +152,7 @@ export function PhonePageHeader({
                                 type="button"
                                 onClick={onZoomOut}
                                 aria-label={back}
-                                className="btn-icon touch-target rounded-xl text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text"
+                                className="btn-icon touch-target rounded-xl text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
                             >
                                 <ChevronLeft size={20} aria-hidden="true" />
                             </button>
@@ -169,7 +169,7 @@ export function PhonePageHeader({
                             <Popover.Trigger asChild>
                                 <button
                                     type="button"
-                                    className="btn-icon touch-target rounded-full text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text"
+                                    className="btn-icon touch-target rounded-full text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
                                     aria-label="View and display options"
                                 >
                                     <EllipsisVertical size={18} aria-hidden="true" />
@@ -212,7 +212,7 @@ export function PhoneViewPicker<T extends string>({
                         className={`min-h-11 cursor-pointer rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
                             value === option.value
                                 ? "bg-accent-primary/20 text-accent-primary"
-                                : "text-twilight-text-soft hover:bg-white/[0.05]"
+                                : "text-twilight-text-soft hover:bg-wash/[0.05]"
                         }`}
                     >
                         {option.label}

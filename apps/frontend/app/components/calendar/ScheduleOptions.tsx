@@ -40,7 +40,7 @@ export function ScheduleOptions({
             <button
                 type="button"
                 aria-label={label}
-                className="press inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-twilight-text-muted transition-colors hover:bg-white/[0.06] hover:text-twilight-text"
+                className="press inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text"
                 onClick={(event) => {
                     event.preventDefault();
                     navigate(to);
@@ -118,7 +118,7 @@ export function ScheduleOptions({
                         <button
                             type="button"
                             onClick={() => actions.setLightenOpen(true)}
-                            className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-twilight-border/40 px-3 text-left text-sm text-twilight-text transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-twilight-border/40 px-3 text-left text-sm text-twilight-text transition-colors hover:bg-wash/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                         >
                             <Feather size={15} className="text-accent-primary" aria-hidden="true" />
                             <span className="flex-1">Lighten today…</span>

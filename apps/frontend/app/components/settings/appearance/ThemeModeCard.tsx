@@ -43,7 +43,7 @@ function MiniPreview({ mode }: { mode: "twilight" | "daylight" | "system" }) {
     if (mode === "system") {
         return (
             <div className="relative h-16 w-full overflow-hidden rounded-lg">
-                <div className="absolute inset-0 bg-gradient-to-br from-[#111827] from-50% to-[#f8fafc] to-50%" />
+                <div className="absolute inset-0 bg-gradient-to-br from-preview-dark from-50% to-preview-light to-50%" />
                 <div className="absolute inset-0 flex items-center justify-center">
                     <meta.icon size={18} className="text-twilight-text-soft" />
                 </div>
@@ -81,7 +81,7 @@ export function ThemeModeCard({ mode, selected, onSelect }: ThemeModeCardProps) 
                 "cursor-pointer",
                 selected
                     ? "border-[color:var(--accent-primary)]/40 bg-[color:var(--accent-primary)]/[0.06]"
-                    : "border-twilight-border-light bg-white/[0.02] hover:bg-white/[0.04]",
+                    : "border-twilight-border-light bg-wash/[0.02] hover:bg-wash/[0.04]",
             )}
         >
             <MiniPreview mode={mode} />

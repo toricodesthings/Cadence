@@ -42,7 +42,7 @@ export function DetailTitle({
         };
     }, [draft, ref]);
     return (
-        <section className="shrink-0 rounded-[1.35rem] border border-twilight-border/35 bg-white/[0.025] px-5 py-4">
+        <section className="shrink-0 rounded-[1.35rem] border border-twilight-border/35 bg-wash/[0.025] px-5 py-4">
             <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.18em] text-twilight-text-muted">Title</p>
             <textarea
                 ref={ref}

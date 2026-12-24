@@ -5,11 +5,11 @@ export function TaskListSkeleton() {
         <div role="status" aria-label="Loading tasks" className="mt-4 flex flex-col gap-0">
             {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} aria-hidden="true" className="flex items-start gap-4 rounded-2xl px-5 py-5">
-                    <Skeleton className="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-white/[0.04]" />
+                    <Skeleton className="mt-0.5 h-4 w-4 shrink-0 rounded-full bg-wash/[0.04]" />
                     <Skeleton className="mt-0.5 h-5 w-5 shrink-0 rounded-full" />
                     <div className="flex flex-1 flex-col gap-2 pt-0.5">
                         <Skeleton className="h-4 rounded-lg" style={{ width: `${60 + (i % 3) * 15}%` }} />
-                        {i % 2 === 0 && <Skeleton className="h-3 w-24 rounded-lg bg-white/[0.04]" />}
+                        {i % 2 === 0 && <Skeleton className="h-3 w-24 rounded-lg bg-wash/[0.04]" />}
                     </div>
                 </div>
             ))}

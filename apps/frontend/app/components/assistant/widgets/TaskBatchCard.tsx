@@ -88,7 +88,7 @@ export function DraftQuotes({ draft, compact = false }: { draft: TaskDraft; comp
         );
     }
     return (
-        <div className="rounded-lg border border-white/[0.05] px-2.5 py-1.5 text-[11px] text-twilight-text-muted">
+        <div className="rounded-lg border border-wash/[0.05] px-2.5 py-1.5 text-[11px] text-twilight-text-muted">
             <p className="mb-0.5 flex items-center gap-1 font-medium text-twilight-text-soft">
                 <ImageIcon size={11} className="shrink-0" aria-hidden="true" />
                 From what you sent

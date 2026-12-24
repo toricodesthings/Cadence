@@ -23,16 +23,16 @@ function PaletteCard({ palette, selected, onSelect, isDaylight }: PaletteCardPro
                 "cursor-pointer w-full",
                 selected
                     ? "border-[color:var(--accent-primary)]/40 bg-[color:var(--accent-primary)]/[0.06]"
-                    : "border-twilight-border-light bg-white/[0.02] hover:bg-white/[0.04]",
+                    : "border-twilight-border-light bg-wash/[0.02] hover:bg-wash/[0.04]",
             )}
         >
             <div className="flex items-center gap-1.5">
                 <div
-                    className="h-6 w-6 rounded-full shadow-sm ring-1 ring-white/10"
+                    className="h-6 w-6 rounded-full shadow-sm ring-1 ring-wash/10"
                     style={{ background: colors.primary }}
                 />
-                <div className="h-4 w-4 rounded-full ring-1 ring-white/10" style={{ background: colors.secondary }} />
-                <div className="h-3 w-3 rounded-full ring-1 ring-white/10" style={{ background: colors.tertiary }} />
+                <div className="h-4 w-4 rounded-full ring-1 ring-wash/10" style={{ background: colors.secondary }} />
+                <div className="h-3 w-3 rounded-full ring-1 ring-wash/10" style={{ background: colors.tertiary }} />
                 {selected && <Check size={14} className="ml-auto text-[color:var(--accent-primary)]" />}
             </div>
 

@@ -166,7 +166,7 @@ export function ScheduleHeader({
                         <button
                             type="button"
                             onClick={() => onNavigate(-1)}
-                            className="btn-icon touch-target rounded-full text-twilight-text-muted hover:text-twilight-text hover:bg-white/[0.06]"
+                            className="btn-icon touch-target rounded-full text-twilight-text-muted hover:text-twilight-text hover:bg-wash/[0.06]"
                             aria-label="Previous"
                         >
                             <ChevronLeft size={15} />
@@ -174,14 +174,14 @@ export function ScheduleHeader({
                         <button
                             type="button"
                             onClick={() => onNavigate(1)}
-                            className="btn-icon touch-target rounded-full text-twilight-text-muted hover:text-twilight-text hover:bg-white/[0.06]"
+                            className="btn-icon touch-target rounded-full text-twilight-text-muted hover:text-twilight-text hover:bg-wash/[0.06]"
                             aria-label="Next"
                         >
                             <ChevronRight size={15} />
                         </button>
                     </div>
                     {overflowContent && (
-                        <OverflowMenu className="btn-icon touch-target rounded-full text-twilight-text-muted hover:text-twilight-text hover:bg-white/[0.06]">
+                        <OverflowMenu className="btn-icon touch-target rounded-full text-twilight-text-muted hover:text-twilight-text hover:bg-wash/[0.06]">
                             {overflowContent}
                         </OverflowMenu>
                     )}

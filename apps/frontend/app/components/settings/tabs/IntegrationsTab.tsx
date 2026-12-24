@@ -24,7 +24,7 @@ function SoonBadge() {
 
 function IntegrationCard({ name, children }: { name: string; children: ReactNode }) {
     return (
-        <div className="rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02] p-5">
+        <div className="rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02] p-5">
             <div className="flex items-center gap-3 mb-4">
                 <h4 className="text-base font-medium text-twilight-text">{name}</h4>
                 <SoonBadge />

@@ -98,7 +98,7 @@ export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
 
     const filteredTags = tags.filter((t) => t.name.toLowerCase().includes(tagSearch.toLowerCase()));
 
-    const inboxCount = captureLoading ? <Skeleton className="h-4 w-6 rounded-xl bg-white/[0.04]" /> : captureCount;
+    const inboxCount = captureLoading ? <Skeleton className="h-4 w-6 rounded-xl bg-wash/[0.04]" /> : captureCount;
 
     return (
         <div
@@ -221,7 +221,7 @@ export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
                                 size="icon"
                                 onClick={() => setShowCreateTag(true)}
                                 aria-label="Create tag"
-                                className="shrink-0 rounded-2xl text-twilight-text-muted hover:bg-white/[0.04] hover:text-twilight-text"
+                                className="shrink-0 rounded-2xl text-twilight-text-muted hover:bg-wash/[0.04] hover:text-twilight-text"
                             >
                                 <Plus size={16} />
                             </Button>
@@ -286,7 +286,7 @@ export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
                                 label="Trash"
                                 href="/trash"
                                 activeColor="text-twilight-text-muted"
-                                activeBg="bg-white/[0.06]"
+                                activeBg="bg-wash/[0.06]"
                                 hoverColor="group-hover:text-twilight-text-soft"
                             />
                         )}

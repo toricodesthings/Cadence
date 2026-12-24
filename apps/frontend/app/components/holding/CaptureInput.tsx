@@ -353,7 +353,7 @@ export function useCaptureComposer({
 }
 
 export const KBD =
-    "inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-twilight-border/60 bg-white/[0.04] px-1.5 font-sans text-[10px] font-medium text-twilight-text-soft";
+    "inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-twilight-border/60 bg-wash/[0.04] px-1.5 font-sans text-[10px] font-medium text-twilight-text-soft";
 
 const KEYCAP = KBD.replace("text-[10px]", "text-[11px]");
 

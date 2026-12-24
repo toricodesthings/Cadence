@@ -30,7 +30,7 @@ import type { Season } from "../../lib/themes/season";
 const LOADING_PREVIEWS: readonly { season?: Season; label: string; icon: typeof Sun; iconClassName: string }[] = [
     { label: "Current", icon: CalendarClock, iconClassName: "text-twilight-text-soft" },
     { season: "spring", label: "Spring", icon: Flower2, iconClassName: "text-pink-300" },
-    { season: "summer", label: "Summer", icon: Sun, iconClassName: "text-amber-300" },
+    { season: "summer", label: "Summer", icon: Sun, iconClassName: "text-caution" },
     { season: "autumn", label: "Autumn", icon: Leaf, iconClassName: "text-orange-400" },
     { season: "winter", label: "Winter", icon: Snowflake, iconClassName: "text-sky-300" },
 ];
@@ -89,15 +89,15 @@ const DEV_TOOL_TILES = [
         meta: "Toast",
         icon: BellRing,
         iconClassName: "text-twilight-text-soft",
-        surfaceClassName: "border-white/10 bg-white/[0.035]",
+        surfaceClassName: "border-wash/10 bg-wash/[0.035]",
     },
     {
         key: "loading_screen",
         label: "Loading",
         meta: "Screen",
         icon: Sparkles,
-        iconClassName: "text-blue-400",
-        surfaceClassName: "border-blue-500/20 bg-blue-500/10",
+        iconClassName: "text-dev-tool",
+        surfaceClassName: "border-dev-tool/20 bg-dev-tool/10",
     },
     {
         key: "success",
@@ -219,7 +219,7 @@ export function DeveloperTools() {
                             <button
                                 disabled={isLoading}
                                 aria-label="Developer tools"
-                                className="btn-icon relative rounded-2xl text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 disabled:opacity-50 "
+                                className="btn-icon relative rounded-2xl text-dev-tool hover:text-dev-tool hover:bg-dev-tool/10 disabled:opacity-50 "
                             >
                                 <Database size={18} aria-hidden="true" />
                                 <ChevronDown
@@ -271,15 +271,15 @@ function DevToolTileItem({ tile, disabled, onRun }: DevToolTileItemProps) {
         group relative min-h-[88px] rounded-[1.35rem] border p-0 text-left
         backdrop-blur-xl transition-[transform,border-color,background-color,box-shadow]
         data-[disabled]:pointer-events-none data-[disabled]:opacity-50
-        data-[highlighted]:-translate-y-0.5 data-[highlighted]:border-white/16
-        data-[highlighted]:bg-white/[0.05]
+        data-[highlighted]:-translate-y-0.5 data-[highlighted]:border-wash/16
+        data-[highlighted]:bg-wash/[0.05]
         ${surfaceClassName}
     `;
     const body = (
         <div className="flex h-full flex-col items-center justify-center gap-2.5 px-2 py-3 text-center">
             <div
                 className={`
-                    flex size-10 items-center justify-center rounded-[1rem] border border-white/8
+                    flex size-10 items-center justify-center rounded-[1rem] border border-wash/8
                     bg-twilight-void/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]
                     ${iconClassName}
                 `}
@@ -298,7 +298,7 @@ function DevToolTileItem({ tile, disabled, onRun }: DevToolTileItemProps) {
             <DropdownMenu.Sub>
                 <DropdownMenu.SubTrigger
                     disabled={disabled}
-                    className={`${tileClassName} data-[state=open]:border-white/16 data-[state=open]:bg-white/[0.05]`}
+                    className={`${tileClassName} data-[state=open]:border-wash/16 data-[state=open]:bg-wash/[0.05]`}
                 >
                     {body}
                     <ChevronRight

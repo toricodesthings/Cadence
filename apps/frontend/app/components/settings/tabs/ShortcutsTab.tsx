@@ -10,7 +10,7 @@ import { IS_DESKTOP_RUNTIME } from "../../../platform/runtime";
 import { SHORTCUT_SECTIONS, bindingKeys } from "../../../lib/constants/shortcuts";
 
 const KBD =
-    "inline-flex items-center rounded-lg border border-white/10 bg-black/40 px-2 py-1 font-mono text-xs text-twilight-text-soft";
+    "inline-flex items-center rounded-lg border border-wash/10 bg-scrim/40 px-2 py-1 font-mono text-xs text-twilight-text-soft";
 
 function Keys({ keys }: { keys: string[] }) {
     return (
@@ -79,7 +79,7 @@ function KeyBindingCapture({
                 className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer ${
                     capturing
                         ? "border-accent-primary/50 bg-accent-primary/10 text-accent-primary shadow-[0_0_8px_color-mix(in_srgb,var(--accent-primary)_15%,transparent)]"
-                        : "border-white/10 bg-black/40 text-twilight-text-soft hover:bg-white/[0.06]"
+                        : "border-wash/10 bg-scrim/40 text-twilight-text-soft hover:bg-wash/[0.06]"
                 }`}
             >
                 {capturing ? "Press a key…" : <kbd className="tracking-wider">{bindingKeys(value).join(" ")}</kbd>}

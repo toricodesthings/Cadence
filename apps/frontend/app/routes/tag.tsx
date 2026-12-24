@@ -131,7 +131,7 @@ export default function TagView() {
                         placeholder="Tag name"
                         aria-label="Tag name"
                         enterKeyHint="done"
-                        className="min-h-12 w-full rounded-2xl border border-twilight-border bg-white/[0.04] px-4 text-base text-twilight-text outline-none placeholder:text-twilight-text-muted/80 focus:border-accent-primary/40"
+                        className="min-h-12 w-full rounded-2xl border border-twilight-border bg-wash/[0.04] px-4 text-base text-twilight-text outline-none placeholder:text-twilight-text-muted/80 focus:border-accent-primary/40"
                     />
                     <Swatches options={TAG_SWATCHES} value={color} onChange={setColor} />
                 </form>

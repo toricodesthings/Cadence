@@ -129,7 +129,7 @@ export function SectionedTaskList({
         ? "text-[12px] font-semibold uppercase tracking-[0.18em] text-twilight-text"
         : "text-[13px] font-display font-semibold uppercase tracking-[0.16em] text-twilight-text";
     const lineClass = shell.isCompact
-        ? "h-px flex-1 bg-gradient-to-r from-white/[0.08] via-twilight-border/20 to-transparent"
+        ? "h-px flex-1 bg-gradient-to-r from-wash/[0.08] via-twilight-border/20 to-transparent"
         : "flex-1 h-px bg-gradient-to-r from-twilight-border/20 to-transparent";
     const sectionIcon = shell.isCompact ? (
         <Columns3 size={14} aria-hidden="true" className="shrink-0 text-twilight-text-soft" />
@@ -382,7 +382,10 @@ function SectionMenu({
                     {canDelete && (
                         <>
                             <DropdownMenu.Separator />
-                            <DropdownMenu.Item onClick={onDelete} className="text-red-400 focus:text-red-400">
+                            <DropdownMenu.Item
+                                onClick={onDelete}
+                                className="text-feedback-error focus:text-feedback-error"
+                            >
                                 <Trash2 size={14} />
                                 Delete section
                             </DropdownMenu.Item>

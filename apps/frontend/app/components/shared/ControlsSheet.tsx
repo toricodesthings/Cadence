@@ -33,7 +33,7 @@ function DrillRow({ section, onOpen }: { section: ControlsSheetSection; onOpen: 
             type="button"
             onClick={onOpen}
             aria-haspopup="menu"
-            className="touch-target flex min-h-12 w-full items-center gap-2 rounded-2xl border border-twilight-border/30 bg-twilight-base/40 px-3.5 text-sm font-medium text-twilight-text transition-colors hover:bg-white/[0.05]"
+            className="touch-target flex min-h-12 w-full items-center gap-2 rounded-2xl border border-twilight-border/30 bg-twilight-base/40 px-3.5 text-sm font-medium text-twilight-text transition-colors hover:bg-wash/[0.05]"
         >
             <span className="flex-1 text-left">{section.label}</span>
             {section.summary ? <span className="text-twilight-text-soft">{section.summary}</span> : null}
@@ -98,7 +98,7 @@ export function ControlsSheet({
                                 <button
                                     type="button"
                                     onClick={() => setDrillId(null)}
-                                    className="touch-target flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-twilight-text hover:bg-white/[0.05]"
+                                    className="touch-target flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-twilight-text hover:bg-wash/[0.05]"
                                 >
                                     <ChevronLeft size={18} aria-hidden="true" />
                                     {drillSection.label}
@@ -144,8 +144,8 @@ export function ControlsSheet({
                 <button
                     type="button"
                     className={[
-                        "touch-target inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-twilight-border/45 bg-white/[0.03] px-4 text-sm font-medium text-twilight-text-soft",
-                        "hover:bg-white/[0.06] hover:text-twilight-text",
+                        "touch-target inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-twilight-border/45 bg-wash/[0.03] px-4 text-sm font-medium text-twilight-text-soft",
+                        "hover:bg-wash/[0.06] hover:text-twilight-text",
                         triggerClassName,
                     ]
                         .join(" ")
@@ -173,7 +173,7 @@ export function ControlsSheet({
                                     className={`touch-target inline-flex min-h-10 shrink-0 items-center rounded-2xl border px-3.5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
                                         activeSection?.id === section.id
                                             ? "border-accent-primary/30 bg-accent-primary/14 text-accent-primary"
-                                            : "border-twilight-border/45 bg-white/[0.03] text-twilight-text-soft"
+                                            : "border-twilight-border/45 bg-wash/[0.03] text-twilight-text-soft"
                                     }`}
                                 >
                                     {section.label}

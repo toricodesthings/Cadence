@@ -39,7 +39,7 @@ function AccentSwatch({
                 aria-pressed={selected}
                 className={cn(
                     "relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
-                    "ring-1 ring-white/10 hover:ring-white/25",
+                    "ring-1 ring-on-photo/10 hover:ring-on-photo/25",
                     selected && "ring-2 ring-[color:var(--accent-primary)]",
                 )}
                 style={color ? { background: color } : undefined}
@@ -133,7 +133,7 @@ export function PhotoBackgroundPanel({ image, uploading, onChoosePhoto, onAdjust
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="group relative overflow-hidden rounded-2xl ring-1 ring-white/10">
+            <div className="group relative overflow-hidden rounded-2xl ring-1 ring-on-photo/10">
                 <div className="relative aspect-[16/9] w-full bg-twilight-deep">
                     {previewUrl && (
                         <img
@@ -145,14 +145,14 @@ export function PhotoBackgroundPanel({ image, uploading, onChoosePhoto, onAdjust
                     )}
                     {uploading && <BusyOverlay label="Preparing your photo…" />}
 
-                    <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/45 p-1 backdrop-blur-md">
+                    <div className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-scrim/45 p-1 backdrop-blur-md">
                         <Tip label="Replace photo" side="top">
                             <button
                                 type="button"
                                 onClick={() => onChoosePhoto()}
                                 aria-label="Replace photo"
                                 disabled={uploading || remove.isPending}
-                                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-white/15 hover:text-white disabled:opacity-50"
+                                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-on-photo/15 hover:text-white disabled:opacity-50"
                             >
                                 <Upload size={14} aria-hidden="true" />
                             </button>
@@ -163,14 +163,14 @@ export function PhotoBackgroundPanel({ image, uploading, onChoosePhoto, onAdjust
                                 onClick={() => setConfirmingDelete(true)}
                                 aria-label="Delete photo"
                                 disabled={uploading || remove.isPending}
-                                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-red-500/30 hover:text-white disabled:opacity-50"
+                                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white/90 transition-colors hover:bg-feedback-error/30 hover:text-white disabled:opacity-50"
                             >
                                 <Trash2 size={14} aria-hidden="true" />
                             </button>
                         </Tip>
                     </div>
 
-                    <span className="absolute bottom-2 left-2 rounded-full bg-black/45 px-2.5 py-1 text-xs font-medium text-white">
+                    <span className="absolute bottom-2 left-2 rounded-full bg-scrim/45 px-2.5 py-1 text-xs font-medium text-white">
                         In use
                     </span>
                 </div>

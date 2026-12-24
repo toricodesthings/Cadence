@@ -222,7 +222,7 @@ export function RoutineWeekRow({
                 ref={sortable.ref}
                 style={style}
                 role="row"
-                className={`group relative grid cursor-pointer ${weekGridColumns(showWeekCount)} items-center rounded-2xl px-2 py-2 transition-colors ${selected ? "bg-[color-mix(in_srgb,var(--routine-tone)_7%,transparent)]" : "hover:bg-white/[0.025]"} ${sortable.isDragging ? `surface-card ${DRAGGING}` : ""} ${dim}`}
+                className={`group relative grid cursor-pointer ${weekGridColumns(showWeekCount)} items-center rounded-2xl px-2 py-2 transition-colors ${selected ? "bg-[color-mix(in_srgb,var(--routine-tone)_7%,transparent)]" : "hover:bg-wash/[0.025]"} ${sortable.isDragging ? `surface-card ${DRAGGING}` : ""} ${dim}`}
             >
                 <div role="rowheader" className="flex min-w-0 items-center gap-1 pr-2">
                     {grip}

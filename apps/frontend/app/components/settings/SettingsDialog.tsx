@@ -100,8 +100,8 @@ export function SettingsDialog() {
                                         className={cn(
                                             "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors cursor-pointer",
                                             isActive
-                                                ? "bg-white/[0.08] text-twilight-text font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
-                                                : "text-twilight-text-soft hover:bg-white/[0.05] hover:text-twilight-text",
+                                                ? "bg-wash/[0.08] text-twilight-text font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
+                                                : "text-twilight-text-soft hover:bg-wash/[0.05] hover:text-twilight-text",
                                         )}
                                     >
                                         <Icon
@@ -124,7 +124,7 @@ export function SettingsDialog() {
                             onClick={() => void handleClose()}
                             aria-label="Close settings"
                         >
-                            <div className="btn-icon rounded-full border border-twilight-border-light text-twilight-text-soft group-hover:bg-white/[0.06] group-hover:text-twilight-text">
+                            <div className="btn-icon rounded-full border border-twilight-border-light text-twilight-text-soft group-hover:bg-wash/[0.06] group-hover:text-twilight-text">
                                 <X className="w-5 h-5" />
                             </div>
                             <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-twilight-text-muted">

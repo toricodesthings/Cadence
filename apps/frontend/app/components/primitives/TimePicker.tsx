@@ -104,7 +104,7 @@ export function TimePicker(props: TimePickerProps) {
 }
 
 const FIELD_SHELL =
-    "flex items-center gap-0.5 rounded-xl border border-white/[0.06] bg-white/[0.03] px-2 py-1 has-[:disabled]:opacity-40";
+    "flex items-center gap-0.5 rounded-xl border border-wash/[0.06] bg-wash/[0.03] px-2 py-1 has-[:disabled]:opacity-40";
 
 function NativeTimeField({ value, onChange, icon, className, label, disabled, clearable }: TimePickerProps) {
     return (
@@ -282,7 +282,7 @@ function DesktopTimePicker({
                                 }}
                                 onMouseEnter={() => setHighlight(i)}
                                 className={`cursor-pointer rounded-lg px-3 py-2.5 text-sm ${
-                                    isHighlighted ? "bg-white/[0.08]" : ""
+                                    isHighlighted ? "bg-wash/[0.08]" : ""
                                 } ${isCurrent ? "font-medium text-accent-primary" : "text-twilight-text"}`}
                             >
                                 {formatTime(item, is24h)}

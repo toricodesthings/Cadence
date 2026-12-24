@@ -195,7 +195,7 @@ export function IconRail({
                                         }
                                         aria-current={isActive ? "page" : undefined}
                                         className={`
-                                    btn-icon relative rounded-2xl transition-colors
+                                    btn-icon relative rounded-2xl transition-colors focus-visible:ring-2 focus-visible:ring-accent-primary/50
                                     ${
                                         isActive
                                             ? `${activeColor} ${activeBg}`
@@ -314,7 +314,7 @@ export function IconRail({
 
                         <div className="p-1">
                             <DropdownMenu.Item
-                                className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-white/5 cursor-pointer transition-colors"
+                                className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-wash/5 cursor-pointer transition-colors"
                                 onSelect={() => navigate("?settings=account")}
                             >
                                 <Settings
@@ -327,7 +327,7 @@ export function IconRail({
                             {PROFILE_SUPPORT_LINKS.map(({ to, href, settingsTab, icon: Icon, label }) => (
                                 <DropdownMenu.Item
                                     key={to ?? href ?? settingsTab}
-                                    className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-white/5 cursor-pointer transition-colors"
+                                    className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-wash/5 cursor-pointer transition-colors"
                                     onSelect={() => {
                                         if (href) void openExternalUrl(href);
                                         else navigate(settingsTab ? `?settings=${settingsTab}` : to!);

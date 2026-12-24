@@ -145,7 +145,7 @@ function QuickAddSection({ taskSettings, updateSettings }: { taskSettings: TaskS
                                 className={`min-h-10 rounded-xl border px-3 text-sm transition-colors ${
                                     active
                                         ? "border-accent-primary/25 bg-accent-primary/12 text-accent-primary"
-                                        : "border-twilight-border/40 bg-white/[0.03] text-twilight-text-soft hover:bg-white/[0.05]"
+                                        : "border-twilight-border/40 bg-wash/[0.03] text-twilight-text-soft hover:bg-wash/[0.05]"
                                 }`}
                             >
                                 {action.label}

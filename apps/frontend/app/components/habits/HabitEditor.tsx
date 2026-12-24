@@ -86,7 +86,7 @@ import { useDurationGuesser } from "../../hooks/ai/use-duration-guess";
 import { formatMinutes } from "@cadence/domain/duration-chips";
 
 const FIELD =
-    "w-full min-w-0 rounded-xl border border-twilight-border/35 bg-white/[0.03] px-3 py-2.5 text-sm text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "w-full min-w-0 rounded-xl border border-twilight-border/35 bg-wash/[0.03] px-3 py-2.5 text-sm text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
 const PAUSES = [
     ["3 days", 3],
     ["1 week", 7],
@@ -94,9 +94,9 @@ const PAUSES = [
 ] as const;
 const FIELD_CAPTION = "flex items-center gap-2 text-[13px] text-twilight-text-muted";
 const VALUE_TIME =
-    "border-transparent! bg-transparent! px-0! transition-colors hover:bg-white/[0.06]! focus-within:bg-white/[0.06]! [&_input]:w-[5.5rem] [&_input]:text-right [&_input]:text-[13px] [&_input]:text-twilight-text-soft";
+    "border-transparent! bg-transparent! px-0! transition-colors hover:bg-wash/[0.06]! focus-within:bg-wash/[0.06]! [&_input]:w-[5.5rem] [&_input]:text-right [&_input]:text-[13px] [&_input]:text-twilight-text-soft";
 const MENU_ITEM =
-    "flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-[13px] text-twilight-text-soft transition-colors hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-[13px] text-twilight-text-soft transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
 
 function PauseMenu({ onPause }: { onPause: (until: LocalDate) => void }) {
     const [open, setOpen] = useState(false);
@@ -328,7 +328,7 @@ export function HabitEditor({
                                 type="button"
                                 aria-label="Open in Routines"
                                 onClick={onOpenInRoutines}
-                                className="btn-icon shrink-0 cursor-pointer text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                className="btn-icon shrink-0 cursor-pointer text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                             >
                                 <ArrowUpRight size={16} aria-hidden="true" />
                             </Button>
@@ -698,7 +698,7 @@ export function HabitEditor({
                                 bloom={bloom}
                             />
                         ) : (
-                            <div className="h-48 animate-pulse rounded-2xl bg-white/[0.03]" />
+                            <div className="h-48 animate-pulse rounded-2xl bg-wash/[0.03]" />
                         )}
                         <dl className="space-y-2 text-sm">
                             {[

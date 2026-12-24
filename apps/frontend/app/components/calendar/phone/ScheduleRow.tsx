@@ -129,7 +129,7 @@ export function ScheduleRow({
                 }
                 onOpen={open}
                 ariaLabel={`Open ${kind === "fixed" ? "fixed block" : "task"} ${task.title}${meta ? `, ${meta}` : ""}`}
-                className={`items-center py-1.5 ${kind === "fixed" ? "hover:bg-moonlit/[0.05]" : "hover:bg-white/[0.04]"}`}
+                className={`items-center py-1.5 ${kind === "fixed" ? "hover:bg-moonlit/[0.05]" : "hover:bg-wash/[0.04]"}`}
                 trailing={<SharedMark task={task} size={16} className="pr-1" />}
             >
                 <span className="block truncate text-[15px] leading-snug text-twilight-text">
@@ -179,7 +179,7 @@ export function ScheduleRow({
                             setActionsOpen(false);
                             onLater(task);
                         }}
-                        className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-white/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                     >
                         <ArrowRight size={14} aria-hidden="true" />
                         {laterLabel}
@@ -191,7 +191,7 @@ export function ScheduleRow({
                             setActionsOpen(false);
                             onPickDay(task);
                         }}
-                        className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-white/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                     >
                         <CalendarDays size={14} aria-hidden="true" />
                         Pick day

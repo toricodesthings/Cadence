@@ -39,7 +39,7 @@ const PRIORITY_CHOICES: Array<{ value: TaskPriority | null; label: string }> = [
 ];
 
 const choiceTone = (active: boolean) =>
-    active ? "bg-accent-primary/12 text-accent-primary" : "text-twilight-text-soft hover:bg-white/[0.05]";
+    active ? "bg-accent-primary/12 text-accent-primary" : "text-twilight-text-soft hover:bg-wash/[0.05]";
 
 const tagDotColor = (color: string | null | undefined) =>
     !color || color === "default" ? "var(--color-twilight-text-muted)" : color;

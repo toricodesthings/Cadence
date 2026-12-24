@@ -64,7 +64,7 @@ function EditorModal({
                     {onClear && (
                         <Button
                             variant="ghost"
-                            className="text-red-400 hover:text-red-300 mr-auto"
+                            className="text-feedback-error hover:text-feedback-error mr-auto"
                             onClick={() => save(onClear)}
                             disabled={loading}
                         >
@@ -193,7 +193,7 @@ export function AccountTab() {
                         </h3>
                     </div>
 
-                    <div className="mt-8 bg-black/20 rounded-xl p-4 flex flex-col gap-4 border border-twilight-border">
+                    <div className="mt-8 bg-scrim/20 rounded-xl p-4 flex flex-col gap-4 border border-twilight-border">
                         <ProfileFieldRow
                             label="Username"
                             value={!authReady ? "..." : displayName || "None"}

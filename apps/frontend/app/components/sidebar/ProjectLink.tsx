@@ -66,8 +66,8 @@ export function ProjectLink({ id, label, color, href, emoji, count, project, ava
                     transition-colors duration-200
                     ${
                         active
-                            ? "bg-white/[0.06] text-twilight-text font-medium"
-                            : "text-twilight-text-soft hover:text-twilight-text hover:bg-white/[0.03]"
+                            ? "bg-wash/[0.06] text-twilight-text font-medium"
+                            : "text-twilight-text-soft hover:text-twilight-text hover:bg-wash/[0.03]"
                     }
                 `}
                     >
@@ -98,7 +98,7 @@ export function ProjectLink({ id, label, color, href, emoji, count, project, ava
                             <DropdownMenu.Trigger asChild>
                                 <button
                                     aria-label={`Open actions for list ${label}`}
-                                    className="btn-icon -my-2 -mr-2 shrink-0 text-twilight-text-muted opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 touch-reveal hover:bg-white/[0.05] hover:text-twilight-text focus-visible:opacity-100"
+                                    className="btn-icon -my-2 -mr-2 shrink-0 text-twilight-text-muted opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 touch-reveal hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:opacity-100"
                                     onClick={(e) => e.preventDefault()}
                                 >
                                     <EllipsisVertical size={13} aria-hidden="true" />
@@ -119,7 +119,7 @@ export function ProjectLink({ id, label, color, href, emoji, count, project, ava
                                         </DropdownMenu.Item>
                                         <DropdownMenu.Separator />
                                         <DropdownMenu.Item
-                                            className="text-[13px] text-red-400 focus:text-red-400 focus:bg-red-500/10"
+                                            className="text-[13px] text-feedback-error focus:text-feedback-error focus:bg-feedback-error/10"
                                             onSelect={handleDelete}
                                         >
                                             <Trash2 size={12} aria-hidden="true" />

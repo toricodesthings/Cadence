@@ -8,7 +8,7 @@ export const QUICK_CHIP =
 export const quickChipTone = (active: unknown) =>
     active
         ? "border-accent-primary/20 bg-accent-primary/10 text-accent-primary"
-        : "border-twilight-border/35 bg-white/[0.03] text-twilight-text-soft hover:bg-white/[0.05]";
+        : "border-twilight-border/35 bg-wash/[0.03] text-twilight-text-soft hover:bg-wash/[0.05]";
 
 export function DeadlineTrigger({
     schedule,
@@ -49,7 +49,7 @@ export function DeadlineTrigger({
                 aria-label={set ? `Date: ${label}. Click to change` : "Add task date"}
                 className={
                     row
-                        ? `inline-flex min-h-10 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border border-white/[0.06] bg-white/[0.03] px-3.5 text-sm transition-colors hover:border-white/[0.10] hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${set ? "font-medium text-twilight-text" : "text-twilight-text-muted"}`
+                        ? `inline-flex min-h-10 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border border-wash/[0.06] bg-wash/[0.03] px-3.5 text-sm transition-colors hover:border-wash/[0.10] hover:bg-wash/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${set ? "font-medium text-twilight-text" : "text-twilight-text-muted"}`
                         : `${QUICK_CHIP} ${quickChipTone(set)}`
                 }
             >

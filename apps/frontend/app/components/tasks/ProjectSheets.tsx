@@ -20,7 +20,7 @@ export function ManageSectionsButton({ onClick, wide = false }: { onClick: () =>
             onClick={onClick}
             className={
                 wide
-                    ? "touch-target flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-twilight-border/60 bg-white/[0.02] px-4 text-sm font-medium text-twilight-text-soft active:opacity-80"
+                    ? "touch-target flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-twilight-border/60 bg-wash/[0.02] px-4 text-sm font-medium text-twilight-text-soft active:opacity-80"
                     : "touch-target inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-twilight-border/45 bg-twilight-base/35 px-3.5 text-sm font-medium text-twilight-text-soft transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
             }
         >
@@ -79,7 +79,7 @@ function SectionRow({
     last: boolean;
 }) {
     return (
-        <li className="flex min-h-14 items-center gap-2 rounded-2xl border border-twilight-border/40 bg-white/[0.03] pl-4 pr-1">
+        <li className="flex min-h-14 items-center gap-2 rounded-2xl border border-twilight-border/40 bg-wash/[0.03] pl-4 pr-1">
             {editing ? (
                 <SectionNameForm
                     section={section}
@@ -134,7 +134,7 @@ function SectionRow({
                         <button
                             type="button"
                             onClick={onDelete}
-                            className="mobile-icon-button text-red-400"
+                            className="mobile-icon-button text-feedback-error"
                             aria-label={`Delete ${section.name}`}
                         >
                             <Trash2 size={16} aria-hidden="true" />

@@ -230,7 +230,7 @@ export function TagPickerSheet({
                                     role="checkbox"
                                     aria-checked={active}
                                     onClick={() => (active ? onRemove(tag.id) : onAdd(tag.id))}
-                                    className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 text-left text-[15px] text-twilight-text transition-colors hover:bg-white/[0.04] active:bg-white/[0.06]"
+                                    className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 text-left text-[15px] text-twilight-text transition-colors hover:bg-wash/[0.04] active:bg-wash/[0.06]"
                                 >
                                     <span
                                         className="h-2.5 w-2.5 shrink-0 rounded-full"

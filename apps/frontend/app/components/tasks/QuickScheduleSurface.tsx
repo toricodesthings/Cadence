@@ -225,7 +225,7 @@ export function QuickScheduleSurface({
                         className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
                             mode === "deadline"
                                 ? "bg-accent-primary/12 text-accent-primary"
-                                : "text-twilight-text-muted hover:bg-white/[0.04] hover:text-twilight-text-soft"
+                                : "text-twilight-text-muted hover:bg-wash/[0.04] hover:text-twilight-text-soft"
                         }`}
                     >
                         <span className="inline-flex items-center gap-1.5">
@@ -249,7 +249,7 @@ export function QuickScheduleSurface({
                         className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
                             mode === "duration"
                                 ? "bg-accent-primary/12 text-accent-primary"
-                                : "text-twilight-text-muted hover:bg-white/[0.04] hover:text-twilight-text-soft"
+                                : "text-twilight-text-muted hover:bg-wash/[0.04] hover:text-twilight-text-soft"
                         }`}
                     >
                         <span className="inline-flex items-center gap-1.5">
@@ -278,7 +278,7 @@ export function QuickScheduleSurface({
                                 className={`touch-target flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
                                     isActive
                                         ? "bg-accent-primary/12 text-accent-primary"
-                                        : "text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text-soft"
+                                        : "text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text-soft"
                                 }`}
                             >
                                 <Icon size={16} aria-hidden="true" />
@@ -347,7 +347,7 @@ export function QuickScheduleSurface({
                                         <button
                                             type="button"
                                             onClick={handleAddEnd}
-                                            className="inline-flex min-h-9 cursor-pointer items-center rounded-xl border border-dashed border-twilight-border px-2.5 text-xs text-twilight-text-muted transition-colors hover:bg-white/[0.04] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                            className="inline-flex min-h-9 cursor-pointer items-center rounded-xl border border-dashed border-twilight-border px-2.5 text-xs text-twilight-text-muted transition-colors hover:bg-wash/[0.04] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                                         >
                                             Add end
                                         </button>
@@ -359,7 +359,7 @@ export function QuickScheduleSurface({
                                             type="button"
                                             onClick={handleRemoveEnd}
                                             aria-label="Remove end time"
-                                            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted transition-colors hover:bg-red-500/10 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted transition-colors hover:bg-feedback-error/10 hover:text-feedback-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                                         >
                                             <X size={13} aria-hidden="true" />
                                         </button>
@@ -387,7 +387,7 @@ export function QuickScheduleSurface({
                     type="button"
                     onClick={clearDeadline}
                     aria-label={moment ? "Clear" : "Clear deadline"}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-twilight-border py-1.5 text-xs font-medium text-twilight-text-muted transition-colors hover:border-red-500/20 hover:bg-red-500/10 hover:text-red-400"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-twilight-border py-1.5 text-xs font-medium text-twilight-text-muted transition-colors hover:border-feedback-error/20 hover:bg-feedback-error/10 hover:text-feedback-error"
                 >
                     <X size={13} aria-hidden="true" />
                     Clear

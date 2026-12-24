@@ -122,7 +122,7 @@ function KanbanColumn({
                             <h3 className="truncate font-display text-base font-semibold text-twilight-text">
                                 {section.name}
                             </h3>
-                            <span className="rounded-full border border-twilight-border/40 bg-white/[0.03] px-2.5 py-0.5 text-[11px] tabular-nums text-twilight-text-soft">
+                            <span className="rounded-full border border-twilight-border/40 bg-wash/[0.03] px-2.5 py-0.5 text-[11px] tabular-nums text-twilight-text-soft">
                                 {tasks.length}
                             </span>
                         </div>
@@ -135,7 +135,7 @@ function KanbanColumn({
                             <DropdownMenu.Trigger asChild>
                                 <button
                                     type="button"
-                                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 touch-reveal hover:bg-white/[0.05] hover:text-twilight-text focus-visible:opacity-100"
+                                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 touch-reveal hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:opacity-100"
                                     aria-label={`Open actions for column ${section.name}`}
                                 >
                                     <EllipsisVertical size={16} aria-hidden="true" />
@@ -155,7 +155,10 @@ function KanbanColumn({
                                     Move right
                                 </DropdownMenu.Item>
                                 <DropdownMenu.Separator />
-                                <DropdownMenu.Item onClick={onDelete} className="text-red-400 focus:text-red-400">
+                                <DropdownMenu.Item
+                                    onClick={onDelete}
+                                    className="text-feedback-error focus:text-feedback-error"
+                                >
                                     <Trash2 size={14} className="shrink-0" />
                                     Delete
                                 </DropdownMenu.Item>

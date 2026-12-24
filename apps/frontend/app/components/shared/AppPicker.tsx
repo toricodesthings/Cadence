@@ -15,7 +15,7 @@ export function useAvailableApps(): AppEntry[] {
 }
 
 const ROW =
-    "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-wash/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
 
 function AppRow({
     entry,
@@ -86,7 +86,7 @@ function WebsiteOption({
             <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed border-twilight-border/60 px-2 py-2 text-left transition-colors hover:border-accent-primary/40 hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed border-twilight-border/60 px-2 py-2 text-left transition-colors hover:border-accent-primary/40 hover:bg-wash/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
             >
                 <WebsiteTile />
                 <span className="flex min-w-0 flex-1 flex-col">
@@ -130,7 +130,7 @@ function WebsiteOption({
                     ref={field}
                     value={text}
                     onChange={(event) => setText(event.target.value)}
-                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-twilight-border/40 bg-white/[0.03] px-3 text-sm text-twilight-text placeholder:text-twilight-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="min-h-11 min-w-0 flex-1 rounded-xl border border-twilight-border/40 bg-wash/[0.03] px-3 text-sm text-twilight-text placeholder:text-twilight-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                 />
                 {url ? (
                     <OpenPill href={url} opens="website" label={`Open ${label}`} onClick={() => onSave(url, true)} />

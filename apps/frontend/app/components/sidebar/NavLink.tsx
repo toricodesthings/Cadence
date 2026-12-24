@@ -43,7 +43,7 @@ export function NavLink({
                 ${
                     active
                         ? `${activeBg} text-twilight-text font-medium`
-                        : "text-twilight-text-soft hover:text-twilight-text hover:bg-white/[0.03]"
+                        : "text-twilight-text-soft hover:text-twilight-text hover:bg-wash/[0.03]"
                 }
             `}
         >

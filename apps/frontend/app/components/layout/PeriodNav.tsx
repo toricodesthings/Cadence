@@ -4,7 +4,7 @@ import { Tip } from "../primitives/Tooltip";
 import { SPRINGS } from "../../lib/constants/motion";
 
 const ARROW =
-    "btn-icon cursor-pointer rounded-xl text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text";
+    "btn-icon cursor-pointer rounded-xl text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text";
 
 export function PeriodTodayButton({
     isCurrent,

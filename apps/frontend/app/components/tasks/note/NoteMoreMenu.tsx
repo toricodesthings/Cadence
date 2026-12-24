@@ -12,7 +12,7 @@ type View = "root" | "insert" | "templates" | "format" | "table" | "tools";
 
 const ROW = cn(
     MENU_ITEM,
-    "w-full gap-3 text-left text-twilight-text-soft hover:bg-white/10 hover:text-accent-primary focus-visible:bg-white/10 focus-visible:outline-none",
+    "w-full gap-3 text-left text-twilight-text-soft hover:bg-wash/10 hover:text-accent-primary focus-visible:bg-wash/10 focus-visible:outline-none",
 );
 
 function Row({
@@ -114,7 +114,7 @@ export function NoteMoreMenu({
                         <button
                             type="button"
                             aria-label="More"
-                            className="inline-flex size-11 items-center justify-center rounded-xl text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="inline-flex size-11 items-center justify-center rounded-xl text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
                         >
                             <EllipsisVertical size={18} aria-hidden="true" />
                         </button>

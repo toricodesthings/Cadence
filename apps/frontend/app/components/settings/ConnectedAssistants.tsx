@@ -15,7 +15,7 @@ export function ConnectedAssistants() {
         <SettingsSection title="Connected assistants">
             <p className="text-sm leading-6 text-twilight-text-soft">
                 Let an assistant you already use, like Claude, read your Cadence, add to Capture or change it. Add{" "}
-                <code className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[13px] text-twilight-text">
+                <code className="rounded bg-wash/[0.06] px-1.5 py-0.5 text-[13px] text-twilight-text">
                     {CADENCE_MCP_URL}
                 </code>{" "}
                 as a connector there, then approve it here. It can change some settings, like reminders and routine
@@ -38,7 +38,7 @@ function ConnectionRow({ connection }: { connection: McpConnection }) {
     const permissions = connection.scopes.map((scope) => MCP_SCOPE_COPY[scope].short).join(" · ");
 
     return (
-        <div className="flex items-center justify-between gap-4 rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02] p-5">
+        <div className="flex items-center justify-between gap-4 rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02] p-5">
             <div className="min-w-0">
                 <h4 className="truncate text-base font-medium text-twilight-text">{connection.clientName}</h4>
                 <p className="text-xs leading-5 text-twilight-text-soft">

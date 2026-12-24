@@ -27,7 +27,7 @@ function ThemePresetCard({ preset, selected, onSelect }: ThemePresetCardProps) {
                 "cursor-pointer snap-start",
                 selected
                     ? "border-[color:var(--accent-primary)]/40 bg-[color:var(--accent-primary)]/[0.06]"
-                    : "border-twilight-border-light bg-white/[0.02] hover:bg-white/[0.04]",
+                    : "border-twilight-border-light bg-wash/[0.02] hover:bg-wash/[0.04]",
             )}
         >
             <div
@@ -50,7 +50,7 @@ function ThemePresetCard({ preset, selected, onSelect }: ThemePresetCardProps) {
                     <div className="h-3 flex-1 rounded" style={{ background: surfaceBg, opacity: 0.4 }} />
                 </div>
                 {selected && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                    <div className="absolute inset-0 flex items-center justify-center bg-scrim/20">
                         <Check size={18} className="text-white drop-shadow-md" />
                     </div>
                 )}

@@ -11,7 +11,7 @@ import { Reveal } from "./Reveal";
 import { UtilitySheet } from "./UtilitySheet";
 
 const BAND = "shrink-0 overflow-y-auto [scrollbar-gutter:stable_both-edges]";
-export const TILE = "rounded-2xl border border-white/[0.06] bg-white/[0.03]";
+export const TILE = "rounded-2xl border border-wash/[0.06] bg-wash/[0.03]";
 
 type ComposerIcon = ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>;
 export type ComposerTone = "primary" | "schedule" | "habits";
@@ -87,7 +87,7 @@ export function Composer({
     const requestClose = () => (isDirty ? setDiscardOpen(true) : onClose());
 
     const bandOf = (content: ReactNode) =>
-        content ? <div className={`${BAND} border-b border-white/[0.06] px-5 py-4 sm:px-6`}>{content}</div> : null;
+        content ? <div className={`${BAND} border-b border-wash/[0.06] px-5 py-4 sm:px-6`}>{content}</div> : null;
     const bandNode = bandOf(
         (switcher || band) && (
             <>
@@ -104,7 +104,7 @@ export function Composer({
     );
     const actionsNode = actions ? <div className="mr-auto flex min-w-0 items-center gap-1">{actions}</div> : null;
     const footerNode = (
-        <div className={`${BAND} flex items-center justify-end gap-2 border-t border-white/[0.06] px-5 py-4 sm:px-6`}>
+        <div className={`${BAND} flex items-center justify-end gap-2 border-t border-wash/[0.06] px-5 py-4 sm:px-6`}>
             {actionsNode}
             <Button variant="ghost" size="md" onClick={requestClose}>
                 {closeLabel}
@@ -113,7 +113,7 @@ export function Composer({
         </div>
     );
     const sheetFooter = actionsNode ? (
-        <div className={`${BAND} flex items-center border-t border-white/[0.06] px-5 py-3`}>{actionsNode}</div>
+        <div className={`${BAND} flex items-center border-t border-wash/[0.06] px-5 py-3`}>{actionsNode}</div>
     ) : undefined;
 
     const toneStyle = { "--glow-tone": TONE_VAR[tone] } as React.CSSProperties;
@@ -122,7 +122,7 @@ export function Composer({
     const frame = (
         <>
             <div
-                className={`${BAND} flex items-start justify-between gap-4 border-b border-white/[0.06] px-5 pb-4 pt-5 text-left sm:px-6 sm:pb-5 sm:pt-6`}
+                className={`${BAND} flex items-start justify-between gap-4 border-b border-wash/[0.06] px-5 pb-4 pt-5 text-left sm:px-6 sm:pb-5 sm:pt-6`}
             >
                 <div className="min-w-0 space-y-1.5">
                     <Title className="flex items-center gap-2.5 font-display text-xl tracking-tight text-twilight-text">
@@ -189,7 +189,7 @@ export function Composer({
                     </AlertDialog.Header>
                     <AlertDialog.Footer>
                         <AlertDialog.Cancel asChild>
-                            <Button variant="secondary" className="border-white/10 bg-white/5">
+                            <Button variant="secondary" className="border-wash/10 bg-wash/5">
                                 Keep editing
                             </Button>
                         </AlertDialog.Cancel>
@@ -242,7 +242,7 @@ export function ComposerTitle({
     return (
         <div
             data-focus-container
-            className="flex items-end gap-3 border-b border-white/[0.06] transition-colors focus-within:border-accent-primary/50"
+            className="flex items-end gap-3 border-b border-wash/[0.06] transition-colors focus-within:border-accent-primary/50"
         >
             {leading ? <div className="mb-2 shrink-0">{leading}</div> : null}
             <input
@@ -299,7 +299,7 @@ export function ComposerTabs<T extends string>({
                             options.length >= 4 ? "px-1.5 text-[13px]" : "px-2 text-sm",
                             active
                                 ? (option.activeClassName ?? "bg-accent-primary/15 text-accent-primary")
-                                : "text-twilight-text-soft hover:bg-white/[0.05] hover:text-twilight-text",
+                                : "text-twilight-text-soft hover:bg-wash/[0.05] hover:text-twilight-text",
                         )}
                     >
                         {Icon ? <Icon size={15} aria-hidden /> : null}
@@ -341,7 +341,7 @@ export function WeekdayPicker({ value, onChange }: { value: WeekdayCode[]; onCha
                             className={`flex min-h-11 w-full cursor-pointer select-none touch-manipulation items-center justify-center rounded-xl border text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
                                 active
                                     ? "border-accent-primary/30 bg-accent-primary/15 text-accent-primary"
-                                    : "border-white/[0.06] bg-white/[0.02] text-twilight-text-soft hover:bg-white/[0.05] hover:text-twilight-text"
+                                    : "border-wash/[0.06] bg-wash/[0.02] text-twilight-text-soft hover:bg-wash/[0.05] hover:text-twilight-text"
                             }`}
                         >
                             {WEEKDAY_LABELS[day].short}
@@ -384,7 +384,7 @@ export function ComposerToggle({
                 </div>
                 <Switch checked={checked} onCheckedChange={onCheckedChange} aria-label={ariaLabel} />
             </div>
-            {children ? <div className="mt-3 border-t border-white/[0.05] pt-3">{children}</div> : null}
+            {children ? <div className="mt-3 border-t border-wash/[0.05] pt-3">{children}</div> : null}
         </div>
     );
 }
@@ -443,11 +443,11 @@ export function ComposerMore({ summary, children }: { summary?: string | null; c
                 />
             </button>
             <Reveal open={open} id={id}>
-                <div className="space-y-4 border-t border-white/[0.05] px-4 pb-4 pt-4">{children}</div>
+                <div className="space-y-4 border-t border-wash/[0.05] px-4 pb-4 pt-4">{children}</div>
             </Reveal>
         </div>
     );
 }
 
 export const COMPOSER_FIELD =
-    "w-full rounded-xl border border-white/[0.06] bg-white/[0.03] px-3 py-2.5 text-sm text-twilight-text outline-none placeholder:text-twilight-text-muted/60 focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "w-full rounded-xl border border-wash/[0.06] bg-wash/[0.03] px-3 py-2.5 text-sm text-twilight-text outline-none placeholder:text-twilight-text-muted/60 focus-visible:ring-2 focus-visible:ring-accent-primary/50";

@@ -85,7 +85,7 @@ export function NoteSlashMenu({
                                 className={cn(
                                     MENU_ITEM,
                                     "gap-3",
-                                    i === index ? "bg-white/[0.08] text-twilight-text" : "text-twilight-text-soft",
+                                    i === index ? "bg-wash/[0.08] text-twilight-text" : "text-twilight-text-soft",
                                 )}
                             >
                                 <cmd.icon size={16} className="shrink-0 text-twilight-text-muted" aria-hidden="true" />

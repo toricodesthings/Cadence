@@ -62,7 +62,7 @@ export function ChatImages({ files }: { files: ChatFileRef[] }) {
 
 function PdfChip({ result }: { result: UseQueryResult<Blob> }) {
     const chip =
-        "flex h-10 items-center gap-2 rounded-2xl border border-white/[0.06] bg-panel-raised/60 px-3 text-[12px] text-twilight-text-soft";
+        "flex h-10 items-center gap-2 rounded-2xl border border-wash/[0.06] bg-panel-raised/60 px-3 text-[12px] text-twilight-text-soft";
     if (result.error) {
         const expired = (result.error as unknown as ApiErrorResponse).status === 404;
         return (
@@ -92,7 +92,7 @@ function ChatThumb({ result, onOpen }: { result: UseQueryResult<Blob>; onOpen: (
     if (result.error) {
         const expired = (result.error as unknown as ApiErrorResponse).status === 404;
         return (
-            <div className="flex h-20 w-28 flex-col items-center justify-center gap-1 rounded-2xl border border-white/[0.06] bg-panel-raised/60 text-[11px] text-twilight-text-muted">
+            <div className="flex h-20 w-28 flex-col items-center justify-center gap-1 rounded-2xl border border-wash/[0.06] bg-panel-raised/60 text-[11px] text-twilight-text-muted">
                 <ImageOff size={16} aria-hidden />
                 {expired ? "Photo expired" : "Couldn’t load photo"}
             </div>
@@ -110,7 +110,7 @@ function ChatThumb({ result, onOpen }: { result: UseQueryResult<Blob>; onOpen: (
             <img
                 src={url}
                 alt={SENT_TITLE}
-                className="block max-h-48 max-w-[200px] rounded-2xl object-cover ring-1 ring-white/10"
+                className="block max-h-48 max-w-[200px] rounded-2xl object-cover ring-1 ring-wash/10"
             />
         </button>
     );

@@ -11,7 +11,7 @@ export function LocationNotice() {
     return (
         <aside
             aria-label="Location for weather and holidays"
-            className="fixed inset-x-3 top-16 z-30 rounded-[1.75rem] border border-white/[0.08] bg-twilight-deep/95 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.32)] backdrop-blur-2xl sm:inset-x-auto sm:right-6 sm:w-[25rem]"
+            className="fixed inset-x-3 top-16 z-30 rounded-[1.75rem] border border-wash/[0.08] bg-twilight-deep/95 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.32)] backdrop-blur-2xl sm:inset-x-auto sm:right-6 sm:w-[25rem]"
         >
             <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-moonlit/20 bg-moonlit/10 text-moonlit">
@@ -30,7 +30,7 @@ export function LocationNotice() {
                     type="button"
                     aria-label="Close"
                     onClick={() => void location.dismissPrompt()}
-                    className="btn-icon -mr-2 -mt-2 h-9 w-9 shrink-0 rounded-xl text-twilight-text-muted hover:bg-white/[0.06] hover:text-twilight-text"
+                    className="btn-icon -mr-2 -mt-2 h-9 w-9 shrink-0 rounded-xl text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
                 >
                     <X size={15} aria-hidden="true" />
                 </button>
@@ -46,7 +46,7 @@ export function LocationNotice() {
                 </button>
                 <button
                     type="button"
-                    className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.04] px-4 text-sm font-medium text-twilight-text transition-colors hover:bg-white/[0.07] disabled:cursor-wait disabled:opacity-70"
+                    className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-wash/[0.08] bg-wash/[0.04] px-4 text-sm font-medium text-twilight-text transition-colors hover:bg-wash/[0.07] disabled:cursor-wait disabled:opacity-70"
                     onClick={() => void location.setMode("precise")}
                     disabled={location.isLocating}
                 >

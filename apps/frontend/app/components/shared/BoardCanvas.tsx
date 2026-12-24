@@ -49,7 +49,7 @@ function ColumnHeader({ title, count, description, headerAction, titleHidden, ic
                     <div className="flex h-6 items-center gap-2">
                         {showIcon && icon}
                         <h3 className="font-display text-base font-semibold text-twilight-text">{title}</h3>
-                        <span className="rounded-full border border-twilight-border/40 bg-white/[0.03] px-2.5 py-0.5 text-[11px] tabular-nums text-twilight-text-soft">
+                        <span className="rounded-full border border-twilight-border/40 bg-wash/[0.03] px-2.5 py-0.5 text-[11px] tabular-nums text-twilight-text-soft">
                             {count}
                         </span>
                     </div>

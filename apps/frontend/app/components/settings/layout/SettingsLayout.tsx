@@ -36,7 +36,7 @@ export function SettingsRow({
     return (
         <div
             className={cn(
-                "flex flex-col gap-4 rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between",
+                "flex flex-col gap-4 rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between",
                 inline && "flex-row items-center",
                 className,
             )}
@@ -59,7 +59,7 @@ export function SettingsRow({
 
 export function SettingsList({ children }: { children: React.ReactNode }) {
     return (
-        <div className="flex flex-col divide-y divide-white/[0.04] rounded-[1.4rem] border border-white/[0.04] bg-white/[0.02] [&>*]:rounded-none [&>*]:border-0 [&>*]:bg-transparent">
+        <div className="flex flex-col divide-y divide-white/[0.04] rounded-[1.4rem] border border-wash/[0.04] bg-wash/[0.02] [&>*]:rounded-none [&>*]:border-0 [&>*]:bg-transparent">
             {children}
         </div>
     );

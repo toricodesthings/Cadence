@@ -69,7 +69,7 @@ export function ListIdentityFields({
                     onKeyDown={onKeyDown}
                     placeholder="List name"
                     aria-label="List name"
-                    className="w-full flex-1 rounded-xl border border-twilight-border bg-white/[0.06] px-4 py-2.5 text-sm text-twilight-text outline-none transition-colors placeholder:text-twilight-text-muted/80 focus:border-accent-primary/40"
+                    className="w-full flex-1 rounded-xl border border-twilight-border bg-wash/[0.06] px-4 py-2.5 text-sm text-twilight-text outline-none transition-colors placeholder:text-twilight-text-muted/80 focus:border-accent-primary/40"
                 />
             </div>
             <ProjectColorPicker value={color} onChange={onColor} />

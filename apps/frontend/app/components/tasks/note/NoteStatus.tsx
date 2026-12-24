@@ -73,7 +73,7 @@ export function NoteStatus({
                     onClick={() => onAct(status)}
                     className={cn(
                         cls,
-                        "cursor-pointer hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
+                        "cursor-pointer hover:bg-wash/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
                     )}
                 >
                     {body}

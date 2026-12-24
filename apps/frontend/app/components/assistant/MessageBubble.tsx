@@ -14,7 +14,7 @@ import { useShellMode } from "../../hooks/ui/use-shell-mode";
 export function ChatAvatar({ userImage, userInitial }: { userImage?: string | null; userInitial?: string } = {}) {
     if (userInitial !== undefined) {
         return (
-            <div className="flex h-8 w-8 min-w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-primary/15 ring-1 ring-white/10">
+            <div className="flex h-8 w-8 min-w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-primary/15 ring-1 ring-wash/10">
                 {userImage ? (
                     <img src={userImage} alt="" className="block h-full w-full object-cover" />
                 ) : (
@@ -32,7 +32,7 @@ export function ChatAvatar({ userImage, userInitial }: { userImage?: string | nu
 
 export function AssistantText({ text }: { text: string }) {
     return (
-        <div className="w-fit max-w-full rounded-[20px] rounded-tl-md border border-white/[0.06] bg-panel-raised/70 px-4 py-3 text-[14px] leading-relaxed text-twilight-text-soft shadow-[0_10px_30px_-18px_rgba(0,0,0,0.6)]">
+        <div className="w-fit max-w-full rounded-[20px] rounded-tl-md border border-wash/[0.06] bg-panel-raised/70 px-4 py-3 text-[14px] leading-relaxed text-twilight-text-soft shadow-[0_10px_30px_-18px_rgba(0,0,0,0.6)]">
             <Markdown>{text}</Markdown>
         </div>
     );

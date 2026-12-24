@@ -31,7 +31,7 @@ export function ActiveFilterBar({ placement }: { placement: "header" | "body" })
             >
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: tint }} aria-hidden="true" />
                 <span className="text-truncate-safe">{label}</span>
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/[0.06] transition-colors group-hover:bg-white/[0.14]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-wash/[0.06] transition-colors group-hover:bg-wash/[0.14]">
                     <X size={11} aria-hidden="true" />
                 </span>
             </button>

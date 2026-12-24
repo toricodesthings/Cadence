@@ -232,7 +232,7 @@ export function HoldingFeed({
                 disabled={busy}
                 variant="ghost"
                 size="sm"
-                className="ml-auto text-red-400/80 hover:bg-red-500/10 hover:text-red-300 sm:ml-0"
+                className="ml-auto text-feedback-error/80 hover:bg-feedback-error/10 hover:text-feedback-error sm:ml-0"
                 onClick={() => bulk(undefined, true)}
             >
                 <Trash2 size={14} aria-hidden />
@@ -480,7 +480,7 @@ function Fold({
                         {title}
                     </span>
                     <span className="ml-1 text-[12px] tabular-nums text-twilight-text-soft/90">{count}</span>
-                    <span className="h-px flex-1 bg-gradient-to-r from-white/[0.08] via-twilight-border/20 to-transparent" />
+                    <span className="h-px flex-1 bg-gradient-to-r from-wash/[0.08] via-twilight-border/20 to-transparent" />
                 </button>
             </Tip>
             <Reveal open={open} id={id}>
