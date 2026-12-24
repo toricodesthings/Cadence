@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from "react";
+import { useContext, useRef, useState, type ReactNode } from "react";
 import {
     EllipsisVertical,
     Pin,
@@ -36,6 +36,8 @@ import { EFFORT_OPTIONS, PRIORITY_OPTIONS } from "./task-choice-options";
 import { PRIORITY_CONFIG } from "../../lib/constants/priority";
 import { Tip } from "../primitives";
 import { QuickScheduleSurface, type ScheduleUpdates } from "./QuickScheduleSurface";
+import { UtilitySheet } from "../shared/UtilitySheet";
+import { DeferredMount } from "../shared/DeferredMount";
 import { MoveToSubmenu } from "./MoveToSubmenu";
 import { MoveToSectionSubmenu } from "./MoveToSectionSubmenu";
 import { TagPickerSubmenu } from "./TagPickerSubmenu";
@@ -624,9 +626,38 @@ function OrganizeItems({ Menu, task, moveItem, onUpdate, onAddTag, onRemoveTag }
     );
 }
 
-function TaskQuickActions({ task, onCloseMenu }: { task: Task; onCloseMenu: () => void }) {
-    const [menuView, setMenuView] = useState<"main" | Subview>("main");
+type TaskQuickActionsProps = { task: Task; onCloseMenu: () => void; onCustomDate: () => void };
+
+// Plain rows only: a preset grid or a picker does not fit a phone menu.
+function RescheduleRows({ task, onCloseMenu, onCustomDate, onBack }: TaskQuickActionsProps & { onBack: () => void }) {
     const reschedule = useReschedule(task, onCloseMenu);
+    return (
+        <>
+            <DropdownMenu.Item
+                onSelect={(event) => {
+                    event.preventDefault();
+                    onBack();
+                }}
+            >
+                <ChevronLeft size={16} aria-hidden="true" />
+                Back
+            </DropdownMenu.Item>
+            <DropdownMenu.Separator />
+            {PRESETS.map((preset) => (
+                <DropdownMenu.Item key={preset.label} onSelect={() => reschedule.pick(preset)}>
+                    <preset.icon size={16} aria-hidden="true" />
+                    {preset.label}
+                </DropdownMenu.Item>
+            ))}
+            {menuRow(DropdownMenu, Calendar, "Custom", onCustomDate)}
+            <DropdownMenu.Separator />
+            {menuRow(DropdownMenu, X, "Remove date", reschedule.clear, { danger: true })}
+        </>
+    );
+}
+
+function TaskQuickActions({ task, onCloseMenu, onCustomDate }: TaskQuickActionsProps) {
+    const [rescheduling, setRescheduling] = useState(false);
     const shownOffer = useShownOffer(task.id);
     const updateTask = useUpdateTask();
     const duplicateTask = useDuplicateTask();
@@ -638,25 +669,18 @@ function TaskQuickActions({ task, onCloseMenu }: { task: Task; onCloseMenu: () =
                 <CreatedBy task={task} />
             </div>
         );
-    if (menuView !== "main")
+    if (rescheduling)
         return (
-            <TaskMenuSubview
-                view={menuView}
+            <RescheduleRows
                 task={task}
-                deadlineInstant={null}
-                onView={setMenuView}
                 onCloseMenu={onCloseMenu}
-                onReminder={() => {}}
-                onPick={reschedule.pick}
-                onClear={reschedule.clear}
-                onSchedule={(updates) => updateTask.mutate({ id: task.id, ...updates })}
+                onCustomDate={onCustomDate}
+                onBack={() => setRescheduling(false)}
             />
         );
     return (
         <>
-            {submenuItem(DropdownMenu, <Calendar size={16} />, "Reschedule", null, () =>
-                setMenuView("reschedule-presets"),
-            )}
+            {submenuItem(DropdownMenu, <Calendar size={16} />, "Reschedule", null, () => setRescheduling(true))}
             <TakeTaskMenuItems Menu={DropdownMenu} task={task} />
             {menuRow(
                 DropdownMenu,
@@ -684,6 +708,9 @@ export interface TaskContextMenuProps {
 export function TaskContextMenu({ task, onAddSubtask, onRename, onOpen, holdingContext }: TaskContextMenuProps) {
     const [open, setOpen] = useState(false);
     const shell = useShellMode();
+    const updateTask = useUpdateTask();
+    const [picking, setPicking] = useState(false);
+    const pickNext = useRef(false);
 
     return (
         <DropdownMenu.Root open={open} onOpenChange={setOpen}>
@@ -699,8 +726,23 @@ export function TaskContextMenu({ task, onAddSubtask, onRename, onOpen, holdingC
             </DropdownMenu.Trigger>
 
             {shell.isCompact ? (
-                <DropdownMenu.Content className="w-64" side="bottom" align="end" sideOffset={4}>
-                    <TaskQuickActions task={task} onCloseMenu={() => setOpen(false)} />
+                <DropdownMenu.Content
+                    // The floor lets the taller Reschedule rows overflow, which flips the menu to the roomier side.
+                    className="w-64 max-h-[max(var(--radix-dropdown-menu-content-available-height),min(23rem,50dvh))]!"
+                    side="bottom"
+                    align="end"
+                    sideOffset={4}
+                    // Opened as the menu hands focus back, so the sheet returns it to the ⋮.
+                    onCloseAutoFocus={() => {
+                        if (pickNext.current) setPicking(true);
+                        pickNext.current = false;
+                    }}
+                >
+                    <TaskQuickActions
+                        task={task}
+                        onCloseMenu={() => setOpen(false)}
+                        onCustomDate={() => (pickNext.current = true)}
+                    />
                 </DropdownMenu.Content>
             ) : (
                 <DropdownMenu.Content className="w-[22rem]" side="right" align="start" sideOffset={8}>
@@ -715,6 +757,21 @@ export function TaskContextMenu({ task, onAddSubtask, onRename, onOpen, holdingC
                     />
                 </DropdownMenu.Content>
             )}
+            {/* shortcut: a date that moves the task off this view closes the sheet, lift it above the row if time-after-date matters */}
+            <DeferredMount active={picking}>
+                <UtilitySheet title="Custom schedule" open={picking} onClose={() => setPicking(false)} fit>
+                    <QuickScheduleSurface
+                        dueDate={task.dueDate}
+                        endDate={task.endDate}
+                        scheduledStart={task.scheduledStart}
+                        scheduledEnd={task.scheduledEnd}
+                        recurrenceRule={task.recurrenceRule}
+                        isOpen={picking}
+                        onChange={(updates) => updateTask.mutate({ id: task.id, ...updates })}
+                        onRequestClose={() => setPicking(false)}
+                    />
+                </UtilitySheet>
+            </DeferredMount>
         </DropdownMenu.Root>
     );
 }

@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as DropdownMenu from "../../../app/components/primitives/DropdownMenu";
 import { Provider } from "../../../app/components/primitives/Tooltip";
-import { TaskMenuItems } from "../../../app/components/tasks/TaskContextMenu";
+import { TaskContextMenu, TaskMenuItems } from "../../../app/components/tasks/TaskContextMenu";
 import { makeTask } from "../../support/helpers";
 
 const mutate = vi.fn();
@@ -27,11 +27,18 @@ vi.mock("../../../app/hooks/sharing/use-list-access", () => ({
 vi.mock("../../../app/hooks/projects/use-own-projects", () => ({ useEditableProjects: () => ({ data: [] }) }));
 vi.mock("../../../app/hooks/sharing/use-list-people", () => ({ usePersonInList: () => ({ person: null }) }));
 vi.mock("../../../app/hooks/auth/use-auth-state", () => ({ useAuthState: () => ({ session: null }) }));
+vi.mock("../../../app/hooks/ui/use-shell-mode", () => ({
+    useShellMode: () => ({ isCompact: true, isPhone: true, isTouch: true }),
+}));
 vi.mock("../../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: undefined }) }));
 vi.mock("../../../app/hooks/sections/use-sections", () => ({ useSections: () => ({ data: [] }) }));
 vi.mock("../../../app/components/tasks/TagPickerSubmenu", () => ({ TagPickerSubmenu: () => <div>Tags</div> }));
 vi.mock("../../../app/lib/api/track-event", () => ({ trackUsageEvent: (...a: unknown[]) => track(...a) }));
-vi.mock("../../../app/lib/utils/user-zone", () => ({ today: () => "2026-12-16", getUserZone: () => "UTC" }));
+vi.mock("../../../app/lib/utils/user-zone", () => ({
+    today: () => "2026-12-16",
+    getUserZone: () => "UTC",
+    useToday: () => "2026-12-16",
+}));
 
 const task = makeTask({ title: "Water plants", dueDate: "2026-12-10" });
 
@@ -117,5 +124,38 @@ describe("TaskMenuItems", () => {
         fireEvent.click(screen.getByRole("button", { name: label }));
         expect(track).toHaveBeenLastCalledWith("task.context_menu_action", { object_type: "task", outcome });
         expect(mutate).toHaveBeenLastCalledWith(expect.objectContaining({ id: "task-1", dueDate: day }));
+    });
+});
+
+describe("TaskContextMenu on a compact screen", () => {
+    it("reschedules from plain rows and opens Custom as a sheet", async () => {
+        render(
+            <Provider>
+                <TaskContextMenu task={task} />
+            </Provider>,
+        );
+        const trigger = screen.getByRole("button", { name: "Open actions for Water plants" });
+        const openRows = async () => {
+            fireEvent.keyDown(trigger, { key: "Enter" });
+            fireEvent.click(await screen.findByRole("menuitem", { name: "Reschedule" }));
+        };
+        await openRows();
+        expect(items()).toEqual([
+            "Back",
+            "Today",
+            "Tomorrow",
+            "Next week",
+            "Weekend",
+            "3 days",
+            "Custom",
+            "Remove date",
+        ]);
+        fireEvent.click(screen.getByRole("menuitem", { name: "Tomorrow" }));
+        expect(mutate).toHaveBeenLastCalledWith(expect.objectContaining({ dueDate: "2026-12-17" }));
+        await openRows();
+        fireEvent.click(screen.getByRole("menuitem", { name: "Custom" }));
+        expect(await screen.findByRole("dialog", { name: "Custom schedule" })).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Close Custom schedule" }));
+        await waitFor(() => expect(document.activeElement).toBe(trigger));
     });
 });
