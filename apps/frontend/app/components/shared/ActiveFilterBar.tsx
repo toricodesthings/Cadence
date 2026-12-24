@@ -29,8 +29,8 @@ export function ActiveFilterBar({ placement }: { placement: "header" | "body" })
                 className="group inline-flex h-9 max-w-[14rem] shrink-0 cursor-pointer items-center gap-2 rounded-full border pl-3 pr-2 text-[13px] font-medium transition-[filter,box-shadow] duration-200 hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
                 style={{
                     color: tint,
-                    backgroundColor: color ? `${color}15` : "rgba(255,255,255,0.06)",
-                    borderColor: color ? `${color}33` : "rgba(255,255,255,0.08)",
+                    backgroundColor: color ? `${color}15` : "color-mix(in srgb, var(--color-wash) 6%, transparent)",
+                    borderColor: color ? `${color}33` : "color-mix(in srgb, var(--color-wash) 8%, transparent)",
                 }}
             >
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: tint }} aria-hidden="true" />

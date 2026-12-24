@@ -26,7 +26,7 @@ export function CreateProjectPopover() {
             <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Create list"
+                aria-label="New list"
                 className="rounded-2xl text-twilight-text-muted hover:bg-accent-primary-dim hover:text-accent-primary"
                 onClick={() => setOpen(true)}
             >
@@ -34,7 +34,7 @@ export function CreateProjectPopover() {
             </Button>
             <DialogContent className="sm:max-w-md p-6 sm:p-7 gap-5">
                 <DialogHeader className="space-y-0">
-                    <DialogTitle>New List</DialogTitle>
+                    <DialogTitle>New list</DialogTitle>
                 </DialogHeader>
                 <ListIdentityFields
                     emoji={emoji}
@@ -52,7 +52,7 @@ export function CreateProjectPopover() {
                     disabled={!name.trim()}
                     className="mt-1 w-full bg-accent-primary/20 text-accent-primary hover:bg-accent-primary/30 disabled:cursor-not-allowed disabled:opacity-30"
                 >
-                    Create List
+                    Create list
                 </Button>
             </DialogContent>
         </Dialog>

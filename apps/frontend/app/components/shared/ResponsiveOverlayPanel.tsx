@@ -1,6 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { motion, type MotionValue } from "framer-motion";
-import { X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ToasterFocusBranch } from "../primitives/Dialog";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
@@ -13,8 +12,6 @@ interface ResponsiveOverlayPanelProps {
     children: React.ReactNode;
     onClose: () => void;
     open: boolean;
-    title?: string;
-    showHeader?: boolean;
     mode?: "peek" | "focus";
     fill?: boolean;
     fit?: boolean;
@@ -72,34 +69,6 @@ function shapeClass(isMobile: boolean, isFocus: boolean | undefined, fit: boolea
     if (!isMobile) return `${pad} inset-y-0 right-0 border-l border-twilight-border`;
     if (isFocus) return "safe-bottom safe-top inset-0 border-none";
     return `glass-edge safe-bottom fixed inset-x-0 bottom-0 top-auto ${fit ? "" : "h-[min(92dvh,48rem)]"} rounded-t-4xl border-t border-twilight-border`;
-}
-
-function SheetHeader({ title, onClose }: { title: string; onClose: () => void }) {
-    return (
-        <div className="mobile-sheet-header flex items-center justify-between gap-3 border-b border-twilight-border px-4 py-4 sm:px-5">
-            <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-twilight-text-soft">
-                    Workspace details
-                </p>
-                <DialogPrimitive.Title
-                    data-sheet-heading
-                    tabIndex={-1}
-                    className="mt-1 font-display text-xl font-semibold text-twilight-text"
-                >
-                    {title}
-                </DialogPrimitive.Title>
-            </div>
-
-            <button
-                type="button"
-                onClick={onClose}
-                aria-label={`Close ${title}`}
-                className="btn-icon glass-button text-twilight-text-muted hover:bg-wash/[0.05] hover:text-twilight-text"
-            >
-                <X size={18} aria-hidden="true" />
-            </button>
-        </div>
-    );
 }
 
 const BACKDROP_LAYER = { room: "layer-room-sheet-backdrop", route: "layer-route-backdrop" } as const;
@@ -162,21 +131,11 @@ function sheetHandle(isPeekMobile: boolean) {
     );
 }
 
-function sheetTitle(showHeader: boolean, title: string | undefined, ariaLabel: string, onClose: () => void) {
-    return showHeader && title ? (
-        <SheetHeader title={title} onClose={onClose} />
-    ) : (
-        <DialogPrimitive.Title className="sr-only">{ariaLabel}</DialogPrimitive.Title>
-    );
-}
-
 export function ResponsiveOverlayPanel({
     ariaLabel,
     children,
     onClose,
     open,
-    title,
-    showHeader = false,
     mode = "peek",
     fill = false,
     fit = false,
@@ -228,7 +187,7 @@ export function ResponsiveOverlayPanel({
                     >
                         {sheetHandle(isPeekMobile)}
 
-                        {sheetTitle(showHeader, title, ariaLabel, onClose)}
+                        <DialogPrimitive.Title className="sr-only">{ariaLabel}</DialogPrimitive.Title>
 
                         <ToasterFocusBranch />
 

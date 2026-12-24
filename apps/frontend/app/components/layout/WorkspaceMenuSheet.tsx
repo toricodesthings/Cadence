@@ -69,19 +69,23 @@ function listsContent(projects: Project[] | undefined, loading: boolean, listRow
             </p>
         );
     return (
-        <>
-            <nav aria-label="Lists" className={NAV_GROUP}>
-                {projects.filter((p) => !isSharedList(p)).map(listRow)}
+        <nav aria-label="Lists" className={NAV_GROUP}>
+            {projects.filter((p) => !isSharedList(p)).map(listRow)}
+        </nav>
+    );
+}
+
+function sharedContent(projects: Project[] | undefined, listRow: (project: Project) => ReactNode) {
+    if (!projects?.some(isSharedList)) return null;
+    return (
+        <section className="space-y-1.5">
+            <div className="flex min-h-11 items-center">
+                <h3 className={NAV_GROUP_LABEL}>Shared</h3>
+            </div>
+            <nav aria-label="Shared" className={NAV_GROUP}>
+                {projects.filter(isSharedList).map(listRow)}
             </nav>
-            {projects.some(isSharedList) && (
-                <>
-                    <h3 className={NAV_GROUP_LABEL}>Shared</h3>
-                    <nav aria-label="Shared" className={NAV_GROUP}>
-                        {projects.filter(isSharedList).map(listRow)}
-                    </nav>
-                </>
-            )}
-        </>
+        </section>
     );
 }
 
@@ -248,9 +252,11 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
                         </nav>
 
                         <section className="space-y-1.5">
-                            <SectionHeading label="Lists" onAdd={() => openForm("project")} addLabel="Create list" />
+                            <SectionHeading label="Lists" onAdd={() => openForm("project")} addLabel="New list" />
                             {listsContent(projects, projectsLoading, listRow)}
                         </section>
+
+                        {sharedContent(projects, listRow)}
 
                         <section aria-label="Tags" className="space-y-1.5">
                             <SectionHeading label="Tags" onAdd={() => openForm("tag")} addLabel="Create tag" />

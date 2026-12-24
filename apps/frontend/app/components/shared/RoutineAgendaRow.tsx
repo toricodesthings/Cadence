@@ -113,7 +113,7 @@ export function RoutineAgendaRow({
             }
             onOpen={onOpen}
             ariaLabel={`Open routine ${title}`}
-            className="items-center rounded-[28px] px-1.5 py-1.5 hover:bg-moonlit/[0.05]"
+            className="items-center rounded-[28px] px-2 py-1.5 hover:bg-moonlit/[0.05]"
         >
             <div className="flex min-w-0 items-baseline gap-3">
                 <span

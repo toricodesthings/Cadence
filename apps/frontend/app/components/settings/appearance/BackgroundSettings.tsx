@@ -234,7 +234,7 @@ function CadenceBackgrounds({
                             "border border-dashed border-twilight-border-light hover:border-twilight-text-muted transition-colors focus-within:ring-2 focus-within:ring-accent-primary",
                         )}
                     >
-                        <span className="text-[10px] text-twilight-text-muted">+</span>
+                        <Plus size={16} className="text-twilight-text-muted" aria-hidden="true" />
                         <input
                             type="color"
                             aria-label="Custom background color"
