@@ -1048,7 +1048,6 @@ export const habitLogs = pgTable(
 
 const ownLog = sql`habit_log_id IN (SELECT id FROM habit_logs WHERE user_id = ${rlsUserId})`;
 
-// A log's rows are readable with the log and writable only by whoever logged it.
 const habitLogChildPolicies = (name: string) => ({
     readPolicy: pgPolicy(`${name}_read`, {
         as: "permissive",

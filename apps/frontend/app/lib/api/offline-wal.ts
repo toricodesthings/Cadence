@@ -105,7 +105,9 @@ const createdId = ({ payload }: { payload: { id: string } }) => [payload.id];
 const batchIds = ({ payload }: { payload: { taskIds: string[] } }) => payload.taskIds;
 const taskAndTag = ({ id, tagId }: { id: string; tagId: string }) => [id, tagId];
 
-const TARGET_IDS: { [T in MutationOp["type"]]: (op: OpOf<T>) => string[] } = {
+type Ops = { [T in MutationOp["type"]]: OpOf<T> };
+
+const TARGET_IDS: { [T in keyof Ops]: (op: Ops[T]) => string[] } = {
     create_task: createdId,
     create_inbox: createdId,
     create_habit: createdId,
@@ -141,9 +143,8 @@ const TARGET_IDS: { [T in MutationOp["type"]]: (op: OpOf<T>) => string[] } = {
     update_section: ownId,
 };
 
-export function walTargetIds(op: MutationOp): string[] {
-    // TS can't correlate TARGET_IDS[op.type] with op's own member; the mapped type above keeps each entry exact.
-    return (TARGET_IDS[op.type] as (op: MutationOp) => string[])(op);
+export function walTargetIds<T extends keyof Ops>(op: Ops[T] & { type: T }): string[] {
+    return TARGET_IDS[op.type](op);
 }
 
 const WAL_PREFIX = "cadence-mutation-wal";

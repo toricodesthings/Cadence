@@ -1,9 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiAs } from "../../support/app";
-import { asOwner, createUser, startTestDb } from "../../support/db";
+import { asOwner, createUser, getTestDb, startTestDb } from "../../support/db";
 
 vi.mock("../../../src/platform/db", async () => ({ getDbClient: (await import("../../support/db")).getTestDb }));
 
+import { habitLogSteps } from "../../../src/db/schema";
 import * as rls from "../../../src/platform/rls";
 import * as service from "../../../src/domains/habits/habits.service";
 import { habitRoutes } from "../../../src/domains/habits/habits.route";
@@ -150,6 +151,34 @@ describe("updating habits", () => {
     });
 });
 
+describe("a shared routine's log rows", () => {
+    it("are readable with the log and writable only by whoever logged it", async () => {
+        const habit = await create({ steps: [{ id: "a", title: "A" }] });
+        await habits("POST", `/${habit.id}/resolve`, {
+            targetDate: day(),
+            status: "PENDING",
+            stepStatus: { a: "COMPLETED" },
+        });
+        const member = await createUser();
+        await asOwner((pg) =>
+            pg.query("INSERT INTO routine_members (habit_id, user_id, role) VALUES ($1, $2, 'edit')", [
+                habit.id,
+                member,
+            ]),
+        );
+        const as = <T>(user: string, fn: Parameters<typeof rls.withRls<T>>[2]) => rls.withRls(getTestDb(), user, fn);
+        const rows = (user: string) => as(user, (tx) => tx.select().from(habitLogSteps));
+        const stranger = await createUser();
+
+        expect(await rows(member)).toHaveLength(1);
+        expect(await rows(stranger)).toHaveLength(0);
+        await as(member, (tx) => tx.delete(habitLogSteps));
+        expect(await rows(userId)).toHaveLength(1);
+        await as(userId, (tx) => tx.delete(habitLogSteps));
+        expect(await rows(userId)).toHaveLength(0);
+    });
+});
+
 describe("resolving occurrences", () => {
     it("a streak ends once a past due day goes unlogged, with no new check-in (regression 2.3.1)", async () => {
         const habit = await create();
@@ -282,6 +311,17 @@ describe("resolving occurrences", () => {
 
         const single = await create({ title: "Vitamin", times: ["09:00"] });
         expect(single).toMatchObject({ times: null, targetTime: "09:00" });
+    });
+
+    it("steps: reordering keeps the new order", async () => {
+        const [a, b, c] = ["a", "b", "c"].map((id) => ({ id, title: id }));
+        const habit = await create({ steps: [a, b, c] });
+
+        const res = await habits("PATCH", `/${habit.id}`, { steps: [c, a, b] });
+
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        const [read] = (await habits("GET", `/weekly?start=${day()}&end=${day()}`)).body.data;
+        expect(read.steps.map((step: { id: string }) => step.id)).toEqual(["c", "a", "b"]);
     });
 
     it("steps: editing the steps re-derives today from its marks", async () => {

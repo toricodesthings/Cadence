@@ -48,7 +48,7 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
 - **Commits:** commit each concern alone; undo with `git revert` or a new commit. `.claude/settings.json` denies force-push and discarding uncommitted work.
 - **Proof:** prove each change works: a deterministic test where one gives a clear yes or no (reuse one, or add it in `<area>/tests/`, mirroring the source), else real-surface output. Trivial changes need none; a fresh reviewer judges design work.
 - **Outside facts:** check library and platform behavior in the installed version's docs or source before coding on it, because training data is older than the lockfile.
-- **Gates:** fix lint, `jscpd` and complexity failures by splitting or extracting code; thresholds only ever go down.
+- **Gates:** fix lint, `jscpd` and complexity failures by splitting or extracting code; thresholds only ever go down. `.codacy.yaml` skips static data (debug scenarios, loading art, `branch.ts`) from Lizard: long by nature, not complex.
 - **Comments:** let types and contracts explain the code. Comment only an unchangeable external constraint, a legal header, or `shortcut: <limit>, <when to upgrade>`; encode internal rules in types, tests or lint.
 - **Report:** end with one or two lines: what you assumed, skipped or couldn't check, and any user risk.
 

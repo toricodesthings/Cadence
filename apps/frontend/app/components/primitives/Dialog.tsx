@@ -25,7 +25,6 @@ function ToasterFocusBranch() {
     const [toaster, setToaster] = React.useState<HTMLElement | null>(null);
     React.useEffect(() => {
         let live = true;
-        // The Toaster mounts after page content and creates its host in its own effect of the same commit.
         queueMicrotask(() => {
             if (live) setToaster(document.querySelector<HTMLElement>("[data-cadence-toaster]"));
         });

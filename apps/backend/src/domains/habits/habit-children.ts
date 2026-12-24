@@ -176,7 +176,6 @@ export async function syncHabitSteps(tx: Tx, habitId: string, steps: RoutineStep
     if (toDelete.length > 0) {
         await tx.delete(habitSteps).where(and(eq(habitSteps.habitId, habitId), inArray(habitSteps.stepKey, toDelete)));
     }
-    // Offset sort orders first to avoid UNIQUE (habit_id, sort_order) collisions during reordering.
     if (existing.length > 0) {
         await tx
             .update(habitSteps)
