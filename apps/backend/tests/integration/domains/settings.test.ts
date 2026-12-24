@@ -199,6 +199,18 @@ describe("notification state", () => {
         });
         expect((await otherSettings("GET", "/notification-state")).body.data).toEqual([]);
     });
+
+    it("answers 404 for an item that is not saved yet or belongs to someone else", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        const tasks = apiAs(userId, "/tasks", taskRoutes);
+        const { body: mine } = await tasks("POST", "", { title: "Mine", orderIndex: 1 });
+        const post = (call: typeof settings, objectType: string, objectId: string) =>
+            call("POST", "/notification-state", { objectType, objectId, triggerId: "t" });
+
+        expect((await post(settings, "task", crypto.randomUUID())).status).toBe(404);
+        expect((await post(settings, "event", crypto.randomUUID())).status).toBe(404);
+        expect((await post(otherSettings, "task", mine.data.id)).status).toBe(404);
+    });
 });
 
 describe("clearing intelligence history", () => {

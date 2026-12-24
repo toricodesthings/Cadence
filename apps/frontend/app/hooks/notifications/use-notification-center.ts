@@ -150,6 +150,11 @@ export interface GroupedNotifications {
     items: AppNotification[];
 }
 
+// shortcut: any pending write holds every record, as a new item has no server row yet; the 60s scan retries.
+function recordable(queryClient: QueryClient, notifications: AppNotification[]) {
+    return queryClient.isMutating() ? [] : notifications;
+}
+
 export function useNotificationCenter() {
     const client = useApiClient();
     const queryClient = useQueryClient();
@@ -284,7 +289,7 @@ export function useNotificationCenter() {
         const persistedIds = new Set(persistedRows.filter((row) => row.firstPresentedAt).map((row) => row.triggerId));
         const nowIso = new Date().toISOString();
 
-        for (const notification of notifications) {
+        for (const notification of recordable(queryClient, notifications)) {
             const claim = `${userId}:${notification.id}`;
             if (presentedIds.has(claim) || persistedIds.has(notification.id)) continue;
             presentedIds.add(claim);

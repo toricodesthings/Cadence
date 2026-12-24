@@ -5,13 +5,17 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { readSettings, writeSettings } from "./user-photos";
 import { createOnceIn, getIdempotencyKey } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
+import type { Tx } from "../../types/db";
 import {
+    habits,
     inboxItemDismissedEntities,
     inboxItemOverrideTags,
     inboxItemSuggestions,
     notificationState,
+    personalEvents,
     savedFocusViews,
     taskNlpMetadata,
+    tasks,
 } from "../../db/schema";
 import { apiValidator, idParam } from "../../platform/validation";
 import { throwIfNotFound } from "../../platform/errors";
@@ -41,6 +45,14 @@ const toNotificationState = (row: NotificationStateRow): NotificationState => ({
     ...row,
     objectType: row.objectType as NotificationState["objectType"],
 });
+
+const NOTIFICATION_TARGETS = { task: tasks, habit: habits, event: personalEvents };
+
+async function assertVisibleTarget(tx: Tx, objectType: NotificationState["objectType"], objectId: string) {
+    const table = NOTIFICATION_TARGETS[objectType];
+    const [row] = await tx.select({ id: table.id }).from(table).where(eq(table.id, objectId));
+    throwIfNotFound(row, "Item");
+}
 
 export const settingsRoutes = new Hono<AppEnv>()
     .post("/intelligence-history/clear", async (c) => {
@@ -105,6 +117,7 @@ export const settingsRoutes = new Hono<AppEnv>()
         });
 
         const row = await withCallerRls(c, async (tx, userId) => {
+            await assertVisibleTarget(tx, body.objectType, body.objectId);
             const presentationCount = body.presentationCountIncrement ?? 0;
             const values = {
                 userId,

@@ -223,3 +223,23 @@ it("keeps the bell's reads out of startup: nothing loads until the workspace rev
     hook.unmount();
     client.clear();
 });
+
+it("records nothing while a write is pending, so an unsaved item is not sent, then records it", async () => {
+    const client = testQueryClient();
+    let finish!: () => void;
+    const write = client
+        .getMutationCache()
+        .build(client, { mutationFn: () => new Promise<void>((done) => (finish = done)) })
+        .execute(undefined);
+    const hook = renderHook(() => useNotificationCenter(), { wrapper: withClient(client) });
+    await waitFor(() => expect(client.getQueryState(stateKey)?.status).toBe("success"));
+    expect(fixture.post).not.toHaveBeenCalled();
+    await act(async () => {
+        finish();
+        await write;
+    });
+    act(() => hook.result.current.markRead("another"));
+    await waitFor(() => expect(fixture.post).toHaveBeenCalledTimes(1));
+    hook.unmount();
+    client.clear();
+});
