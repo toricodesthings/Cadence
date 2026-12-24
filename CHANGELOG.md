@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.0.6] - 2026-12-23
+
 Quick edits are kept, calendars start on your day, and our privacy page now matches the app.
 
 ### Fixed
