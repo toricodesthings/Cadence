@@ -1,14 +1,11 @@
 import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
 import { useMemo } from "react";
 import type { LocalDate } from "@cadence/domain/time";
-import { weekdayLabels } from "../../lib/utils/date-format";
+import { getDateFormatConfig, weekdayLabels } from "../../lib/utils/date-format";
 import { useToday } from "../../lib/utils/user-zone";
 import { CalendarDayCell } from "./CalendarDayCell";
 import type { CalendarEventInfo } from "./CalendarEventPopover";
 import type { Task } from "@cadence/contracts/task";
-
-const DAYS_SHORT = weekdayLabels(2);
-const DAYS_FULL = weekdayLabels(3);
 
 interface CalendarGridProps {
     year: number;
@@ -88,10 +85,11 @@ export function CalendarGrid({
     onContextAdd,
 }: CalendarGridProps) {
     const today = useToday();
+    const { weekStartsOn } = getDateFormatConfig();
 
     const cells = useMemo(() => {
         const total = getDaysInMonth(year, month);
-        const first = getFirstDayOfWeek(year, month);
+        const first = getFirstDayOfWeek(year, month, weekStartsOn);
         const arr: (LocalDate | null)[] = [];
         for (let i = 0; i < first; i++) arr.push(null);
         for (let d = 1; d <= total; d++) arr.push(isoDay(year, month, d));
@@ -99,10 +97,10 @@ export function CalendarGrid({
             while (arr.length < 42) arr.push(null);
         }
         return arr;
-    }, [month, variant, year]);
+    }, [month, variant, weekStartsOn, year]);
 
     const isCompact = variant === "compact";
-    const dayLabels = isCompact ? DAYS_SHORT : DAYS_FULL;
+    const dayLabels = weekdayLabels(isCompact ? 2 : 3, weekStartsOn);
 
     return (
         <div className={isCompact ? "" : "h-full flex flex-col"}>

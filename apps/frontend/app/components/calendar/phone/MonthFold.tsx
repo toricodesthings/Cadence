@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import type { LocalDate } from "@cadence/domain/time";
-import { MONTH_NAMES, weekdayLabels } from "../../../lib/utils/date-format";
+import { MONTH_NAMES, getDateFormatConfig, weekdayLabels } from "../../../lib/utils/date-format";
 import { dayHeading, dayOfMonth, dayShortHeading, weekdayName } from "../../../lib/utils/calendar/calendar-math";
 import { useToday } from "../../../lib/utils/user-zone";
 import { dayLoad, scheduleKind, splitDay } from "../../../lib/utils/calendar/schedule-day";
@@ -12,7 +12,6 @@ import { loadWord } from "../../../lib/utils/task/day-load";
 import { useLoadShare } from "../../../hooks/sharing/use-load-share";
 import { ScheduleRow, type ScheduleRowHandlers } from "./ScheduleRow";
 
-const WEEKDAYS = weekdayLabels(1);
 const FOLD_AT = 12;
 const INTENT = 8;
 
@@ -119,6 +118,7 @@ export function MonthFold({
     ...handlers
 }: MonthFoldProps) {
     const todayIso = useToday();
+    const { weekStartsOn } = getDateFormatConfig();
     const shareOf = useLoadShare();
     const [folded, setFolded] = useState(false);
     const listRef = useRef<HTMLDivElement | null>(null);
@@ -126,11 +126,14 @@ export function MonthFold({
     const direction = useRef<"up" | "down" | null>(null);
 
     const weeks = useMemo(() => {
-        const cells: (LocalDate | null)[] = Array.from({ length: getFirstDayOfWeek(year, month) }, () => null);
+        const cells: (LocalDate | null)[] = Array.from(
+            { length: getFirstDayOfWeek(year, month, weekStartsOn) },
+            () => null,
+        );
         for (let day = 1; day <= getDaysInMonth(year, month); day++) cells.push(isoDay(year, month, day));
         while (cells.length % 7) cells.push(null);
         return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
-    }, [month, year]);
+    }, [month, weekStartsOn, year]);
 
     useEffect(() => {
         direction.current = null;
@@ -199,7 +202,7 @@ export function MonthFold({
         <div className="flex h-full min-h-0 flex-col" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
             <div className="shrink-0 px-3 pt-1">
                 <div className="grid grid-cols-7" aria-hidden="true">
-                    {WEEKDAYS.map((label, i) => (
+                    {weekdayLabels(1, weekStartsOn).map((label, i) => (
                         <span
                             key={i}
                             className="py-1 text-center text-[10px] font-semibold uppercase text-twilight-text-muted"

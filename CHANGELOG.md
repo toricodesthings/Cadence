@@ -9,6 +9,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Fixed
 
 - A second quick change to a task is no longer lost.
+- Month and year calendars and date pickers now start on your chosen first day of the week.
+- Task titles no longer glue a leftover "!1" onto the word before it.
 - Keyboard focus now shows on the "Waiting on" field and the current page in the sidebar.
 - Faint borders and highlights now show in the light theme, and warning colors are easier to read there.
 

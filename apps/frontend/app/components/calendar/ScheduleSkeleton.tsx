@@ -3,13 +3,11 @@ import type { LocalDate } from "@cadence/domain/time";
 import { Skeleton, SkeletonLines } from "../primitives/Skeleton";
 import { TimeGutter } from "./TimeGutter";
 import { useOpenAtHour } from "./TimedCalendarColumn";
-import { MONTH_NAMES, weekdayLabels } from "../../lib/utils/date-format";
+import { MONTH_NAMES, getDateFormatConfig, weekdayLabels } from "../../lib/utils/date-format";
 import { dayOfMonth, weekdayName } from "../../lib/utils/calendar/calendar-math";
 import { DAY_GRID_HEIGHT, HOUR_HEIGHT } from "../../lib/utils/calendar/calendar-utils";
 import { useToday } from "../../lib/utils/user-zone";
 
-const DAYS_FULL = weekdayLabels(3);
-const DAYS_SHORT = weekdayLabels(1);
 const SHORT_MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
 
 type SkeletonBlock = { topHour: number; hours: number };
@@ -49,7 +47,8 @@ function ScheduleRowSkeleton({ width }: { width: string }) {
 export function ScheduleMonthSkeleton({ year, month, phone }: { year: number; month: number; phone: boolean }) {
     const today = useToday();
     const total = getDaysInMonth(year, month);
-    const first = getFirstDayOfWeek(year, month);
+    const { weekStartsOn } = getDateFormatConfig();
+    const first = getFirstDayOfWeek(year, month, weekStartsOn);
     const cells: (LocalDate | null)[] = Array.from({ length: first }, () => null);
     for (let d = 1; d <= total; d++) cells.push(isoDay(year, month, d));
 
@@ -59,7 +58,7 @@ export function ScheduleMonthSkeleton({ year, month, phone }: { year: number; mo
             <div role="status" aria-label="Loading schedule" className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div aria-hidden="true" className="shrink-0 border-b border-twilight-border/40 px-3 pb-3 pt-2">
                     <div className="mb-1 grid grid-cols-7">
-                        {DAYS_SHORT.map((d, i) => (
+                        {weekdayLabels(1, weekStartsOn).map((d, i) => (
                             <div
                                 key={`${d}-${i}`}
                                 className="py-1 text-center text-[11px] font-semibold uppercase text-twilight-text-muted"
@@ -113,7 +112,7 @@ export function ScheduleMonthSkeleton({ year, month, phone }: { year: number; mo
         <div role="status" aria-label="Loading schedule" className="min-h-0 flex-1 overflow-hidden p-3 sm:p-4">
             <div aria-hidden="true" className="flex h-full flex-col">
                 <div className="mb-1 grid shrink-0 grid-cols-7">
-                    {DAYS_FULL.map((d) => (
+                    {weekdayLabels(3, weekStartsOn).map((d) => (
                         <div
                             key={d}
                             className="pb-4 py-1.5 text-center text-[12px] font-semibold uppercase tracking-[0.18em] text-twilight-text-soft"

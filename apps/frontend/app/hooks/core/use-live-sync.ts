@@ -47,7 +47,7 @@ function revocationFor(code: number, reason: string): SessionRevokeReason | null
 
 function parseFrame(data: unknown): unknown {
     try {
-        return JSON.parse(String(data));
+        return JSON.parse(String(data)) ?? undefined;
     } catch {
         return undefined;
     }

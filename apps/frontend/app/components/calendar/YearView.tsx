@@ -2,13 +2,12 @@ import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time"
 import { useEffect, useMemo, useRef } from "react";
 import type { Task } from "@cadence/contracts/task";
 import type { LocalDate } from "@cadence/domain/time";
-import { MONTH_NAMES, weekdayLabels } from "../../lib/utils/date-format";
+import { MONTH_NAMES, getDateFormatConfig, weekdayLabels } from "../../lib/utils/date-format";
 import { taskDays } from "../../lib/utils/calendar/schedule-day";
 import { parseYMD } from "../../lib/utils/calendar/calendar-math";
 import { useToday } from "../../lib/utils/user-zone";
 
 const MONTHS = MONTH_NAMES.map((m) => m.slice(0, 3));
-const DAYS_SHORT = weekdayLabels(1);
 
 interface MiniMonthProps {
     year: number;
@@ -117,7 +116,8 @@ function MiniMonth({
 }: MiniMonthProps) {
     const todayStr = today;
     const daysInMonth = getDaysInMonth(year, month);
-    const firstOffset = getFirstDayOfWeek(year, month);
+    const { weekStartsOn } = getDateFormatConfig();
+    const firstOffset = getFirstDayOfWeek(year, month, weekStartsOn);
 
     const cells = useMemo(() => {
         const arr: (number | null)[] = [];
@@ -137,7 +137,7 @@ function MiniMonth({
             </button>
 
             <div className="grid grid-cols-7">
-                {DAYS_SHORT.map((d, i) => (
+                {weekdayLabels(1, weekStartsOn).map((d, i) => (
                     <div
                         key={i}
                         className="text-center text-[10px] text-twilight-text-muted/90 uppercase font-semibold py-0.5"
@@ -244,6 +244,7 @@ function PhoneYear({
 }) {
     const todayStr = today;
     const { y: todayYear, m: todayMonth } = parseYMD(today);
+    const { weekStartsOn } = getDateFormatConfig();
     const currentRef = useRef<HTMLButtonElement | null>(null);
 
     useEffect(() => {
@@ -256,7 +257,7 @@ function PhoneYear({
                 {Array.from({ length: 12 }, (_, month) => {
                     const isCurrent = todayYear === year && todayMonth === month;
                     const cells = [
-                        ...Array.from({ length: getFirstDayOfWeek(year, month) }, () => 0),
+                        ...Array.from({ length: getFirstDayOfWeek(year, month, weekStartsOn) }, () => 0),
                         ...Array.from({ length: getDaysInMonth(year, month) }, (_, i) => i + 1),
                     ];
                     return (
