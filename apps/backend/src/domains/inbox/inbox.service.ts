@@ -32,6 +32,109 @@ async function lockCapture(tx: Tx, userId: string, id: string) {
     return row;
 }
 
+const alreadyProcessed = (task: NonNullable<Awaited<ReturnType<typeof findTask>>>) => ({
+    task,
+    broadcast: undefined,
+    access: null,
+    alreadyProcessed: true,
+});
+
+async function replayedCapture(tx: Tx, userId: string, idempotencyKey: string | undefined) {
+    const existingId = await checkIdempotency(tx, userId, idempotencyKey);
+    return existingId ? findTask(tx, userId, existingId) : undefined;
+}
+
+async function captureDestination(tx: Tx, userId: string, projectId: string | null | undefined) {
+    const destAccess: ListAccess | null = projectId ? await listAccess(tx, userId, projectId) : null;
+    if (destAccess) {
+        requireEdit(destAccess);
+        await assertListRoom(tx, destAccess.listId);
+    }
+    const ownerId = destAccess?.ownerId ?? userId;
+    const isSharedDest = Boolean(destAccess && destAccess.audience.length > 1);
+    return { destAccess, ownerId, guest: ownerId !== userId, isSharedDest };
+}
+
+async function assertCaptureTarget(
+    tx: Tx,
+    userId: string,
+    ownerId: string,
+    { projectId, sectionId }: ReturnType<typeof captureTaskValues>,
+    taskTagIds: string[],
+) {
+    await assertOwnership(tx, ownerId, {
+        projectId: sectionId ? (projectId ?? null) : projectId,
+        sectionId,
+    });
+    if (taskTagIds.length > 0) {
+        await assertOwnership(tx, userId, { tagIds: taskTagIds });
+    }
+}
+
+async function placedCapture(tx: Tx, userId: string, item: typeof inboxItems.$inferSelect) {
+    return item.captureStatus === "placed" && item.placedTaskId ? findTask(tx, userId, item.placedTaskId) : undefined;
+}
+
+async function insertCaptureTask(
+    tx: Tx,
+    userId: string,
+    { ownerId, guest }: { ownerId: string; guest: boolean },
+    values: ReturnType<typeof withCaptureGuess>,
+    taskId: string | undefined,
+) {
+    const insertValues = {
+        ...values,
+        userId: ownerId,
+        createdBy: userId,
+        ...(guest ? { reminderAt: null } : {}),
+    };
+    const [task] = await insertWithClientId(() =>
+        tx
+            .insert(tasks)
+            .values(taskId ? { ...insertValues, id: taskId } : insertValues)
+            .returning(),
+    );
+
+    if (guest && values.reminderAt) {
+        await upsertPersonalReminder(tx, userId, task.id, { reminderAt: values.reminderAt });
+    }
+    return task;
+}
+
+async function callerView(
+    tx: Tx,
+    userId: string,
+    task: typeof tasks.$inferSelect,
+    tagIds: string[],
+    broadcast: ReturnType<typeof toTask>,
+    hasPersonalReminder: boolean,
+) {
+    if (!hasPersonalReminder) return broadcast;
+    const [callerRow] = await overlayPersonalReminders(tx, userId, [task]);
+    return callerRow === task ? broadcast : toTask(callerRow, tagIds);
+}
+
+async function addCaptureChildren(
+    tx: Tx,
+    ownerId: string,
+    taskId: string,
+    { subtasks: titles, note }: { subtasks?: string[]; note?: string },
+) {
+    if (titles?.length) {
+        await tx
+            .insert(subtasks)
+            .values(titles.map((title, orderIndex) => ({ taskId, userId: ownerId, title, orderIndex })));
+    }
+    if (note) await writeNote(tx, ownerId, taskId, note, { expectedVersion: 0 });
+}
+
+function withCaptureGuess(values: ReturnType<typeof captureTaskValues>, guess: number | null | undefined) {
+    return {
+        ...values,
+        ...(values.effort == null && !values.recurrenceRule && effortGuessFromCapture(guess)),
+    };
+}
+
 export async function processCapture(
     tx: Tx,
     userId: string,
@@ -40,16 +143,12 @@ export async function processCapture(
     extras: { idempotencyKey?: string; subtasks?: string[]; note?: string } = {},
 ) {
     const { idempotencyKey } = extras;
-    const existingId = await checkIdempotency(tx, userId, idempotencyKey);
-    const replayed = existingId ? await findTask(tx, userId, existingId) : undefined;
-    if (replayed) return { task: replayed, broadcast: undefined, access: null, alreadyProcessed: true };
+    const replayed = await replayedCapture(tx, userId, idempotencyKey);
+    if (replayed) return alreadyProcessed(replayed);
 
     const item = await lockCapture(tx, userId, id);
-    const placed =
-        item.captureStatus === "placed" && item.placedTaskId
-            ? await findTask(tx, userId, item.placedTaskId)
-            : undefined;
-    if (placed) return { task: placed, broadcast: undefined, access: null, alreadyProcessed: true };
+    const placed = await placedCapture(tx, userId, item);
+    if (placed) return alreadyProcessed(placed);
 
     const [sug] = await tx
         .select({ effort: inboxItemSuggestions.effort })
@@ -60,67 +159,25 @@ export async function processCapture(
     const { parsed, inferred } = await inferPlacement(tx, userId, item, body, zone);
 
     const values = captureTaskValues(userId, body, inferred, zone);
-    const taskValues = {
-        ...values,
-        ...(values.effort == null && !values.recurrenceRule && effortGuessFromCapture(sug?.effort)),
-    };
+    const taskValues = withCaptureGuess(values, sug?.effort);
     const taskTagIds = Array.from(new Set([...inferred.tagIds, ...(await placeTagIds(tx, userId, taskValues))]));
 
     validateTaskRecurrenceRule(taskValues.recurrenceRule, taskValues.zone ?? zone);
 
-    const destAccess: ListAccess | null = taskValues.projectId
-        ? await listAccess(tx, userId, taskValues.projectId)
-        : null;
-    if (destAccess) {
-        requireEdit(destAccess);
-        await assertListRoom(tx, destAccess.listId);
-    }
-    const ownerId = destAccess?.ownerId ?? userId;
-    const guest = ownerId !== userId;
-    const isSharedDest = Boolean(destAccess && destAccess.audience.length > 1);
+    const { destAccess, ownerId, guest, isSharedDest } = await captureDestination(tx, userId, taskValues.projectId);
 
-    await assertOwnership(tx, ownerId, {
-        projectId: taskValues.sectionId ? (taskValues.projectId ?? null) : taskValues.projectId,
-        sectionId: taskValues.sectionId,
-    });
-    if (taskTagIds.length > 0) {
-        await assertOwnership(tx, userId, { tagIds: taskTagIds });
-    }
+    await assertCaptureTarget(tx, userId, ownerId, taskValues, taskTagIds);
 
     if (!guest) await assertRowRoom(tx, userId, "tasks");
-    const insertValues = {
-        ...taskValues,
-        userId: ownerId,
-        createdBy: userId,
-        ...(guest ? { reminderAt: null } : {}),
-    };
-    const [task] = await insertWithClientId(() =>
-        tx
-            .insert(tasks)
-            .values(body.taskId ? { ...insertValues, id: body.taskId } : insertValues)
-            .returning(),
-    );
-
-    if (guest && taskValues.reminderAt) {
-        await upsertPersonalReminder(tx, userId, task.id, { reminderAt: taskValues.reminderAt });
-    }
+    const task = await insertCaptureTask(tx, userId, { ownerId, guest }, taskValues, body.taskId);
 
     if (taskTagIds.length > 0) {
         await tx.insert(taskTags).values(taskTagIds.map((tagId) => ({ taskId: task.id, tagId })));
     }
 
-    if (!isSharedDest) {
-        await persistNlpSnapshot(tx, parsed, task.id, userId);
-    }
+    if (!isSharedDest) await persistNlpSnapshot(tx, parsed, task.id, userId);
 
-    if (extras.subtasks?.length) {
-        await tx
-            .insert(subtasks)
-            .values(
-                extras.subtasks.map((title, orderIndex) => ({ taskId: task.id, userId: ownerId, title, orderIndex })),
-            );
-    }
-    if (extras.note) await writeNote(tx, ownerId, task.id, extras.note, { expectedVersion: 0 });
+    await addCaptureChildren(tx, ownerId, task.id, extras);
 
     await tx
         .update(inboxItems)
@@ -134,8 +191,7 @@ export async function processCapture(
     await recordMutation(tx, userId, idempotencyKey, task.id);
 
     const broadcast = toTask(task, taskTagIds);
-    const [callerRow] = guest && taskValues.reminderAt ? await overlayPersonalReminders(tx, userId, [task]) : [task];
-    const callerTask = callerRow === task ? broadcast : toTask(callerRow, taskTagIds);
+    const callerTask = await callerView(tx, userId, task, taskTagIds, broadcast, guest && !!taskValues.reminderAt);
     return { task: callerTask, broadcast, access: destAccess, alreadyProcessed: false };
 }
 
@@ -159,13 +215,12 @@ const PLACED_NOWHERE = {
     recurrenceRule: null,
 };
 
-function captureTaskValues(
-    userId: string,
+function captureTemporal(
     body: ProcessInboxItem,
     inferred: Awaited<ReturnType<typeof inferPlacement>>["inferred"],
     zone: Zone,
 ) {
-    const temporalFields = temporalColumns(
+    return temporalColumns(
         {
             dueDate: inferred.dueDate,
             endDate: body.endDate && inferred.dueDate === body.dueDate ? body.endDate : null,
@@ -174,9 +229,22 @@ function captureTaskValues(
         },
         zone,
     );
+}
+
+function optionalFields({ sectionId = null, effort = null, reminderAt = null, notBefore = null }: ProcessInboxItem) {
+    return { sectionId, effort, reminderAt, notBefore };
+}
+
+function captureTaskValues(
+    userId: string,
+    body: ProcessInboxItem,
+    inferred: Awaited<ReturnType<typeof inferPlacement>>["inferred"],
+    zone: Zone,
+) {
+    const temporalFields = captureTemporal(body, inferred, zone);
 
     const waitingOn = inferred.waitingOn ?? null;
-    const { sectionId = null, effort = null, reminderAt = null, notBefore = null } = body;
+    const { sectionId, effort, reminderAt, notBefore } = optionalFields(body);
     const values = {
         userId,
         title: body.title,

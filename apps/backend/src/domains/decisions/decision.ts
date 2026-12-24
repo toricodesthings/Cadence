@@ -76,12 +76,14 @@ export interface DecisionResult {
     outcome: DecisionOutcome;
 }
 
+function scoreLevel(best: string | null, levels: string[]) {
+    const level = best !== null ? Number(best) : NaN;
+    return Number.isInteger(level) && level >= 0 && level < levels.length ? String(level) : undefined;
+}
+
 // undefined when the model abstained, null when it named an option that was never offered.
 function chosenId(q: DecisionQuestion, best: string | null): string | null | undefined {
-    if (q.type === "score") {
-        const level = best !== null ? Number(best) : NaN;
-        return Number.isInteger(level) && level >= 0 && level < q.levels.length ? String(level) : undefined;
-    }
+    if (q.type === "score") return scoreLevel(best, q.levels);
     if (!best || best === "none") return undefined;
     return q.candidates.slice(0, MAX_OPTIONS)[Number(/^o(\d+)$/.exec(best)?.[1]) - 1]?.id ?? null;
 }
@@ -92,13 +94,35 @@ export type DecisionQuestion =
 
 type Answer = { choice?: unknown; probabilities?: Record<string, number> };
 
-function winner(answer: { choice?: unknown; probabilities?: Record<string, number> } | undefined) {
-    let best = typeof answer?.choice === "string" ? answer.choice : null;
-    let probability = best && answer?.probabilities ? (answer.probabilities[best] ?? 0) : 0;
+function statedChoice(answer: Answer | undefined) {
+    const best = typeof answer?.choice === "string" ? answer.choice : null;
+    const probability = best && answer?.probabilities ? (answer.probabilities[best] ?? 0) : 0;
+    return { best, probability };
+}
+
+function winner(answer: Answer | undefined) {
+    let { best, probability } = statedChoice(answer);
     for (const [key, p] of Object.entries(answer?.probabilities ?? {})) {
         if (typeof p === "number" && p > probability) [best, probability] = [key, p];
     }
     return { best, probability };
+}
+
+type DecisionBody = {
+    model?: string;
+    answers?: Record<string, Answer>;
+    usage?: { input_tokens?: number; cost?: number };
+};
+
+const metaOf = (body: DecisionBody) => ({
+    servedModel: body.model,
+    inputTokens: body.usage?.input_tokens,
+    costUsd: body.usage?.cost,
+});
+
+async function mayAsk(env: Env, userHash: string | undefined): Promise<boolean> {
+    if (!(await spendWithinCap(env))) return false;
+    return !userHash || (await withinDailyBudget(env, "decision", userHash, DAILY_DECISIONS));
 }
 
 export async function decide(
@@ -119,8 +143,7 @@ export async function decide(
         Object.keys(input.questions).map((name) => [name, null]),
     );
     if (!model || names.length === 0) return out;
-    if (!(await spendWithinCap(env))) return out;
-    if (input.userHash && !(await withinDailyBudget(env, "decision", input.userHash, DAILY_DECISIONS))) return out;
+    if (!(await mayAsk(env, input.userHash))) return out;
 
     const startedAt = Date.now();
     const outcomes: Record<string, DecisionOutcome> = {};
@@ -157,6 +180,24 @@ export async function decide(
         return out;
     };
 
+    const settleAnswer = (
+        name: string,
+        answer: Answer | undefined,
+        meta: { servedModel?: string; inputTokens?: number; costUsd?: number },
+    ) => {
+        const q = input.questions[name];
+        const { best, probability } = winner(answer);
+        const threshold = DECISION_THRESHOLDS[model]?.[input.kinds[name]] ?? UNCALIBRATED_THRESHOLD;
+        const settle = (id: string) =>
+            probability < threshold
+                ? finish(name, "below_threshold", meta, { probability, top: id })
+                : finish(name, "chose", meta, { id, top: id, probability });
+        const id = chosenId(q, best);
+        if (id === undefined) finish(name, "abstained", meta, { probability });
+        else if (id === null) finish(name, "error", meta);
+        else settle(id);
+    };
+
     const asked = Object.fromEntries(
         names.map((name) => {
             const q = input.questions[name];
@@ -180,26 +221,10 @@ export async function decide(
             signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         if (!response.ok) return failAll("error");
-        const body = (await response.json()) as {
-            model?: string;
-            answers?: Record<string, Answer>;
-            usage?: { input_tokens?: number; cost?: number };
-        };
-        const meta = { servedModel: body.model, inputTokens: body.usage?.input_tokens, costUsd: body.usage?.cost };
+        const body = (await response.json()) as DecisionBody;
+        const meta = metaOf(body);
         await addDailySpend(env, meta.costUsd);
-        for (const name of names) {
-            const q = input.questions[name];
-            const { best, probability } = winner(body.answers?.[name]);
-            const threshold = DECISION_THRESHOLDS[model]?.[input.kinds[name]] ?? UNCALIBRATED_THRESHOLD;
-            const settle = (id: string) =>
-                probability < threshold
-                    ? finish(name, "below_threshold", meta, { probability, top: id })
-                    : finish(name, "chose", meta, { id, top: id, probability });
-            const id = chosenId(q, best);
-            if (id === undefined) finish(name, "abstained", meta, { probability });
-            else if (id === null) finish(name, "error", meta);
-            else settle(id);
-        }
+        for (const name of names) settleAnswer(name, body.answers?.[name], meta);
         log(meta);
         return out;
     } catch (error) {

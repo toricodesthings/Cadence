@@ -248,18 +248,10 @@ export async function createTask(
     return { row, tagIds: allTagIds };
 }
 
-export async function createTasks(
+async function createFromDraft(
     tx: Tx,
     userId: string,
-    drafts: TaskDraft[],
-    actor?: { createdBy?: string; tagOwnerId?: string },
-) {
-    const created: { taskId: string; title: string; subtaskIds: string[]; row: TaskRow; tagIds: string[] }[] = [];
-    const createdBy = actor?.createdBy ?? userId;
-    const tagOwnerId = actor?.tagOwnerId ?? userId;
-    const guest = createdBy !== userId;
-    const zone = await userZone(tx, createdBy);
-    for (const {
+    {
         subtasks: steps = [],
         fixed,
         note,
@@ -271,41 +263,58 @@ export async function createTasks(
         notBefore,
         reminderAt,
         ...draft
-    } of drafts) {
-        const { row, tagIds: linkedTags } = await createTask(
-            tx,
-            userId,
-            {
-                ...draft,
-                createdBy,
-                orderIndex: 0,
-                ...(guest ? {} : { reminderAt }),
-                ...temporalColumns(
-                    { dueDate, endDate, scheduledStart, scheduledEnd, ...(notBefore !== undefined && { notBefore }) },
-                    zone,
-                ),
-                ...(fixed && { interactionMode: "timetable" as const }),
-            },
-            [...new Set(tagIds)],
-            tagOwnerId,
-        );
-        if (guest && reminderAt) {
-            await upsertPersonalReminder(tx, createdBy, row.id, { reminderAt });
-        }
-        const stepRows = steps.length
-            ? await tx
-                  .insert(subtasks)
-                  .values(steps.map((title, orderIndex) => ({ taskId: row.id, userId, title, orderIndex })))
-                  .returning({ id: subtasks.id })
-            : [];
-        if (note) await writeNote(tx, userId, row.id, note, { expectedVersion: 0 });
-        created.push({
-            taskId: row.id,
-            title: row.title,
-            subtaskIds: stepRows.map((step) => step.id),
-            row,
-            tagIds: linkedTags,
-        });
+    }: TaskDraft,
+    { createdBy, tagOwnerId, zone }: { createdBy: string; tagOwnerId: string; zone: string },
+) {
+    const guest = createdBy !== userId;
+    const { row, tagIds: linkedTags } = await createTask(
+        tx,
+        userId,
+        {
+            ...draft,
+            createdBy,
+            orderIndex: 0,
+            ...(guest ? {} : { reminderAt }),
+            ...temporalColumns(
+                { dueDate, endDate, scheduledStart, scheduledEnd, ...(notBefore !== undefined && { notBefore }) },
+                zone,
+            ),
+            ...(fixed && { interactionMode: "timetable" as const }),
+        },
+        [...new Set(tagIds)],
+        tagOwnerId,
+    );
+    if (guest && reminderAt) {
+        await upsertPersonalReminder(tx, createdBy, row.id, { reminderAt });
+    }
+    const stepRows = steps.length
+        ? await tx
+              .insert(subtasks)
+              .values(steps.map((title, orderIndex) => ({ taskId: row.id, userId, title, orderIndex })))
+              .returning({ id: subtasks.id })
+        : [];
+    if (note) await writeNote(tx, userId, row.id, note, { expectedVersion: 0 });
+    return {
+        taskId: row.id,
+        title: row.title,
+        subtaskIds: stepRows.map((step) => step.id),
+        row,
+        tagIds: linkedTags,
+    };
+}
+
+export async function createTasks(
+    tx: Tx,
+    userId: string,
+    drafts: TaskDraft[],
+    actor?: { createdBy?: string; tagOwnerId?: string },
+) {
+    const created: Awaited<ReturnType<typeof createFromDraft>>[] = [];
+    const createdBy = actor?.createdBy ?? userId;
+    const tagOwnerId = actor?.tagOwnerId ?? userId;
+    const zone = await userZone(tx, createdBy);
+    for (const draft of drafts) {
+        created.push(await createFromDraft(tx, userId, draft, { createdBy, tagOwnerId, zone }));
     }
     return created;
 }
@@ -402,24 +411,31 @@ function sameVersionSql(expectedUpdatedAt: string): SQL {
         : sql`date_trunc('milliseconds', ${tasks.updatedAt}) = ${expectedDate.toISOString()}::timestamptz`;
 }
 
-export async function updateTask(tx: Tx, userId: string, id: string, body: TaskPatch, expectedUpdatedAt?: string) {
+async function assertCheckable(tx: Tx, userId: string, id: string, body: TaskPatch) {
+    const [stored] = await tx
+        .select({ interactionMode: tasks.interactionMode })
+        .from(tasks)
+        .where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
+    if ((body.interactionMode ?? stored?.interactionMode) === "timetable") {
+        throw new AppError(400, "VALIDATION_ERROR", "A Fixed block just passes; it isn't checked off");
+    }
+}
+
+function planUpdate(body: TaskPatch, expectedUpdatedAt: string | undefined) {
     const placementChanged = body.projectId !== undefined || body.sectionId !== undefined;
     const temporalChanged = hasTaskTemporalMutation(body);
     const needsExisting = placementChanged || temporalChanged || body.recurrenceRule !== undefined;
+    const versionCondition = !needsExisting && expectedUpdatedAt ? sameVersionSql(expectedUpdatedAt) : undefined;
+    return { placementChanged, temporalChanged, needsExisting, versionCondition };
+}
+
+export async function updateTask(tx: Tx, userId: string, id: string, body: TaskPatch, expectedUpdatedAt?: string) {
+    const { placementChanged, temporalChanged, needsExisting, versionCondition } = planUpdate(body, expectedUpdatedAt);
     const stored = needsExisting
         ? await patchOverStored(tx, userId, id, body, expectedUpdatedAt, { placementChanged, temporalChanged })
         : undefined;
     const patch: Record<string, unknown> = stored ? stored.patch : body;
-    const versionCondition = !needsExisting && expectedUpdatedAt ? sameVersionSql(expectedUpdatedAt) : undefined;
-    if (body.state === "COMPLETE") {
-        const [stored] = await tx
-            .select({ interactionMode: tasks.interactionMode })
-            .from(tasks)
-            .where(and(eq(tasks.id, id), eq(tasks.userId, userId)));
-        if ((body.interactionMode ?? stored?.interactionMode) === "timetable") {
-            throw new AppError(400, "VALIDATION_ERROR", "A Fixed block just passes; it isn't checked off");
-        }
-    }
+    if (body.state === "COMPLETE") await assertCheckable(tx, userId, id, body);
 
     const { effortOrigin, ...columns } = patch as typeof patch & { effortOrigin?: "manual" | "accepted" };
     const provenance = {

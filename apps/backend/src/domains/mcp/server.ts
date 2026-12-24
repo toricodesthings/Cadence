@@ -285,6 +285,28 @@ export type PublishedEntry = {
     call: (args: unknown) => Promise<CallToolResult>;
 };
 
+function offered(name: ToolName, spec: ToolSpec, scopes: Set<string>, memoryOn: boolean) {
+    if (spec.kind === "ask" || (isMemoryTool(name) && !memoryOn)) return false;
+    const scope = scopeFor(name, spec.kind);
+    return !scope || scopes.has(scope);
+}
+
+async function toolCallIdFor(
+    write: boolean,
+    connectionId: string,
+    { dryRun, operationKey }: { dryRun: unknown; operationKey: unknown },
+    input: Record<string, unknown>,
+) {
+    if (!write) return "mcp";
+    return `${dryRun ? DRY_RUN_PREFIX : ""}mcp:${connectionId}:${operationKey ?? crypto.randomUUID()}:${await hashIdentifier(JSON.stringify(input))}`;
+}
+
+function withAppLinks<T extends { text?: string }>(name: PublishedTool, result: T | undefined, app: string) {
+    return name === "get_cadence_help" && result && typeof result.text === "string"
+        ? { ...result, text: absoluteLinks(result.text, app) }
+        : result;
+}
+
 export function publishedTools(
     env: Env,
     userId: string,
@@ -312,26 +334,18 @@ export function publishedTools(
         const parsed = await tool.inputSchema.safeParseAsync(args ?? {});
         if (!parsed.success) return invalid(parsed.error);
         const { operationKey, dryRun, confirm: _confirm, ...input } = parsed.data as Record<string, unknown>;
-        const toolCallId = write
-            ? `${dryRun ? DRY_RUN_PREFIX : ""}mcp:${connectionId}:${operationKey ?? crypto.randomUUID()}:${await hashIdentifier(JSON.stringify(input))}`
-            : "mcp";
+        const toolCallId = await toolCallIdFor(write, connectionId, { dryRun, operationKey }, input);
         const result = (await tool.execute(input, { toolCallId, messages: [] })) as
             | ({ ok?: boolean; dryRun?: boolean; text?: string } & Record<string, unknown>)
             | undefined;
         if (result?.ok === false) return fail(result as unknown as Failure);
         if (write && !result?.dryRun) onWrite();
-        return ok(
-            name === "get_cadence_help" && result && typeof result.text === "string"
-                ? { ...result, text: absoluteLinks(result.text, app) }
-                : result,
-        );
+        return ok(withAppLinks(name, result, app));
     };
 
     const entries: PublishedEntry[] = [];
     for (const [name, spec] of Object.entries(TOOL_CATALOG) as [ToolName, ToolSpec][]) {
-        if (spec.kind === "ask" || (isMemoryTool(name) && !memoryOn)) continue;
-        const scope = scopeFor(name, spec.kind);
-        if (scope && !scopes.has(scope)) continue;
+        if (!offered(name, spec, scopes, memoryOn)) continue;
         const tool = tools[name];
         const write = spec.kind !== "read";
         const published = name as PublishedTool;

@@ -8,7 +8,7 @@ import {
     type PlanInput,
 } from "@cadence/domain/reminder-plan";
 import type { ReminderHabit, ReminderTask } from "@cadence/domain/reminders";
-import { addDays, todayIn } from "@cadence/domain/time";
+import { addDays, todayIn, type LocalDate } from "@cadence/domain/time";
 import { normalizeSettings } from "@cadence/contracts/settings";
 import { withRls } from "../../platform/rls";
 import { userZone } from "../../platform/user-zone";
@@ -17,6 +17,7 @@ import { listEvents } from "../personal-events/personal-events.service";
 import { hydrateHabitLogs, loadHabitsForCaller } from "../habits/habits.service";
 import type { PushOutcome } from "./web-push";
 import type { DbClient } from "../../platform/db";
+import type { Tx } from "../../types/db";
 
 export { planAlerts, sampleReminders, type PlanEntry, type PlanInput };
 
@@ -36,6 +37,36 @@ export interface ReminderPlan {
     entries: PlanEntry[];
     until: number;
     zone?: string;
+}
+
+async function loadHabitLogs(tx: Tx, userId: string, habitRows: PlanHabitRow[], today: LocalDate, lastDay: LocalDate) {
+    const logs = new Map<string, Map<string, Log>>();
+    if (habitRows.length === 0) return logs;
+    const turnsIds = habitRows.filter((h) => h.shareMode === "turns").map((h) => h.id);
+    const soloIds = habitRows.filter((h) => h.shareMode !== "turns").map((h) => h.id);
+    const fetchLogs = async (ids: string[], onlyMine: boolean) => {
+        if (ids.length === 0) return [];
+        const raw = await tx
+            .select()
+            .from(habitLogs)
+            .where(
+                and(
+                    ...(onlyMine ? [eq(habitLogs.userId, userId)] : []),
+                    inArray(habitLogs.habitId, ids),
+                    between(habitLogs.targetDate, today, lastDay),
+                ),
+            );
+        return hydrateHabitLogs(tx, raw);
+    };
+    const [soloLogs, turnsLogs] = await Promise.all([fetchLogs(soloIds, true), fetchLogs(turnsIds, false)]);
+    for (const { habitId, status, targetDate, timeMarks } of [...soloLogs, ...turnsLogs]) {
+        if (!logs.has(habitId)) logs.set(habitId, new Map());
+        const existing = logs.get(habitId)!.get(targetDate);
+        if (!existing || status === "COMPLETED" || status === "SKIPPED") {
+            logs.get(habitId)!.set(targetDate, { targetDate, status, timeMarks });
+        }
+    }
+    return logs;
 }
 
 export async function loadReminderPlan(db: DbClient, userId: string, now: Date): Promise<ReminderPlan | null> {
@@ -132,33 +163,7 @@ export async function loadReminderPlan(db: DbClient, userId: string, now: Date):
         const habitRows: PlanHabitRow[] = allActiveHabits
             .filter((h) => h.access !== "view" && h.reminderEnabled)
             .map((h) => ({ ...h, callerId: userId, ownerId: h.userId }));
-        const logs = new Map<string, Map<string, Log>>();
-        if (habitRows.length > 0) {
-            const turnsIds = habitRows.filter((h) => h.shareMode === "turns").map((h) => h.id);
-            const soloIds = habitRows.filter((h) => h.shareMode !== "turns").map((h) => h.id);
-            const fetchLogs = async (ids: string[], onlyMine: boolean) => {
-                if (ids.length === 0) return [];
-                const raw = await tx
-                    .select()
-                    .from(habitLogs)
-                    .where(
-                        and(
-                            ...(onlyMine ? [eq(habitLogs.userId, userId)] : []),
-                            inArray(habitLogs.habitId, ids),
-                            between(habitLogs.targetDate, today, lastDay),
-                        ),
-                    );
-                return hydrateHabitLogs(tx, raw);
-            };
-            const [soloLogs, turnsLogs] = await Promise.all([fetchLogs(soloIds, true), fetchLogs(turnsIds, false)]);
-            for (const { habitId, status, targetDate, timeMarks } of [...soloLogs, ...turnsLogs]) {
-                if (!logs.has(habitId)) logs.set(habitId, new Map());
-                const existing = logs.get(habitId)!.get(targetDate);
-                if (!existing || status === "COMPLETED" || status === "SKIPPED") {
-                    logs.get(habitId)!.set(targetDate, { targetDate, status, timeMarks });
-                }
-            }
-        }
+        const logs = await loadHabitLogs(tx, userId, habitRows, today, lastDay);
 
         const personal = settings.calendar.personalEvents;
         const input: PlanInput = {

@@ -30,6 +30,32 @@ type ReadFilters = TaskFilters & { limit?: number; offset?: number };
 
 export type ReadOptions = { shared?: boolean };
 
+function narrowingConditions(filters: ReadFilters, zone: Zone) {
+    const conditions: (SQL<unknown> | undefined)[] = [];
+    if (filters.priority !== undefined) {
+        conditions.push(eq(tasks.priority, filters.priority));
+    }
+    if (filters.isPinned !== undefined) {
+        conditions.push(eq(tasks.isPinned, filters.isPinned));
+    }
+    if (filters.effort !== undefined) {
+        conditions.push(eq(tasks.effort, filters.effort));
+    }
+    if (filters.notBeforeBefore !== undefined) {
+        conditions.push(or(lte(tasks.notBefore, filters.notBeforeBefore), isNull(tasks.notBefore)));
+    }
+    if (filters.hasNoDate) {
+        conditions.push(hasNoDay());
+    }
+    if (filters.hasNoProject) {
+        conditions.push(isNull(tasks.projectId));
+    }
+    if (filters.effectiveOnOrBeforeDate) {
+        conditions.push(onOrBefore(filters.effectiveOnOrBeforeDate, zone));
+    }
+    return conditions;
+}
+
 export function buildTaskWhereClause(
     userId: string,
     filters: ReadFilters,
@@ -53,27 +79,7 @@ export function buildTaskWhereClause(
         conditions.push(inDayWindow(filters.from, filters.to, zone));
     }
 
-    if (filters.priority !== undefined) {
-        conditions.push(eq(tasks.priority, filters.priority));
-    }
-    if (filters.isPinned !== undefined) {
-        conditions.push(eq(tasks.isPinned, filters.isPinned));
-    }
-    if (filters.effort !== undefined) {
-        conditions.push(eq(tasks.effort, filters.effort));
-    }
-    if (filters.notBeforeBefore !== undefined) {
-        conditions.push(or(lte(tasks.notBefore, filters.notBeforeBefore), isNull(tasks.notBefore)));
-    }
-    if (filters.hasNoDate) {
-        conditions.push(hasNoDay());
-    }
-    if (filters.hasNoProject) {
-        conditions.push(isNull(tasks.projectId));
-    }
-    if (filters.effectiveOnOrBeforeDate) {
-        conditions.push(onOrBefore(filters.effectiveOnOrBeforeDate, zone));
-    }
+    conditions.push(...narrowingConditions(filters, zone));
 
     return conditions;
 }

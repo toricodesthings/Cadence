@@ -197,6 +197,15 @@ async function queryCompletedCount(tx: Tx, userId: string, since: string, until:
     return stats?.cnt ?? 0;
 }
 
+function logsByRoutine<L extends { habitId: string; targetDate: string }>(logs: L[]) {
+    const byRoutine = new Map<string, Map<string, L>>();
+    for (const log of logs) {
+        if (!byRoutine.has(log.habitId)) byRoutine.set(log.habitId, new Map());
+        byRoutine.get(log.habitId)!.set(log.targetDate, log);
+    }
+    return byRoutine;
+}
+
 async function queryHabitAdherenceRate(tx: Tx, userId: string, since: LocalDate, today: LocalDate, zone: Zone) {
     const yesterday = addDays(today, -1);
     const [routines, logs] = await Promise.all([
@@ -220,11 +229,7 @@ async function queryHabitAdherenceRate(tx: Tx, userId: string, since: LocalDate,
                 ),
             ),
     ]);
-    const byRoutine = new Map<string, Map<string, { targetDate: string; status: string }>>();
-    for (const log of logs) {
-        if (!byRoutine.has(log.habitId)) byRoutine.set(log.habitId, new Map());
-        byRoutine.get(log.habitId)!.set(log.targetDate, log);
-    }
+    const byRoutine = logsByRoutine(logs);
     let completed = 0;
     let total = 0;
     for (const routine of routines) {

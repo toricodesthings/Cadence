@@ -267,6 +267,27 @@ async function revokeRefreshToken(env: Env, refreshToken: string | undefined): P
     } catch {}
 }
 
+type JwtPayload = ReturnType<typeof decodeJwtPayload>;
+type Userinfo = Awaited<ReturnType<typeof fetchMistwoodUserinfo>>;
+
+function identityOf(info: Userinfo, jwtPayload: JwtPayload) {
+    return {
+        sub: info?.sub ?? jwtPayload?.sub ?? "",
+        signedInAt: jwtPayload?.iat ?? Math.floor(Date.now() / 1000),
+    };
+}
+
+function profileOf(info: Userinfo, fallbackUser: SessionUser | null | undefined) {
+    return {
+        email: info?.email ?? fallbackUser?.email ?? null,
+        picture: info?.picture ?? (fallbackUser ? fallbackUser.picture : null),
+    };
+}
+
+function cookieSafeUser(user: SessionUser): SessionUser {
+    return user.picture && user.picture.length > MAX_COOKIE_PICTURE ? { ...user, picture: undefined } : user;
+}
+
 async function persistMistwoodSession(
     c: AppContext,
     issuer: string,
@@ -275,15 +296,8 @@ async function persistMistwoodSession(
     fallbackUser?: SessionUser | null,
 ): Promise<SessionUser> {
     const info = await fetchMistwoodUserinfo(issuer, `Bearer ${body.access_token}`);
-    const jwtPayload = decodeJwtPayload(body.access_token);
-    const sub = info?.sub ?? jwtPayload?.sub ?? "";
-    const signedInAt = jwtPayload?.iat ?? Math.floor(Date.now() / 1000);
-    const user: SessionUser = {
-        sub,
-        email: info?.email ?? fallbackUser?.email ?? null,
-        picture: info?.picture ?? (fallbackUser ? fallbackUser.picture : null),
-        signedInAt,
-    };
+    const { sub, signedInAt } = identityOf(info, decodeJwtPayload(body.access_token));
+    const user: SessionUser = { sub, ...profileOf(info, fallbackUser), signedInAt };
 
     if (sub && info) {
         await syncUserProfile(c.env, sub, info.picture ?? null, info.name);
@@ -291,13 +305,49 @@ async function persistMistwoodSession(
 
     const atMaxAge = accessTokenMaxAge(body.access_token, body.expires_in);
     setHostCookie(c, AT_COOKIE, body.access_token, { maxAge: atMaxAge });
-    const cookieUser =
-        user.picture && user.picture.length > MAX_COOKIE_PICTURE ? { ...user, picture: undefined } : user;
-    setHostCookie(c, USER_COOKIE, await signUserCookie(cookieUser, clientSecret), { maxAge: RT_MAX_AGE_S });
+    setHostCookie(c, USER_COOKIE, await signUserCookie(cookieSafeUser(user), clientSecret), { maxAge: RT_MAX_AGE_S });
     if (body.refresh_token) {
         setHostCookie(c, RT_COOKIE, body.refresh_token, { maxAge: RT_MAX_AGE_S });
     }
     return { sub: user.sub, email: user.email, picture: user.picture ?? null };
+}
+
+function sessionIssuedAt(atPayload: JwtPayload, currentUser: SessionUser) {
+    return atPayload?.sub === currentUser.sub &&
+        typeof atPayload.iat === "number" &&
+        typeof currentUser.signedInAt === "number"
+        ? Math.min(atPayload.iat, currentUser.signedInAt)
+        : (currentUser.signedInAt ?? (atPayload?.sub === currentUser.sub ? atPayload.iat : undefined));
+}
+
+function reusableAccessToken(currentAt: string | undefined, atPayload: JwtPayload, sub: string) {
+    if (!currentAt || atPayload?.sub !== sub) return null;
+    const exp = atPayload?.exp;
+    return typeof exp === "number" && exp - Date.now() / 1000 > REFRESH_MARGIN_S ? currentAt : null;
+}
+
+async function refreshTokens(
+    c: AppContext,
+    { issuer, clientId, clientSecret }: ReturnType<typeof requireOAuthConfig>,
+    refreshToken: string,
+) {
+    const tokenRes = await exchangeMistwoodTokens(issuer, clientId, clientSecret, {
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+    });
+    if (!tokenRes || tokenRes.status >= 500) {
+        throw new AppError(503, "AUTH_PROVIDER_UNAVAILABLE", "Authentication provider unavailable", true);
+    }
+
+    const { body } = tokenRes;
+    if (!tokenRes.ok || !body.access_token) {
+        if (body.error === "invalid_grant" || tokenRes.status === 400 || tokenRes.status === 401) {
+            clearSessionCookies(c);
+            throw new AppError(401, "UNAUTHORIZED", "Session expired");
+        }
+        throw new AppError(503, "AUTH_PROVIDER_UNAVAILABLE", "Authentication provider unavailable", true);
+    }
+    return { access_token: body.access_token, refresh_token: body.refresh_token, expires_in: body.expires_in };
 }
 
 const COOKIE_POSTS = new Set([`${SESSION_PATH}/token`, `${SESSION_PATH}/sign-out`]);
@@ -314,7 +364,8 @@ async function rejectCrossOriginCookiePost(c: AppContext, next: () => Promise<vo
 export const sessionRoutes = new Hono<AppEnv>()
     .use(rejectCrossOriginCookiePost)
     .post("/token", async (c) => {
-        const { issuer, clientId, clientSecret } = requireOAuthConfig(c.env, true);
+        const config = requireOAuthConfig(c.env, true);
+        const { issuer, clientSecret } = config;
         const currentAt = getCookie(c, AT_COOKIE);
         const currentUser = await verifyUserCookie(getCookie(c, USER_COOKIE), clientSecret);
         const refreshToken = getCookie(c, RT_COOKIE);
@@ -326,12 +377,7 @@ export const sessionRoutes = new Hono<AppEnv>()
             throw new AppError(401, "UNAUTHORIZED", "No active session");
         }
 
-        const issuedAt =
-            atPayload?.sub === currentUser.sub &&
-            typeof atPayload.iat === "number" &&
-            typeof currentUser.signedInAt === "number"
-                ? Math.min(atPayload.iat, currentUser.signedInAt)
-                : (currentUser.signedInAt ?? (atPayload?.sub === currentUser.sub ? atPayload.iat : undefined));
+        const issuedAt = sessionIssuedAt(atPayload, currentUser);
 
         if (await isSessionRevoked(c.env, currentUser.sub, issuedAt, { fresh: true })) {
             await revokeRefreshToken(c.env, refreshToken);
@@ -339,23 +385,21 @@ export const sessionRoutes = new Hono<AppEnv>()
             throw new AppError(401, "UNAUTHORIZED", "Session revoked");
         }
 
-        if (currentAt && atPayload?.sub === currentUser.sub) {
-            const exp = atPayload?.exp;
-            if (typeof exp === "number" && exp - Date.now() / 1000 > REFRESH_MARGIN_S) {
-                return c.json({
-                    data: {
-                        token: currentAt,
-                        user: {
-                            sub: currentUser.sub,
-                            email: currentUser.email,
-                            picture:
-                                currentUser.picture === undefined
-                                    ? await storedPicture(c.env, currentUser.sub)
-                                    : currentUser.picture,
-                        },
+        const reusable = reusableAccessToken(currentAt, atPayload, currentUser.sub);
+        if (reusable) {
+            return c.json({
+                data: {
+                    token: reusable,
+                    user: {
+                        sub: currentUser.sub,
+                        email: currentUser.email,
+                        picture:
+                            currentUser.picture === undefined
+                                ? await storedPicture(c.env, currentUser.sub)
+                                : currentUser.picture,
                     },
-                });
-            }
+                },
+            });
         }
 
         if (!refreshToken) {
@@ -363,31 +407,9 @@ export const sessionRoutes = new Hono<AppEnv>()
             throw new AppError(401, "UNAUTHORIZED", "No active session");
         }
 
-        const tokenRes = await exchangeMistwoodTokens(issuer, clientId, clientSecret, {
-            grant_type: "refresh_token",
-            refresh_token: refreshToken,
-        });
-        if (!tokenRes || tokenRes.status >= 500) {
-            throw new AppError(503, "AUTH_PROVIDER_UNAVAILABLE", "Authentication provider unavailable", true);
-        }
-
-        const { body } = tokenRes;
-        if (!tokenRes.ok || !body.access_token) {
-            if (body.error === "invalid_grant" || tokenRes.status === 400 || tokenRes.status === 401) {
-                clearSessionCookies(c);
-                throw new AppError(401, "UNAUTHORIZED", "Session expired");
-            }
-            throw new AppError(503, "AUTH_PROVIDER_UNAVAILABLE", "Authentication provider unavailable", true);
-        }
-
-        const user = await persistMistwoodSession(
-            c,
-            issuer,
-            clientSecret,
-            { access_token: body.access_token, refresh_token: body.refresh_token, expires_in: body.expires_in },
-            currentUser,
-        );
-        return c.json({ data: { token: body.access_token, user } });
+        const tokens = await refreshTokens(c, config, refreshToken);
+        const user = await persistMistwoodSession(c, issuer, clientSecret, tokens, currentUser);
+        return c.json({ data: { token: tokens.access_token, user } });
     })
     .post("/check", async (c) => {
         const header = c.req.header("Authorization");

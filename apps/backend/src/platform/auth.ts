@@ -173,6 +173,9 @@ async function readRevokedAt(env: Env, userId: string, known: number): Promise<n
     return revokedAt;
 }
 
+const revocationCovers = (revokedAt: number, issuedAtSeconds: number | undefined) =>
+    issuedAtSeconds === undefined || issuedAtSeconds <= revokedAt;
+
 export async function isSessionRevoked(
     env: Env,
     userId: string,
@@ -180,7 +183,7 @@ export async function isSessionRevoked(
     options?: { fresh?: boolean },
 ): Promise<boolean> {
     let revokedAt = revokedBefore.get(userId) ?? 0;
-    if (revokedAt > 0 && (issuedAtSeconds === undefined || issuedAtSeconds <= revokedAt)) {
+    if (revokedAt > 0 && revocationCovers(revokedAt, issuedAtSeconds)) {
         return true;
     }
 
@@ -190,7 +193,7 @@ export async function isSessionRevoked(
     }
 
     if (revokedAt <= 0) return false;
-    return issuedAtSeconds === undefined || issuedAtSeconds <= revokedAt;
+    return revocationCovers(revokedAt, issuedAtSeconds);
 }
 
 export async function ensureUserExists(env: Env, userId: string, authorization?: string) {
@@ -265,16 +268,21 @@ async function verifyToken(token: string, keySet: ReturnType<typeof createRemote
     }
 }
 
+function requireIssuer(env: Env) {
+    const issuer = env.MISTWOOD_ISSUER?.replace(/\/$/, "");
+    if (!issuer) {
+        throw new AppError(500, "AUTH_MISCONFIGURED", "Missing MISTWOOD_ISSUER");
+    }
+    return issuer;
+}
+
 export async function verifyAppToken(
     env: Env,
     token: string,
     options?: { freshRevocation?: boolean; allowExpired?: boolean },
 ): Promise<{ userId: string }> {
     try {
-        const issuer = env.MISTWOOD_ISSUER?.replace(/\/$/, "");
-        if (!issuer) {
-            throw new AppError(500, "AUTH_MISCONFIGURED", "Missing MISTWOOD_ISSUER");
-        }
+        const issuer = requireIssuer(env);
 
         const payload = await verifyToken(token, keySetFor(`${issuer}/.well-known/jwks.json`), {
             issuer,

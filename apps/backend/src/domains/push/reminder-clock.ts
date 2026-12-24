@@ -53,6 +53,67 @@ const LIVE_AUTH_HEADER = "X-Live-Auth";
 
 type LiveOptions = { origin?: string; quiet?: boolean; changes?: LiveChange[] };
 
+function liveMessage(v: number, changes?: LiveChange[]) {
+    const withRows = changes?.length && changes.length <= LIVE_MAX_CHANGES ? JSON.stringify({ v, changes }) : null;
+    return withRows && new TextEncoder().encode(withRows).length <= LIVE_MAX_BYTES ? withRows : JSON.stringify({ v });
+}
+
+function sendDue(env: Env, plan: ReminderPlan, due: ReminderPlan["entries"], alreadySent: Record<string, number>) {
+    return Promise.all(
+        due.flatMap((entry) =>
+            plan.targets
+                .filter((target) => !alreadySent[deliveryKey(entry.key, target.id)])
+                .map(async (target) => ({
+                    key: deliveryKey(entry.key, target.id),
+                    deviceId: target.id,
+                    outcome: await sendWebPush(env, target, entry.message),
+                })),
+        ),
+    );
+}
+
+type DeliveryState = {
+    sent: Record<string, number>;
+    tries: Record<string, number>;
+    outcomes: Record<string, DeviceOutcome>;
+};
+
+function recordResults(
+    results: Awaited<ReturnType<typeof sendDue>>,
+    { sent, tries, outcomes }: DeliveryState,
+    now: Date,
+) {
+    const at = now.getTime();
+    const gone = new Set<string>();
+    for (const { key, deviceId, outcome } of results) {
+        recordOutcome(outcomes, deviceId, outcome, now);
+        if (outcome === "accepted") {
+            sent[key] = at;
+            delete tries[key];
+        } else if (outcome === "gone") {
+            gone.add(deviceId);
+        } else if ((tries[key] = (tries[key] ?? 0) + 1) >= MAX_ATTEMPTS) {
+            delete tries[key];
+            sent[key] = at;
+        }
+    }
+    return gone;
+}
+
+function prunePlan(fresh: ReminderPlan, gone: Set<string>, { sent, tries }: DeliveryState, at: number): ReminderPlan {
+    for (const [key, when] of Object.entries(sent)) if (at - when > SENT_RETENTION_MS) delete sent[key];
+    const next = {
+        ...fresh,
+        targets: fresh.targets.filter((target) => !gone.has(target.id)),
+        entries: fresh.entries.filter((entry) => at - entry.at <= LATE_ALERT_MS),
+    };
+    const retryable = new Set(next.entries.filter((entry) => timely(entry, at)).map((entry) => entry.key));
+    const targetIds = new Set(next.targets.map((target) => target.id));
+    for (const key of Object.keys(tries))
+        if (!retryable.has(entryOf(key)) || !targetIds.has(deviceOf(key))) delete tries[key];
+    return next;
+}
+
 export class ReminderClock extends DurableObject<Env> {
     private dirty = false;
     private building: Promise<void> | null = null;
@@ -110,9 +171,7 @@ export class ReminderClock extends DurableObject<Env> {
     async ping(origin?: string, changes?: LiveChange[]) {
         const v = ((await this.ctx.storage.get<number>("liveVersion")) ?? 0) + 1;
         await this.ctx.storage.put("liveVersion", v);
-        const withRows = changes?.length && changes.length <= LIVE_MAX_CHANGES ? JSON.stringify({ v, changes }) : null;
-        const message =
-            withRows && new TextEncoder().encode(withRows).length <= LIVE_MAX_BYTES ? withRows : JSON.stringify({ v });
+        const message = liveMessage(v, changes);
         for (const ws of this.ctx.getWebSockets()) {
             if (origin && this.ctx.getTags(ws).includes(origin)) continue;
             try {
@@ -220,6 +279,13 @@ export class ReminderClock extends DurableObject<Env> {
         await this.ctx.storage.setAlarm(Math.min(next, plan.until));
     }
 
+    private async deliveryState(): Promise<DeliveryState> {
+        const sent = (await this.ctx.storage.get<Record<string, number>>("sent")) ?? {};
+        const tries = (await this.ctx.storage.get<Record<string, number>>("tries")) ?? {};
+        const outcomes = (await this.ctx.storage.get<Record<string, DeviceOutcome>>("outcomes")) ?? {};
+        return { sent, tries, outcomes };
+    }
+
     async fire(now: Date): Promise<void> {
         const plan = await this.ctx.storage.get<ReminderPlan>("plan");
         const userId = await this.ctx.storage.get<string>("userId");
@@ -230,46 +296,14 @@ export class ReminderClock extends DurableObject<Env> {
 
         const alreadySent = (await this.ctx.storage.get<Record<string, number>>("sent")) ?? {};
         const due = plan.entries.filter((entry) => timely(entry, at));
-        const results = await Promise.all(
-            due.flatMap((entry) =>
-                plan.targets
-                    .filter((target) => !alreadySent[deliveryKey(entry.key, target.id)])
-                    .map(async (target) => ({
-                        key: deliveryKey(entry.key, target.id),
-                        deviceId: target.id,
-                        outcome: await sendWebPush(this.env, target, entry.message),
-                    })),
-            ),
-        );
+        const results = await sendDue(this.env, plan, due, alreadySent);
 
         const fresh = await this.ctx.storage.get<ReminderPlan>("plan");
         if (!fresh) return;
-        const sent = (await this.ctx.storage.get<Record<string, number>>("sent")) ?? {};
-        const tries = (await this.ctx.storage.get<Record<string, number>>("tries")) ?? {};
-        const outcomes = (await this.ctx.storage.get<Record<string, DeviceOutcome>>("outcomes")) ?? {};
-        const gone = new Set<string>();
-        for (const { key, deviceId, outcome } of results) {
-            recordOutcome(outcomes, deviceId, outcome, now);
-            if (outcome === "accepted") {
-                sent[key] = at;
-                delete tries[key];
-            } else if (outcome === "gone") {
-                gone.add(deviceId);
-            } else if ((tries[key] = (tries[key] ?? 0) + 1) >= MAX_ATTEMPTS) {
-                delete tries[key];
-                sent[key] = at;
-            }
-        }
-        for (const [key, when] of Object.entries(sent)) if (at - when > SENT_RETENTION_MS) delete sent[key];
-        const next = {
-            ...fresh,
-            targets: fresh.targets.filter((target) => !gone.has(target.id)),
-            entries: fresh.entries.filter((entry) => at - entry.at <= LATE_ALERT_MS),
-        };
-        const retryable = new Set(next.entries.filter((entry) => timely(entry, at)).map((entry) => entry.key));
-        const targetIds = new Set(next.targets.map((target) => target.id));
-        for (const key of Object.keys(tries))
-            if (!retryable.has(entryOf(key)) || !targetIds.has(deviceOf(key))) delete tries[key];
+        const state = await this.deliveryState();
+        const gone = recordResults(results, state, now);
+        const next = prunePlan(fresh, gone, state, at);
+        const { sent, tries, outcomes } = state;
 
         await this.ctx.storage.put({ plan: next, sent, tries, outcomes });
         if (due.length > 0)
@@ -418,30 +452,38 @@ export async function revokeLiveSessions(
     await env.REMINDER_CLOCK.get(env.REMINDER_CLOCK.idFromName(userId)).revokeSession(reason);
 }
 
+const wantsWebSocket = (request: Request) => request.headers.get("Upgrade")?.toLowerCase() === "websocket";
+
+const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") || "unknown";
+
+const overLimit = async (limiter: Env["RATE_LIMITER"], key: string) =>
+    limiter && !(await limiter.limit({ key })).success;
+
+async function liveUserId(env: Env, token: string, ticket: RegExpExecArray | null): Promise<string | Response> {
+    if (ticket) {
+        if (!z.uuid().safeParse(ticket[1]).success) return refuseWs(LIVE_PROTOCOL, WS_CLOSE.badToken, "sign in again");
+        return ticket[1];
+    }
+    try {
+        return (await verifyAppToken(env, token, { freshRevocation: true })).userId;
+    } catch (err) {
+        return err instanceof AppError && err.statusCode === 401
+            ? refuseWs(LIVE_PROTOCOL, WS_CLOSE.badToken, "sign in again")
+            : refuseWs(LIVE_PROTOCOL, WS_CLOSE.error, "unavailable");
+    }
+}
+
 export async function connectLive(request: Request, env: Env): Promise<Response> {
-    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket")
-        return new Response("Expected a WebSocket", { status: 426 });
+    if (!wantsWebSocket(request)) return new Response("Expected a WebSocket", { status: 426 });
     const [protocol, token] = offeredProtocols(request);
     if (protocol !== LIVE_PROTOCOL || !token) return new Response("Bad protocol", { status: 400 });
 
-    const ip = request.headers.get("cf-connecting-ip") || "unknown";
-    if (env.RATE_LIMITER && !(await env.RATE_LIMITER.limit({ key: ip })).success)
-        return refuseWs(LIVE_PROTOCOL, WS_CLOSE.rateLimited, "slow down");
+    const ip = clientIp(request);
+    if (await overLimit(env.RATE_LIMITER, ip)) return refuseWs(LIVE_PROTOCOL, WS_CLOSE.rateLimited, "slow down");
     const ticket = ticketOf(token);
-    let userId: string;
-    if (ticket) {
-        if (!z.uuid().safeParse(ticket[1]).success) return refuseWs(LIVE_PROTOCOL, WS_CLOSE.badToken, "sign in again");
-        userId = ticket[1];
-    } else {
-        try {
-            ({ userId } = await verifyAppToken(env, token, { freshRevocation: true }));
-        } catch (err) {
-            return err instanceof AppError && err.statusCode === 401
-                ? refuseWs(LIVE_PROTOCOL, WS_CLOSE.badToken, "sign in again")
-                : refuseWs(LIVE_PROTOCOL, WS_CLOSE.error, "unavailable");
-        }
-    }
-    if (env.RATE_LIMITER_READ && !(await env.RATE_LIMITER_READ.limit({ key: ticket ? `live:${ip}` : userId })).success)
+    const userId = await liveUserId(env, token, ticket);
+    if (typeof userId !== "string") return userId;
+    if (await overLimit(env.RATE_LIMITER_READ, ticket ? `live:${ip}` : userId))
         return refuseWs(LIVE_PROTOCOL, WS_CLOSE.rateLimited, "slow down");
     if (!env.REMINDER_CLOCK) return refuseWs(LIVE_PROTOCOL, WS_CLOSE.error, "unavailable");
     const headers = new Headers(request.headers);

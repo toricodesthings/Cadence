@@ -189,28 +189,34 @@ export { ListPresence } from "./domains/sharing/list-presence";
 export { NoteCollab } from "./domains/notes/note-collab";
 export { CodemodeRuntime } from "@cloudflare/codemode";
 
+function fetchApi(request: Request, env: Env, ctx: ExecutionContext, url: URL) {
+    if (url.pathname === LIVE_PATH) return connectLive(request, env);
+    const presenceMatch = PRESENCE_PATH_RE.exec(url.pathname);
+    if (presenceMatch) return connectPresence(request, env, presenceMatch[1]!);
+    const collabMatch = NOTE_COLLAB_PATH_RE.exec(url.pathname);
+    if (collabMatch) return connectNoteCollab(request, env, collabMatch[1]!);
+    return app.fetch(request, env, ctx);
+}
+
+async function fetchMcp(request: Request, env: Env, ctx: ExecutionContext, url: URL) {
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const doorLimiter =
+        url.pathname === "/oauth/register" || url.pathname === "/authorize" ? env.RATE_LIMITER_ADMIN : undefined;
+    const limits = [env.RATE_LIMITER?.limit({ key: ip }), doorLimiter?.limit({ key: `${url.pathname}:${ip}` })];
+    if ((await Promise.all(limits)).some((result) => result && !result.success)) {
+        return new Response("Too many requests", { status: 429, headers: { "Retry-After": "60" } });
+    }
+    if (!env.OAUTH_KV) return new Response("Connecting assistants isn't available right now.", { status: 503 });
+    return mcpProvider(env).fetch(request, env, ctx);
+}
+
 export default {
     async fetch(request: Request, env: Env, ctx: ExecutionContext) {
         const url = new URL(request.url);
         if (url.pathname === "/favicon.ico" && url.origin === mcpOrigin(env))
             return Response.redirect(`${appOrigin(env)}/favicon.ico`, 301);
-        if (!isMcpRequest(request, env)) {
-            if (url.pathname === LIVE_PATH) return connectLive(request, env);
-            const presenceMatch = PRESENCE_PATH_RE.exec(url.pathname);
-            if (presenceMatch) return connectPresence(request, env, presenceMatch[1]!);
-            const collabMatch = NOTE_COLLAB_PATH_RE.exec(url.pathname);
-            if (collabMatch) return connectNoteCollab(request, env, collabMatch[1]!);
-            return app.fetch(request, env, ctx);
-        }
-        const ip = request.headers.get("cf-connecting-ip") || "unknown";
-        const doorLimiter =
-            url.pathname === "/oauth/register" || url.pathname === "/authorize" ? env.RATE_LIMITER_ADMIN : undefined;
-        const limits = [env.RATE_LIMITER?.limit({ key: ip }), doorLimiter?.limit({ key: `${url.pathname}:${ip}` })];
-        if ((await Promise.all(limits)).some((result) => result && !result.success)) {
-            return new Response("Too many requests", { status: 429, headers: { "Retry-After": "60" } });
-        }
-        if (!env.OAUTH_KV) return new Response("Connecting assistants isn't available right now.", { status: 503 });
-        return mcpProvider(env).fetch(request, env, ctx);
+        if (!isMcpRequest(request, env)) return fetchApi(request, env, ctx, url);
+        return fetchMcp(request, env, ctx, url);
     },
     async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
         ctx.waitUntil(runHourlyCron(env));

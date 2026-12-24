@@ -141,6 +141,10 @@ export async function tasksByOwner(
         callerId,
         rows.flatMap((row) => (row.projectId ? [row.projectId] : [])),
     );
+    return groupByList(rows, access);
+}
+
+function groupByList(rows: { id: string; projectId: string | null }[], access: Map<string, ListAccess>) {
     const groups = new Map<string, { access: ListAccess | null; ids: string[] }>();
     for (const row of rows) {
         const found = row.projectId ? access.get(row.projectId)! : null;

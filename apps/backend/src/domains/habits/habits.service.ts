@@ -97,6 +97,60 @@ export type ResolvedHabitRow = Omit<Habit, "linkedAppId" | "linkedUrl" | "shareM
     participants: string[];
 };
 
+type MemberRecord = typeof routineMembers.$inferSelect | null;
+
+function accessOf(habit: { userId: string }, member: MemberRecord, userId: string): ListRole {
+    return habit.userId === userId ? "owner" : (member?.role ?? "view");
+}
+
+function turnState(
+    habit: typeof habits.$inferSelect,
+    turnOrder: string[] | null,
+    participants: string[],
+    today: LocalDate,
+    zone: Zone,
+) {
+    const effectiveOrder =
+        habit.shareMode === "turns" ? turnOrderOf({ userId: habit.userId, turnOrder }, participants) : turnOrder;
+    const turn =
+        habit.shareMode === "turns" && effectiveOrder
+            ? turnFor(
+                  { recurrenceRule: habit.recurrenceRule, createdAt: habit.createdAt, turnsFrom: habit.turnsFrom },
+                  effectiveOrder,
+                  today,
+                  zone,
+              )
+            : null;
+    return { effectiveOrder, turn };
+}
+
+function memberRow(base: ResolvedHabitRow, access: ListRole, member: MemberRecord): ResolvedHabitRow {
+    const sharedBase: ResolvedHabitRow = {
+        ...base,
+        projectId: null,
+        sortOrder: member?.sortOrder ?? 0,
+        pausedUntil: laterDate(base.pausedUntil, member?.pausedUntil ?? null),
+    };
+    if (access === "view") {
+        return {
+            ...sharedBase,
+            reminderEnabled: false,
+            currentStreak: 0,
+            longestStreak: 0,
+            totalCompletions: 0,
+            steps: null,
+            times: null,
+            targetTime: null,
+            targetTimes: null,
+            today: { turn: null, others: base.today!.others, cheers: [] },
+        };
+    }
+    return {
+        ...sharedBase,
+        reminderEnabled: member?.reminderEnabled ?? false,
+    };
+}
+
 export async function loadHabitsForCaller(
     tx: Tx,
     userId: string,
@@ -195,12 +249,12 @@ export async function loadHabitsForCaller(
 
     const statsInput = joined.map(({ habit, member }) => ({
         ...habit,
-        access: (habit.userId === userId ? "owner" : (member?.role ?? "view")) as ListRole,
+        access: accessOf(habit, member, userId),
     }));
     const statsMap = await computeHabitStatsMap(tx, userId, statsInput, zone, today);
 
     const baseRows: ResolvedHabitRow[] = joined.map(({ habit, member }) => {
-        const access: ListRole = habit.userId === userId ? "owner" : (member?.role ?? "view");
+        const access = accessOf(habit, member, userId);
         const children = childrenMap.get(habit.id) ?? { targetTimes: null, steps: null, times: null, turnOrder: null };
         const stats = statsMap.get(habit.id) ?? { totalCompletions: 0, currentStreak: 0, longestStreak: 0 };
         const members = membersByHabit.get(habit.id) ?? [];
@@ -208,19 +262,7 @@ export async function loadHabitsForCaller(
             habit.userId,
             ...members.filter((m) => m.role === "edit" && m.userId !== habit.userId).map((m) => m.userId),
         ];
-        const effectiveOrder =
-            habit.shareMode === "turns"
-                ? turnOrderOf({ userId: habit.userId, turnOrder: children.turnOrder }, participants)
-                : children.turnOrder;
-        const turn =
-            habit.shareMode === "turns" && effectiveOrder
-                ? turnFor(
-                      { recurrenceRule: habit.recurrenceRule, createdAt: habit.createdAt, turnsFrom: habit.turnsFrom },
-                      effectiveOrder,
-                      today,
-                      zone,
-                  )
-                : null;
+        const { effectiveOrder, turn } = turnState(habit, children.turnOrder, participants, today, zone);
         const others = (completedTodayByHabit.get(habit.id) ?? []).map((uid) => ({
             userId: uid,
             status: "COMPLETED" as const,
@@ -241,32 +283,7 @@ export async function loadHabitsForCaller(
             today: { turn, others, cheers },
         };
 
-        if (access === "owner") return base;
-
-        const sharedBase: ResolvedHabitRow = {
-            ...base,
-            projectId: null,
-            sortOrder: member?.sortOrder ?? 0,
-            pausedUntil: laterDate(habit.pausedUntil, member?.pausedUntil ?? null),
-        };
-        if (access === "view") {
-            return {
-                ...sharedBase,
-                reminderEnabled: false,
-                currentStreak: 0,
-                longestStreak: 0,
-                totalCompletions: 0,
-                steps: null,
-                times: null,
-                targetTime: null,
-                targetTimes: null,
-                today: { turn: null, others, cheers: [] },
-            };
-        }
-        return {
-            ...sharedBase,
-            reminderEnabled: member?.reminderEnabled ?? false,
-        };
+        return access === "owner" ? base : memberRow(base, access, member);
     });
 
     baseRows.sort((a, b) => {
@@ -435,6 +452,38 @@ async function writeDayLog(
     return { ...row, stepStatus, timeMarks };
 }
 
+async function answerForTakenTurn(
+    tx: Tx,
+    userId: string,
+    habitRow: typeof habits.$inferSelect,
+    zone: Zone,
+    role: ListRole,
+    action: Omit<ResolveHabitAction, "targetDate">,
+    otherResolved: HydratedHabitLog,
+) {
+    const isClear = action.status === "PENDING" && !action.stepStatus && !action.time;
+    if (isClear) {
+        if (role !== "owner") {
+            throw new AppError(403, "OWNER_ONLY", "Only the person who logged this day or the owner can clear it.");
+        }
+        await tx.delete(habitLogs).where(eq(habitLogs.id, otherResolved.id));
+        return {
+            habit: await hydrateHabitWithStats(tx, userId, habitRow, zone, role),
+            log: {
+                ...otherResolved,
+                status: "PENDING" as const,
+                completedAt: null,
+                stepStatus: null,
+                timeMarks: null,
+            },
+        };
+    }
+    return {
+        habit: await hydrateHabitWithStats(tx, userId, habitRow, zone, role),
+        log: otherResolved,
+    };
+}
+
 export async function resolveHabit(tx: Tx, userId: string, id: string, { targetDate, ...action }: ResolveHabitAction) {
     const access = await routineAccess(tx, userId, id);
     if (access.role === "view") {
@@ -464,27 +513,7 @@ export async function resolveHabit(tx: Tx, userId: string, id: string, { targetD
     const zone = await userZone(tx, userId);
 
     if (isTurns && otherResolved) {
-        const isClear = action.status === "PENDING" && !action.stepStatus && !action.time;
-        if (isClear) {
-            if (access.role !== "owner") {
-                throw new AppError(403, "OWNER_ONLY", "Only the person who logged this day or the owner can clear it.");
-            }
-            await tx.delete(habitLogs).where(eq(habitLogs.id, otherResolved.id));
-            return {
-                habit: await hydrateHabitWithStats(tx, userId, habitRow, zone, access.role),
-                log: {
-                    ...otherResolved,
-                    status: "PENDING" as const,
-                    completedAt: null,
-                    stepStatus: null,
-                    timeMarks: null,
-                },
-            };
-        }
-        return {
-            habit: await hydrateHabitWithStats(tx, userId, habitRow, zone, access.role),
-            log: otherResolved,
-        };
+        return answerForTakenTurn(tx, userId, habitRow, zone, access.role, action, otherResolved);
     }
 
     const day = resolveHabitDay(habit, existing, targetDate, action, zone, new Date().toISOString());
@@ -521,6 +550,25 @@ async function replaceHabitTags(tx: Tx, userId: string, id: string, tagIds: stri
     }
 }
 
+function normalizeTimeInput(body: { targetTime?: UpdateHabit["targetTime"] }, times: UpdateHabit["times"]) {
+    const timeInput = { times, targetTime: body.targetTime };
+    normalizeTimes(timeInput);
+    if (body.targetTime !== undefined || times !== undefined) body.targetTime = timeInput.targetTime;
+    return timeInput.times;
+}
+
+async function followScheduleChange(
+    tx: Tx,
+    callerId: string,
+    id: string,
+    habit: HydratedHabitRow,
+    before: HydratedHabitRow,
+    { times, steps }: Pick<UpdateHabit, "times" | "steps">,
+) {
+    if (times !== undefined) await followTimes(tx, callerId, id, habit, before.times ?? [], habit.times ?? []);
+    else if (steps !== undefined) await followSteps(tx, callerId, id, habit);
+}
+
 export async function updateHabit(
     tx: Tx,
     userId: string,
@@ -529,10 +577,7 @@ export async function updateHabit(
     callerId: string = userId,
 ) {
     if (body.recurrenceRule !== undefined) parseRecurrenceRule(body.recurrenceRule);
-    const timeInput = { times, targetTime: body.targetTime };
-    normalizeTimes(timeInput);
-    if (body.targetTime !== undefined || times !== undefined) body.targetTime = timeInput.targetTime;
-    const finalTimes = timeInput.times;
+    const finalTimes = normalizeTimeInput(body, times);
 
     const before = await lockStepsAndTimes(tx, userId, id, { steps, times: finalTimes });
     throwIfNotFound(before, "Habit");
@@ -563,9 +608,7 @@ export async function updateHabit(
     if (tagIds !== undefined) await replaceHabitTags(tx, userId, id, tagIds);
 
     const hydrated = await hydrateHabitRow(tx, row);
-    if (finalTimes !== undefined)
-        await followTimes(tx, callerId, id, hydrated, before.times ?? [], hydrated.times ?? []);
-    else if (steps !== undefined) await followSteps(tx, callerId, id, hydrated);
+    await followScheduleChange(tx, callerId, id, hydrated, before, { times: finalTimes, steps });
 
     return hydrateHabitWithStats(tx, callerId, row);
 }

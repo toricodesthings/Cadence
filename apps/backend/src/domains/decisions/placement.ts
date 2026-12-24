@@ -68,6 +68,95 @@ const clarifyingCapture = (tx: Tx, userId: string, captureId: string) =>
             ),
         );
 
+type Loaded = {
+    lists: { id: string; name: string }[];
+    sections: { id: string; name: string; projectId: string | null }[];
+    effort: Awaited<ReturnType<typeof effortQuestion>>;
+    readWords: boolean;
+    text: string;
+};
+
+function placementQuestions(loaded: Loaded, text: string) {
+    const questions: Record<string, DecisionQuestion> = {};
+    const kinds: Record<string, DecisionKind> = {};
+    if (loaded.lists.length > 0) {
+        const pairs: DecisionCandidate[] = loaded.lists.flatMap((list) => [
+            { id: `${list.id}|`, label: list.name },
+            ...loaded.sections
+                .filter((section) => section.projectId === list.id)
+                .map((section) => ({ id: `${list.id}|${section.id}`, label: `${list.name} › ${section.name}` })),
+        ]);
+        questions.pick = placementQuestion(pairs, text);
+        kinds.pick = "placement";
+    }
+    const priority = loaded.readWords ? priorityQuestion(loaded.text) : null;
+    if (priority) {
+        questions.priority = priority;
+        kinds.priority = "priority_said";
+    }
+    if (loaded.effort) {
+        questions.effort = loaded.effort.question;
+        kinds.effort = "effort";
+    }
+    return { questions, kinds };
+}
+
+type SuggestionPatch = Partial<typeof inboxItemSuggestions.$inferInsert>;
+
+function answerPatch(answers: Awaited<ReturnType<typeof decide>>): SuggestionPatch {
+    const patch: SuggestionPatch = {};
+    const said = answers.priority;
+    if (said?.id) {
+        patch.priority = Number(said.id);
+        patch.priorityModel = said.model;
+        patch.priorityProbability = said.probability;
+    }
+    const level = levelOf(answers.effort);
+    if (level) {
+        patch.effort = level;
+        patch.effortModel = answers.effort!.model;
+        patch.effortProbability = answers.effort!.probability;
+    }
+    return patch;
+}
+
+async function chosenPlacement(
+    tx: Tx,
+    userId: string,
+    decision: Awaited<ReturnType<typeof decide>>[string] | undefined,
+): Promise<SuggestionPatch> {
+    if (!decision?.id) return {};
+    const [projectId, sectionId = ""] = decision.id.split("|");
+    const resolvedSectionId = sectionId || null;
+    const [list] = await tx
+        .select({ id: projects.id })
+        .from(projects)
+        .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
+    const [section] =
+        !list || !resolvedSectionId
+            ? [{ id: "" }]
+            : await tx
+                  .select({ id: taskSections.id })
+                  .from(taskSections)
+                  .where(
+                      and(
+                          eq(taskSections.id, resolvedSectionId),
+                          eq(taskSections.userId, userId),
+                          eq(taskSections.projectId, projectId),
+                      ),
+                  );
+    if (!list || !section) return {};
+    const patch: SuggestionPatch = {
+        projectId,
+        sectionId: resolvedSectionId,
+        placementModel: decision.model,
+        placementProbability: decision.probability,
+    };
+    if (decision.costUsd !== undefined) patch.placementCostUsd = String(decision.costUsd);
+    patch.placementMs = decision.ms;
+    return patch;
+}
+
 export const suggestPlacement = (env: Env, userId: string, captureId: string): Promise<void> =>
     safeDecision("placement_suggestion_failed", async () => {
         if (!decisionModel(env)) return;
@@ -98,77 +187,16 @@ export const suggestPlacement = (env: Env, userId: string, captureId: string): P
         if (!loaded) return;
 
         const text = loaded.text.slice(0, MAX_TEXT);
-        const questions: Record<string, DecisionQuestion> = {};
-        const kinds: Record<string, DecisionKind> = {};
-        if (loaded.lists.length > 0) {
-            const pairs: DecisionCandidate[] = loaded.lists.flatMap((list) => [
-                { id: `${list.id}|`, label: list.name },
-                ...loaded.sections
-                    .filter((section) => section.projectId === list.id)
-                    .map((section) => ({ id: `${list.id}|${section.id}`, label: `${list.name} › ${section.name}` })),
-            ]);
-            questions.pick = placementQuestion(pairs, text);
-            kinds.pick = "placement";
-        }
-        const priority = loaded.readWords ? priorityQuestion(loaded.text) : null;
-        if (priority) {
-            questions.priority = priority;
-            kinds.priority = "priority_said";
-        }
-        if (loaded.effort) {
-            questions.effort = loaded.effort.question;
-            kinds.effort = "effort";
-        }
+        const { questions, kinds } = placementQuestions(loaded, text);
         if (!Object.keys(questions).length) return;
 
         const state = loaded.effort ? loaded.effort.state : text;
         const answers = await decide(env, { kinds, state, questions, userHash: await hashIdentifier(userId) });
 
-        const patch: Partial<typeof inboxItemSuggestions.$inferInsert> = {};
-        const said = answers.priority;
-        if (said?.id) {
-            patch.priority = Number(said.id);
-            patch.priorityModel = said.model;
-            patch.priorityProbability = said.probability;
-        }
-        const level = levelOf(answers.effort);
-        if (level) {
-            patch.effort = level;
-            patch.effortModel = answers.effort!.model;
-            patch.effortProbability = answers.effort!.probability;
-        }
+        const patch = answerPatch(answers);
 
         const wrote = await withRls(db, userId, async (tx) => {
-            const decision = answers.pick;
-            if (decision?.id) {
-                const [projectId, sectionId = ""] = decision.id.split("|");
-                const resolvedSectionId = sectionId || null;
-                const [list] = await tx
-                    .select({ id: projects.id })
-                    .from(projects)
-                    .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
-                const [section] =
-                    !list || !resolvedSectionId
-                        ? [{ id: "" }]
-                        : await tx
-                              .select({ id: taskSections.id })
-                              .from(taskSections)
-                              .where(
-                                  and(
-                                      eq(taskSections.id, resolvedSectionId),
-                                      eq(taskSections.userId, userId),
-                                      eq(taskSections.projectId, projectId),
-                                  ),
-                              );
-                if (list && section) {
-                    patch.projectId = projectId;
-                    patch.sectionId = resolvedSectionId;
-                    patch.placementModel = decision.model;
-                    patch.placementProbability = decision.probability;
-                    if (decision.costUsd !== undefined) patch.placementCostUsd = String(decision.costUsd);
-                    patch.placementMs = decision.ms;
-                }
-            }
+            Object.assign(patch, await chosenPlacement(tx, userId, answers.pick));
             if (!Object.keys(patch).length) return false;
             const [stillClarifying] = await clarifyingCapture(tx, userId, captureId);
             if (!stillClarifying) return false;

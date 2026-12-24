@@ -190,6 +190,35 @@ async function nagerSubdivisions(year: number | string, cc: string): Promise<Hol
     }
 }
 
+function toRegionInfo(address: Record<string, string>): RegionInfo {
+    return {
+        countryCode: address.country_code?.toUpperCase() ?? null,
+        subdivisionCode: address["ISO3166-2-lvl4"]?.toUpperCase() ?? null,
+        subdivisionName: address.state ?? address.region ?? address.county ?? null,
+    };
+}
+
+function edgeCoordinates(cf: IncomingRequestCfProperties | undefined): ApproximatePlace["coordinates"] {
+    const latitude = parseEdgeCoordinate(cf?.latitude, 90);
+    const longitude = parseEdgeCoordinate(cf?.longitude, 180);
+    return latitude !== null && longitude !== null ? { latitude, longitude } : null;
+}
+
+function toApproximatePlace(cf: IncomingRequestCfProperties | undefined): ApproximatePlace {
+    const countryCode = parseEdgeCountry(cf?.country);
+    const regionCode = cf?.regionCode?.toUpperCase();
+    return {
+        countryCode,
+        subdivisionCode: countryCode && regionCode ? `${countryCode}-${regionCode}` : null,
+        subdivisionName: cf?.region || null,
+        city: cf?.city || null,
+        coordinates: edgeCoordinates(cf),
+    };
+}
+
+const okResponse = (result: PromiseSettledResult<Response>) =>
+    result.status === "fulfilled" && result.value.ok ? result.value : null;
+
 export const proxyRoutes = new Hono<AppEnv>()
     .get("/weather", apiValidator("query", coordsQuerySchema), async (c) => {
         const { latitude, longitude } = c.req.valid("query");
@@ -227,19 +256,9 @@ export const proxyRoutes = new Hono<AppEnv>()
         if (!res.ok) return upstreamError(c, "Geocoding service unavailable");
 
         const payload = (await res.json()) as { address?: Record<string, string> };
-        const address = payload.address;
+        const address = payload.address ?? {};
 
-        return c.json(
-            {
-                data: {
-                    countryCode: address?.country_code?.toUpperCase() ?? null,
-                    subdivisionCode: address?.["ISO3166-2-lvl4"]?.toUpperCase() ?? null,
-                    subdivisionName: address?.state ?? address?.region ?? address?.county ?? null,
-                } satisfies RegionInfo,
-            },
-            200,
-            PRIVATE_NO_STORE,
-        );
+        return c.json({ data: toRegionInfo(address) }, 200, PRIVATE_NO_STORE);
     })
 
     .get("/geocode/search", apiValidator("query", geocodeSearchQuerySchema), async (c) => {
@@ -275,24 +294,8 @@ export const proxyRoutes = new Hono<AppEnv>()
 
     .get("/geo/approximate", (c) => {
         const cf = (c.req.raw as Request & { cf?: IncomingRequestCfProperties }).cf;
-        const countryCode = parseEdgeCountry(cf?.country);
-        const latitude = parseEdgeCoordinate(cf?.latitude, 90);
-        const longitude = parseEdgeCoordinate(cf?.longitude, 180);
-        const regionCode = cf?.regionCode?.toUpperCase();
 
-        return c.json(
-            {
-                data: {
-                    countryCode,
-                    subdivisionCode: countryCode && regionCode ? `${countryCode}-${regionCode}` : null,
-                    subdivisionName: cf?.region || null,
-                    city: cf?.city || null,
-                    coordinates: latitude !== null && longitude !== null ? { latitude, longitude } : null,
-                } satisfies ApproximatePlace,
-            },
-            200,
-            PRIVATE_NO_STORE,
-        );
+        return c.json({ data: toApproximatePlace(cf) }, 200, PRIVATE_NO_STORE);
     })
 
     .use("/holidays*", holidayCache)
@@ -310,19 +313,19 @@ export const proxyRoutes = new Hono<AppEnv>()
         ]);
 
         const merged = new Map<string, HolidayCountryOption>();
-        const openOk = openRes.status === "fulfilled" && openRes.value.ok;
-        const nagerOk = nagerRes.status === "fulfilled" && nagerRes.value.ok;
+        const openOk = okResponse(openRes);
+        const nagerOk = okResponse(nagerRes);
         if (!openOk && !nagerOk) return upstreamError(c, "Holiday service unavailable", true);
 
         if (nagerOk) {
-            const countries = (await nagerRes.value.json()) as Array<{ countryCode: string; name: string }>;
+            const countries = (await nagerOk.json()) as Array<{ countryCode: string; name: string }>;
             for (const c of countries) {
                 merged.set(c.countryCode, { code: c.countryCode, label: c.name });
             }
         }
 
         if (openOk) {
-            const countries = (await openRes.value.json()) as Array<{
+            const countries = (await openOk.json()) as Array<{
                 isoCode: string;
                 name: Array<{ language: string; text: string }>;
             }>;

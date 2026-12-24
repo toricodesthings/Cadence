@@ -39,6 +39,21 @@ const LABELS: Record<ResetDisposition, string> = {
 
 export type ResetRow = { id: string; options: readonly string[]; facts: Record<string, unknown> };
 
+const recentMoves = (lastMovedAge: number | null, moves: number | null) =>
+    lastMovedAge !== null && lastMovedAge <= MOVE_WINDOW_DAYS ? (moves ?? 0) : 0;
+
+function waitingFacts(
+    t: { waitingOn: string | null; waitingReminder: string | null },
+    daysWaiting: number,
+    zone: Zone,
+) {
+    return {
+        waitingOn: t.waitingOn?.slice(0, 80) ?? null,
+        daysWaiting,
+        ...(t.waitingReminder && { checkInDay: dayOf(t.waitingReminder, zone) }),
+    };
+}
+
 export async function resetSuggestions(
     env: Env,
     userId: string,
@@ -110,15 +125,11 @@ export async function resetSuggestions(
                         title: t.title.slice(0, TITLE_CHARS),
                         ...(t.projectId && { list: lists.get(t.projectId) }),
                         ageDays: age(t.createdAt),
-                        movesLast28Days: t.lastMoved && age(t.lastMoved) <= MOVE_WINDOW_DAYS ? (t.moves ?? 0) : 0,
+                        movesLast28Days: recentMoves(t.lastMoved ? age(t.lastMoved) : null, t.moves),
                         ...(t.dueDate && { dueInDays: daysBetween(today, t.dueDate) }),
                         ...(t.effort && { effort: ["low", "medium", "high"][t.effort - 1] }),
                         ...(t.durationEstimate && { minutes: t.durationEstimate }),
-                        ...(waiting && {
-                            waitingOn: t.waitingOn?.slice(0, 80) ?? null,
-                            daysWaiting: age(t.updatedAt),
-                            ...(t.waitingReminder && { checkInDay: dayOf(t.waitingReminder, zone) }),
-                        }),
+                        ...(waiting && waitingFacts(t, age(t.updatedAt), zone)),
                     },
                 };
             });

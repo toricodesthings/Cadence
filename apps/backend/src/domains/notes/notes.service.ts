@@ -7,13 +7,17 @@ import { assertStorageRoom } from "../../platform/storage-ceiling";
 
 const conflict = () => new AppError(409, "CONFLICT", "Note was modified by another client");
 
-export async function writeNote(
-    tx: Tx,
-    userId: string,
-    taskId: string,
-    body: string,
-    guard: { expectedVersion?: number; expectedUpdatedAt?: string } = {},
-) {
+type NoteGuard = { expectedVersion?: number; expectedUpdatedAt?: string };
+
+function assertNoteUnchanged(existing: typeof taskNotes.$inferSelect | undefined, guard: NoteGuard) {
+    if (guard.expectedVersion !== undefined) {
+        if (guard.expectedVersion !== (existing?.version ?? 0)) throw conflict();
+    } else if (existing) {
+        assertNoConflict(guard.expectedUpdatedAt, existing.updatedAt, "Note");
+    }
+}
+
+export async function writeNote(tx: Tx, userId: string, taskId: string, body: string, guard: NoteGuard = {}) {
     await assertTaskOwnership(tx, userId, taskId);
 
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`note:${userId}:${taskId}`}, 0))`);
@@ -23,11 +27,7 @@ export async function writeNote(
         .from(taskNotes)
         .where(and(eq(taskNotes.taskId, taskId), eq(taskNotes.userId, userId)));
 
-    if (guard.expectedVersion !== undefined) {
-        if (guard.expectedVersion !== (existing?.version ?? 0)) throw conflict();
-    } else if (existing) {
-        assertNoConflict(guard.expectedUpdatedAt, existing.updatedAt, "Note");
-    }
+    assertNoteUnchanged(existing, guard);
 
     if (existing?.body === body) return existing;
 

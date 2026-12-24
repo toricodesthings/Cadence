@@ -80,10 +80,14 @@ async function replayedTask(tx: Tx, userId: string, idempotencyKey: string | und
     return existing;
 }
 
-function actingAs(access: ListAccess | null, userId: string) {
-    requireEdit(access);
+function ownership(access: ListAccess | null, userId: string) {
     const ownerId = access?.ownerId ?? userId;
     return { ownerId, guest: ownerId !== userId };
+}
+
+function actingAs(access: ListAccess | null, userId: string) {
+    requireEdit(access);
+    return ownership(access, userId);
 }
 
 function announce(c: AppContext, accesses: (ListAccess | null)[], rows: Task[]) {
@@ -124,6 +128,20 @@ async function parseCreateNlp(tx: Tx, userId: string, nlp: NonNullable<z.infer<t
     return { runtime, parsed };
 }
 
+function inferredTemporal(body: CreateTaskBody, inferred: ReturnType<typeof inferTaskFieldsFromParse>, zone: Zone) {
+    return temporalColumns(
+        {
+            dueDate: inferred.dueDate ?? body.dueDate ?? null,
+            endDate: body.endDate,
+            scheduledStart: inferred.scheduledStart ?? body.scheduledStart ?? null,
+            scheduledEnd: inferred.scheduledEnd ?? body.scheduledEnd ?? null,
+            zone: body.zone,
+            notBefore: body.notBefore,
+        },
+        zone,
+    );
+}
+
 function withInferred(body: CreateTaskBody, inferred: ReturnType<typeof inferTaskFieldsFromParse>, zone: Zone) {
     return {
         ...body,
@@ -132,19 +150,240 @@ function withInferred(body: CreateTaskBody, inferred: ReturnType<typeof inferTas
         durationEstimate: inferred.durationEstimate ?? body.durationEstimate,
         waitingOn: inferred.waitingOn ?? body.waitingOn,
         recurrenceRule: inferred.recurrenceRule ?? body.recurrenceRule,
-        ...temporalColumns(
-            {
-                dueDate: inferred.dueDate ?? body.dueDate ?? null,
-                endDate: body.endDate,
-                scheduledStart: inferred.scheduledStart ?? body.scheduledStart ?? null,
-                scheduledEnd: inferred.scheduledEnd ?? body.scheduledEnd ?? null,
-                zone: body.zone,
-                notBefore: body.notBefore,
-            },
-            zone,
-        ),
+        ...inferredTemporal(body, inferred, zone),
     };
 }
+
+type NlpRuntime = Awaited<ReturnType<typeof loadNlpRuntime>>;
+
+function fallbackEnvelope(body: z.infer<typeof nlpReparseSchema>, runtime: NlpRuntime) {
+    return {
+        rawInput: body.rawInput,
+        sourceSurface: (body.sourceSurface ?? "quick_add") as CanonicalNlpEnvelope["sourceSurface"],
+        dateStyle: (body.dateStyle ??
+            runtime.settings.dateTime?.dateStyle ??
+            "mdy") as CanonicalNlpEnvelope["dateStyle"],
+        dismissedEntityIds: body.dismissedEntityIds ?? Array.from(runtime.dismissedEntityIds),
+        userOverrides: body.userOverrides ?? {},
+    } satisfies CanonicalNlpEnvelope;
+}
+
+function reparseEnvelope(body: z.infer<typeof nlpReparseSchema>, runtime: NlpRuntime): CanonicalNlpEnvelope {
+    const fallback = fallbackEnvelope(body, runtime);
+    return body.nlp ? mergeEnvelope(fallback, body.nlp) : fallback;
+}
+
+function mergeEnvelope(
+    fallback: CanonicalNlpEnvelope,
+    nlp: NonNullable<z.infer<typeof nlpReparseSchema>["nlp"]>,
+): CanonicalNlpEnvelope {
+    return {
+        ...fallback,
+        ...nlp,
+        sourceSurface: nlp.sourceSurface ?? fallback.sourceSurface,
+        dateStyle: nlp.dateStyle ?? fallback.dateStyle,
+        dismissedEntityIds: nlp.dismissedEntityIds ?? fallback.dismissedEntityIds,
+        userOverrides: nlp.userOverrides ?? fallback.userOverrides,
+    };
+}
+
+type CreateInput = {
+    body: CreateTaskBody;
+    tagIds: z.infer<typeof insertTaskSchema>["tagIds"];
+    nlp: z.infer<typeof insertTaskSchema>["nlp"];
+    guest: boolean;
+};
+
+function inferForCreate(
+    fromWords: Awaited<ReturnType<typeof parseCreateNlp>> | null,
+    { body, tagIds, nlp, guest }: CreateInput,
+    zone: Zone,
+) {
+    const inferred =
+        fromWords && !nlp?.resolved
+            ? inferTaskFieldsFromParse(
+                  fromWords.parsed,
+                  {
+                      projectId: body.projectId,
+                      tagIds: tagIds,
+                      priority: body.priority,
+                      durationEstimate: body.durationEstimate,
+                      waitingOn: body.waitingOn,
+                      recurrenceRule: body.recurrenceRule,
+                      dueDate: body.dueDate,
+                      scheduledStart: body.scheduledStart,
+                      scheduledEnd: body.scheduledEnd,
+                  },
+                  zone,
+              )
+            : null;
+    return inferred && guest ? { ...inferred, projectId: undefined } : inferred;
+}
+
+function splitReminder(body: CreateTaskBody, guest: boolean) {
+    const guestReminder = guest
+        ? { reminderAt: body.reminderAt ?? null, reminderSilenced: body.reminderSilenced }
+        : null;
+    const sharedFields = guest ? { ...body, reminderAt: null, reminderSilenced: false } : body;
+    return { guestReminder, sharedFields };
+}
+
+async function prepareCreate(tx: Tx, userId: string, input: CreateInput) {
+    const { body, tagIds, nlp, guest } = input;
+    const fromWords = nlp ? await parseCreateNlp(tx, userId, nlp) : null;
+    const parsed = fromWords?.parsed ?? null;
+
+    const zone = await userZone(tx, userId);
+    const inferred = inferForCreate(fromWords, input, zone);
+
+    const allTagIds = Array.from(new Set([...(tagIds ?? []), ...(inferred?.tagIds ?? [])]));
+    const { guestReminder, sharedFields } = splitReminder(body, guest);
+    const taskBody = inferred
+        ? withInferred(sharedFields, inferred, zone)
+        : {
+              ...sharedFields,
+              ...temporalColumns(sharedFields, zone),
+          };
+    return { parsed, allTagIds, guestReminder, taskBody };
+}
+
+async function saveGuestReminder(
+    tx: Tx,
+    userId: string,
+    taskId: string,
+    reminder: ReturnType<typeof splitReminder>["guestReminder"],
+) {
+    return reminder && reminder.reminderAt !== null ? upsertPersonalReminder(tx, userId, taskId, reminder) : null;
+}
+
+type PersonalReminder = Parameters<typeof upsertPersonalReminder>[3];
+type InPlaceChange = {
+    body: Parameters<typeof updateTask>[3];
+    sharedBody: Omit<TaskPatch, "expectedUpdatedAt" | "findTime" | "reminderAt" | "reminderSilenced">;
+    personal: PersonalReminder;
+    expectedUpdatedAt: string | undefined;
+};
+
+const touchesPersonal = ({ reminderAt, reminderSilenced }: PersonalReminder) =>
+    reminderAt !== undefined || reminderSilenced !== undefined;
+
+async function overlaidTask(tx: Tx, userId: string, rows: (typeof tasks.$inferSelect)[]) {
+    const [task] = await withTagIds(tx, await overlayPersonalReminders(tx, userId, rows));
+    return task;
+}
+
+async function saveReminderOnly(tx: Tx, userId: string, id: string, personal: PersonalReminder) {
+    await upsertPersonalReminder(tx, userId, id, personal);
+    const task = await overlaidTask(tx, userId, await tx.select().from(tasks).where(eq(tasks.id, id)));
+    throwIfNotFound(task, "Task");
+    return task;
+}
+
+type TaskPatch = z.infer<typeof updateTaskSchema>;
+
+async function assertTakenBy(
+    tx: Tx,
+    userId: string,
+    id: string,
+    access: ListAccess | null,
+    takenBy: TaskPatch["takenBy"],
+) {
+    if (takenBy === undefined) return;
+    if (takenBy !== null && takenBy !== userId) {
+        throw new AppError(403, "TAKE_SELF_ONLY", "You can only take a task for yourself.");
+    }
+    if (takenBy !== null) return;
+    const [current] = await tx
+        .select({ takenBy: tasks.takenBy })
+        .from(tasks)
+        .where(and(eq(tasks.id, id), eq(tasks.userId, ownership(access, userId).ownerId)));
+    if (current?.takenBy && current.takenBy !== userId) requireOwner(access);
+}
+
+function assertStaysInList(access: ListAccess | null, guest: boolean, projectId: string | null | undefined) {
+    if (guest && projectId !== undefined && projectId !== access!.listId) {
+        throw new AppError(403, "OWNER_ONLY", "Only the owner of this list can move its tasks to another list.");
+    }
+}
+
+async function moveDestination(
+    tx: Tx,
+    userId: string,
+    access: ListAccess | null,
+    guest: boolean,
+    projectId: string | null | undefined,
+) {
+    const destAccess =
+        !guest && projectId && projectId !== access?.listId ? await listAccess(tx, userId, projectId) : null;
+    if (destAccess) {
+        requireEdit(destAccess);
+        await assertListRoom(tx, destAccess.listId);
+    }
+    return destAccess;
+}
+
+async function assertOwnUnchanged(tx: Tx, userId: string, id: string, expectedUpdatedAt: string | undefined) {
+    if (!expectedUpdatedAt) return;
+    const [existing] = await tx
+        .select({ updatedAt: tasks.updatedAt })
+        .from(tasks)
+        .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+        .for("update");
+    throwIfNotFound(existing, "Task");
+    assertNoConflict(expectedUpdatedAt, existing.updatedAt, "Task");
+}
+
+async function updateOrRead(
+    tx: Tx,
+    ownerId: string,
+    id: string,
+    change: Parameters<typeof updateTask>[3],
+): Promise<typeof tasks.$inferSelect | undefined> {
+    if (Object.keys(change).length > 0) return updateTask(tx, ownerId, id, change);
+    const [selected] = await tx.select().from(tasks).where(eq(tasks.id, id));
+    return selected;
+}
+
+async function moveIntoSharedList(
+    tx: Tx,
+    userId: string,
+    id: string,
+    destAccess: ListAccess,
+    { sharedBody, personal, expectedUpdatedAt }: Omit<InPlaceChange, "body">,
+) {
+    await assertOwnUnchanged(tx, userId, id, expectedUpdatedAt);
+    const moved = await moveTaskToSharedList(tx, id, destAccess.listId, sharedBody.sectionId ?? null);
+    if (!moved) throw new AppError(404, "NOT_FOUND", "Task or list not found");
+    const { projectId: _p, sectionId: _s, ...restShared } = sharedBody;
+    const row = await updateOrRead(tx, destAccess.ownerId, id, restShared);
+    throwIfNotFound(row, "Task");
+    if (touchesPersonal(personal)) {
+        await upsertPersonalReminder(tx, userId, id, personal);
+    }
+    const [broadcast] = await withTagIds(tx, [row]);
+    const task = await overlaidTask(tx, userId, [row]);
+    return { task, broadcast };
+}
+
+async function updateInPlace(
+    tx: Tx,
+    userId: string,
+    id: string,
+    { ownerId, guest }: ReturnType<typeof ownership>,
+    { body, sharedBody, personal, expectedUpdatedAt }: InPlaceChange,
+) {
+    const row = await updateTask(tx, ownerId, id, guest ? sharedBody : body, expectedUpdatedAt);
+    if (guest && touchesPersonal(personal)) {
+        await upsertPersonalReminder(tx, userId, id, personal);
+    }
+    const [broadcast] = await withTagIds(tx, [row]);
+    const task = guest ? await overlaidTask(tx, userId, [row]) : broadcast;
+    return { task, broadcast };
+}
+
+const slotBefore = (from: Map<string, TaskSlot>, id: string) => ({
+    scheduledStart: from.get(id)?.scheduledStart ?? null,
+});
 
 export const taskRoutes = new Hono<AppEnv>()
     .post("/:id/duplicate", idParam, async (c) => {
@@ -184,26 +423,7 @@ export const taskRoutes = new Hono<AppEnv>()
             requireOwner(await taskAccess(tx, userId, id));
 
             const nlpRuntime = await loadNlpRuntime(tx, userId);
-            const fallbackEnvelope = {
-                rawInput: body.rawInput,
-                sourceSurface: (body.sourceSurface ?? "quick_add") as CanonicalNlpEnvelope["sourceSurface"],
-                dateStyle: (body.dateStyle ??
-                    nlpRuntime.settings.dateTime?.dateStyle ??
-                    "mdy") as CanonicalNlpEnvelope["dateStyle"],
-                dismissedEntityIds: body.dismissedEntityIds ?? Array.from(nlpRuntime.dismissedEntityIds),
-                userOverrides: body.userOverrides ?? {},
-            } satisfies CanonicalNlpEnvelope;
-            const envelope: CanonicalNlpEnvelope = body.nlp
-                ? {
-                      ...fallbackEnvelope,
-                      ...body.nlp,
-                      sourceSurface: body.nlp.sourceSurface ?? fallbackEnvelope.sourceSurface,
-                      dateStyle: body.nlp.dateStyle ?? fallbackEnvelope.dateStyle,
-                      dismissedEntityIds: body.nlp.dismissedEntityIds ?? fallbackEnvelope.dismissedEntityIds,
-                      userOverrides: body.nlp.userOverrides ?? fallbackEnvelope.userOverrides,
-                  }
-                : fallbackEnvelope;
-            const parsed = parseCanonicalNlpEnvelope(envelope, {
+            const parsed = parseCanonicalNlpEnvelope(reparseEnvelope(body, nlpRuntime), {
                 context: nlpRuntime.context,
                 clock: nlpRuntime.clock,
             });
@@ -228,51 +448,18 @@ export const taskRoutes = new Hono<AppEnv>()
             if (replayed) return { task: replayed, broadcast: replayed, access, guest };
             if (guest) await assertListRoom(tx, access!.listId);
 
-            const fromWords = nlp ? await parseCreateNlp(tx, userId, nlp) : null;
-            const parsed = fromWords?.parsed ?? null;
-
-            const zone = await userZone(tx, userId);
-            const inferredFromWords =
-                fromWords && !nlp?.resolved
-                    ? inferTaskFieldsFromParse(
-                          fromWords.parsed,
-                          {
-                              projectId: body.projectId,
-                              tagIds: tagIds,
-                              priority: body.priority,
-                              durationEstimate: body.durationEstimate,
-                              waitingOn: body.waitingOn,
-                              recurrenceRule: body.recurrenceRule,
-                              dueDate: body.dueDate,
-                              scheduledStart: body.scheduledStart,
-                              scheduledEnd: body.scheduledEnd,
-                          },
-                          zone,
-                      )
-                    : null;
-            const inferred =
-                inferredFromWords && guest ? { ...inferredFromWords, projectId: undefined } : inferredFromWords;
-
-            const allTagIds = Array.from(new Set([...(tagIds ?? []), ...(inferred?.tagIds ?? [])]));
-            const guestReminder = guest
-                ? { reminderAt: body.reminderAt ?? null, reminderSilenced: body.reminderSilenced }
-                : null;
-            const sharedFields = guest ? { ...body, reminderAt: null, reminderSilenced: false } : body;
-            const taskBody = inferred
-                ? withInferred(sharedFields, inferred, zone)
-                : {
-                      ...sharedFields,
-                      ...temporalColumns(sharedFields, zone),
-                  };
+            const { parsed, allTagIds, guestReminder, taskBody } = await prepareCreate(tx, userId, {
+                body,
+                tagIds,
+                nlp,
+                guest,
+            });
 
             if (taskBody.projectId && taskBody.projectId !== body.projectId)
                 access = await listAccess(tx, userId, taskBody.projectId);
             const { row, tagIds: storedTagIds } = await createTask(tx, ownerId, taskBody, allTagIds, userId);
             if (note) await writeNote(tx, ownerId, row.id, note, { expectedVersion: 0 });
-            const personal =
-                guestReminder && guestReminder.reminderAt !== null
-                    ? await upsertPersonalReminder(tx, userId, row.id, guestReminder)
-                    : null;
+            const personal = await saveGuestReminder(tx, userId, row.id, guestReminder);
 
             if (parsed && !guest) {
                 await persistNlpSnapshot(tx, parsed, row.id, userId);
@@ -379,95 +566,34 @@ export const taskRoutes = new Hono<AppEnv>()
             guest,
         } = await withRls(db, userId, async (tx) => {
             const [{ access }] = await tasksByOwner(tx, userId, [id]);
-            const ownerId = access?.ownerId ?? userId;
-            const guest = ownerId !== userId;
+            const acting = ownership(access, userId);
+            const { ownerId, guest } = acting;
             const { reminderAt, reminderSilenced, ...sharedBody } = body;
-            const hasPersonal = reminderAt !== undefined || reminderSilenced !== undefined;
+            const personal = { reminderAt, reminderSilenced };
             const hasShared = Object.keys(sharedBody).length > 0;
 
-            if (guest && hasPersonal && !hasShared) {
-                await upsertPersonalReminder(tx, userId, id, { reminderAt, reminderSilenced });
-                const rows = await overlayPersonalReminders(
-                    tx,
-                    userId,
-                    await tx.select().from(tasks).where(eq(tasks.id, id)),
-                );
-                const [task] = await withTagIds(tx, rows);
-                throwIfNotFound(task, "Task");
+            if (guest && touchesPersonal(personal) && !hasShared) {
+                const task = await saveReminderOnly(tx, userId, id, personal);
                 return { task, broadcast: null, access, destAccess: null, guest };
             }
 
             requireEdit(access);
-            if (guest && body.projectId !== undefined && body.projectId !== access!.listId) {
-                throw new AppError(
-                    403,
-                    "OWNER_ONLY",
-                    "Only the owner of this list can move its tasks to another list.",
-                );
-            }
-            if (body.takenBy !== undefined) {
-                if (body.takenBy !== null && body.takenBy !== userId) {
-                    throw new AppError(403, "TAKE_SELF_ONLY", "You can only take a task for yourself.");
-                }
-                if (body.takenBy === null) {
-                    const [current] = await tx
-                        .select({ takenBy: tasks.takenBy })
-                        .from(tasks)
-                        .where(and(eq(tasks.id, id), eq(tasks.userId, ownerId)));
-                    if (current?.takenBy && current.takenBy !== userId) requireOwner(access);
-                }
-            }
+            assertStaysInList(access, guest, body.projectId);
+            await assertTakenBy(tx, userId, id, access, body.takenBy);
 
-            const destAccess =
-                !guest && body.projectId && body.projectId !== access?.listId
-                    ? await listAccess(tx, userId, body.projectId)
-                    : null;
-            if (destAccess) {
-                requireEdit(destAccess);
-                await assertListRoom(tx, destAccess.listId);
-            }
+            const destAccess = await moveDestination(tx, userId, access, guest, body.projectId);
             if (destAccess && destAccess.ownerId !== userId) {
-                if (expectedUpdatedAt) {
-                    const [existing] = await tx
-                        .select({ updatedAt: tasks.updatedAt })
-                        .from(tasks)
-                        .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
-                        .for("update");
-                    throwIfNotFound(existing, "Task");
-                    assertNoConflict(expectedUpdatedAt, existing.updatedAt, "Task");
-                }
-                const moved = await moveTaskToSharedList(tx, id, destAccess.listId, body.sectionId ?? null);
-                if (!moved) throw new AppError(404, "NOT_FOUND", "Task or list not found");
-                const { projectId: _p, sectionId: _s, ...restShared } = sharedBody;
-                let row: typeof tasks.$inferSelect | undefined;
-                if (Object.keys(restShared).length > 0) {
-                    row = await updateTask(tx, destAccess.ownerId, id, restShared);
-                } else {
-                    const [selected] = await tx.select().from(tasks).where(eq(tasks.id, id));
-                    row = selected;
-                }
-                throwIfNotFound(row, "Task");
-                if (hasPersonal) {
-                    await upsertPersonalReminder(tx, userId, id, { reminderAt, reminderSilenced });
-                }
-                const [broadcast] = await withTagIds(tx, [row]);
-                const [task] = await withTagIds(tx, await overlayPersonalReminders(tx, userId, [row]));
-                return { task, broadcast, access, destAccess, guest: true };
+                const change = { sharedBody, personal, expectedUpdatedAt };
+                const moved = await moveIntoSharedList(tx, userId, id, destAccess, change);
+                return { ...moved, access, destAccess, guest: true };
             }
             if (destAccess && destAccess.audience.length > 1) {
                 await dropTaskLearningRows(tx, userId, id);
             }
             if (moving || findTime) from = await slotsOf(tx, ownerId, [id]);
-            const patch = guest ? sharedBody : body;
-            const row = await updateTask(tx, ownerId, id, patch, expectedUpdatedAt);
-            if (guest && hasPersonal) {
-                await upsertPersonalReminder(tx, userId, id, { reminderAt, reminderSilenced });
-            }
-            const [broadcast] = await withTagIds(tx, [row]);
-            const [task] = guest
-                ? await withTagIds(tx, await overlayPersonalReminders(tx, userId, [row]))
-                : [broadcast];
-            return { task, broadcast, access, destAccess, guest };
+            const change = { body, sharedBody, personal, expectedUpdatedAt };
+            const saved = await updateInPlace(tx, userId, id, acting, change);
+            return { ...saved, access, destAccess, guest };
         });
         if (broadcast) announce(c, [access, destAccess], [broadcast]);
         if (guest) return c.json({ data: updated });
@@ -488,7 +614,7 @@ export const taskRoutes = new Hono<AppEnv>()
             c.executionCtx.waitUntil(
                 recordSlot(c.env, userId, {
                     taskId: id,
-                    before: { scheduledStart: from.get(id)?.scheduledStart ?? null },
+                    before: slotBefore(from, id),
                     after: {
                         scheduledStart: updated.scheduledStart,
                         scheduledEnd: updated.scheduledEnd,
