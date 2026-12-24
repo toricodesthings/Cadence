@@ -3055,20 +3055,8 @@ button.surface-control:not(:disabled):hover {
 .mobile-icon-button:active {
     background: var(--color-twilight-surface);
 }
-@media (max-width: 767px) {
-    .header-glass button,
-    button:is([aria-label], :has(> .sr-only)):has(> svg):not(
-            .glass-inset,
-            .glass-none,
-            .accent-fill,
-            :has(> :not(svg, .sr-only)),
-            [class*="gap-"],
-            [role="radio"],
-            [role="checkbox"],
-            [aria-checked],
-            [aria-pressed],
-            [role="toolbar"] button
-        ) {
+@media (pointer: coarse) {
+    :root :is(.header-glass button:not(.glass-inset, .glass-none, .accent-fill), .glass-button) {
         border: 1px solid color-mix(in srgb, var(--color-twilight-text) 14%, transparent);
         border-radius: 9999px;
         corner-shape: round;

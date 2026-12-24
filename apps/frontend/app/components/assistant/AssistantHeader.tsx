@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { X, EllipsisVertical, Maximize2, Minimize2, SquarePen } from "lucide-react";
 import { Tip } from "../primitives";
 import { AssistantSigil } from "./AssistantSigil";
+import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { EASE_OUT_EXPO } from "../../lib/constants/motion";
 import type { AssistantLink } from "../../lib/ai/usage";
 
@@ -35,9 +36,14 @@ export function AssistantHeader({
     const reduceMotion = useReducedMotion();
     const status = LINK[link];
     const title = link === "active" ? threadTitle : null;
+    const { isCompact, isTouch } = useShellMode();
+    // A touch sheet puts X on the left, like every other phone sheet.
+    const closeFirst = isCompact && isTouch;
+    const close = <HeaderAction label="Close assistant" onClick={onClose} icon={<X size={20} aria-hidden />} />;
     return (
         <header className="flex h-(--shell-header-h) shrink-0 items-center justify-between gap-2 border-b border-twilight-border px-3">
             <div className="flex min-w-0 items-center gap-2">
+                {closeFirst ? close : null}
                 <HeaderAction
                     label="Conversations"
                     onClick={onHistory}
@@ -81,7 +87,7 @@ export function AssistantHeader({
                         icon={fullscreen ? <Minimize2 size={20} aria-hidden /> : <Maximize2 size={20} aria-hidden />}
                     />
                 ) : null}
-                <HeaderAction label="Close assistant" onClick={onClose} icon={<X size={20} aria-hidden />} />
+                {closeFirst ? null : close}
             </div>
         </header>
     );
@@ -94,7 +100,7 @@ function HeaderAction({ label, onClick, icon }: { label: string; onClick: () => 
                 type="button"
                 onClick={onClick}
                 aria-label={label}
-                className="flex size-11 shrink-0 items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-twilight-surface-hover hover:text-twilight-text cursor-pointer"
+                className="glass-button flex size-11 shrink-0 items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-twilight-surface-hover hover:text-twilight-text cursor-pointer"
             >
                 {icon}
             </button>

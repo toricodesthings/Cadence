@@ -59,7 +59,7 @@ function SheetToolbar({
         <Tip label="Close">
             <button
                 type="button"
-                className="mobile-icon-button shrink-0 rounded-full bg-twilight-surface/70"
+                className="mobile-icon-button glass-button shrink-0 rounded-full bg-twilight-surface/70"
                 aria-label={`Close ${title}`}
                 onClick={onClose}
             >
@@ -75,7 +75,12 @@ function SheetToolbar({
             <div className="flex min-h-14 items-center gap-2">
                 {onBack ? (
                     <Tip label={backLabel}>
-                        <button type="button" className="mobile-icon-button" aria-label={backLabel} onClick={onBack}>
+                        <button
+                            type="button"
+                            className="mobile-icon-button glass-button"
+                            aria-label={backLabel}
+                            onClick={onBack}
+                        >
                             <ChevronLeft size={22} aria-hidden="true" />
                         </button>
                     </Tip>

@@ -318,12 +318,17 @@ function canCloseRail(
     return isWide && pathname !== "/" && (assistantInRail || (sidePanelPresent && Boolean(onCloseSidePanel)));
 }
 
-function shellClass(isCompact: boolean, railOnly: boolean) {
-    return `h-dvh overflow-hidden relative ${isCompact && !railOnly ? "compact-navigation-shell" : "pt-[env(safe-area-inset-top)]"}`;
+// The dock is a touch control; a narrow window with a mouse keeps the desktop's icon rail.
+function hasDock(shell: Shell, railOnly: boolean) {
+    return shell.isCompact && shell.isTouch && !railOnly;
 }
 
-function tabBar(isCompact: boolean, railOnly: boolean) {
-    return isCompact && !railOnly && <MobileTabBar />;
+function tabBar(dock: boolean) {
+    return dock && <MobileTabBar />;
+}
+
+function shellClass(dock: boolean) {
+    return `h-dvh overflow-hidden relative ${dock ? "compact-navigation-shell" : "pt-[env(safe-area-inset-top)]"}`;
 }
 
 function showsAddOrb(isPhone: boolean, railOnly: boolean, hidden: boolean, pathname: string) {
@@ -513,7 +518,7 @@ function sideNavigation({
         setQuickAddInitialTab("task");
         setQuickAddOpen(true);
     };
-    if (railOnly) {
+    if (railOnly || (shell.isCompact && !shell.isTouch)) {
         return (
             <aside
                 className="layer-shell-base h-full shrink-0 overflow-y-auto scrollbar-none safe-bottom"
@@ -975,7 +980,7 @@ export function MainLayout({
 
     return (
         <HeaderMenuClaimProvider value={claimHeaderMenu}>
-            <div className={shellClass(shell.isCompact, railOnly)}>
+            <div className={shellClass(hasDock(shell, railOnly))}>
                 <div className="flex h-full relative">
                     {sideNavigation({
                         railOnly,
@@ -1002,7 +1007,7 @@ export function MainLayout({
                         })}
 
                         <main className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</main>
-                        {tabBar(shell.isCompact, railOnly)}
+                        {tabBar(hasDock(shell, railOnly))}
                     </div>
 
                     {desktopRail({

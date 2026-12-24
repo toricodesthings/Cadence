@@ -70,9 +70,27 @@ function emptyDayLine(isPast: boolean, hasUnplaced: boolean, canDrag: boolean) {
         : "Tap Place on this day below to put something here.";
 }
 
-function placeHeader(dropping: boolean, onClose: (() => void) | undefined) {
+function placeClose(onClose: (() => void) | undefined, edge: string) {
+    return onClose ? (
+        <Tip label="Close" side="bottom">
+            <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close Place"
+                className={`${ICON_CONTROL} glass-button size-11 ${edge}`}
+            >
+                <X size={18} aria-hidden="true" />
+            </button>
+        </Tip>
+    ) : null;
+}
+
+function placeHeader(dropping: boolean, onClose: (() => void) | undefined, shell: ReturnType<typeof useShellMode>) {
+    const closeFirst = shell.isCompact && shell.isTouch;
+    const close = placeClose(onClose, closeFirst ? "-ml-1" : "ml-auto");
     return (
         <header className="flex h-(--shell-header-h) shrink-0 items-center gap-3 border-b border-twilight-border pl-4 pr-[calc(1rem+var(--rail-toggle-reserve,0px))]">
+            {closeFirst ? close : null}
             <div className="flex h-9 w-9 min-w-9 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary ring-1 ring-accent-primary/25 glow-lantern">
                 <CalendarDays size={17} aria-hidden="true" />
             </div>
@@ -86,18 +104,7 @@ function placeHeader(dropping: boolean, onClose: (() => void) | undefined) {
                     {dropping ? "Drop onto a day to place" : "Week summary"}
                 </span>
             </div>
-            {onClose ? (
-                <Tip label="Close" side="bottom">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close Place"
-                        className={`${ICON_CONTROL} ml-auto size-11`}
-                    >
-                        <X size={18} aria-hidden="true" />
-                    </button>
-                </Tip>
-            ) : null}
+            {closeFirst ? null : close}
         </header>
     );
 }
@@ -325,7 +332,7 @@ export function HoldingPlannerPanel({
 
     return (
         <div className="photo-shell-surface surface-shell flex h-full flex-col">
-            {placeHeader(canDrag && dragging, onClose)}
+            {placeHeader(canDrag && dragging, onClose, shell)}
 
             <ScrollAreaWrapper>
                 <div className="flex min-h-full flex-col gap-4 px-4 py-5">

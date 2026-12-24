@@ -3,9 +3,10 @@ import { Maximize2, Minimize2, X } from "lucide-react";
 import { Tip } from "../primitives/Tooltip";
 import { ImmersiveDetailLayout } from "./ImmersiveDetailLayout";
 import { Button } from "../primitives/Button";
+import { useShellMode } from "../../hooks/ui/use-shell-mode";
 
 const ICON_BUTTON =
-    "btn-icon shrink-0 cursor-pointer text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "btn-icon glass-button shrink-0 cursor-pointer text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
 
 export function DetailPanelLayout({
     children,
@@ -26,11 +27,31 @@ export function DetailPanelLayout({
     mode?: "peek" | "focus";
     onModeChange?: (mode: "peek" | "focus") => void;
 }) {
+    const { isCompact, isTouch } = useShellMode();
+    // A touch sheet puts X on the left, like every other phone sheet.
+    const closeFirst = isCompact && isTouch;
+    const close = (
+        <Tip label={closeLabel} side="bottom">
+            <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                onClick={onClose}
+                aria-label={closeLabel}
+                className={ICON_BUTTON}
+            >
+                <X size={16} aria-hidden="true" />
+            </Button>
+        </Tip>
+    );
     return (
         <ImmersiveDetailLayout
             mode={mode}
             header={
-                <div className="flex h-(--shell-header-h) shrink-0 items-center gap-1 border-b border-twilight-border pl-5 pr-[calc(1rem+var(--rail-toggle-reserve,0px))]">
+                <div
+                    className={`flex h-(--shell-header-h) shrink-0 items-center gap-1 border-b border-twilight-border pr-[calc(1rem+var(--rail-toggle-reserve,0px))] ${closeFirst ? "pl-3" : "pl-5"}`}
+                >
+                    {closeFirst ? close : null}
                     {leading}
                     <h2 className="ml-2 truncate font-sans text-lg font-semibold tracking-tight text-twilight-text">
                         {title}
@@ -55,18 +76,7 @@ export function DetailPanelLayout({
                             </Button>
                         </Tip>
                     ) : null}
-                    <Tip label={closeLabel} side="bottom">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            type="button"
-                            onClick={onClose}
-                            aria-label={closeLabel}
-                            className={ICON_BUTTON}
-                        >
-                            <X size={16} aria-hidden="true" />
-                        </Button>
-                    </Tip>
+                    {closeFirst ? null : close}
                 </div>
             }
         >

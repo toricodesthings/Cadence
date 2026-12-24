@@ -48,7 +48,7 @@ const DialogOverlay = ({ className, ...props }: React.ComponentProps<typeof Dial
 const DialogCloseButton = ({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) => (
     <DialogPrimitive.Close
         className={cn(
-            "btn-icon shrink-0 cursor-pointer text-twilight-text-muted opacity-70 transition-[opacity,background-color] duration-150 hover:bg-wash/[0.06] hover:text-twilight-text hover:opacity-100 disabled:pointer-events-none",
+            "btn-icon glass-button shrink-0 cursor-pointer text-twilight-text-muted opacity-70 transition-[opacity,background-color] duration-150 hover:bg-wash/[0.06] hover:text-twilight-text hover:opacity-100 disabled:pointer-events-none",
             className,
         )}
         {...props}
