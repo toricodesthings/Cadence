@@ -1,48 +1,10 @@
 import { useState } from "react";
-import { UserRound } from "lucide-react";
 import type { ListPerson } from "@cadence/contracts/sharing";
 import type { Project } from "@cadence/contracts/project";
 import { useListPeople, usePersonInList } from "../../hooks/sharing/use-list-people";
 import { PickerSurface } from "../shared/PickerSurface";
 import { ProfileCard } from "./ProfileCard";
-import { pictureSrc } from "../../lib/env";
-
-const SIZES = {
-    16: "size-4 text-[9px]",
-    18: "size-[18px] text-[10px]",
-    24: "size-6 text-[11px]",
-    32: "size-8 text-xs",
-} as const;
-
-export function AvatarFace({
-    person,
-    size,
-    className = "",
-}: {
-    person: Pick<ListPerson, "name" | "image"> | undefined;
-    size: keyof typeof SIZES;
-    className?: string;
-}) {
-    const [failedImage, setFailedImage] = useState<string | null>(null);
-    const face = `${SIZES[size]} shrink-0 overflow-hidden rounded-full bg-twilight-surface ring-1 ring-twilight-border ${className}`;
-    if (person?.image && failedImage !== person.image) {
-        return (
-            <img
-                src={pictureSrc(person.image)}
-                alt=""
-                referrerPolicy="no-referrer"
-                onError={() => setFailedImage(person.image ?? null)}
-                className={`${face} object-cover`}
-            />
-        );
-    }
-    const initial = person?.name?.trim().charAt(0).toUpperCase();
-    return (
-        <span className={`${face} inline-flex items-center justify-center font-medium text-twilight-text-soft`}>
-            {initial || <UserRound className="size-[60%]" aria-hidden="true" />}
-        </span>
-    );
-}
+import { AvatarFace, type FaceSize } from "./AvatarFace";
 
 export function ProfileFace({
     person,
@@ -59,7 +21,7 @@ export function ProfileFace({
     projectId?: string;
     former?: boolean;
     showRole?: boolean;
-    size?: keyof typeof SIZES;
+    size?: FaceSize;
     tip?: string;
     className?: string;
 }) {
@@ -103,7 +65,7 @@ export function PersonAvatar({
 }: {
     projectId: string | null | undefined;
     userId: string | null | undefined;
-    size?: keyof typeof SIZES;
+    size?: FaceSize;
     tip?: string;
     className?: string;
 }) {
@@ -122,7 +84,7 @@ export function PersonAvatar({
     );
 }
 
-export function ListOwnerFace({ project, size = 16 }: { project: Project; size?: keyof typeof SIZES }) {
+export function ListOwnerFace({ project, size = 16 }: { project: Project; size?: FaceSize }) {
     const { data: people } = useListPeople(project);
     return <AvatarFace person={people?.find((person) => person.userId === project.userId)} size={size} />;
 }

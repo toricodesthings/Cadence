@@ -8,7 +8,7 @@ import { memberView } from "../../../db/schema/columns";
 import { withLoadShares } from "../../../platform/load-share";
 import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
-import { clampLimit, readUserSettings, refuse, toolRunner, type AgentContext } from "./index";
+import { clampLimit, readUserSettings, refuse, toolRunner, type AgentContext } from "./runtime";
 import { taskCoreColumns } from "./tasks";
 import { inDayWindow, readTasks } from "../../tasks/tasks.service";
 import { sharedTaskMeta } from "./shared-guard";

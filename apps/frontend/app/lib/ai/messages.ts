@@ -55,20 +55,11 @@ export function lastMessageIndex(messages: readonly UIMessage[], role: UIMessage
 export function describeThread(messages: readonly UIMessage[], status: ChatStatus) {
     const lastUserIndex = lastMessageIndex(messages, "user");
     const lastAssistantIndex = lastMessageIndex(messages, "assistant");
-    let hasText = false;
-    let replyStarted = false;
-    if (lastUserIndex >= 0) {
-        for (const message of messages.slice(lastUserIndex + 1)) {
-            if (message.role !== "assistant") continue;
-            for (const part of message.parts) {
-                if (part.type === "text" && part.text) {
-                    hasText = true;
-                    replyStarted = true;
-                }
-                if (part.type === "reasoning" || isAssistantToolPart(part)) replyStarted = true;
-            }
-        }
-    }
+    const replyParts = (lastUserIndex >= 0 ? messages.slice(lastUserIndex + 1) : [])
+        .filter((message) => message.role === "assistant")
+        .flatMap((message) => message.parts);
+    const hasText = replyParts.some((part) => part.type === "text" && part.text);
+    const replyStarted = hasText || replyParts.some((part) => part.type === "reasoning" || isAssistantToolPart(part));
     const receiptState = replyStarted ? "read" : status === "streaming" ? "delivered" : "sent";
     return {
         lastUserIndex,

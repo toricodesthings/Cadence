@@ -17,7 +17,7 @@ import { withinDailyBudget } from "../../../platform/daily-budget";
 import { logger, hashIdentifier, issuesFromError } from "../../../platform/log";
 import { aiMemories } from "../../../db/schema";
 import type { Env } from "../../../types/env";
-import { escapeLike, fenceUntrusted, once, refuse, safeExecute, type AgentContext } from "./index";
+import { escapeLike, fenceUntrusted, once, refuse, safeExecute, type AgentContext } from "./runtime";
 import { cleanText, isInstructionShaped } from "../memory/candidates";
 import { embedTexts, getEmbeddingModelId } from "../memory/embedding";
 import { consolidate } from "../memory/consolidate";

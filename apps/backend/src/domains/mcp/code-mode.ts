@@ -1,3 +1,4 @@
+import type { CodeSession } from "./code-host";
 import { DurableObject } from "cloudflare:workers";
 import {
     CodemodeConnector,
@@ -8,20 +9,13 @@ import {
 } from "@cloudflare/codemode";
 import { appOrigin, type Env } from "../../types/env";
 import { callDo } from "../../platform/log";
-import type { AgentContext } from "../ai/tools/index";
+import type { AgentContext } from "../ai/tools/runtime";
 import { codeTools, publicOutcome } from "./code-tools";
 import { installCadenceSearch } from "./method-search";
 import { instructions, publishedTools, type PublishedEntry } from "./server";
 
 installCadenceSearch();
 
-export type CodeSession = {
-    userId: string;
-    connectionId: string;
-    scopes: string[];
-    memoryOn: boolean;
-    ctx: Omit<AgentContext, "waitUntil">;
-};
 export type CodeDecision = { code: string } | { executionId: string; decision: "approve" | "reject" | "undo" };
 export type CodeOutcome = { status: string; executionId: string; [key: string]: unknown };
 
@@ -137,9 +131,6 @@ export class CodeModeHost extends DurableObject<Env> {
         await this.ctx.storage.deleteAll();
     }
 }
-
-export const codeHost = (env: Env, userId: string) =>
-    env.CODE_MODE!.get(env.CODE_MODE!.idFromName(userId), { locationHint: "enam" });
 
 export function forgetCodeMode(env: Env, userId: string, connectionId?: string): Promise<void> {
     return callDo(env.CODE_MODE, userId, "mcp", "code_mode_forget_failed", (host) =>

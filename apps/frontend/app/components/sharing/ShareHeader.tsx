@@ -8,13 +8,10 @@ import { isSharedList } from "../../hooks/sharing/use-list-access";
 import { useListPeople } from "../../hooks/sharing/use-list-people";
 import { useListPresence } from "../../hooks/sharing/use-list-presence";
 import { SPRINGS } from "../../lib/constants/motion";
-import { AvatarFace } from "./PersonAvatar";
-import { ProfileCard } from "./ProfileCard";
+import { AvatarFace } from "./AvatarFace";
+import { ProfileCard, roleRing } from "./ProfileCard";
 
 const STACK = 3;
-
-export const roleRing = (role: string | undefined) =>
-    role === "view" ? "!ring-[3px] !ring-twilight-border" : "!ring-[3px] !ring-accent-primary/40";
 
 export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () => void }) {
     const owner = project.access === "owner";

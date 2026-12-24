@@ -4,7 +4,7 @@ import { and, asc, eq, ilike } from "drizzle-orm";
 import { insertTagSchema } from "@cadence/contracts/tag";
 import { tags } from "../../../db/schema";
 import type { Env } from "../../../types/env";
-import { escapeLike, MAX_LIST_LIMIT, pageOf, toolRunner, type AgentContext } from "./index";
+import { escapeLike, MAX_LIST_LIMIT, pageOf, toolRunner, type AgentContext } from "./runtime";
 import { toMinimalTag } from "./projections";
 import { offsetSchema } from "./drafts";
 import { TAG_COLOR_NAMES, TAG_PALETTE } from "@cadence/contracts/constants";

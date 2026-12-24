@@ -16,17 +16,14 @@ import { AppError } from "../../platform/errors";
 import { hashIdentifier, logger } from "../../platform/log";
 import { appOrigin, type Env } from "../../types/env";
 import { forgetCodeMode } from "./code-mode";
+import { liveConnection, mcpOrigin, type McpProps } from "./connection";
 import { serveMcp } from "./server";
-
-export type McpProps = { userId: string; connectionId: string };
 
 type Approval = { userId: string; requestHash: string; scopes: McpScope[] };
 
-const DEFAULT_MCP_ORIGIN = "https://mcp.cadenceapp.cloud";
 const REQUEST_TTL = 600;
 const APPROVAL_TTL = 300;
 
-export const mcpOrigin = (env: Env) => (env.MCP_ORIGIN ?? DEFAULT_MCP_ORIGIN).replace(/\/$/, "");
 const requestKey = (hash: string) => `cadence:mcp-request:${hash}`;
 const approvalKey = (id: string) => `cadence:mcp-approval:${id}`;
 
@@ -301,9 +298,6 @@ async function revokeGrants(
         });
     }
 }
-
-export const liveConnection = (userId: string, connectionId: string) =>
-    and(eq(mcpConnections.id, connectionId), eq(mcpConnections.userId, userId), isNull(mcpConnections.revokedAt));
 
 export async function revokeConnection(env: Env, userId: string, connectionId: string): Promise<boolean> {
     const [row] = await withRls(getDbClient(env), userId, (tx) =>

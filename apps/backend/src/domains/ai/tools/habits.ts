@@ -5,7 +5,7 @@ import { z } from "zod";
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { habitLogs, habitTags } from "../../../db/schema";
 import type { Env } from "../../../types/env";
-import { clampLimit, pageOf, sharedLive, toolRunner, type AgentContext } from "./index";
+import { clampLimit, pageOf, sharedLive, toolRunner, type AgentContext } from "./runtime";
 import { toMinimalHabit } from "./projections";
 import { offsetSchema } from "./drafts";
 import { readSnapshotRoutines, routinesDue, type SnapshotRoutineReader } from "./routine-reads";

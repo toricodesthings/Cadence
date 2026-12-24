@@ -4,7 +4,8 @@ import type { Task } from "@cadence/contracts/task";
 import { useTaskAccess } from "../../hooks/sharing/use-list-access";
 import { usePersonInList } from "../../hooks/sharing/use-list-people";
 
-import { AvatarFace, PersonAvatar } from "./PersonAvatar";
+import { AvatarFace } from "./AvatarFace";
+import { PersonAvatar } from "./PersonAvatar";
 
 type SharedMarkTask = Pick<Task, "projectId" | "createdBy" | "takenBy">;
 

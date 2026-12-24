@@ -7,7 +7,8 @@ vi.mock("../../../../../src/platform/db", async () => ({
     getDbClient: (await import("../../../../support/db")).getTestDb,
 }));
 
-import { buildToolRegistry, type AgentContext } from "../../../../../src/domains/ai/tools/index";
+import { buildToolRegistry } from "../../../../../src/domains/ai/tools/index";
+import { type AgentContext } from "../../../../../src/domains/ai/tools/runtime";
 import { noteRoutes } from "../../../../../src/domains/notes/notes.route";
 import { personalEventRoutes } from "../../../../../src/domains/personal-events/personal-events.route";
 import { personalEventSharingRoutes } from "../../../../../src/domains/personal-events/personal-event-sharing.route";

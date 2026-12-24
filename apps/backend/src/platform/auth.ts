@@ -156,6 +156,23 @@ export async function markSessionRevoked(
     });
 }
 
+async function readRevokedAt(env: Env, userId: string, known: number): Promise<number> {
+    const redis = getRateLimitRedis(env);
+    if (!redis) return known;
+    const now = Date.now();
+    let revokedAt = known;
+    try {
+        const stored = await redis.get(revokedKey(await hashIdentifier(userId)));
+        const parsed = stored !== null && stored !== undefined ? Number(stored) : 0;
+        if (Number.isFinite(parsed) && parsed > revokedAt) {
+            revokedAt = parsed;
+            setBounded(revokedBefore, userId, revokedAt);
+        }
+        setBounded(revokedCheckedAt, userId, now);
+    } catch {}
+    return revokedAt;
+}
+
 export async function isSessionRevoked(
     env: Env,
     userId: string,
@@ -167,23 +184,9 @@ export async function isSessionRevoked(
         return true;
     }
 
-    const now = Date.now();
     const lastChecked = revokedCheckedAt.get(userId);
-    const shouldQueryRedis =
-        options?.fresh === true || lastChecked === undefined || now - lastChecked >= REVOKED_CHECK_TTL_MS;
-    if (shouldQueryRedis) {
-        const redis = getRateLimitRedis(env);
-        if (redis) {
-            try {
-                const stored = await redis.get(revokedKey(await hashIdentifier(userId)));
-                const parsed = stored !== null && stored !== undefined ? Number(stored) : 0;
-                if (Number.isFinite(parsed) && parsed > revokedAt) {
-                    revokedAt = parsed;
-                    setBounded(revokedBefore, userId, revokedAt);
-                }
-                setBounded(revokedCheckedAt, userId, now);
-            } catch {}
-        }
+    if (options?.fresh === true || lastChecked === undefined || Date.now() - lastChecked >= REVOKED_CHECK_TTL_MS) {
+        revokedAt = await readRevokedAt(env, userId, revokedAt);
     }
 
     if (revokedAt <= 0) return false;
@@ -293,6 +296,19 @@ export async function verifyAppToken(
     }
 }
 
+// A database failure here must not fail the request; an AppError (deleted account) must.
+async function syncUser(env: Env, userId: string, authorization: string) {
+    try {
+        await tracing.enterSpan("auth.user.ensure", () => ensureUserExists(env, userId, authorization));
+    } catch (dbErr) {
+        if (dbErr instanceof AppError) throw dbErr;
+        logger.error("auth", "user_sync_failed", {
+            userHash: await hashIdentifier(userId),
+            issues: issuesFromError(dbErr),
+        });
+    }
+}
+
 export const authMiddleware = createMiddleware<{
     Bindings: Env;
     Variables: AuthVariables;
@@ -309,17 +325,7 @@ export const authMiddleware = createMiddleware<{
         c.set("userId", userId);
 
         const isWrite = c.req.method !== "GET" && c.req.method !== "HEAD";
-        if (isWrite) {
-            try {
-                await tracing.enterSpan("auth.user.ensure", () => ensureUserExists(c.env, userId, header));
-            } catch (dbErr) {
-                if (dbErr instanceof AppError) throw dbErr;
-                logger.error("auth", "user_sync_failed", {
-                    userHash: await hashIdentifier(userId),
-                    issues: issuesFromError(dbErr),
-                });
-            }
-        }
+        if (isWrite) await syncUser(c.env, userId, header);
     } catch (e: unknown) {
         return respondWithError(c, e instanceof AppError ? e : classifyAuthFailure(e));
     }

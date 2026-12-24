@@ -6,7 +6,7 @@ import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { checkIdempotency, recordMutation } from "../../../platform/idempotency";
 import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
-import { clampLimit, pageOf, toolRunner, type AgentContext } from "./index";
+import { clampLimit, pageOf, toolRunner, type AgentContext } from "./runtime";
 import { toMinimalInboxItem } from "./projections";
 import { NOTE_READ_LIMIT, offsetSchema } from "./drafts";
 import { deleteCaptures, processCapture, unprocessCapture, updateCapture } from "../../inbox/inbox.service";

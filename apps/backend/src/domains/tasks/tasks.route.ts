@@ -51,19 +51,18 @@ import {
     justCompleted,
     moveTaskToSharedList,
     hydrateTasks,
-    overlayPersonalReminders,
     placeTasks,
     rescheduleTasks,
     setTaskState,
     slotsOf,
     temporalColumns,
-    toTask,
     trackTaskChanges,
     updateTask,
     upsertPersonalReminder,
     withTagIds,
     type TaskSlot,
 } from "./tasks.service";
+import { overlayPersonalReminders, toTask } from "./task-rows";
 import { userZone } from "../../platform/user-zone";
 import type { Zone } from "@cadence/domain/time";
 import type { Task, TaskRow } from "@cadence/contracts/task";

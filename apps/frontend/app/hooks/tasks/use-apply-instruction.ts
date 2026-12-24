@@ -55,12 +55,15 @@ export function useApplyInstruction() {
             busy.current = true;
             const { addTagIds, ...fields } = patch;
             const before = new Map(tasks.map((t) => [t.id, pick(t, Object.keys(fields))]));
+            const save = async (task: Task) => {
+                if (Object.keys(fields).length) await update.mutateAsync({ id: task.id, ...fields });
+                for (const tagId of addTagIds ?? [])
+                    if (!task.tagIds?.includes(tagId)) await addTag.mutateAsync({ taskId: task.id, tagId });
+            };
             try {
                 for (const task of tasks.slice(0, MAX_BATCH)) {
                     try {
-                        if (Object.keys(fields).length) await update.mutateAsync({ id: task.id, ...fields });
-                        for (const tagId of addTagIds ?? [])
-                            if (!task.tagIds?.includes(tagId)) await addTag.mutateAsync({ taskId: task.id, tagId });
+                        await save(task);
                         result.ok.push(task.id);
                     } catch {
                         result.failed.push(task.id);

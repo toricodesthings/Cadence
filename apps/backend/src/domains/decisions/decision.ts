@@ -76,6 +76,16 @@ export interface DecisionResult {
     outcome: DecisionOutcome;
 }
 
+// undefined when the model abstained, null when it named an option that was never offered.
+function chosenId(q: DecisionQuestion, best: string | null): string | null | undefined {
+    if (q.type === "score") {
+        const level = best !== null ? Number(best) : NaN;
+        return Number.isInteger(level) && level >= 0 && level < q.levels.length ? String(level) : undefined;
+    }
+    if (!best || best === "none") return undefined;
+    return q.candidates.slice(0, MAX_OPTIONS)[Number(/^o(\d+)$/.exec(best)?.[1]) - 1]?.id ?? null;
+}
+
 export type DecisionQuestion =
     | { type: "choice"; instructions: string; candidates: DecisionCandidate[] }
     | { type: "score"; instructions: string; levels: string[] };
@@ -185,21 +195,10 @@ export async function decide(
                 probability < threshold
                     ? finish(name, "below_threshold", meta, { probability, top: id })
                     : finish(name, "chose", meta, { id, top: id, probability });
-            if (q.type === "score") {
-                const level = best !== null ? Number(best) : NaN;
-                if (!Number.isInteger(level) || level < 0 || level >= q.levels.length)
-                    finish(name, "abstained", meta, { probability });
-                else settle(String(level));
-                continue;
-            }
-            const candidates = q.candidates.slice(0, MAX_OPTIONS);
-            if (!best || best === "none") {
-                finish(name, "abstained", meta, { probability });
-                continue;
-            }
-            const picked = candidates[Number(/^o(\d+)$/.exec(best)?.[1]) - 1];
-            if (!picked) finish(name, "error", meta);
-            else settle(picked.id);
+            const id = chosenId(q, best);
+            if (id === undefined) finish(name, "abstained", meta, { probability });
+            else if (id === null) finish(name, "error", meta);
+            else settle(id);
         }
         log(meta);
         return out;

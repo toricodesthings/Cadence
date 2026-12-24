@@ -20,6 +20,12 @@ import { eq } from "drizzle-orm";
 import { todayIn } from "@cadence/domain/time";
 import { suggestSteps } from "../../src/domains/ai/steps";
 
+function dropReasoning(messages: any[]) {
+    for (const m of messages)
+        if (m.role === "assistant" && Array.isArray(m.content))
+            m.content = m.content.filter((p: any) => p.type !== "reasoning");
+}
+
 const TZ = "America/Toronto";
 const NOW = "2026-09-23T14:00:00.000Z";
 const TODAY = "2026-09-23";
@@ -125,11 +131,7 @@ async function converse(
         const modelId = routed
             ? pickChatModel(env, { text: request, attachmentCount: image ? 1 : 0 }, models.at(-1))
             : getModelId(env);
-        if (models.length && models.at(-1) !== modelId) {
-            for (const m of messages)
-                if (m.role === "assistant" && Array.isArray(m.content))
-                    m.content = m.content.filter((p: any) => p.type !== "reasoning");
-        }
+        if (models.length && models.at(-1) !== modelId) dropReasoning(messages);
         models.push(modelId);
         const { agent, turnContext } = await getAgentInstance(env, userId, {
             ...variant,

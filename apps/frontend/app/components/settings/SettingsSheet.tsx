@@ -8,7 +8,7 @@ import { UtilitySheet } from "../shared/UtilitySheet";
 import { NAV_GROUP, NAV_GROUP_LABEL, NavigationRow } from "../layout/NavigationRow";
 import { SettingsContent, SETTINGS_CATEGORIES, settingsTab } from "./SettingsContent";
 import { SignOutButton } from "./SignOutButton";
-import { AvatarFace } from "../sharing/PersonAvatar";
+import { AvatarFace } from "../sharing/AvatarFace";
 
 interface MenuGroup {
     label: string;

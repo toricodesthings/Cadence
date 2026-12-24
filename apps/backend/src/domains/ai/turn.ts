@@ -9,7 +9,8 @@ import { calendarTools, dayHours, routinesDue } from "./tools/calendar";
 import { habitTools } from "./tools/habits";
 import { readSnapshotRoutines, type SnapshotRoutineReader } from "./tools/routine-reads";
 import type { Env } from "../../types/env";
-import type { AgentContext, buildToolRegistry } from "./tools/index";
+import type { buildToolRegistry } from "./tools/index";
+import type { AgentContext } from "./tools/runtime";
 import type { projectEvents } from "./tools/events";
 
 type SnapshotTools = Pick<

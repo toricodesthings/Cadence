@@ -11,13 +11,8 @@ import {
 } from "../../../../../src/domains/ai/tools/projections";
 import { taskDay } from "@cadence/domain/task-recurrence";
 import { TOOL_CATALOG } from "@cadence/contracts/ai-tools";
-import {
-    buildToolRegistry,
-    clampLimit,
-    MAX_LIST_LIMIT,
-    safeExecute,
-    slimSchema,
-} from "../../../../../src/domains/ai/tools/index";
+import { buildToolRegistry, slimSchema } from "../../../../../src/domains/ai/tools/index";
+import { clampLimit, MAX_LIST_LIMIT, safeExecute } from "../../../../../src/domains/ai/tools/runtime";
 import { AppError } from "../../../../../src/platform/errors";
 import { taskDraftSchema } from "../../../../../src/domains/ai/tools/drafts";
 import { approvalFor, needsTap } from "../../../../../src/domains/ai/safety/approval";

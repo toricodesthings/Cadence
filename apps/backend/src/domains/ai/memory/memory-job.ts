@@ -164,6 +164,20 @@ async function followUpLearn(env: Env, userId: string, activeAt: string | null) 
     await sendMemoryMessages(env, [{ kind: "learn", userId, at: new Date().toISOString() }], delaySeconds);
 }
 
+async function runMemoryMessage(env: Env, { kind, userId, at }: typeof memoryMessageSchema._output) {
+    if (kind === "nightly") {
+        const result = await nightlyForUser(env, userId, new Date(at));
+        if (!result) throw new Error("nightly failed");
+        return { changes: result.expired + result.decayed + result.merged + result.activity, learned: 0 };
+    }
+    if (kind === "scrub") {
+        return { changes: await withRls(getDbClient(env), userId, (tx) => scrubForgotten(tx, userId)), learned: 0 };
+    }
+    const result = await learnForUser(env, userId, new Date());
+    await followUpLearn(env, userId, result.activeAt);
+    return { changes: 0, learned: result.learned };
+}
+
 export async function handleMemoryBatch(batch: MessageBatch<unknown>, env: Env): Promise<void> {
     let done = 0;
     let retried = 0;
@@ -176,19 +190,10 @@ export async function handleMemoryBatch(batch: MessageBatch<unknown>, env: Env):
             msg.ack();
             continue;
         }
-        const { kind, userId, at } = parsed.data;
         try {
-            if (kind === "nightly") {
-                const result = await nightlyForUser(env, userId, new Date(at));
-                if (!result) throw new Error("nightly failed");
-                changes += result.expired + result.decayed + result.merged + result.activity;
-            } else if (kind === "scrub") {
-                changes += await withRls(getDbClient(env), userId, (tx) => scrubForgotten(tx, userId));
-            } else {
-                const result = await learnForUser(env, userId, new Date());
-                learned += result.learned;
-                await followUpLearn(env, userId, result.activeAt);
-            }
+            const worked = await runMemoryMessage(env, parsed.data);
+            changes += worked.changes;
+            learned += worked.learned;
             msg.ack();
             done++;
         } catch {

@@ -1,13 +1,12 @@
+import { overlayPersonalReminders, toTask } from "./task-rows";
 import { OPEN_TASK_STATES } from "@cadence/contracts/task";
 import { and, asc, eq, inArray, isNull, ne, notInArray, sql, type SQL } from "drizzle-orm";
 import { tracing } from "cloudflare:workers";
 import type {
     BatchReschedule,
-    EffortLevel,
     InsertTask,
     PlaceTaskItem,
     Task,
-    TaskPriority,
     TaskRow,
     TaskState,
     UpdateTask,
@@ -46,6 +45,7 @@ const WHEN_COLUMNS = {
 };
 
 export { buildTaskWhereClause, hasNoDay, inDayWindow, onOrBefore, readTasks } from "./tasks.read";
+export { overlayPersonalReminders, toTask };
 
 type NewTask = Omit<typeof tasks.$inferInsert, "userId"> & { effortOrigin?: "manual" | "accepted" | null };
 type TaskPatch = Omit<UpdateTask, "expectedUpdatedAt" | "findTime">;
@@ -155,45 +155,6 @@ export function trackTaskChanges(
         ...completed.map(() => ({ event: "task.complete" })),
     ];
     logUsage(events, "backend");
-}
-
-export function toTask(
-    row: TaskRow & Pick<Task, "seriesId" | "isRecurringInstance" | "occurrenceStart" | "occurrenceEnd">,
-    tagIds: string[],
-): Task {
-    return {
-        ...row,
-        priority: row.priority as TaskPriority,
-        effort: row.effort as EffortLevel | null,
-        effortGuess: row.effortGuess as EffortLevel | null,
-        effortGuessSource: row.effortGuessSource as Task["effortGuessSource"],
-        tagIds,
-    };
-}
-
-export async function overlayPersonalReminders<
-    T extends Pick<TaskRow, "id" | "userId" | "reminderAt" | "reminderSilenced">,
->(tx: Tx, callerId: string, rows: T[]): Promise<T[]> {
-    const guestIds = rows.filter((row) => row.userId !== callerId).map((row) => row.id);
-    if (!guestIds.length) return rows;
-    const personal = await tx
-        .select({
-            taskId: taskPersonal.taskId,
-            reminderAt: taskPersonal.reminderAt,
-            reminderSilenced: taskPersonal.reminderSilenced,
-        })
-        .from(taskPersonal)
-        .where(and(eq(taskPersonal.userId, callerId), inArray(taskPersonal.taskId, guestIds)));
-    const byTask = new Map(personal.map((p) => [p.taskId, p]));
-    return rows.map((row) => {
-        if (row.userId === callerId) return row;
-        const own = byTask.get(row.id);
-        return {
-            ...row,
-            reminderAt: own?.reminderAt ?? null,
-            reminderSilenced: own?.reminderSilenced ?? false,
-        };
-    });
 }
 
 export async function upsertPersonalReminder(

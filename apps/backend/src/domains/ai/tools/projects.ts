@@ -11,7 +11,7 @@ import { assertProjectOwnership } from "../../../platform/ownership";
 import { listAccess, requireEdit, requireOwner, type ListAccess } from "../../../platform/list-access";
 import type { Tx } from "../../../types/db";
 import type { Env } from "../../../types/env";
-import { escapeLike, MAX_LIST_LIMIT, sharedLive, toolRunner, type AgentContext } from "./index";
+import { escapeLike, MAX_LIST_LIMIT, sharedLive, toolRunner, type AgentContext } from "./runtime";
 import { toMinimalProject } from "./projections";
 import { sharedListPeople, sharedProjectMeta } from "./shared-guard";
 import { createProject, deleteProject, updateProject } from "../../projects/projects.service";

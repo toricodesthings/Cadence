@@ -8,7 +8,7 @@ import { RoutineMark } from "../components/habits/RoutineMark";
 import { Button } from "../components/primitives/Button";
 import { CardPage, rise, stagger } from "../components/shared/CardPage";
 import { Loading } from "../components/shared/Loading";
-import { AvatarFace } from "../components/sharing/PersonAvatar";
+import { AvatarFace } from "../components/sharing/AvatarFace";
 import { EmptyState } from "../components/tasks/EmptyState";
 import { useAuthState } from "../hooks/auth/use-auth-state";
 import { usePersonalEvents } from "../hooks/calendar/use-personal-events";

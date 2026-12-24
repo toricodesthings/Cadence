@@ -7,7 +7,8 @@ import { users, userMetrics } from "../../db/schema";
 import { SIGNALS_MAX_AGE_MS, computeWorkloadSignals, signalsStale } from "../../platform/metrics";
 import { logger, hashIdentifier, issuesFromError } from "../../platform/log";
 import { SETTINGS_DEFAULTS, type UserSettings } from "@cadence/contracts/settings";
-import { buildToolRegistry, type AgentContext } from "./tools/index";
+import { buildToolRegistry } from "./tools/index";
+import { type AgentContext } from "./tools/runtime";
 import {
     composePrompt,
     isWorkloadHigh,

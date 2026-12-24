@@ -8,7 +8,7 @@ import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
 import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
-import type { AgentContext } from "./index";
+import type { AgentContext } from "./runtime";
 
 const fieldAskOf = (settings: unknown) =>
     (settings as { assistant?: { fieldAsk?: FieldAskState | null } } | null)?.assistant?.fieldAsk ?? null;

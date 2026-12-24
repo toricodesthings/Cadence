@@ -204,42 +204,46 @@ it.skipIf(!env.OPENROUTER_API_KEY)(
                 console.log("Waiting six actual minutes without cache keepalives");
                 await waitForCacheDeadline(Date.now() + 360_000);
             }
-            for (let repetition = 0; repetition < repetitions; repetition++) {
-                const order = [...CACHE_VARIANTS.slice(repetition), ...CACHE_VARIANTS.slice(0, repetition)];
-                for (const variant of order) {
-                    const key = `${namespaces[repetition]}:${variant}`;
-                    const primary = ["cold", "warm", "6-minute-return", "over-20-blocks"].includes(stage);
-                    const memoryOn = stage !== "memory-off";
-                    const f = cacheFixture(
-                        env,
-                        namespaces[repetition],
-                        variant,
-                        memoryOn,
-                        stage === "deployment-change" ? "b" : "a",
-                        personas[repetition],
+            const runs = Array.from({ length: repetitions }, (_, repetition) =>
+                [...CACHE_VARIANTS.slice(repetition), ...CACHE_VARIANTS.slice(0, repetition)].map((variant) => ({
+                    repetition,
+                    variant,
+                })),
+            ).flat();
+            for (const { repetition, variant } of runs) {
+                const key = `${namespaces[repetition]}:${variant}`;
+                const primary = ["cold", "warm", "6-minute-return", "over-20-blocks"].includes(stage);
+                const memoryOn = stage !== "memory-off";
+                const f = cacheFixture(
+                    env,
+                    namespaces[repetition],
+                    variant,
+                    memoryOn,
+                    stage === "deployment-change" ? "b" : "a",
+                    personas[repetition],
+                );
+                const history = primary ? (conversations.get(key) ?? []) : [];
+                if (stage === "over-20-blocks")
+                    history.push(
+                        ...Array.from({ length: 11 }, (_, i) => [
+                            { role: "user" as const, content: `Synthetic exchange ${i}` },
+                            { role: "assistant" as const, content: "Ready." },
+                        ]).flat(),
                     );
-                    const history = primary ? (conversations.get(key) ?? []) : [];
-                    if (stage === "over-20-blocks")
-                        for (let i = 0; i < 11; i++)
-                            history.push(
-                                { role: "user", content: `Synthetic exchange ${i}` },
-                                { role: "assistant", content: "Ready." },
-                            );
-                    history.push({
-                        role: "user",
-                        content: `Reply with exactly Ready. Do not call tools. Synthetic ${stage}.\n\n${f.context}`,
-                    });
-                    const response = await call(
-                        variant,
-                        stage,
-                        history,
-                        memoryOn,
-                        stage === "deployment-change" ? "b" : "a",
-                        false,
-                        repetition,
-                    );
-                    if (primary) conversations.set(key, [...history, ...response]);
-                }
+                history.push({
+                    role: "user",
+                    content: `Reply with exactly Ready. Do not call tools. Synthetic ${stage}.\n\n${f.context}`,
+                });
+                const response = await call(
+                    variant,
+                    stage,
+                    history,
+                    memoryOn,
+                    stage === "deployment-change" ? "b" : "a",
+                    false,
+                    repetition,
+                );
+                if (primary) conversations.set(key, [...history, ...response]);
             }
         }
         if (profile === "probe")

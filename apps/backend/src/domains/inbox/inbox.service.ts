@@ -9,14 +9,8 @@ import { assertListRoom, listAccess, requireEdit, taskAccess, type ListAccess } 
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import type { Tx } from "../../types/db";
 import { sourceSurfaceSchema } from "@cadence/contracts/task";
-import {
-    effortProvenance,
-    overlayPersonalReminders,
-    temporalColumns,
-    toTask,
-    upsertPersonalReminder,
-    withTagIds,
-} from "../tasks/tasks.service";
+import { effortProvenance, temporalColumns, upsertPersonalReminder, withTagIds } from "../tasks/tasks.service";
+import { overlayPersonalReminders, toTask } from "../tasks/tasks.service";
 import { userZone } from "../../platform/user-zone";
 import type { Zone } from "@cadence/domain/time";
 import { inferTaskFieldsFromParse } from "@cadence/domain/nlp-draft";

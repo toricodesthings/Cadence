@@ -174,6 +174,22 @@ const upstreamError = (c: AppContext, message: string, retryable = false) =>
         PRIVATE_NO_STORE,
     );
 
+async function nagerSubdivisions(year: number | string, cc: string): Promise<HolidaySubdivisionOption[] | null> {
+    try {
+        const res = await upstreamFetch(
+            "nager",
+            `${NAGER_BASE}/PublicHolidays/${year}/${encodeURIComponent(cc)}`,
+            86400,
+        );
+        if (!res.ok) return null;
+        const holidays = (await res.json()) as Array<{ types: string[]; counties: string[] | null }>;
+        const codes = holidays.filter((h) => h.types.includes("Public")).flatMap((h) => h.counties ?? []);
+        return [...new Set(codes)].map((code) => ({ code, label: code }));
+    } catch {
+        return null;
+    }
+}
+
 export const proxyRoutes = new Hono<AppEnv>()
     .get("/weather", apiValidator("query", coordsQuerySchema), async (c) => {
         const { latitude, longitude } = c.req.valid("query");
@@ -349,27 +365,10 @@ export const proxyRoutes = new Hono<AppEnv>()
             }
         } catch {}
 
-        if (subdivisions.length === 0) {
-            try {
-                const res = await upstreamFetch(
-                    "nager",
-                    `${NAGER_BASE}/PublicHolidays/${year}/${encodeURIComponent(cc)}`,
-                    86400,
-                );
-                if (res.ok) {
-                    const holidays = (await res.json()) as Array<{
-                        types: string[];
-                        counties: string[] | null;
-                    }>;
-                    const codes = new Set<string>();
-                    for (const h of holidays) {
-                        if (!h.types.includes("Public")) continue;
-                        for (const county of h.counties ?? []) codes.add(county);
-                    }
-                    subdivisions = [...codes].map((code) => ({ code, label: code }));
-                    upstreamOk = true;
-                }
-            } catch {}
+        const fallback = subdivisions.length === 0 ? await nagerSubdivisions(year, cc) : null;
+        if (fallback) {
+            subdivisions = fallback;
+            upstreamOk = true;
         }
 
         if (!upstreamOk) return upstreamError(c, "Holiday service unavailable", true);

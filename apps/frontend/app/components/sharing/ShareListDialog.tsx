@@ -36,7 +36,7 @@ import {
 import { ShareSheetShell } from "./ShareSheetParts";
 import { toastName } from "../../lib/utils/undo-toast";
 import { SPRINGS } from "../../lib/constants/motion";
-import { AvatarFace } from "./PersonAvatar";
+import { AvatarFace } from "./AvatarFace";
 import { ProfileCard, ROLE_ICON, ROLE_LABEL, tagOf } from "./ProfileCard";
 
 const ROLES: { role: ShareRole; label: string; icon: typeof Eye }[] = [

@@ -7,7 +7,7 @@ import { tasks } from "../../db/schema";
 import { memberView } from "../../db/schema/columns";
 import type { Tx } from "../../types/db";
 import { userZone } from "../../platform/user-zone";
-import { overlayPersonalReminders, toTask } from "./tasks.service";
+import { overlayPersonalReminders, toTask } from "./task-rows";
 
 export const inDayWindow = (from: LocalDate, to: LocalDate, zone: Zone): SQL => {
     const end = startOfDay(addDays(to, 1), zone);

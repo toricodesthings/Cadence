@@ -8,7 +8,7 @@ import { listPeople } from "../../sharing/sharing.service";
 import type { Tx } from "../../../types/db";
 import { overlayPersonalReminders } from "../../tasks/tasks.service";
 import type { TaskRow } from "@cadence/contracts/task";
-import type { AgentContext } from "./index";
+import type { AgentContext } from "./runtime";
 
 const nonEmpty = (ids?: (string | null | undefined)[]): string[] => [
     ...new Set((ids ?? []).filter((id): id is string => Boolean(id))),

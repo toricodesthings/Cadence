@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AppError } from "../../../platform/errors";
 import { eventAccess } from "../../../platform/list-access";
 import type { Env } from "../../../types/env";
-import { readUserSettings, sharedLive, toolRunner, type AgentContext } from "./index";
+import { readUserSettings, sharedLive, toolRunner, type AgentContext } from "./runtime";
 import { nextPersonalEventDay } from "@cadence/domain/reminders";
 import { personalEventSchema, type PersonalEvent, type SharedEvent } from "@cadence/contracts/personal-event";
 import {

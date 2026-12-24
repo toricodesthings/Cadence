@@ -16,11 +16,10 @@ export function citedFactIds(messages: readonly Message[]): string[] {
     const ids = new Set<string>();
     for (const message of messages) {
         if (message.role !== "assistant") continue;
-        for (const part of message.parts as Part[]) {
-            if (!isRead(part, "recall")) continue;
-            for (const fact of (part.output as { facts?: { id?: unknown }[] }).facts ?? [])
-                if (typeof fact.id === "string") ids.add(fact.id);
-        }
+        const facts = (message.parts as Part[])
+            .filter((part) => isRead(part, "recall"))
+            .flatMap((part) => (part.output as { facts?: { id?: unknown }[] }).facts ?? []);
+        for (const fact of facts) if (typeof fact.id === "string") ids.add(fact.id);
     }
     return [...ids];
 }

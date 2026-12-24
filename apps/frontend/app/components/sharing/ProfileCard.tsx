@@ -10,8 +10,10 @@ import { RoutineMark } from "../habits/RoutineMark";
 import { isSharedList } from "../../hooks/sharing/use-list-access";
 import { useListOnlineIds } from "../../hooks/sharing/use-list-presence";
 import { ProfileBanner } from "../shared/ProfileBanner";
-import { AvatarFace } from "./PersonAvatar";
-import { roleRing } from "./ShareHeader";
+import { AvatarFace } from "./AvatarFace";
+
+export const roleRing = (role: string | undefined) =>
+    role === "view" ? "!ring-[3px] !ring-twilight-border" : "!ring-[3px] !ring-accent-primary/40";
 
 export const ROLE_LABEL: Record<ListRole, string> = { owner: "Owner", edit: "Can edit", view: "Can view" };
 export const ROLE_ICON = { owner: UsersRound, edit: Pencil, view: Eye } as const;

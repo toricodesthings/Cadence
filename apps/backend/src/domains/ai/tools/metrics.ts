@@ -6,8 +6,8 @@ import { withRls } from "../../../platform/rls";
 import { userMetrics } from "../../../db/schema";
 import { computeWorkloadSignals, signalsStale } from "../../../platform/metrics";
 import type { Env } from "../../../types/env";
-import type { AgentContext } from "./index";
-import { safeExecute } from "./index";
+import type { AgentContext } from "./runtime";
+import { safeExecute } from "./runtime";
 
 export const metricTools = (env: Env, userId: string, _ctx?: AgentContext) => ({
     get_user_metrics: tool({

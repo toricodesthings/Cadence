@@ -6,7 +6,7 @@ import { savedFocusViews } from "../../../db/schema";
 import { throwIfNotFound } from "../../../platform/errors";
 import type { Env } from "../../../types/env";
 import type { Tx } from "../../../types/db";
-import { toolRunner, type AgentContext } from "./index";
+import { toolRunner, type AgentContext } from "./runtime";
 import { DEFAULT_DEFINITION } from "@cadence/nlp/focus-views";
 import {
     ensureFocusPresets,

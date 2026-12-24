@@ -7,7 +7,7 @@ import { Button } from "../primitives/Button";
 import { ConfirmDanger } from "../shared/ConfirmDanger";
 import { UtilitySheet } from "../shared/UtilitySheet";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
-import { AvatarFace } from "./PersonAvatar";
+import { AvatarFace } from "./AvatarFace";
 
 export function ShareSheetShell({
     title,

@@ -771,55 +771,9 @@
             }
         },
         {
-            "files": [
-                "apps/backend/src/domains/ai/ai.route.ts",
-                "apps/backend/src/domains/ai/memory/memory-job.ts",
-                "apps/backend/src/domains/ai/memory/replay.ts",
-                "apps/backend/src/domains/ai/tools/tasks.ts",
-                "apps/backend/src/domains/decisions/decision.ts",
-                "apps/backend/src/domains/proxy/proxy.route.ts",
-                "apps/backend/src/platform/auth.ts",
-                "apps/backend/tests/evals/assistant.eval.ts",
-                "apps/backend/tests/evals/cache.eval.ts",
-                "apps/frontend/app/hooks/tasks/use-apply-instruction.ts",
-                "apps/frontend/app/lib/ai/messages.ts",
-                "apps/frontend/app/lib/desktop-auth-session.ts"
-            ],
-            "rules": {
-                "eslint/max-depth": "off"
-            }
-        },
-        {
             "files": ["apps/backend/src/domains/ai/agent.ts"],
             "rules": {
                 "eslint/max-params": "off"
-            }
-        },
-        {
-            "files": [
-                "apps/backend/src/domains/ai/tools/calendar.ts",
-                "apps/backend/src/domains/ai/tools/events.ts",
-                "apps/backend/src/domains/ai/tools/focus-views.ts",
-                "apps/backend/src/domains/ai/tools/habits.ts",
-                "apps/backend/src/domains/ai/tools/inbox.ts",
-                "apps/backend/src/domains/ai/tools/index.ts",
-                "apps/backend/src/domains/ai/tools/memory.ts",
-                "apps/backend/src/domains/ai/tools/metrics.ts",
-                "apps/backend/src/domains/ai/tools/projects.ts",
-                "apps/backend/src/domains/ai/tools/settings.ts",
-                "apps/backend/src/domains/ai/tools/tags.ts",
-                "apps/backend/src/domains/ai/tools/tasks.ts",
-                "apps/backend/src/domains/mcp/code-mode.ts",
-                "apps/backend/src/domains/mcp/oauth.ts",
-                "apps/backend/src/domains/mcp/server.ts",
-                "apps/backend/src/domains/tasks/tasks.read.ts",
-                "apps/backend/src/domains/tasks/tasks.service.ts",
-                "apps/frontend/app/components/sharing/PersonAvatar.tsx",
-                "apps/frontend/app/components/sharing/ProfileCard.tsx",
-                "apps/frontend/app/components/sharing/ShareHeader.tsx"
-            ],
-            "rules": {
-                "import/no-cycle": "off"
             }
         },
         {

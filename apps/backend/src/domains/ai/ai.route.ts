@@ -811,27 +811,22 @@ export const aiRoutes = new Hono<AppEnv>()
         const userKey = await hashIdentifier(userId);
         await requestAbort(redis, userKey, sid).catch(() => {});
 
-        if (body.assistantMessage) {
+        const message = body.assistantMessage;
+        const meta = message ? await readMeta(redis, userKey, sid).catch(() => null) : null;
+        if (message && meta?.userId === userId && meta.messageId === message.id) {
             try {
-                const meta = await readMeta(redis, userKey, sid);
-                if (meta && meta.userId === userId && meta.messageId === body.assistantMessage.id) {
-                    assertMessageWithinCaps(body.assistantMessage);
-                    const parts = body.assistantMessage.parts.filter((part) => SNAPSHOT_PART_TYPES.has(part.type));
-                    if (parts.length > 0) {
-                        await withCallerRls(c, (tx) =>
-                            saveAssistantMessage(
-                                tx,
-                                userId,
-                                id,
-                                { ...body.assistantMessage!, parts },
-                                {
-                                    status: "aborted",
-                                    metadata: {},
-                                    onlyIfAbsent: true,
-                                },
-                            ),
-                        );
-                    }
+                assertMessageWithinCaps(message);
+                const parts = message.parts.filter((part) => SNAPSHOT_PART_TYPES.has(part.type));
+                if (parts.length > 0) {
+                    await withCallerRls(c, (tx) =>
+                        saveAssistantMessage(
+                            tx,
+                            userId,
+                            id,
+                            { ...message, parts },
+                            { status: "aborted", metadata: {}, onlyIfAbsent: true },
+                        ),
+                    );
                 }
             } catch {}
         }

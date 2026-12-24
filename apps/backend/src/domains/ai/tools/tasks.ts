@@ -7,7 +7,7 @@ import { and, asc, desc, eq, exists, gte, inArray, isNull, lte, ne, or, sql, typ
 import { savedFocusViews, tasks, subtasks, taskNotes, taskTags, tags } from "../../../db/schema";
 import { memberView } from "../../../db/schema/columns";
 import type { Env } from "../../../types/env";
-import { clampLimit, fenceUntrusted, readUserSettings, toolRunner, type AgentContext } from "./index";
+import { clampLimit, fenceUntrusted, readUserSettings, toolRunner, type AgentContext } from "./runtime";
 import { toMinimalTask, toMinimalSubtask, toMinimalTag, resolveDueWindow } from "./projections";
 import {
     NOTE_READ_LIMIT,
@@ -32,7 +32,6 @@ import {
     reorderTasks,
     rescheduleTasks,
     setTaskState,
-    toTask,
     updateTasks,
     upsertPersonalReminder,
     withTagIds,
@@ -40,8 +39,8 @@ import {
     hasNoDay,
     inDayWindow,
     onOrBefore,
-    overlayPersonalReminders,
 } from "../../tasks/tasks.service";
+import { toTask, overlayPersonalReminders } from "../../tasks/tasks.service";
 import { findOrCreateTags } from "../../tags/tags.service";
 import { processCapture } from "../../inbox/inbox.service";
 import { editSubtasks } from "../../subtasks/subtasks.service";
@@ -520,11 +519,16 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                                 [{ ...draft, tagIds: allTagIds, notBefore: hideUntil }],
                                 { createdBy: userId, tagOwnerId: userId },
                             );
-                            for (const item of made) {
-                                created.push({ taskId: item.taskId, title: item.title, subtaskIds: item.subtaskIds });
-                                if (destAccess && destAccess.audience.length > 1) {
-                                    liveChanges.push({ type: "task", task: toTask(item.row, item.tagIds) });
-                                }
+                            created.push(
+                                ...made.map(({ taskId, title, subtaskIds }) => ({ taskId, title, subtaskIds })),
+                            );
+                            if (destAccess && destAccess.audience.length > 1) {
+                                liveChanges.push(
+                                    ...made.map((item) => ({
+                                        type: "task" as const,
+                                        task: toTask(item.row, item.tagIds),
+                                    })),
+                                );
                             }
                             continue;
                         }
@@ -808,15 +812,11 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                         }
                         if (!guest && destAccess && destAccess.ownerId !== userId) {
                             await assertListRoom(tx, destAccess.listId);
-                            for (const id of group.ids) {
-                                const moved = await moveTaskToSharedList(
-                                    tx,
-                                    id,
-                                    destAccess.listId,
-                                    fields.sectionId ?? null,
+                            for (const id of group.ids)
+                                throwIfNotFound(
+                                    await moveTaskToSharedList(tx, id, destAccess.listId, fields.sectionId ?? null),
+                                    "Task or list",
                                 );
-                                if (!moved) throw new AppError(404, "NOT_FOUND", "Task or list not found");
-                            }
                             const { projectId: _p, sectionId: _s, ...remaining } = nonReminderFields;
                             const rows = await updateTasks(tx, destAccess.ownerId, {
                                 taskIds: group.ids,

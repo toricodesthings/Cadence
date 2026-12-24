@@ -134,32 +134,21 @@ export async function readDesktopAuthSession(): Promise<StoredDesktopAuthSession
     return memoryCache;
 }
 
+async function storeSecret(key: string, value: string | null | undefined): Promise<void> {
+    if (!value) await clearDesktopSecureSecret(key);
+    else if (!(await writeDesktopSecureSecret(key, value))) {
+        throw new Error("Secure desktop credential storage is unavailable.");
+    }
+}
+
 export async function writeDesktopAuthSession(session: StoredDesktopAuthSession): Promise<void> {
     memoryCache = session;
 
     const adapter = await getDesktopStore(DESKTOP_AUTH_STORE_NAME);
     if (adapter) {
         try {
-            if (session.jwt) {
-                const storedJwt = await writeDesktopSecureSecret(DESKTOP_AUTH_JWT_SECRET_KEY, session.jwt);
-                if (!storedJwt) {
-                    throw new Error("Secure desktop credential storage is unavailable.");
-                }
-            } else {
-                await clearDesktopSecureSecret(DESKTOP_AUTH_JWT_SECRET_KEY);
-            }
-
-            if (session.refreshToken) {
-                const storedRefresh = await writeDesktopSecureSecret(
-                    DESKTOP_AUTH_REFRESH_SECRET_KEY,
-                    session.refreshToken,
-                );
-                if (!storedRefresh) {
-                    throw new Error("Secure desktop credential storage is unavailable.");
-                }
-            } else {
-                await clearDesktopSecureSecret(DESKTOP_AUTH_REFRESH_SECRET_KEY);
-            }
+            await storeSecret(DESKTOP_AUTH_JWT_SECRET_KEY, session.jwt);
+            await storeSecret(DESKTOP_AUTH_REFRESH_SECRET_KEY, session.refreshToken);
 
             await adapter.set(DESKTOP_AUTH_STORAGE_KEY, {
                 data: { ...session.data, session: { ...session.data.session, token: undefined } },

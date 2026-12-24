@@ -1,4 +1,4 @@
-import { liveConnection } from "./oauth";
+import { liveConnection } from "./connection";
 import { McpServer, createMcpHandler, type CallToolResult } from "@modelcontextprotocol/server";
 import type { OAuthResourceContext } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
@@ -9,7 +9,8 @@ import { mcpConnectionScopes, mcpConnections, users } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { appOrigin, type Env } from "../../types/env";
-import { coreTools, dropPatterns, DRY_RUN_PREFIX, type AgentContext } from "../ai/tools/index";
+import { coreTools, dropPatterns } from "../ai/tools/index";
+import { DRY_RUN_PREFIX, type AgentContext } from "../ai/tools/runtime";
 import type { ErrorCode } from "@cadence/contracts/common";
 import { createErrorBody } from "../../platform/errors";
 import { version } from "../../../../../package.json";
@@ -19,9 +20,9 @@ import { loadSnapshot, userClock } from "../ai/turn";
 import { formatInZone } from "@cadence/domain/time";
 import { userZone } from "../../platform/user-zone";
 import { hashIdentifier } from "../../platform/log";
-import { mcpOrigin, type McpProps } from "./oauth";
+import { mcpOrigin, type McpProps } from "./connection";
 import { replanReminders } from "../push/reminder-clock";
-import { codeHost, type CodeSession } from "./code-mode";
+import { codeHost, type CodeSession } from "./code-host";
 
 type Effect = "read" | "write";
 

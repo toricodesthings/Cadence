@@ -3,7 +3,8 @@ import type { ListPerson } from "@cadence/contracts/sharing";
 import { isSharedEvent, useEventPeople } from "../../hooks/sharing/use-share-event";
 import { Users } from "lucide-react";
 import { SharedUsersMark } from "./SharedUsersMark";
-import { AvatarFace, ProfileFace } from "./PersonAvatar";
+import { AvatarFace } from "./AvatarFace";
+import { ProfileFace } from "./PersonAvatar";
 
 export function eventShareLabel(
     event: Partial<Pick<SharedEvent, "access" | "members">>,
