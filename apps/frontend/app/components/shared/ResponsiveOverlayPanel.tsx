@@ -153,9 +153,7 @@ export function ResponsiveOverlayPanel({
         panelRef.current = node;
         setPanel(node);
     }, []);
-    const openerFocus = useOpenerFocus({
-        onOpenAutoFocus: (event) => focusInitial(panelRef.current, event),
-    });
+    const openerFocus = useOpenerFocus();
     const { y, backdropOpacity } = useSheetGesture({
         element: panel,
         enabled: open && isPeekMobile,
@@ -174,7 +172,8 @@ export function ResponsiveOverlayPanel({
                 <DialogPrimitive.Content
                     asChild
                     aria-describedby={undefined}
-                    {...openerFocus}
+                    onOpenAutoFocus={(event) => focusInitial(panelRef.current, event)}
+                    onCloseAutoFocus={openerFocus.onCloseAutoFocus}
                     onEscapeKeyDown={keepOwnedEscape}
                 >
                     <motion.aside
@@ -185,6 +184,7 @@ export function ResponsiveOverlayPanel({
                         )}
                         className={sheetClass({ isPeekMobile, isMobile, isFocus, fit, fill, layer })}
                     >
+                        {openerFocus.capture}
                         {sheetHandle(isPeekMobile)}
 
                         <DialogPrimitive.Title className="sr-only">{ariaLabel}</DialogPrimitive.Title>

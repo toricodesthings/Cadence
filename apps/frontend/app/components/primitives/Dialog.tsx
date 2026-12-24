@@ -72,7 +72,6 @@ const DialogContent = ({
     children,
     hideCloseButton,
     phoneSheet = true,
-    onOpenAutoFocus,
     onCloseAutoFocus,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
@@ -80,7 +79,7 @@ const DialogContent = ({
     phoneSheet?: boolean;
 }) => {
     const sheet = useDialogSheet(phoneSheet);
-    const openerFocus = useOpenerFocus({ onOpenAutoFocus, onCloseAutoFocus });
+    const openerFocus = useOpenerFocus(onCloseAutoFocus);
     const close = React.useRef<HTMLButtonElement>(null);
     const [sheetEl, setSheetEl] = React.useState<HTMLElement | null>(null);
     const { y, backdropOpacity } = useSheetGesture({
@@ -91,6 +90,7 @@ const DialogContent = ({
     const { inset: keyboard, aboveKeyboard } = useKeyboardInset(sheet);
     const content = (
         <>
+            {openerFocus.capture}
             {sheet ? (
                 <div className="absolute inset-x-0 top-0 flex h-8 items-center justify-center" aria-hidden="true">
                     <div className="h-1 w-10 rounded-full bg-twilight-text-muted/40" />
@@ -122,7 +122,7 @@ const DialogContent = ({
                 aria-describedby={undefined}
                 asChild={sheet}
                 className={cn(DIALOG_CONTENT, className, sheet && DIALOG_SHEET)}
-                {...openerFocus}
+                onCloseAutoFocus={openerFocus.onCloseAutoFocus}
                 {...props}
             >
                 {sheet ? (

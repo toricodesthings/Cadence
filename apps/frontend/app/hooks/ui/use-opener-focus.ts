@@ -1,21 +1,19 @@
-import { useRef } from "react";
+import { createElement, useRef, useState, type RefObject } from "react";
 
-type FocusHandler = (event: Event) => void;
+function CaptureOpener({ into }: { into: RefObject<HTMLElement | null> }) {
+    // During render: a field's `autoFocus` takes focus at commit, and Radix then skips `onOpenAutoFocus`.
+    useState(() => {
+        into.current = document.activeElement as HTMLElement | null;
+    });
+    return null;
+}
 
 // Radix returns focus to a `Trigger`; a controlled dialog has none, so remember what held focus.
-export function useOpenerFocus({
-    onOpenAutoFocus,
-    onCloseAutoFocus,
-}: {
-    onOpenAutoFocus?: FocusHandler;
-    onCloseAutoFocus?: FocusHandler;
-}) {
+// Render `capture` inside the dialog content, which mounts only while the dialog is open.
+export function useOpenerFocus(onCloseAutoFocus?: (event: Event) => void) {
     const openerRef = useRef<HTMLElement | null>(null);
     return {
-        onOpenAutoFocus: (event: Event) => {
-            openerRef.current = document.activeElement as HTMLElement | null;
-            onOpenAutoFocus?.(event);
-        },
+        capture: createElement(CaptureOpener, { into: openerRef }),
         onCloseAutoFocus: (event: Event) => {
             const opener = openerRef.current;
             openerRef.current = null;
