@@ -202,6 +202,14 @@ export function generateBough(spec: BoughSpec): Bough {
         return keys;
     }
 
+    const isRibbon = (depth: number) => depth <= RIBBON_DEPTH && !(depth === 1 && spec.strokeTrunk);
+
+    function addTip(spine: Pt[], depth: number, ready: number) {
+        if (depth === 1 && joined) return;
+        const end = spine[spine.length - 1];
+        tips.push({ at: end, dir: unit(sub(end, spine[spine.length - 3])), ready });
+    }
+
     function grow(
         keys: Pt[],
         w0: number,
@@ -261,7 +269,7 @@ export function generateBough(spec: BoughSpec): Bough {
             ];
         });
 
-        const ribbonLimb = depth <= RIBBON_DEPTH && !(depth === 1 && spec.strokeTrunk);
+        const ribbonLimb = isRibbon(depth);
         limbs.push({
             outline: ribbonLimb ? ribbon(spine, widths, 1) : null,
             spine: ribbonLimb ? polyline(spine) : smoothPath(spine, depth >= 3),
@@ -271,10 +279,7 @@ export function generateBough(spec: BoughSpec): Bough {
             start: Math.round(start),
             dur: Math.round(dur),
         });
-        const end = spine[spine.length - 1];
-        if (!(depth === 1 && joined) && !rejoin) {
-            tips.push({ at: end, dir: unit(sub(end, spine[spine.length - 3])), ready: start + dur * 0.85 });
-        }
+        if (!rejoin) addTip(spine, depth, start + dur * 0.85);
 
         for (const [childKeys, cw, cs, fork, cd] of children) {
             grow(childKeys, cw, cs, cd, depth + 1, fork.forks ?? sprout(depth + 1), fork.until !== undefined);

@@ -587,10 +587,7 @@
                 "apps/frontend/app/routes/upcoming.tsx",
                 "apps/frontend/app/routes/weekly-review.tsx",
                 "apps/frontend/app/stores/focus-view-store.ts",
-                "apps/frontend/public/sw.js",
-                "apps/landing/app/components/CloudPass.tsx",
-                "apps/landing/app/components/journey/BoughSegmentScene.tsx",
-                "apps/landing/app/lib/branch.ts"
+                "apps/frontend/public/sw.js"
             ],
             "rules": {
                 "eslint/complexity": "off"

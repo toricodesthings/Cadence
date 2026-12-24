@@ -240,8 +240,43 @@ function HaloStrokes({ seg }: { seg: Seg }) {
     );
 }
 
+function strokedLimb(seg: Seg, limb: Seg["limbs"][number], i: number) {
+    const { id, main, crown, gutter, gutterClip, step } = seg;
+    return (
+        <g
+            key={i}
+            className={gutter(i) ? undefined : "seg-grows"}
+            clipPath={gutterClip(i)}
+            style={timing(limb)}
+            fill="none"
+            stroke={gutter(i) && !crown ? "var(--hero-wood-lit)" : `url(#${id}-${gutter(i) ? "join-grain" : "grain"})`}
+            strokeLinecap="round"
+        >
+            {gutter(i) &&
+                crown &&
+                limb.steps.map((s, k) => (
+                    <use
+                        key={`rim-${k}`}
+                        href={step(limb, i, k)}
+                        stroke={`url(#${id}-join-rim)`}
+                        strokeWidth={n1((s.w * 6) / main.w0)}
+                        vectorEffect="non-scaling-stroke"
+                    />
+                ))}
+            {limb.steps.map((s, k) => (
+                <use
+                    key={k}
+                    href={step(limb, i, k)}
+                    strokeWidth={gutter(i) ? n1((s.w * 5) / main.w0) : s.w}
+                    vectorEffect={gutter(i) ? "non-scaling-stroke" : undefined}
+                />
+            ))}
+        </g>
+    );
+}
+
 function Wood({ seg }: { seg: Seg }) {
-    const { id, limbs, main, crown, gutter, gutterClip, step, rim } = seg;
+    const { id, limbs, crown, gutter, rim } = seg;
     const order = limbs.map((limb, i) => [limb, i] as const).reverse();
     return (
         <>
@@ -256,39 +291,7 @@ function Wood({ seg }: { seg: Seg }) {
                         <use href={`#${id}-o${i}`} fill={`url(#${id}-${crown && i === 0 ? "join-grain" : "grain"})`} />
                     </g>
                 ) : (
-                    <g
-                        key={i}
-                        className={gutter(i) ? undefined : "seg-grows"}
-                        clipPath={gutterClip(i)}
-                        style={timing(limb)}
-                        fill="none"
-                        stroke={
-                            gutter(i) && !crown
-                                ? "var(--hero-wood-lit)"
-                                : `url(#${id}-${gutter(i) ? "join-grain" : "grain"})`
-                        }
-                        strokeLinecap="round"
-                    >
-                        {gutter(i) &&
-                            crown &&
-                            limb.steps.map((s, k) => (
-                                <use
-                                    key={`rim-${k}`}
-                                    href={step(limb, i, k)}
-                                    stroke={`url(#${id}-join-rim)`}
-                                    strokeWidth={n1((s.w * 6) / main.w0)}
-                                    vectorEffect="non-scaling-stroke"
-                                />
-                            ))}
-                        {limb.steps.map((s, k) => (
-                            <use
-                                key={k}
-                                href={step(limb, i, k)}
-                                strokeWidth={gutter(i) ? n1((s.w * 5) / main.w0) : s.w}
-                                vectorEffect={gutter(i) ? "non-scaling-stroke" : undefined}
-                            />
-                        ))}
-                    </g>
+                    strokedLimb(seg, limb, i)
                 ),
             )}
         </>

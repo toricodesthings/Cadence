@@ -192,6 +192,15 @@ function CloudBank({ bank, sky }: { bank: Bank; sky: Sky }) {
 const cloudLink = (target: EventTarget | null) =>
     target instanceof Element ? target.closest<HTMLAnchorElement>("a[data-cloud]") : null;
 
+function preconnect(href: string) {
+    if (preconnected) return;
+    preconnected = true;
+    const hint = document.createElement("link");
+    hint.rel = "preconnect";
+    hint.href = new URL(href).origin;
+    document.head.append(hint);
+}
+
 export function CloudPass() {
     const [sky, setSky] = useState<Sky | null>(null);
     const [on, setOn] = useState(false);
@@ -213,13 +222,7 @@ export function CloudPass() {
             if (!link) return;
             e.preventDefault();
             if (timer) return;
-            if (!preconnected) {
-                preconnected = true;
-                const hint = document.createElement("link");
-                hint.rel = "preconnect";
-                hint.href = new URL(link.href).origin;
-                document.head.append(hint);
-            }
+            preconnect(link.href);
             warm();
             setOn(true);
             const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
