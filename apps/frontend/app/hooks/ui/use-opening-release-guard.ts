@@ -17,7 +17,9 @@ export function useOpeningReleaseGuard(onCloseAutoFocus?: (event: Event) => void
             pressedInside.current = true;
         },
         onPointerUpCapture: (event: React.PointerEvent) => {
-            if (!pressedInside.current && fromTouch(event)) swallow(event);
+            // On a coarse pointer the menu covers its trigger, so even a mouse release lands on an item.
+            if (!pressedInside.current && (fromTouch(event) || window.matchMedia?.("(pointer: coarse)").matches))
+                swallow(event);
         },
         onClickCapture: (event: React.MouseEvent) => {
             if (!pressedInside.current && (event.detail > 0 || fromTouch(event))) swallow(event);
