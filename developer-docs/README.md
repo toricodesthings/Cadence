@@ -10,7 +10,7 @@ Planning docs. The plans themselves stay on your machine.
 
 - Version: root `package.json`.
 - Shipped and next: root `CHANGELOG.md`. `[Unreleased]` is the next release.
-- In flight: `updates/`. Empty means nothing big is planned.
+- In flight: `updates/`. Only `AGENTS.md` and `CLAUDE.md` there means nothing is planned.
 
 ## Changelog
 
@@ -27,7 +27,7 @@ Major = a breaking change. Internal-only work gets no bullet.
 ## Releasing
 
 1. Put a one-line summary under `## [Unreleased]`. It becomes the in-app release title.
-2. Commit and push. The tree must be clean on `main`.
+2. Commit everything; the tree must be clean on `main`. Do not push first: a push to `main` deploys.
 3. Run `pnpm release` (or `minor` / `patch` / `major`). Try it first with `--dry-run`.
 
 It stamps the changelog, bumps and syncs the version, commits, tags and pushes. The tag builds the desktop installers as a draft GitHub release.

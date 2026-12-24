@@ -38,7 +38,7 @@ Cadence is a calm planning workspace for the days that go to plan and the days t
 | **Routines** | Check in, skip a day, pause for a while, or add steps. Review your week or month without turning a missed day into a verdict. |
 | **Weekly Reset** | Clear what has accumulated and step into the week with less on your mind. |
 
-> **“Capture anything. Clarify later. Place when ready.”**
+> **"Capture anything. Clarify later. Place when ready."**
 
 Cadence also has **Focus views**, a searchable notification center, **Trash** with restore and permanent delete controls, and keyboard search with <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd>. On phones, the dock keeps Capture, Schedule, the assistant, Routines, and Browse close at hand.
 
@@ -46,7 +46,7 @@ Cadence also has **Focus views**, a searchable notification center, **Trash** wi
 
 The Cadence Assistant can look across your workspace, help plan a busy week, organize Capture, and work with tasks, lists, routines, events, and more. Send a photo of a whiteboard or syllabus and ask it to turn what it sees into tasks. Its default **Ask first** mode shows proposed changes for your approval; **Auto** and **Full** are available if you choose them.
 
-You can also [connect an outside assistant through MCP](./CHANGELOG.md) and choose what it may read or change in **Settings › Integrations**. Disconnect it there at any time.
+You can also connect an outside assistant through MCP and choose what it may read or change in **Settings › Integrations**. Disconnect it there at any time.
 
 ## Use it your way
 
