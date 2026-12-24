@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Loading, LoadingHost } from "../../../app/components/shared/Loading";
 import { flyMs } from "../../../app/components/shared/loading/flight";
+import { RELEASE_DELAY_MS } from "../../../app/components/shared/loading/release-textures";
 
 function mockAnimate() {
     const reverse = vi.fn(function (this: { playbackRate: number }) {
@@ -80,6 +81,20 @@ describe("loading host", () => {
         await frame();
         await wait(flyMs());
         expect(document.querySelector(".loading-screen")).toBeNull();
+    });
+
+    it("draws one pixel after the scene has gone, then leaves the page as it was", async () => {
+        mockAnimate();
+        const view = render(<Boot step="session" />);
+        view.rerender(<Boot step="done" />);
+        await frame();
+        await wait(flyMs());
+        const page = document.body.innerHTML;
+        await wait(RELEASE_DELAY_MS);
+        const pixel = document.body.lastElementChild as HTMLElement;
+        expect([pixel.style.width, pixel.style.height, pixel.style.pointerEvents]).toEqual(["1px", "1px", "none"]);
+        await wait(100);
+        expect(document.body.innerHTML).toBe(page);
     });
 
     it("glides back when loading resumes mid-flight", async () => {

@@ -8,6 +8,7 @@ import { LoadingParticles } from "./loading/LoadingParticles";
 import { LoadingFrame } from "./loading/LoadingFrame";
 import { LoadingForeground } from "./loading/LoadingForeground";
 import { startFlight } from "./loading/flight";
+import { releaseSceneTextures } from "./loading/release-textures";
 import "./loading/loading-tokens.css";
 import "./loading/loading-scene.css";
 import { memo, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
@@ -73,6 +74,7 @@ const flown = () => {
     if (requests.length) return;
     sceneSince = -1;
     publish();
+    releaseSceneTextures();
 };
 
 function request(entry: Request) {
