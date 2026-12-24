@@ -32,7 +32,7 @@ import { AddTaskInput } from "../tasks/AddTaskInput";
 import { TaskList } from "../tasks/TaskList";
 import { TaskCard } from "../tasks/TaskCard";
 import { TaskContextMenuWrapper } from "../tasks/TaskContextMenuWrapper";
-import { RenameTaskDialog } from "../tasks/RenameTaskDialog";
+import { renameDialog } from "../tasks/RenameTaskDialog";
 import * as DropdownMenu from "../primitives/DropdownMenu";
 import { useDragScroll } from "../../hooks/ui/use-drag-scroll";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
@@ -109,10 +109,6 @@ function columnMenu({
             </DropdownMenu.Content>
         </DropdownMenu.Root>
     );
-}
-
-function renameDialog(task: Task | null, setTask: (task: Task | null) => void) {
-    return <RenameTaskDialog taskId={task?.id ?? null} currentName={task?.title ?? ""} onClose={() => setTask(null)} />;
 }
 
 function KanbanColumn({

@@ -65,7 +65,7 @@ vi.mock("../../../app/components/tasks/TaskContextMenuWrapper", () => ({
 }));
 
 vi.mock("../../../app/components/tasks/RenameTaskDialog", () => ({
-    RenameTaskDialog: () => null,
+    renameDialog: () => null,
 }));
 
 describe("KanbanBoard", () => {

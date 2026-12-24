@@ -160,8 +160,6 @@ function TaskEditorBody({ task, onClose, detailMode = "peek", onDetailModeChange
 
     const { state: noteState } = useTaskNote(taskId);
 
-    useFocusTitleRequest(taskId, titleTextareaRef);
-
     const handleDelete = () => {
         archiveTask.mutate(task.id);
         onClose();
@@ -237,20 +235,6 @@ function TaskEditorBody({ task, onClose, detailMode = "peek", onDetailModeChange
             <TaskMetadata task={task} format={formatDateTime} />
         </DetailPanelLayout>
     );
-}
-
-function useFocusTitleRequest(taskId: string, ref: React.RefObject<HTMLTextAreaElement | null>) {
-    useEffect(() => {
-        const handleFocusTitle = (e: Event) => {
-            const detail = (e as CustomEvent).detail;
-            if (detail?.taskId === taskId) {
-                ref.current?.focus();
-                ref.current?.select();
-            }
-        };
-        window.addEventListener("cadence:focus-task-title", handleFocusTitle);
-        return () => window.removeEventListener("cadence:focus-task-title", handleFocusTitle);
-    }, [taskId, ref]);
 }
 
 const hasLinkedApp = (task: Task) => Boolean(task.linkedAppId || task.linkedUrl);

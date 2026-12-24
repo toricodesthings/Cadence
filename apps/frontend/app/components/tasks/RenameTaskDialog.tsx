@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import type { Task } from "@cadence/contracts/task";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../primitives/Dialog";
 import { Button } from "../primitives/Button";
 import { useUpdateTask } from "../../hooks/tasks/use-update-task";
@@ -13,6 +14,16 @@ export function RenameTaskDialog({ taskId, currentName, onClose }: RenameTaskDia
     const [name, setName] = useState(currentName);
     const inputRef = useRef<HTMLInputElement>(null);
     const updateTask = useUpdateTask();
+    const renamedId = useRef(taskId);
+    if (taskId) renamedId.current = taskId;
+
+    // Opened from a menu that is gone by now, so focus is handed back to the task's row.
+    const focusRow = (event: Event) => {
+        const row = document.querySelector<HTMLElement>(`[data-focus-id="${renamedId.current}"] [aria-label^="Open "]`);
+        if (!row) return;
+        event.preventDefault();
+        row.focus();
+    };
 
     useEffect(() => {
         setName(currentName);
@@ -40,7 +51,7 @@ export function RenameTaskDialog({ taskId, currentName, onClose }: RenameTaskDia
                 if (!open) onClose();
             }}
         >
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md" onCloseAutoFocus={focusRow}>
                 <DialogHeader>
                     <DialogTitle>Rename Task</DialogTitle>
                 </DialogHeader>
@@ -67,4 +78,8 @@ export function RenameTaskDialog({ taskId, currentName, onClose }: RenameTaskDia
             </DialogContent>
         </Dialog>
     );
+}
+
+export function renameDialog(task: Task | null, setTask: (task: Task | null) => void) {
+    return <RenameTaskDialog taskId={task?.id ?? null} currentName={task?.title ?? ""} onClose={() => setTask(null)} />;
 }
