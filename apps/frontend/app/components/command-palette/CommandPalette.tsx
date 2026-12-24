@@ -69,7 +69,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 className="flex flex-col gap-0 overflow-hidden p-0 sm:top-[14%] sm:max-w-2xl sm:translate-y-0"
                 onKeyDown={handleKeyDown}
             >
-                <div className="flex min-h-18 items-center gap-3 border-b border-twilight-border px-6 py-4">
+                <div
+                    data-focus-container
+                    className="flex min-h-18 items-center gap-3 border-b border-twilight-border px-6 py-4 transition-colors focus-within:border-accent-primary/50"
+                >
                     <SearchField
                         ref={inputRef}
                         autoFocus

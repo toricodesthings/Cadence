@@ -834,6 +834,10 @@ input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible,
 textarea:focus-visible {
     outline-offset: 0;
 }
+/* A focus container shows the focus itself, so its text field drops the box. */
+[data-focus-container] :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus-visible {
+    outline: none;
+}
 /* The boxed search field is the control, so it wears the ring for its input. */
 [data-search-field="field"]:has(input:focus-visible) {
     outline: 2px solid var(--accent-primary);

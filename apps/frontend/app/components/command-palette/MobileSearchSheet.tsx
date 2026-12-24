@@ -62,7 +62,11 @@ export function MobileSearchSheet({ open, onOpenChange }: MobileSearchSheetProps
             onClose={() => onOpenChange(false)}
             flush
             header={
-                <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 items-center gap-3">
+                <form
+                    onSubmit={handleSubmit}
+                    data-focus-container
+                    className="flex min-w-0 flex-1 items-center gap-3 border-b border-transparent transition-colors focus-within:border-accent-primary/50"
+                >
                     <SearchField
                         ref={inputRef}
                         variant="bare"
