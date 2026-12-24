@@ -21,6 +21,8 @@
       "Bash(gh pr merge*)",
       "Bash(gh api *merge*)",
       "Bash(*drizzle-kit push*)",
+      "Bash(pkill *)",
+      "Bash(killall *)",
       "Edit(apps/desktop/src-tauri/gen/**)"
     ],
     "ask": [
