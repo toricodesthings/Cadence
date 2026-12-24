@@ -14,7 +14,7 @@ export function UsageOverlay({ onClose, onOpenSettings }: { onClose: () => void;
                 <button
                     type="button"
                     onClick={onOpenSettings}
-                    className="mx-auto mt-5 flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-accent-primary transition-colors hover:bg-accent-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 cursor-pointer"
+                    className="mx-auto mt-5 flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-accent-primary transition-colors hover:bg-accent-primary/10 cursor-pointer"
                 >
                     Assistant settings
                     <ArrowRight size={14} aria-hidden />

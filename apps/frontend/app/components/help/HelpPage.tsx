@@ -27,7 +27,7 @@ function FeatureLink({
             aria-label={feature.title}
             aria-describedby={compact ? undefined : `help-description-${feature.id}`}
             aria-current={selected ? "page" : undefined}
-            className={`group flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${selected ? "surface-control-accent text-accent-primary" : "text-twilight-text hover:bg-accent-primary/5"}`}
+            className={`group flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors ${selected ? "surface-control-accent text-accent-primary" : "text-twilight-text hover:bg-accent-primary/5"}`}
         >
             <Icon
                 size={18}

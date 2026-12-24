@@ -119,7 +119,7 @@ function rowClass(selected: boolean | undefined, tagOver: boolean) {
     const tone = selected
         ? `${COLLECTION_ROW_SELECTED} [--row-wash:color-mix(in_srgb,var(--accent-primary)_10%,transparent)] ring-accent-primary/15`
         : COLLECTION_ROW_HOVER;
-    return `${COLLECTION_ROW_SURFACE} min-w-0 px-4 py-3.5 sm:px-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary ${tone} ${tagOver ? "ring-1 ring-accent-primary/40" : ""}`;
+    return `${COLLECTION_ROW_SURFACE} min-w-0 px-4 py-3.5 sm:px-5 ${tone} ${tagOver ? "ring-1 ring-accent-primary/40" : ""}`;
 }
 
 type DayPillProps = {

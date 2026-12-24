@@ -19,7 +19,7 @@ const STEP = 15;
 const MIN = 60_000;
 
 const ROW_BUTTON =
-    "touch-target inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "touch-target inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-wash/[0.06] hover:text-twilight-text";
 
 function shifted(p: FitPlacement, minutes: number, window: { from: number; to: number }): FitPlacement {
     const length = Date.parse(p.end) - Date.parse(p.start);
@@ -114,7 +114,7 @@ function FitTimeline({
                             onPointerCancel={() => {
                                 drag.current = null;
                             }}
-                            className="absolute inset-y-0.5 cursor-grab touch-none overflow-hidden rounded-xl border border-dashed border-accent-primary bg-accent-primary/25 px-1 text-left text-[10px] font-medium leading-9 text-twilight-text active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/60"
+                            className="absolute inset-y-0.5 cursor-grab touch-none overflow-hidden rounded-xl border border-dashed border-accent-primary bg-accent-primary/25 px-1 text-left text-[10px] font-medium leading-9 text-twilight-text active:cursor-grabbing"
                             style={box(p.start, p.end)}
                         >
                             <span className="block truncate" aria-hidden="true">

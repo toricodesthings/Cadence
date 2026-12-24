@@ -191,7 +191,7 @@ function EventTitle({ label, onRename }: { label: string; onRename: (label: stri
             type="button"
             onClick={() => setEditing(true)}
             aria-label={`Rename ${label}`}
-            className={`relative z-10 ${text} line-clamp-2 cursor-text rounded-lg px-1.5 -mx-1.5 text-left transition-colors hover:bg-wash/[0.05] hover:text-[var(--event-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`}
+            className={`relative z-10 ${text} line-clamp-2 cursor-text rounded-lg px-1.5 -mx-1.5 text-left transition-colors hover:bg-wash/[0.05] hover:text-[var(--event-ink)]`}
         >
             {label}
         </button>

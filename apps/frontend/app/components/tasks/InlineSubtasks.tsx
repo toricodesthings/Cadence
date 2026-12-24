@@ -77,7 +77,7 @@ export function SubtaskChip({
             aria-expanded={open}
             aria-controls={controls}
             aria-label={`${open ? "Hide" : "Show"} subtasks, ${done} of ${subtasks.length} done`}
-            className="-mx-1.5 flex min-h-9 w-[calc(100%+0.75rem)] min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5 text-left text-[12px] font-medium tabular-nums text-twilight-text-soft transition-colors hover:bg-wash/[0.03] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+            className="-mx-1.5 flex min-h-9 w-[calc(100%+0.75rem)] min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5 text-left text-[12px] font-medium tabular-nums text-twilight-text-soft transition-colors hover:bg-wash/[0.03] hover:text-twilight-text"
         >
             <span className={ICON_COLUMN} aria-hidden="true">
                 <ChevronRight size={13} className={`transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
@@ -167,7 +167,7 @@ function InlineSubtaskItem({
                     data-no-dnd="true"
                     data-no-open="true"
                     aria-label={`Rename subtask ${subtask.title}`}
-                    className={`${titleClass} cursor-text rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary`}
+                    className={`${titleClass} cursor-text rounded-md text-left`}
                 >
                     {subtask.title}
                 </button>
@@ -279,7 +279,7 @@ export function InlineSubtaskPanel({
                             onClick={() => onAddingChange(true)}
                             data-no-dnd="true"
                             data-no-open="true"
-                            className="flex min-w-0 flex-1 cursor-pointer items-center rounded-xl px-1 py-0.5 text-left text-sm leading-5 text-twilight-text-muted transition-colors hover:bg-wash/[0.03] hover:text-twilight-text-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
+                            className="flex min-w-0 flex-1 cursor-pointer items-center rounded-xl px-1 py-0.5 text-left text-sm leading-5 text-twilight-text-muted transition-colors hover:bg-wash/[0.03] hover:text-twilight-text-soft"
                         >
                             <span className="w-[18px] shrink-0" aria-hidden="true" />
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">

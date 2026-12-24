@@ -74,7 +74,7 @@ export function RememberReceipt({ ctx }: { ctx: ToolRenderContext<"remember"> })
                 <button
                     type="button"
                     onClick={undo}
-                    className="shrink-0 cursor-pointer font-medium text-accent-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="shrink-0 cursor-pointer font-medium text-accent-primary hover:underline"
                 >
                     Undo
                 </button>

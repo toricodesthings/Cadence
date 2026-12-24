@@ -14,8 +14,7 @@ import { DEFAULT_COLOR, DEFAULT_ICON, FOCUS_COLORS, FOCUS_ICONS, FocusBubble } f
 
 export type FocusViewLook = { name: string; icon: FocusViewIcon | null; color: FocusViewColor | null };
 
-const CHOICE =
-    "flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+const CHOICE = "flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors";
 
 type FormProps = {
     initial: FocusViewLook;

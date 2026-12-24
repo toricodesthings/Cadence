@@ -81,7 +81,7 @@ function FoldSection({ id, title, icon: Icon, summary, open, onToggle, children 
                         aria-expanded={open}
                         aria-controls={id}
                         onClick={onToggle}
-                        className={`flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${open ? "text-twilight-text" : "text-twilight-text-soft"}`}
+                        className={`flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-4 text-left text-sm transition-colors ${open ? "text-twilight-text" : "text-twilight-text-soft"}`}
                     >
                         <Icon size={15} className="shrink-0 text-accent-primary" aria-hidden="true" />
                         <span className="flex-1 font-medium">{title}</span>
@@ -106,7 +106,7 @@ function FoldSection({ id, title, icon: Icon, summary, open, onToggle, children 
                     aria-expanded={open}
                     aria-controls={id}
                     onClick={onToggle}
-                    className={`group/fold press press-none flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-full px-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${HOVER}`}
+                    className={`group/fold press press-none flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-full px-2 text-left transition-colors ${HOVER}`}
                 >
                     <ChevronRight
                         size={16}
@@ -161,7 +161,7 @@ function ComposerField({ value, onChange, onSubmit, chips }: ComposerFieldProps)
                         type="button"
                         onClick={onSubmit}
                         aria-label="Apply filter"
-                        className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary transition-colors hover:bg-accent-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary transition-colors hover:bg-accent-primary/25"
                     >
                         <ArrowRight size={15} aria-hidden="true" />
                     </button>
@@ -197,7 +197,7 @@ function ActiveViewBar({ label, onSave, onClear }: ActiveViewBarProps) {
                 <button
                     type="button"
                     onClick={onSave}
-                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-[color-mix(in_srgb,var(--color-twilight-text)_8%,transparent)] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-[color-mix(in_srgb,var(--color-twilight-text)_8%,transparent)] hover:text-twilight-text"
                 >
                     <BookmarkPlus size={13} aria-hidden="true" />
                     Save
@@ -206,7 +206,7 @@ function ActiveViewBar({ label, onSave, onClear }: ActiveViewBarProps) {
             <button
                 type="button"
                 onClick={onClear}
-                className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-[color-mix(in_srgb,var(--color-twilight-text)_8%,transparent)] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-[color-mix(in_srgb,var(--color-twilight-text)_8%,transparent)] hover:text-twilight-text"
             >
                 <X size={13} aria-hidden="true" />
                 Clear

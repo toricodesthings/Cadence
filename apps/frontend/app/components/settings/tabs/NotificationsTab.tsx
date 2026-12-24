@@ -72,7 +72,7 @@ function MultiChips<T extends number>({
                             onChange(options.map(([o]) => o).filter((o) => (o === n ? !on : value.includes(o))))
                         }
                         className={cn(
-                            "min-h-11 cursor-pointer rounded-xl border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
+                            "min-h-11 cursor-pointer rounded-xl border px-3.5 text-sm font-medium transition-colors",
                             on ? SEGMENT_ACTIVE : SEGMENT_IDLE,
                         )}
                     >

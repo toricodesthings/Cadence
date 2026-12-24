@@ -446,7 +446,7 @@ function PhoneNoteHeader({
                                     onClick={onDone}
                                     disabled={finishing}
                                     aria-label="Done"
-                                    className="surface-control surface-control-accent inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-twilight-border/40 px-3 text-[15px] font-medium text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 min-[360px]:px-4"
+                                    className="surface-control surface-control-accent inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-twilight-border/40 px-3 text-[15px] font-medium text-accent-primary min-[360px]:px-4"
                                 >
                                     {finishing ? (
                                         <LoaderCircle

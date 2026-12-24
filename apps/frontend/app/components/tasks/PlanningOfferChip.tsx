@@ -20,7 +20,7 @@ export function PlanningOfferChip({
             <button
                 type="button"
                 onClick={onAccept}
-                className="min-h-11 cursor-pointer rounded-full px-3 font-medium text-twilight-text hover:text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 pointer-fine:min-h-9"
+                className="min-h-11 cursor-pointer rounded-full px-3 font-medium text-twilight-text hover:text-accent-primary pointer-fine:min-h-9"
             >
                 {OFFER_LABEL[kind]}?
             </button>
@@ -28,7 +28,7 @@ export function PlanningOfferChip({
                 type="button"
                 onClick={onNotNow}
                 aria-label="Not now"
-                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-twilight-text-muted hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 pointer-fine:h-9 pointer-fine:w-9"
+                className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-twilight-text-muted hover:text-twilight-text pointer-fine:h-9 pointer-fine:w-9"
             >
                 <X size={14} aria-hidden="true" />
             </button>

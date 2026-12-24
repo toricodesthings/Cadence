@@ -28,7 +28,7 @@ export function EventListHeader() {
     );
 }
 const ICON_BUTTON =
-    "flex size-11 cursor-pointer items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-[color-mix(in_srgb,var(--event-tone)_10%,transparent)] hover:text-[var(--event-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--event-tone)]/60 lg:size-9";
+    "flex size-11 cursor-pointer items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-[color-mix(in_srgb,var(--event-tone)_10%,transparent)] hover:text-[var(--event-ink)] lg:size-9";
 
 interface EventListProps extends EventActions {
     events: PersonalEventViewModel[];
@@ -128,7 +128,7 @@ function EventRow({
             type="button"
             onClick={() => onOpen(event)}
             aria-current={selected || undefined}
-            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--event-tone)]/60"
+            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left"
         >
             <span
                 aria-hidden="true"

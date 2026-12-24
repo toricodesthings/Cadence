@@ -118,7 +118,7 @@ export function ScheduleOptions({
                         <button
                             type="button"
                             onClick={() => actions.setLightenOpen(true)}
-                            className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-twilight-border/40 px-3 text-left text-sm text-twilight-text transition-colors hover:bg-wash/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border border-twilight-border/40 px-3 text-left text-sm text-twilight-text transition-colors hover:bg-wash/[0.05]"
                         >
                             <Feather size={15} className="text-accent-primary" aria-hidden="true" />
                             <span className="flex-1">Lighten today…</span>

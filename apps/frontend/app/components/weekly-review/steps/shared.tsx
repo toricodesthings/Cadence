@@ -64,7 +64,7 @@ function RenamableTitle({ title, onRename }: { title: string; onRename?: (title:
                 type="button"
                 onClick={() => setDraft(title)}
                 aria-label={`Rename ${title}`}
-                className="group/title -mx-1.5 flex min-w-0 max-w-fit cursor-text items-center gap-2 rounded-lg px-1.5 py-0.5 text-left transition-colors hover:bg-accent-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="group/title -mx-1.5 flex min-w-0 max-w-fit cursor-text items-center gap-2 rounded-lg px-1.5 py-0.5 text-left transition-colors hover:bg-accent-primary/5"
             >
                 <span className={text}>{title}</span>
                 <Pencil
@@ -101,7 +101,7 @@ function RenamableTitle({ title, onRename }: { title: string; onRename?: (title:
                 onFocus={(e) => e.currentTarget.select()}
                 maxLength={500}
                 aria-label="New name"
-                className="surface-control min-h-9 min-w-0 flex-1 rounded-lg px-2.5 text-[0.9375rem] font-medium text-twilight-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="surface-control min-h-9 min-w-0 flex-1 rounded-lg px-2.5 text-[0.9375rem] font-medium text-twilight-text"
             />
             <Tip label="Save" side="top">
                 <button

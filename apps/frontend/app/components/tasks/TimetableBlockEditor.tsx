@@ -41,7 +41,7 @@ function formatDuration(startIso: string, endIso: string): string {
 }
 
 const DAY_CHIP_BASE =
-    "flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-lg border text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-lg border text-[11px] font-semibold transition-colors";
 const DAY_CHIP_ACTIVE = "border-moonlit/30 bg-moonlit/15 text-moonlit";
 const DAY_CHIP_IDLE =
     "border-twilight-border/30 text-twilight-text-muted hover:bg-wash/[0.05] hover:text-twilight-text";
@@ -53,7 +53,7 @@ const ROW_ICON = "shrink-0 opacity-80";
 const ROW_ICON_SIZE = 11;
 
 const DATE_VALUE_BTN =
-    "flex min-h-10 max-w-full cursor-pointer items-center rounded-lg px-2.5 text-right text-[13px] text-twilight-text-soft transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "flex min-h-10 max-w-full cursor-pointer items-center rounded-lg px-2.5 text-right text-[13px] text-twilight-text-soft transition-colors hover:bg-wash/[0.06] hover:text-twilight-text";
 
 interface TimetableBlockEditorProps {
     task: Pick<Task, "id" | "scheduledStart" | "scheduledEnd" | "recurrenceRule">;
@@ -103,7 +103,7 @@ function EndControl({
                     type="button"
                     onClick={onClear}
                     aria-label="Remove end time"
-                    className="absolute -right-1.5 -top-1.5 flex h-4.5 w-4.5 cursor-pointer items-center justify-center rounded-full border border-feedback-error/40 bg-feedback-error/15 text-feedback-error transition-colors hover:bg-feedback-error/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-feedback-error/50"
+                    className="absolute -right-1.5 -top-1.5 flex h-4.5 w-4.5 cursor-pointer items-center justify-center rounded-full border border-feedback-error/40 bg-feedback-error/15 text-feedback-error transition-colors hover:bg-feedback-error/25"
                 >
                     <X size={10} aria-hidden="true" />
                 </button>
@@ -113,7 +113,7 @@ function EndControl({
         <button
             type="button"
             onClick={onAdd}
-            className="min-h-10 cursor-pointer rounded-lg px-2.5 text-[13px] text-accent-primary transition-colors hover:bg-wash/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+            className="min-h-10 cursor-pointer rounded-lg px-2.5 text-[13px] text-accent-primary transition-colors hover:bg-wash/[0.06]"
         >
             Add end time
         </button>

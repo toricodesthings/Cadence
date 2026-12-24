@@ -83,7 +83,7 @@ export function RoutineRing({ task, size = 24 }: { task: Task; size?: number }) 
                 e.stopPropagation();
                 resolveRoutine?.(task, done ? "PENDING" : "COMPLETED");
             }}
-            className="relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full before:absolute before:-inset-1 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/60"
+            className="relative z-10 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full before:absolute before:-inset-1 before:content-['']"
             style={{
                 width: size,
                 height: size,
@@ -116,7 +116,7 @@ export const RoutineDetailsButton = ({
             type="button"
             aria-label={label}
             onPointerDown={(e) => e.stopPropagation()}
-            className="inline-flex h-6 min-w-5 shrink-0 cursor-pointer items-center justify-center rounded-full px-1 text-[11px] text-twilight-text-muted hover:bg-twilight-border/20 hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/60"
+            className="inline-flex h-6 min-w-5 shrink-0 cursor-pointer items-center justify-center rounded-full px-1 text-[11px] text-twilight-text-muted hover:bg-twilight-border/20 hover:text-twilight-text"
         >
             {children ?? <span aria-hidden="true">…</span>}
         </button>

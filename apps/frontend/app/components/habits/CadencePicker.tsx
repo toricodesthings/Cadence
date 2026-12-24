@@ -27,7 +27,7 @@ const SELECT_OPTIONS = [
 
 const MAX_EVERY = 30;
 const STEP_BUTTON =
-    "flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-twilight-border/40 text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text disabled:cursor-default disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-twilight-border/40 text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text disabled:cursor-default disabled:opacity-30";
 
 function parse(rrule: string) {
     const parts = new Map(rrule.split(";").map((part) => part.split("=") as [string, string]));

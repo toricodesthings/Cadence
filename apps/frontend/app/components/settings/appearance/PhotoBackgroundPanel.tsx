@@ -38,7 +38,7 @@ function AccentSwatch({
                 aria-label={label}
                 aria-pressed={selected}
                 className={cn(
-                    "relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                    "relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl transition-colors duration-150",
                     "ring-1 ring-on-photo/10 hover:ring-on-photo/25",
                     selected && "ring-2 ring-[color:var(--accent-primary)]",
                 )}

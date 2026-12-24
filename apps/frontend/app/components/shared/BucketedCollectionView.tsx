@@ -87,7 +87,7 @@ export function BucketedSectionHeader({
                         onClick={fold.toggle}
                         aria-expanded={fold.open}
                         aria-controls={fold.id}
-                        className="group/fold press press-none -my-2 -ml-2 flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pr-3 text-left transition-colors hover:bg-panel-raised/50 active:bg-panel-raised/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="group/fold press press-none -my-2 -ml-2 flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full pr-3 text-left transition-colors hover:bg-panel-raised/50 active:bg-panel-raised/80"
                     >
                         {body}
                     </button>

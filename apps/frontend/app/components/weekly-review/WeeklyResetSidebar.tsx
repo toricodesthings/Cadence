@@ -65,7 +65,7 @@ export function WeeklyResetSidebar({
                                 type="button"
                                 onClick={() => onStep(idx)}
                                 aria-current={isActive ? "step" : undefined}
-                                className={`flex h-12 w-full cursor-pointer items-center gap-3.5 rounded-xl px-2.5 text-left text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+                                className={`flex h-12 w-full cursor-pointer items-center gap-3.5 rounded-xl px-2.5 text-left text-base font-medium transition-colors ${
                                     isActive
                                         ? "bg-accent-primary/8 text-twilight-text"
                                         : "text-twilight-text-soft hover:bg-accent-primary/5 hover:text-twilight-text"

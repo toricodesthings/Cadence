@@ -56,7 +56,7 @@ function StripButton({
             {...keep}
             onClick={onClick}
             className={cn(
-                "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent text-twilight-text-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 disabled:opacity-40",
+                "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent text-twilight-text-soft disabled:opacity-40",
                 pressed && SEGMENT_ACTIVE,
             )}
         >
@@ -155,7 +155,7 @@ function PanelRow({
             aria-pressed={pressed}
             className={cn(
                 MENU_ITEM,
-                "w-full min-h-11 gap-3 text-left text-twilight-text-soft hover:bg-wash/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
+                "w-full min-h-11 gap-3 text-left text-twilight-text-soft hover:bg-wash/10",
                 pressed && SEGMENT_ACTIVE,
             )}
         >
@@ -215,7 +215,7 @@ export function NotePhonePanel({
                     aria-label="Show keyboard"
                     {...keep}
                     onClick={onKeyboard}
-                    className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-wash/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-wash/10"
                 >
                     <Keyboard size={20} aria-hidden="true" />
                 </button>

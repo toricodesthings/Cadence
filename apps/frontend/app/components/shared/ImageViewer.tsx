@@ -14,7 +14,7 @@ export function formatBytes(bytes: number): string {
 }
 
 const NAV_BUTTON =
-    "mobile-icon-button glass-button cursor-pointer rounded-full bg-twilight-surface text-twilight-text-soft ring-1 ring-wash/10 transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "mobile-icon-button glass-button cursor-pointer rounded-full bg-twilight-surface text-twilight-text-soft ring-1 ring-wash/10 transition-colors hover:text-twilight-text";
 
 export function ImageViewer({
     images,

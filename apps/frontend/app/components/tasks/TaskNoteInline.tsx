@@ -164,7 +164,7 @@ function NoteFooter({
                 <button
                     type="button"
                     onClick={onConvert}
-                    className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[1.15rem] bg-accent-primary/10 px-4 text-xs font-medium text-accent-primary transition-colors hover:bg-accent-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[1.15rem] bg-accent-primary/10 px-4 text-xs font-medium text-accent-primary transition-colors hover:bg-accent-primary/15"
                 >
                     <ListChecks size={14} aria-hidden="true" />
                     Turn {lines} line{lines === 1 ? "" : "s"} into subtasks
@@ -178,7 +178,7 @@ function NoteFooter({
                         onOpenRoom?.();
                         openRoom(task.id, task.title);
                     }}
-                    className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[1.15rem] border border-twilight-border/35 bg-wash/[0.025] px-4 text-xs font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[1.15rem] border border-twilight-border/35 bg-wash/[0.025] px-4 text-xs font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text"
                 >
                     <ExternalLink size={14} aria-hidden="true" />
                     Open writing room

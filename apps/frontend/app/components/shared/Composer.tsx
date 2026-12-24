@@ -320,7 +320,7 @@ export function ComposerTabs<T extends string>({
                         aria-checked={itemRole === "radio" ? active : undefined}
                         onClick={() => onChange(option.id)}
                         className={cn(
-                            "flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
+                            "flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl font-medium transition-colors",
                             options.length >= 4 ? "px-0 text-xs @sm:px-1.5 @sm:text-[13px]" : "px-2 text-sm",
                             active
                                 ? (option.activeClassName ?? "bg-accent-primary/15 text-accent-primary")
@@ -363,7 +363,7 @@ export function WeekdayPicker({ value, onChange }: { value: WeekdayCode[]; onCha
                                 if (active && value.length === 1) return;
                                 onChange(active ? value.filter((item) => item !== day) : [...value, day]);
                             }}
-                            className={`flex min-h-11 w-full cursor-pointer select-none touch-manipulation items-center justify-center rounded-xl border text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+                            className={`flex min-h-11 w-full cursor-pointer select-none touch-manipulation items-center justify-center rounded-xl border text-xs font-semibold transition-colors duration-200 ${
                                 active
                                     ? "border-accent-primary/30 bg-accent-primary/15 text-accent-primary"
                                     : "border-wash/[0.06] bg-wash/[0.02] text-twilight-text-soft hover:bg-wash/[0.05] hover:text-twilight-text"
@@ -456,7 +456,7 @@ export function ComposerMore({ summary, children }: { summary?: string | null; c
                 onClick={() => setOpen((value) => !value)}
                 aria-expanded={open}
                 aria-controls={id}
-                className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-4 text-left text-sm transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${open ? "text-twilight-text" : "text-twilight-text-soft"}`}
+                className={`flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-4 text-left text-sm transition-colors hover:text-twilight-text ${open ? "text-twilight-text" : "text-twilight-text-soft"}`}
             >
                 <SlidersHorizontal size={15} className="shrink-0 text-accent-primary" aria-hidden="true" />
                 <span className="flex-1">More options</span>
@@ -475,4 +475,4 @@ export function ComposerMore({ summary, children }: { summary?: string | null; c
 }
 
 export const COMPOSER_FIELD =
-    "w-full rounded-xl border border-wash/[0.06] bg-wash/[0.03] px-3 py-2.5 text-sm text-twilight-text outline-none placeholder:text-twilight-text-muted/60 focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "w-full rounded-xl border border-wash/[0.06] bg-wash/[0.03] px-3 py-2.5 text-sm text-twilight-text placeholder:text-twilight-text-muted/60";

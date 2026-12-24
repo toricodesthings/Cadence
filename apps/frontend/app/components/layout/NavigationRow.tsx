@@ -6,7 +6,7 @@ export const NAV_GROUP = "overflow-hidden rounded-2xl border border-twilight-bor
 export const NAV_GROUP_LABEL = "px-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-twilight-text-soft/90";
 
 const ROW =
-    "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-[11px] px-3 text-left text-[15px] text-twilight-text transition-colors hover:bg-wash/[0.04] active:bg-wash/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-[11px] px-3 text-left text-[15px] text-twilight-text transition-colors hover:bg-wash/[0.04] active:bg-wash/[0.06]";
 
 function markPush() {
     const root = document.documentElement;

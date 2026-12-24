@@ -52,7 +52,7 @@ function ColorSwatch({
             aria-label={`${name} background color`}
             aria-pressed={selected}
             className={cn(
-                "relative h-11 w-11 rounded-xl transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                "relative h-11 w-11 rounded-xl transition-colors duration-150 cursor-pointer",
                 "ring-1 ring-wash/10 hover:ring-wash/20",
                 selected && "ring-2 ring-[color:var(--accent-primary)]",
             )}
@@ -79,7 +79,7 @@ function GradientSwatch({
             aria-label={`${gradient.name} gradient`}
             aria-pressed={selected}
             className={cn(
-                "group relative flex h-24 w-full flex-col justify-end overflow-hidden rounded-xl p-2 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                "group relative flex h-24 w-full flex-col justify-end overflow-hidden rounded-xl p-2 transition-colors duration-150 cursor-pointer",
                 "ring-1 ring-wash/10 hover:ring-wash/20",
                 selected && "ring-2 ring-[color:var(--accent-primary)]",
             )}
@@ -116,7 +116,7 @@ function SourceChoice({ photoActive, hasPhoto, uploading, onCadence, onPhoto, on
                 disabled={uploading}
                 onClick={onCadence}
                 className={cn(
-                    "flex min-h-28 cursor-pointer flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                    "flex min-h-28 cursor-pointer flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-colors",
                     !photoActive
                         ? "border-accent-primary bg-accent-primary/5"
                         : "border-twilight-border-light hover:bg-twilight-surface",
@@ -142,7 +142,7 @@ function SourceChoice({ photoActive, hasPhoto, uploading, onCadence, onPhoto, on
                     if (file) onDropPhoto(file);
                 }}
                 className={cn(
-                    "flex min-h-28 cursor-pointer flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                    "flex min-h-28 cursor-pointer flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-colors",
                     photoActive
                         ? "border-accent-primary bg-accent-primary/5"
                         : "border-dashed border-twilight-border-light hover:bg-twilight-surface",
@@ -190,7 +190,7 @@ function CadenceBackgrounds({
                     aria-pressed={backgroundMode === "theme"}
                     onClick={() => onModeChange("theme")}
                     className={cn(
-                        "relative flex h-24 cursor-pointer flex-col justify-end rounded-xl p-2 text-left ring-1 ring-twilight-border-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary",
+                        "relative flex h-24 cursor-pointer flex-col justify-end rounded-xl p-2 text-left ring-1 ring-twilight-border-light",
                         backgroundMode === "theme" && "ring-2 ring-accent-primary",
                     )}
                     style={{ background: defaultBackground }}

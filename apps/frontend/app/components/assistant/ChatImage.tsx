@@ -77,7 +77,7 @@ function PdfChip({ result }: { result: UseQueryResult<Blob> }) {
             type="button"
             disabled={!result.data}
             onClick={() => result.data && window.open(URL.createObjectURL(result.data), "_blank", "noopener")}
-            className={`${chip} cursor-pointer hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`}
+            className={`${chip} cursor-pointer hover:text-twilight-text`}
             aria-label="Open PDF"
         >
             <FileText size={15} aria-hidden />
@@ -104,7 +104,7 @@ function ChatThumb({ result, onOpen }: { result: UseQueryResult<Blob>; onOpen: (
         <button
             type="button"
             onClick={onOpen}
-            className="block cursor-zoom-in rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+            className="block cursor-zoom-in rounded-2xl"
             aria-label="View photo full size"
         >
             <img

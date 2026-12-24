@@ -41,7 +41,7 @@ export function EmojiPickerPopover({ emoji, onSelect, children, onClear, tip }: 
                         onClear();
                         setOpen(false);
                     }}
-                    className="flex min-h-11 w-full cursor-pointer items-center justify-center border-b border-wash/[0.06] text-sm text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-primary/50"
+                    className="flex min-h-11 w-full cursor-pointer items-center justify-center border-b border-wash/[0.06] text-sm text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text focus-inset"
                 >
                     Remove emoji
                 </button>

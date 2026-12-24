@@ -94,7 +94,7 @@ export function PeriodTodayPill({
                     <button
                         type="button"
                         onClick={onToday}
-                        className="flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-twilight-border/60 bg-panel-raised/90 px-4 text-sm font-medium text-twilight-text shadow-[0_16px_40px_rgba(0,0,0,0.35)] backdrop-blur-md press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-twilight-border/60 bg-panel-raised/90 px-4 text-sm font-medium text-twilight-text shadow-[0_16px_40px_rgba(0,0,0,0.35)] backdrop-blur-md press"
                     >
                         <Sun size={16} className="text-accent-primary" aria-hidden="true" />
                         Today

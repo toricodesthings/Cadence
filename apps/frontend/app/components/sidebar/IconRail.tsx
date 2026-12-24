@@ -280,7 +280,7 @@ function assistantButton({
                 onClick={onClick}
                 aria-label={replyUnread ? "Toggle AI Assistant Panel, new reply" : "Toggle AI Assistant Panel"}
                 aria-pressed={panelOpen}
-                className={`btn-icon press relative cursor-pointer rounded-2xl border transition-[background-color,border-color,color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+                className={`btn-icon press relative cursor-pointer rounded-2xl border transition-[background-color,border-color,color,box-shadow] duration-200 ${
                     panelOpen
                         ? "accent-fill border-transparent text-[var(--primary-foreground)]"
                         : "border-accent-primary/20 bg-accent-primary/10 text-accent-primary hover:border-accent-primary/35 hover:bg-accent-primary/15"
@@ -367,7 +367,7 @@ export function IconRail({
                                         aria-label={navAriaLabel(to, label, count)}
                                         aria-current={isActive ? "page" : undefined}
                                         className={`
-                                    btn-icon relative rounded-2xl transition-colors focus-visible:ring-2 focus-visible:ring-accent-primary/50
+                                    btn-icon relative rounded-2xl transition-colors
                                     ${
                                         isActive
                                             ? `${activeColor} ${activeBg}`

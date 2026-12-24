@@ -11,7 +11,7 @@ export const HEADER_SELECT_TRIGGER =
     "surface-control h-11 w-auto min-w-[7.5rem] gap-2 rounded-xl border-twilight-border/30 px-3.5 text-sm font-medium text-twilight-text shadow-none";
 
 const HEADER_TILE =
-    "surface-control inline-flex h-11 shrink-0 items-center justify-center rounded-2xl border border-twilight-border/35 text-twilight-text-soft transition-colors hover:border-twilight-border/60 hover:text-twilight-text cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "surface-control inline-flex h-11 shrink-0 items-center justify-center rounded-2xl border border-twilight-border/35 text-twilight-text-soft transition-colors hover:border-twilight-border/60 hover:text-twilight-text cursor-pointer";
 
 export const HEADER_ICON_BUTTON = `${HEADER_TILE} w-11`;
 
@@ -211,7 +211,7 @@ export function PhoneViewPicker<T extends string>({
                         aria-checked={value === option.value}
                         onClick={() => onChange(option.value)}
                         {...radioProps({ values: options.map((o) => o.value), value, index, onChange })}
-                        className={`min-h-11 cursor-pointer rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+                        className={`min-h-11 cursor-pointer rounded-xl text-sm font-medium transition-colors ${
                             value === option.value
                                 ? "bg-accent-primary/20 text-accent-primary"
                                 : "text-twilight-text-soft hover:bg-wash/[0.05]"

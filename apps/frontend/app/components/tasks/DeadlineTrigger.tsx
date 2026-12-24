@@ -4,7 +4,7 @@ import { DeadlinePickerPopover } from "./DeadlinePickerPopover";
 import type { ScheduleUpdates } from "./QuickScheduleSurface";
 
 export const QUICK_CHIP =
-    "inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:rounded-xl";
 export const quickChipTone = (active: unknown) =>
     active
         ? "border-accent-primary/20 bg-accent-primary/10 text-accent-primary"
@@ -47,7 +47,7 @@ export function DeadlineTrigger({
                 aria-label={set ? `Date: ${label}. Click to change` : "Add task date"}
                 className={
                     row
-                        ? `inline-flex min-h-10 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border border-wash/[0.06] bg-wash/[0.03] px-3.5 text-sm transition-colors hover:border-wash/[0.10] hover:bg-wash/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${set ? "font-medium text-twilight-text" : "text-twilight-text-muted"}`
+                        ? `inline-flex min-h-10 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border border-wash/[0.06] bg-wash/[0.03] px-3.5 text-sm transition-colors hover:border-wash/[0.10] hover:bg-wash/[0.05] ${set ? "font-medium text-twilight-text" : "text-twilight-text-muted"}`
                         : `${QUICK_CHIP} ${quickChipTone(set)}`
                 }
             >

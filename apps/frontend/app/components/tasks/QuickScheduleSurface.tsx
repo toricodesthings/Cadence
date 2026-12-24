@@ -441,7 +441,7 @@ function DeadlineTime({
                             <button
                                 type="button"
                                 onClick={onAddEnd}
-                                className="inline-flex min-h-9 cursor-pointer items-center rounded-xl border border-dashed border-twilight-border px-2.5 text-xs text-twilight-text-muted transition-colors hover:bg-wash/[0.04] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                className="inline-flex min-h-9 cursor-pointer items-center rounded-xl border border-dashed border-twilight-border px-2.5 text-xs text-twilight-text-muted transition-colors hover:bg-wash/[0.04] hover:text-twilight-text"
                             >
                                 Add end
                             </button>
@@ -453,7 +453,7 @@ function DeadlineTime({
                                 type="button"
                                 onClick={onRemoveEnd}
                                 aria-label="Remove end time"
-                                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted transition-colors hover:bg-feedback-error/10 hover:text-feedback-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted transition-colors hover:bg-feedback-error/10 hover:text-feedback-error"
                             >
                                 <X size={13} aria-hidden="true" />
                             </button>

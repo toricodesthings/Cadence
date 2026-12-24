@@ -59,7 +59,7 @@ function Fold({ label, open, setOpen, children }: FoldProps) {
                 type="button"
                 onClick={() => setOpen((value) => !value)}
                 aria-expanded={open}
-                className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-2xl px-3 text-[13px] text-twilight-text-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-2xl px-3 text-[13px] text-twilight-text-soft"
             >
                 <ChevronDown
                     size={14}
@@ -78,7 +78,7 @@ function GapRow({ gap, onAddAt }: { gap: FreeGap; onAddAt: DayAgendaProps["onAdd
         <button
             type="button"
             onClick={() => onAddAt(nextQuarter(gap.start), Math.min(60, gap.minutes))}
-            className="group flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl px-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+            className="group flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl px-2 text-left"
             aria-label={`Free until ${formatTime(gap.end.toISOString())}, ${formatDuration(gap.minutes)}. Add something here`}
         >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center" aria-hidden="true">
@@ -171,7 +171,7 @@ function EmptyDay({ dateIso, isToday, now, onAddAt }: EmptyDayProps) {
             <button
                 type="button"
                 onClick={addAtNine}
-                className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-twilight-border/40 px-4 text-sm font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-twilight-border/40 px-4 text-sm font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text"
             >
                 <Plus size={15} aria-hidden="true" />
                 Add something
@@ -194,7 +194,7 @@ function ReadyPrompt({
         <button
             type="button"
             onClick={onOpenReady}
-            className="mx-1 mt-3 flex min-h-11 w-[calc(100%-0.5rem)] cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-accent-primary/30 px-3 text-left text-[13px] text-twilight-text-soft transition-colors hover:bg-accent-primary/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+            className="mx-1 mt-3 flex min-h-11 w-[calc(100%-0.5rem)] cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-accent-primary/30 px-3 text-left text-[13px] text-twilight-text-soft transition-colors hover:bg-accent-primary/[0.06]"
         >
             <Inbox size={15} className="shrink-0 text-accent-primary" aria-hidden="true" />
             <span className="flex-1">Things are ready to place</span>

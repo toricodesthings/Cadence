@@ -40,7 +40,7 @@ export function ToolButton({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={onClick}
                 className={cn(
-                    "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent [[data-density=compact]_&]:size-9",
+                    "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent [[data-density=compact]_&]:size-9",
                     pressed && SEGMENT_ACTIVE,
                     className,
                 )}
@@ -108,7 +108,7 @@ function ListMenu({ editor, state }: { editor: Editor; state: ToolbarState }) {
                         style={TONE}
                         onMouseDown={(e) => e.preventDefault()}
                         className={cn(
-                            "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-xl border border-transparent px-2.5 text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 [[data-density=compact]_&]:h-9",
+                            "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-0.5 rounded-xl border border-transparent px-2.5 text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text [[data-density=compact]_&]:h-9",
                             (state.bullet || state.ordered || state.task) && SEGMENT_ACTIVE,
                         )}
                     >

@@ -38,7 +38,7 @@ function RoutineCheck({
             disabled={isResolving}
             aria-label={done ? `Mark ${title} not done` : isResolving ? "Checking in" : `Check in ${title}`}
             style={{ "--routine-tone": tone ?? "var(--color-moonlit)" } as CSSProperties}
-            className="group/check relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+            className="group/check relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 disabled:cursor-wait"
         >
             <span
                 className={`flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ${
@@ -236,7 +236,7 @@ export function RoutineAgendaList({
                         type="button"
                         onClick={() => setShowDone((value) => !value)}
                         aria-expanded={showDone}
-                        className="mx-2 mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-2xl px-3 text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.04] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="mx-2 mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2 self-start rounded-2xl px-3 text-[13px] font-medium text-twilight-text-soft transition-colors hover:bg-wash/[0.04] hover:text-twilight-text"
                     >
                         <ChevronDown
                             size={14}

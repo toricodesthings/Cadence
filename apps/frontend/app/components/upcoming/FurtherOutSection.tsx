@@ -87,7 +87,7 @@ export function useFurtherOutSection({
                 type="button"
                 onClick={toggle}
                 aria-label={`Show ${items.length} further out. Next: ${next.task.title}, ${formatShortDateLabel(next.dueDate)}`}
-                className="group/peek press press-none -mt-1 ml-8 flex w-[calc(100%-2rem)] min-w-0 cursor-pointer items-baseline gap-3 rounded-full px-3 py-2 text-left transition-colors hover:bg-panel-raised/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="group/peek press press-none -mt-1 ml-8 flex w-[calc(100%-2rem)] min-w-0 cursor-pointer items-baseline gap-3 rounded-full px-3 py-2 text-left transition-colors hover:bg-panel-raised/50"
             >
                 <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.16em] text-twilight-text-muted/90">
                     Next

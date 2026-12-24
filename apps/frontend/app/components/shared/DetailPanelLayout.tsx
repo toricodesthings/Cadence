@@ -6,7 +6,7 @@ import { Button } from "../primitives/Button";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 
 const ICON_BUTTON =
-    "btn-icon glass-button shrink-0 cursor-pointer text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "btn-icon glass-button shrink-0 cursor-pointer text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text";
 
 export function DetailPanelLayout({
     children,

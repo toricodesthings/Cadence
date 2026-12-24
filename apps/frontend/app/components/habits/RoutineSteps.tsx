@@ -161,7 +161,7 @@ export function RoutineCheckList({
                                 onClick={() => onMark(item.id, "COMPLETED")}
                                 aria-pressed={done}
                                 aria-label={`${item.name}: done`}
-                                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl pl-2.5 pr-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--routine-tone,var(--color-moonlit))]"
+                                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl pl-2.5 pr-1 text-left"
                             >
                                 <span
                                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${markClass(done, skipped)}`}
@@ -188,7 +188,7 @@ export function RoutineCheckList({
                                 onClick={() => onMark(item.id, "SKIPPED")}
                                 aria-pressed={skipped}
                                 aria-label={skipped ? `${item.name}: skipped` : `Skip ${item.name}`}
-                                className={`min-h-11 shrink-0 cursor-pointer rounded-2xl px-3 text-xs font-medium text-twilight-text-muted transition-[color,opacity] hover:text-twilight-text focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${skipped ? "text-twilight-text-soft" : "opacity-60 group-hover:opacity-100"}`}
+                                className={`min-h-11 shrink-0 cursor-pointer rounded-2xl px-3 text-xs font-medium text-twilight-text-muted transition-[color,opacity] hover:text-twilight-text focus-visible:opacity-100 ${skipped ? "text-twilight-text-soft" : "opacity-60 group-hover:opacity-100"}`}
                             >
                                 {skipped ? "Skipped" : "Skip"}
                             </button>

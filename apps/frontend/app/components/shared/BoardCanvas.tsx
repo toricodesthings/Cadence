@@ -72,7 +72,7 @@ function CollapsedRail({ title, count, icon, onExpand }: Pick<BoardColumn, "titl
                 type="button"
                 onClick={onExpand}
                 aria-label={`Show ${title} (${count})`}
-                className="surface-card animate-in fade-in flex h-full min-h-0 w-full cursor-pointer flex-col items-center gap-1.5 rounded-[24px] px-3 pt-4 text-twilight-text-soft transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="surface-card animate-in fade-in flex h-full min-h-0 w-full cursor-pointer flex-col items-center gap-1.5 rounded-[24px] px-3 pt-4 text-twilight-text-soft transition-colors hover:text-twilight-text"
                 data-lift
             >
                 <span className="flex h-6 items-center">{icon}</span>

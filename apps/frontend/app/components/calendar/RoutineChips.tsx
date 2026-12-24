@@ -54,7 +54,7 @@ export function RoutineRow({ layout, onSelect, tipSide }: PointProps) {
                             type="button"
                             aria-label={`Open details for ${task.title}`}
                             onClick={openOnly(onSelect, task.id)}
-                            className={`min-w-0 flex-1 cursor-pointer truncate rounded text-left text-[12px] font-medium text-twilight-text-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/60 ${task.state === "COMPLETE" ? "line-through decoration-1" : ""}`}
+                            className={`min-w-0 flex-1 cursor-pointer truncate rounded text-left text-[12px] font-medium text-twilight-text-soft ${task.state === "COMPLETE" ? "line-through decoration-1" : ""}`}
                         >
                             {task.title}
                         </button>

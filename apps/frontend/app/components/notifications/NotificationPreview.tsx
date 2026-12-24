@@ -86,7 +86,7 @@ export function NotificationPreview({
                         className={
                             placement === "header"
                                 ? `${HEADER_ICON_BUTTON} relative`
-                                : "btn-icon relative rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim focus-visible:ring-2 focus-visible:ring-accent-primary"
+                                : "btn-icon relative rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim"
                         }
                     >
                         <Bell size={18} aria-hidden="true" />
@@ -124,7 +124,7 @@ export function NotificationPreview({
                         setOpen(false);
                         openNotifications();
                     }}
-                    className="mt-1 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-t border-twilight-border text-sm text-twilight-text-soft transition-colors hover:bg-twilight-surface focus-visible:ring-2 focus-visible:ring-accent-primary cursor-pointer"
+                    className="mt-1 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border-t border-twilight-border text-sm text-twilight-text-soft transition-colors hover:bg-twilight-surface cursor-pointer"
                 >
                     <Expand size={15} aria-hidden="true" />
                     {notifications.length

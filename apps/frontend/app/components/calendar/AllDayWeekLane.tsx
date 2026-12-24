@@ -89,7 +89,7 @@ export function AllDayWeekLane({
                                     type="button"
                                     aria-label={`More tasks for ${weekDates[index]}`}
                                     onClick={(e) => e.stopPropagation()}
-                                    className="cursor-pointer rounded-lg px-1 py-0.5 text-[10px] leading-none text-twilight-text-muted transition-colors hover:bg-twilight-border/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 hover:text-twilight-text"
+                                    className="cursor-pointer rounded-lg px-1 py-0.5 text-[10px] leading-none text-twilight-text-muted transition-colors hover:bg-twilight-border/20 hover:text-twilight-text"
                                 >
                                     <span className={SHORT_HIDDEN}>+{tall} more</span>
                                     <span className={SHORT_INLINE}>+{short} more</span>

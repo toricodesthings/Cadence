@@ -188,7 +188,7 @@ function WhenRows({
                                 setHasEndDate((value) => !value);
                                 setEndDate(hasEndDate ? "" : date);
                             }}
-                            className="flex min-h-10 cursor-pointer items-center rounded-full px-3 text-sm text-twilight-text-soft transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="flex min-h-10 cursor-pointer items-center rounded-full px-3 text-sm text-twilight-text-soft transition-colors hover:text-twilight-text"
                         >
                             {hasEndDate ? "Remove" : "Never"}
                         </button>

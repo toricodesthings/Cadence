@@ -258,10 +258,7 @@ function RoutinesHeader({
                         />
                     )}
                     <Select value={displayMode} onValueChange={(value) => onDisplayMode(value as DisplayMode)}>
-                        <SelectTrigger
-                            aria-label="Routine view"
-                            className={`${HEADER_SELECT_TRIGGER} focus:ring-accent-nav-habits/40`}
-                        >
+                        <SelectTrigger aria-label="Routine view" className={HEADER_SELECT_TRIGGER}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent align="end">

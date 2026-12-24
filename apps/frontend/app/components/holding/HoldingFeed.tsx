@@ -584,7 +584,7 @@ function Fold({
                     onClick={() => setOpen((value) => !value)}
                     aria-expanded={open}
                     aria-controls={id}
-                    className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg text-left"
                 >
                     <ChevronRight
                         size={14}

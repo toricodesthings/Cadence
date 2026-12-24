@@ -91,7 +91,7 @@ function FitDayCardBody({ output }: { output: DayPlan }) {
                 <button
                     type="button"
                     onClick={() => setState("open")}
-                    className="min-h-9 cursor-pointer rounded-full px-2 not-italic text-accent-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="min-h-9 cursor-pointer rounded-full px-2 not-italic text-accent-primary hover:underline"
                 >
                     Show again
                 </button>

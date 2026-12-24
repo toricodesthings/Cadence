@@ -175,7 +175,7 @@ function FixedSummary({ fixed, onOpen }: { fixed: FixedLine; onOpen: () => void 
                     onOpen();
                 }}
                 aria-label={`${fixed.count} fixed${start && end ? `, ${start} to ${end}` : ""}. Open day`}
-                className="flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[11px] tabular-nums text-twilight-text-soft transition-colors hover:bg-wash/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="flex w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-1 text-left text-[11px] tabular-nums text-twilight-text-soft transition-colors hover:bg-wash/[0.05]"
             >
                 <span className="h-3 w-[3px] shrink-0 rounded-full bg-moonlit" aria-hidden="true" />
                 <span className="min-w-0 truncate">

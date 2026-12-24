@@ -160,7 +160,7 @@ function CommandsButton({ expanded, onToggle }: { expanded: boolean; onToggle: (
                 aria-label="Commands"
                 aria-expanded={expanded}
                 aria-controls={expanded ? SLASH_MENU_ID : undefined}
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer ${
                     expanded
                         ? "bg-accent-primary/15 text-accent-primary"
                         : "text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
@@ -372,7 +372,7 @@ function AttachmentStrip({ images }: { images: ChatAttachments }) {
                             type="button"
                             onClick={() => setViewing(i)}
                             aria-label={`View attached image ${i + 1}`}
-                            className="block cursor-zoom-in rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="block cursor-zoom-in rounded-xl"
                         >
                             <img
                                 src={a.url}

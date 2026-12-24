@@ -251,7 +251,7 @@ function SpineBlockCard({
             onClick={() => onOpen(item)}
             aria-current={state === "current" ? "time" : undefined}
             aria-label={`${item.title}, ${timeRange}${statusSuffix}`}
-            className={`press relative flex min-h-11 w-full cursor-pointer flex-col justify-center overflow-hidden text-left transition-[background-color,border-color,opacity] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+            className={`press relative flex min-h-11 w-full cursor-pointer flex-col justify-center overflow-hidden text-left transition-[background-color,border-color,opacity] duration-150 ease-out ${
                 isAnchor ? "py-3.5 pl-5 pr-4" : "px-4 py-3.5"
             } ${surfaceClass} ${stateClass}`}
         >
@@ -338,7 +338,7 @@ export function SpinePeek({ items, onOpen }: { items: SpineItem[]; onOpen: () =>
                     ? `Show ${items.length} fixed. ${label}: ${anchor.title}, ${time}`
                     : `Show ${items.length} fixed. Done for today`
             }
-            className="group/peek press press-none -mt-1 ml-8 flex w-[calc(100%-2rem)] min-w-0 cursor-pointer items-center gap-3 rounded-full px-3 py-2 text-left transition-colors hover:bg-panel-raised/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+            className="group/peek press press-none -mt-1 ml-8 flex w-[calc(100%-2rem)] min-w-0 cursor-pointer items-center gap-3 rounded-full px-3 py-2 text-left transition-colors hover:bg-panel-raised/50"
         >
             {anchor && label ? (
                 <>

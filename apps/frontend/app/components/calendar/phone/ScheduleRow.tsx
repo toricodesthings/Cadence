@@ -145,7 +145,7 @@ function SwipeTray({
                     setActionsOpen(false);
                     onLater(task);
                 }}
-                className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text"
             >
                 <ArrowRight size={14} aria-hidden="true" />
                 {laterLabel}
@@ -157,7 +157,7 @@ function SwipeTray({
                     setActionsOpen(false);
                     onPickDay(task);
                 }}
-                className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text"
             >
                 <CalendarDays size={14} aria-hidden="true" />
                 Pick day
@@ -171,7 +171,7 @@ function SwipeTray({
                         setActionsOpen(false);
                         laterToday.place();
                     }}
-                    className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent-primary/15 px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent-primary/15 px-3 text-[13px] font-medium text-twilight-text"
                 >
                     <Clock size={14} aria-hidden="true" />
                     {laterToday.time}

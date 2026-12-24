@@ -74,10 +74,7 @@ function AllDayChips({
                 ))}
             </div>
             {hidden.length > 0 && (
-                <MorePopover
-                    count={hidden.length}
-                    className="w-fit rounded-lg hover:bg-twilight-border/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                >
+                <MorePopover count={hidden.length} className="w-fit rounded-lg hover:bg-twilight-border/20">
                     {hidden.map((t) => (
                         <CalendarTaskChip
                             key={t.id}

@@ -194,7 +194,7 @@ export function NoteMoreMenu({
                         <button
                             type="button"
                             aria-label="More"
-                            className="inline-flex size-11 items-center justify-center rounded-xl text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="inline-flex size-11 items-center justify-center rounded-xl text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
                         >
                             <EllipsisVertical size={18} aria-hidden="true" />
                         </button>

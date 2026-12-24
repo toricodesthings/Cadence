@@ -46,7 +46,7 @@ function StripDay({
             onClick={onSelect}
             aria-pressed={selected}
             aria-label={stripDayLabel(iso, isToday, load, marked)}
-            className={`relative flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+            className={`relative flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl transition-colors ${
                 isOver
                     ? "bg-moonlit/20 ring-1 ring-moonlit/50"
                     : selected

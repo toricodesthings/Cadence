@@ -256,7 +256,7 @@ function MemorySection() {
                             disabled={setMemoryMode.isPending}
                             onClick={() => (memory.mode ?? "basic") !== mode && setMemoryMode.mutate(mode)}
                             className={cn(
-                                "min-h-9 flex-1 cursor-pointer rounded-full px-4 text-sm font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
+                                "min-h-9 flex-1 cursor-pointer rounded-full px-4 text-sm font-medium capitalize transition-colors",
                                 (memory.mode ?? "basic") === mode
                                     ? "bg-accent-primary/15 text-twilight-text"
                                     : "text-twilight-text-soft hover:text-twilight-text",
@@ -310,7 +310,7 @@ function GuidanceSection({ assistantName, value, onChange }: GuidanceSectionProp
                     onChange={(event) => onChange(event.target.value.trim() ? event.target.value : null)}
                     rows={6}
                     placeholder="Example: Be direct when I'm overcommitted, and help me break vague tasks into calendar-sized steps."
-                    className="min-h-[10rem] w-full resize-y rounded-xl border border-twilight-border-light bg-twilight-surface/50 px-3.5 py-3 text-sm leading-relaxed text-twilight-text shadow-sm transition-colors placeholder:text-twilight-text-muted focus-visible:border-accent-primary/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-primary/40"
+                    className="min-h-[10rem] w-full resize-y rounded-xl border border-twilight-border-light bg-twilight-surface/50 px-3.5 py-3 text-sm leading-relaxed text-twilight-text shadow-sm transition-colors placeholder:text-twilight-text-muted focus-visible:border-accent-primary/40"
                 />
 
                 <div className="flex items-center justify-between gap-3 text-xs text-twilight-text-muted">

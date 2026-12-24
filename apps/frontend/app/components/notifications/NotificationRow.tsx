@@ -156,7 +156,7 @@ export function NotificationRow({
                 data-notification-open
                 onClick={onOpen}
                 aria-label={`${n.title}. ${n.body}${n.read ? "" : ". Unread"}`}
-                className={`flex min-h-11 min-w-0 items-start rounded-lg text-left transition-colors hover:bg-twilight-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary cursor-pointer ${compact ? "gap-2 p-1" : "gap-3"}`}
+                className={`flex min-h-11 min-w-0 items-start rounded-lg text-left transition-colors hover:bg-twilight-surface cursor-pointer ${compact ? "gap-2 p-1" : "gap-3"}`}
             >
                 <Icon size={16} className="mt-0.5 shrink-0 text-accent-primary" aria-hidden="true" />
                 <RowText notification={n} compact={compact} />

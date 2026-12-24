@@ -107,7 +107,7 @@ export function RoutineIdentity({
             onClick={onSelect}
             aria-pressed={selected}
             aria-label={`Open ${habit.title}`}
-            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--routine-tone)]/60"
+            className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left after:absolute after:inset-0 after:content-['']"
         >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--routine-tone)_14%,transparent)] text-[var(--routine-tone)]">
                 <RoutineMark emoji={habit.emoji} size={16} />

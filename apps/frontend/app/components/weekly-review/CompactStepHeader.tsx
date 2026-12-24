@@ -59,7 +59,7 @@ export function CompactStepHeader({
                             onClick={() => onStep(i)}
                             aria-current={i === currentStep ? "step" : undefined}
                             aria-label={counts[i] ? `${step.title}, ${counts[i]} left` : step.title}
-                            className="glass-none block w-full cursor-pointer py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 rounded-full"
+                            className="glass-none block w-full cursor-pointer py-2 rounded-full"
                         >
                             <span
                                 className={`block h-1 rounded-full transition-colors ${

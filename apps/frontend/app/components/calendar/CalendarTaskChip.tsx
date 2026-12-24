@@ -170,7 +170,7 @@ function PillChip({ chip, fit = false, month = false }: { chip: ChipParts; fit?:
                 <button
                     type="button"
                     onClick={open}
-                    className={`flex min-w-0 ${fit ? "" : "flex-1"} cursor-pointer items-center gap-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/60 ${look.titleClass}`}
+                    className={`flex min-w-0 ${fit ? "" : "flex-1"} cursor-pointer items-center gap-1 rounded text-left ${look.titleClass}`}
                 >
                     {showTime ? (
                         <span className={`shrink-0 tabular-nums ${look.timeClass}`}>{formatChipTime(showTime)}</span>
@@ -222,7 +222,7 @@ function BlockChip({ chip, style, badge, isNowLive, resizeDeltaPx, resizeHandler
                     type="button"
                     onClick={open}
                     aria-label={`Open details for ${task.title}`}
-                    className="cal-chip-body flex min-w-0 flex-1 cursor-[inherit] rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-primary/60"
+                    className="cal-chip-body flex min-w-0 flex-1 cursor-[inherit] rounded-lg text-left focus-inset"
                 >
                     <span className={`cal-chip-title text-[12px] font-medium leading-tight ${look.titleClass}`}>
                         {task.title}

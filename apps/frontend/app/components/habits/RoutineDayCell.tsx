@@ -147,7 +147,7 @@ function cellLook(status: HabitStatus | undefined, isToday: boolean, progress: s
 }
 
 function cellClass(base: string, size: CellSize, blooming: boolean) {
-    return `${base} ${blooming ? "routine-bloom" : ""} ${size === "md" ? "touch-target" : SM_HIT} cursor-pointer select-none ${size === "fit" ? "text-xs" : "text-[11px]"} tabular-nums transition-colors [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--routine-tone)] focus-visible:ring-offset-2 focus-visible:ring-offset-twilight-void`;
+    return `${base} ${blooming ? "routine-bloom" : ""} ${size === "md" ? "touch-target" : SM_HIT} cursor-pointer select-none ${size === "fit" ? "text-xs" : "text-[11px]"} tabular-nums transition-colors [-webkit-touch-callout:none]`;
 }
 
 function gridAttrs(position: { row: number; col: number } | undefined) {
@@ -261,7 +261,7 @@ function cellMenuBody({
                                     set(next, false);
                                     setMenuOpen(false);
                                 }}
-                                className="group flex min-w-16 cursor-pointer flex-col items-center gap-1.5 rounded-2xl px-2 py-1.5 text-xs font-medium text-twilight-text-soft transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--routine-tone)]"
+                                className="group flex min-w-16 cursor-pointer flex-col items-center gap-1.5 rounded-2xl px-2 py-1.5 text-xs font-medium text-twilight-text-soft transition-colors hover:text-twilight-text"
                             >
                                 <span
                                     className={`flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,border-color,transform] duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100 ${pressed ? on : off}`}

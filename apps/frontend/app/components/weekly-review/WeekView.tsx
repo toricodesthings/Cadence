@@ -61,7 +61,7 @@ function DayTile({
             onClick={onSelect}
             aria-pressed={selected}
             aria-label={label}
-            className={`press flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2.5 transition-[background-color,color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+            className={`press flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2.5 transition-[background-color,color] duration-200 ${
                 selected
                     ? "bg-accent-primary text-[var(--primary-foreground)]"
                     : "text-twilight-text hover:bg-panel-raised/40"
@@ -162,7 +162,7 @@ function Row({ lead, title, onOpen }: { lead: ReactNode; title: string; onOpen: 
             <button
                 type="button"
                 onClick={onOpen}
-                className="group flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-panel-raised/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-primary/50"
+                className="group flex min-h-12 w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-panel-raised/40 focus-inset"
             >
                 {lead}
                 <span className="min-w-0 flex-1 truncate text-[0.9375rem] text-twilight-text">{title}</span>
@@ -288,7 +288,7 @@ function DayView({
                                             type="button"
                                             onClick={() => onOpenRoutine(h.id)}
                                             style={{ "--routine-tone": routineTone(h.colorAccent) } as CSSProperties}
-                                            className="press flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-panel-raised/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                            className="press flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-panel-raised/40"
                                         >
                                             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--routine-tone)_18%,transparent)] text-[var(--routine-tone)]">
                                                 <RoutineMark emoji={h.emoji} size={15} />

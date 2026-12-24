@@ -70,7 +70,7 @@ function PresetRow({ view, active, actions }: { view: SavedFocusView; active: bo
                         type="button"
                         onClick={() => actions.onSelect(view)}
                         aria-pressed={active}
-                        className="press flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl py-2.5 pl-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="press flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl py-2.5 pl-3 text-left"
                     >
                         {active ? (
                             <span
@@ -96,7 +96,7 @@ function PresetRow({ view, active, actions }: { view: SavedFocusView; active: bo
                         <Tip label="View options">
                             <DropdownMenu.Trigger
                                 aria-label={`Options for ${view.name}`}
-                                className={`glass-inset flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 data-[state=open]:text-twilight-text ${HOVER}`}
+                                className={`glass-inset flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:text-twilight-text data-[state=open]:text-twilight-text ${HOVER}`}
                             >
                                 <EllipsisVertical size={16} aria-hidden="true" />
                             </DropdownMenu.Trigger>

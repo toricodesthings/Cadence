@@ -222,10 +222,7 @@ export function ScheduleHeader({
                     )}
 
                     <Select value={viewMode} onValueChange={(value) => onViewMode(value as CalendarViewMode)}>
-                        <SelectTrigger
-                            aria-label="Calendar view"
-                            className={`${HEADER_SELECT_TRIGGER} focus:ring-accent-nav-schedule/40`}
-                        >
+                        <SelectTrigger aria-label="Calendar view" className={HEADER_SELECT_TRIGGER}>
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent align="end">

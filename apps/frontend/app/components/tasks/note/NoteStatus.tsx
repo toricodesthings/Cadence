@@ -71,10 +71,7 @@ export function NoteStatus({
                 <button
                     type="button"
                     onClick={() => onAct(status)}
-                    className={cn(
-                        cls,
-                        "cursor-pointer hover:bg-wash/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
-                    )}
+                    className={cn(cls, "cursor-pointer hover:bg-wash/[0.06]")}
                 >
                     {body}
                 </button>

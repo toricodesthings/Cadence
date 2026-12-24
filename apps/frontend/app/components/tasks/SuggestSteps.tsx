@@ -18,7 +18,7 @@ export function SuggestStepsButton({ s, iconOnly = false }: { s: SuggestSteps; i
             data-no-dnd="true"
             data-no-open="true"
             aria-label={iconOnly ? label : undefined}
-            className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-[13px] text-twilight-text-soft transition-colors hover:bg-accent-primary/10 hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 disabled:cursor-default disabled:opacity-50 pointer-coarse:min-h-11 ${
+            className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full text-[13px] text-twilight-text-soft transition-colors hover:bg-accent-primary/10 hover:text-twilight-text disabled:cursor-default disabled:opacity-50 pointer-coarse:min-h-11 ${
                 iconOnly ? "min-w-9 justify-center pointer-coarse:min-w-11" : "px-2.5"
             }`}
         >
@@ -48,7 +48,7 @@ export function SuggestedSteps({ s }: { s: SuggestSteps }) {
                             type="button"
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={s.retry}
-                            className="min-h-9 cursor-pointer rounded-full px-2 text-accent-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="min-h-9 cursor-pointer rounded-full px-2 text-accent-primary hover:underline"
                         >
                             Try again
                         </button>
@@ -82,7 +82,7 @@ export function SuggestedSteps({ s }: { s: SuggestSteps }) {
                                     maxLength={STEP_MAX_CHARS}
                                     onChange={(e) => s.edit(step.key, { title: e.target.value })}
                                     aria-label="Step"
-                                    className={`min-w-0 flex-1 rounded-lg bg-transparent px-1 text-[13px] leading-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/40 ${step.ticked ? "text-twilight-text" : "text-twilight-text-muted line-through"}`}
+                                    className={`min-w-0 flex-1 rounded-lg bg-transparent px-1 text-[13px] leading-6 ${step.ticked ? "text-twilight-text" : "text-twilight-text-muted line-through"}`}
                                 />
                             </div>
                         ))}
@@ -92,7 +92,7 @@ export function SuggestedSteps({ s }: { s: SuggestSteps }) {
                                     type="button"
                                     onClick={s.discard}
                                     aria-label="Discard suggested steps"
-                                    className="touch-target inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-wash/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                    className="touch-target inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft hover:bg-wash/[0.06]"
                                 >
                                     <X size={15} aria-hidden="true" />
                                 </button>

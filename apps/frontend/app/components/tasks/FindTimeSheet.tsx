@@ -182,7 +182,7 @@ function LengthChoice({
                 <button
                     type="button"
                     onClick={() => onEditing(true)}
-                    className="min-h-11 w-fit cursor-pointer rounded-full px-3 text-sm text-accent-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="min-h-11 w-fit cursor-pointer rounded-full px-3 text-sm text-accent-primary hover:underline"
                 >
                     Change how long it takes
                 </button>
@@ -317,7 +317,7 @@ function SheetBody({
                             onKeyDown={(event) => onStripKey(event, i)}
                             onClick={() => setDay(d)}
                             className={cn(
-                                "flex min-h-11 min-w-11 shrink-0 cursor-pointer flex-col items-center justify-center rounded-2xl px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 disabled:cursor-default disabled:opacity-40",
+                                "flex min-h-11 min-w-11 shrink-0 cursor-pointer flex-col items-center justify-center rounded-2xl px-2 text-xs transition-colors disabled:cursor-default disabled:opacity-40",
                                 selected
                                     ? "bg-accent-primary/20 text-twilight-text ring-1 ring-accent-primary/40"
                                     : "bg-twilight-surface/40 text-twilight-text-soft hover:bg-twilight-surface-hover/60",

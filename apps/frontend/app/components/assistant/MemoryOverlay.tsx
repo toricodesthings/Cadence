@@ -128,7 +128,7 @@ function FactList({
                                     type="button"
                                     aria-expanded={open}
                                     onClick={() => onToggle(open ? null : fact.id)}
-                                    className="flex min-h-11 w-full cursor-pointer items-start gap-2 rounded-2xl px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                    className="flex min-h-11 w-full cursor-pointer items-start gap-2 rounded-2xl px-3 py-2.5 text-left"
                                 >
                                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                                         <span className="text-sm leading-snug text-twilight-text">{fact.content}</span>
@@ -347,7 +347,7 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
                                 disabled={setMode.isPending}
                                 onClick={() => chosen !== value && setMode.mutate(value)}
                                 className={cn(
-                                    "min-h-9 flex-1 cursor-pointer rounded-full text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
+                                    "min-h-9 flex-1 cursor-pointer rounded-full text-[13px] font-medium transition-colors",
                                     chosen === value
                                         ? "bg-accent-primary/15 text-twilight-text"
                                         : "text-twilight-text-soft hover:text-twilight-text",
@@ -405,7 +405,7 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
                         type="submit"
                         disabled={!draft.trim()}
                         aria-label="Send"
-                        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full accent-fill press disabled:cursor-default disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full accent-fill press disabled:cursor-default disabled:opacity-40"
                     >
                         <SendHorizontal size={17} aria-hidden />
                     </button>

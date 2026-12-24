@@ -40,7 +40,7 @@ export const tasksIn = (tasks: Task[], sectionId: string) =>
     tasks.filter((t) => (sectionId === UNSECTIONED_ID ? !t.sectionId : t.sectionId === sectionId));
 
 export const chipClass = (active: boolean) =>
-    `touch-target inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+    `touch-target inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-2xl border px-4 text-sm font-medium transition-colors ${
         active
             ? "border-accent-primary/30 bg-accent-primary/14 text-accent-primary"
             : "border-twilight-border/45 bg-wash/[0.03] text-twilight-text-soft"
@@ -450,7 +450,7 @@ function WhenRows({
                         type="button"
                         onClick={() => onEdit({ date: "", allDay: true })}
                         aria-label="Clear date"
-                        className="glass-none flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft transition-colors hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="glass-none flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-twilight-text-soft transition-colors hover:text-twilight-text"
                     >
                         <X size={16} aria-hidden="true" />
                     </button>

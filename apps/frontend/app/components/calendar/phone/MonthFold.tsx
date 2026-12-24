@@ -83,7 +83,7 @@ function MonthDayCell({ onPick, ...day }: MonthDay & { onPick: (iso: LocalDate) 
                 type="button"
                 onClick={() => onPick(iso)}
                 aria-label={monthDayLabel(day)}
-                className="flex min-h-11 w-full cursor-pointer flex-col items-center justify-center gap-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 rounded-xl"
+                className="flex min-h-11 w-full cursor-pointer flex-col items-center justify-center gap-1 py-1 rounded-xl"
             >
                 <span
                     className={`flex h-8 w-8 items-center justify-center rounded-full text-[14px] tabular-nums transition-colors ${
@@ -252,7 +252,7 @@ export function MonthFold({
                     onClick={() => setFolded((value) => !value)}
                     aria-expanded={!folded}
                     aria-label={folded ? "Show the whole month" : "Fold the month into this week"}
-                    className="hit-area mx-auto flex h-6 w-16 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="hit-area mx-auto flex h-6 w-16 cursor-pointer items-center justify-center rounded-full"
                 >
                     {folded ? (
                         <ChevronDown size={16} className="text-twilight-text-soft" aria-hidden="true" />
@@ -279,7 +279,7 @@ export function MonthFold({
                                 key={block.from}
                                 type="button"
                                 onClick={() => onOpenDay(block.from)}
-                                className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-2xl px-2 text-left text-[13px] text-twilight-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-2xl px-2 text-left text-[13px] text-twilight-text-muted"
                             >
                                 <span className="text-twilight-text-soft">{label}</span>
                                 <span aria-hidden="true">·</span>
@@ -297,7 +297,7 @@ export function MonthFold({
                             <button
                                 type="button"
                                 onClick={() => onOpenDay(block.iso)}
-                                className="group flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-2xl px-2 pt-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                className="group flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-2xl px-2 pt-2 text-left"
                             >
                                 <span
                                     className={`font-display text-[15px] font-semibold ${relation ? "text-accent-primary" : "text-twilight-text"}`}
@@ -338,7 +338,7 @@ export function MonthFold({
                 <button
                     type="button"
                     onClick={onNextMonth}
-                    className="mx-auto mt-4 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                    className="mx-auto mt-4 flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text"
                 >
                     On to {MONTH_NAMES[(month + 1) % 12]}
                     <ChevronRight size={14} aria-hidden="true" />

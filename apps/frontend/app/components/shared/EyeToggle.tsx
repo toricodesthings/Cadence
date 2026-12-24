@@ -9,7 +9,7 @@ export function EyeToggle({ hidden, label, onToggle }: { hidden: boolean; label:
                 onClick={onToggle}
                 aria-label={label}
                 aria-pressed={hidden}
-                className="touch-target -my-3 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-moonlit transition-colors hover:bg-moonlit/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="touch-target -my-3 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-moonlit transition-colors hover:bg-moonlit/10"
             >
                 {hidden ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
             </button>

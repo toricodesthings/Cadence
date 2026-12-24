@@ -31,7 +31,7 @@ export function AskCard({ ctx }: { ctx: ToolRenderContext<"ask_user"> }) {
                                 key={index}
                                 type="button"
                                 onClick={() => send(option.label!)}
-                                className="flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-xl border border-twilight-border bg-twilight-surface px-3 py-2 text-left transition-colors hover:bg-twilight-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                className="flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-xl border border-twilight-border bg-twilight-surface px-3 py-2 text-left transition-colors hover:bg-twilight-surface-hover"
                             >
                                 <span className="text-sm text-twilight-text">{option.label}</span>
                                 {option.description ? (
@@ -62,13 +62,13 @@ export function AskCard({ ctx }: { ctx: ToolRenderContext<"ask_user"> }) {
                                     send(text);
                                 }
                             }}
-                            className="min-h-11 flex-1 resize-none rounded-xl border border-twilight-border bg-twilight-surface px-3 py-2.5 text-sm text-twilight-text placeholder:text-twilight-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="min-h-11 flex-1 resize-none rounded-xl border border-twilight-border bg-twilight-surface px-3 py-2.5 text-sm text-twilight-text placeholder:text-twilight-text-muted"
                         />
                         <button
                             type="submit"
                             aria-label="Send answer"
                             disabled={!text.trim()}
-                            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl accent-fill press disabled:cursor-default disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl accent-fill press disabled:cursor-default disabled:opacity-40"
                         >
                             <ArrowUp size={16} aria-hidden="true" />
                         </button>

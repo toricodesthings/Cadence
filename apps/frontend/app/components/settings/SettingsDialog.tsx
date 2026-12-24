@@ -98,7 +98,7 @@ export function SettingsDialog() {
                                         type="button"
                                         onClick={() => void handleTabChange(item.id!)}
                                         className={cn(
-                                            "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm focus-visible:ring-2 focus-visible:ring-accent-primary transition-colors cursor-pointer",
+                                            "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm transition-colors cursor-pointer",
                                             isActive
                                                 ? "bg-wash/[0.08] text-twilight-text font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
                                                 : "text-twilight-text-soft hover:bg-wash/[0.05] hover:text-twilight-text",

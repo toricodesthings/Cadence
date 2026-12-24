@@ -104,11 +104,7 @@ function TrashTaskRow({ task, onOpen }: { task: Task; onOpen?: () => void }) {
 
     if (onOpen) {
         return (
-            <button
-                type="button"
-                onClick={onOpen}
-                className={`${row} cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50`}
-            >
+            <button type="button" onClick={onOpen} className={`${row} cursor-pointer`}>
                 {text}
                 <ChevronRight size={16} className="shrink-0 text-twilight-text-soft/90" aria-hidden="true" />
             </button>

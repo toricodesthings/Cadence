@@ -28,7 +28,7 @@ function HolidayMark({ holidays }: { holidays: HolidayRecord[] | undefined }) {
         <Tip label={holidays.map((holiday) => holiday.name).join(", ")} side="top">
             <button
                 type="button"
-                className="inline-flex h-4 w-4 items-center justify-center rounded-full text-solstice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-solstice/60 cursor-pointer"
+                className="inline-flex h-4 w-4 items-center justify-center rounded-full text-solstice cursor-pointer"
                 aria-label={`Holiday: ${holidays.map((holiday) => holiday.name).join(", ")}`}
             >
                 <span className="h-2 w-2 rounded-full bg-solstice" />
@@ -43,7 +43,7 @@ function EventMark({ events }: { events: PersonalEvent[] | undefined }) {
         <Tip label={events.map((e) => `${e.emoji ?? "🎉"} ${e.label}`).join(", ")} side="top">
             <button
                 type="button"
-                className="inline-flex min-w-4 items-center justify-center rounded-full text-accent-nav-schedule focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-nav-schedule/60 cursor-pointer"
+                className="inline-flex min-w-4 items-center justify-center rounded-full text-accent-nav-schedule cursor-pointer"
                 aria-label={`Event: ${events.map((e) => e.label).join(", ")}`}
             >
                 {events.length > 1 ? (
@@ -101,7 +101,7 @@ function WeekDayHeader({
                             <Tip label="🎂 Your Birthday" side="top">
                                 <button
                                     type="button"
-                                    className="inline-flex h-4 w-4 items-center justify-center rounded-full text-violet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet/60 cursor-pointer"
+                                    className="inline-flex h-4 w-4 items-center justify-center rounded-full text-violet cursor-pointer"
                                     aria-label="Your birthday"
                                 >
                                     <span className="h-2 w-2 rounded-full bg-violet" />

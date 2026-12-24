@@ -16,9 +16,9 @@ import { toastName } from "../../lib/utils/undo-toast";
 import { useToastLinger } from "../../hooks/ui/use-toast-linger";
 
 const CHIP =
-    "min-h-9 pointer-coarse:min-h-11 cursor-pointer rounded-full border border-accent-primary/30 bg-accent-primary/10 px-3 text-[13px] font-medium text-twilight-text transition-colors hover:bg-accent-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "min-h-9 pointer-coarse:min-h-11 cursor-pointer rounded-full border border-accent-primary/30 bg-accent-primary/10 px-3 text-[13px] font-medium text-twilight-text transition-colors hover:bg-accent-primary/20";
 const QUIET =
-    "min-h-9 pointer-coarse:min-h-11 cursor-pointer rounded-full px-3 text-[13px] text-twilight-text-muted hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50";
+    "min-h-9 pointer-coarse:min-h-11 cursor-pointer rounded-full px-3 text-[13px] text-twilight-text-muted hover:text-twilight-text";
 
 type Stage = "relative" | "shorter" | "longer" | "absolute" | "more" | "other";
 
@@ -57,7 +57,7 @@ function OtherDuration({
                 aria-label="How long, for example 1h20, 90 or 30 to 60"
                 aria-describedby="duration-hint"
                 placeholder="1h20, 90, 30–60…"
-                className="min-h-9 pointer-coarse:min-h-11 w-32 rounded-full border border-accent-primary/30 bg-transparent px-3 text-[13px] text-twilight-text outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                className="min-h-9 pointer-coarse:min-h-11 w-32 rounded-full border border-accent-primary/30 bg-transparent px-3 text-[13px] text-twilight-text"
             />
             <button
                 type="submit"

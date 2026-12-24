@@ -845,6 +845,10 @@ textarea:focus-visible {
 [data-search-field="field"] input:focus-visible {
     outline: none;
 }
+/* A range wears the ring on its thumb. */
+.cadence-range:focus-visible {
+    outline: none;
+}
 /* A clipping parent would cut an outset ring, so it turns inward there. */
 .focus-inset:focus-visible,
 .focus-inset :focus-visible {
@@ -1634,14 +1638,6 @@ body:has(.layer-system-dialog, .layer-route-backdrop, .layer-room-sheet-backdrop
 .cadence-toast__close:hover {
     background: rgba(255, 255, 255, 0.055);
     color: var(--color-twilight-text);
-}
-
-.cadence-toast__close:focus-visible,
-.cadence-toast__action:focus-visible,
-.cadence-toast__cancel:focus-visible,
-.cadence-toast__secondaryAction:focus-visible,
-.cadence-toast__tertiaryAction:focus-visible {
-    box-shadow: 0 0 0 2px var(--accent-primary);
 }
 
 @media (max-width: 767px) {
@@ -3054,10 +3050,6 @@ button.surface-control:not(:disabled):hover {
     .cadence-range:hover::-moz-range-thumb,
     .cadence-range:active::-moz-range-thumb {
         transform: scale(1.12);
-    }
-
-    .cadence-range:focus-visible {
-        outline: none;
     }
 
     .cadence-range:focus-visible::-webkit-slider-thumb {

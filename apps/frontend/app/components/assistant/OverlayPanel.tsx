@@ -45,7 +45,7 @@ export function OverlayPanel({
                             ref={backRef}
                             onClick={onClose}
                             autoFocus={autoFocusBack}
-                            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-twilight-surface-hover hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-twilight-surface-hover hover:text-twilight-text"
                             aria-label="Back to conversation"
                         >
                             <ChevronLeft size={20} aria-hidden />

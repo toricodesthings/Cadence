@@ -219,7 +219,7 @@ export function AboutTab() {
                         type="button"
                         aria-expanded={expanded}
                         onClick={() => setExpanded((open) => !open)}
-                        className="inline-flex cursor-pointer items-center gap-1 self-start rounded-md text-xs font-semibold text-accent-primary transition-colors hover:text-accent-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                        className="inline-flex cursor-pointer items-center gap-1 self-start rounded-md text-xs font-semibold text-accent-primary transition-colors hover:text-accent-primary/80"
                     >
                         {expanded ? "Show less" : "Show more"}
                         <ChevronDown
