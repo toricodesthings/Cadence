@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Quick edits are kept, calendars start on your day, and our privacy page now matches the app.
+
 ### Fixed
 
 - A second quick change to a task is no longer lost.
