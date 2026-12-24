@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { decide, rubber, shouldDismiss, shouldExpand } from "../../../app/hooks/ui/use-sheet-gesture";
+import { decide, rubber, shouldDismiss, shouldExpand, useSheetGesture } from "../../../app/hooks/ui/use-sheet-gesture";
 import { ResponsiveOverlayPanel } from "../../../app/components/shared/ResponsiveOverlayPanel";
 
 vi.mock("../../../app/hooks/core/use-settings", () => ({
@@ -50,6 +50,7 @@ describe("shouldDismiss", () => {
         [20, 700, 800, true],
         [0, 700, 800, false],
         [-30, 900, 800, false],
+        [228, -800, 776, false],
     ])("offset %d, velocity %d, height %d → %s", (offset, velocity, height, expected) =>
         expect(shouldDismiss(offset, velocity, height)).toBe(expected),
     );
@@ -145,5 +146,34 @@ describe("sheet drag from anywhere", () => {
         );
         drag(await screen.findByLabelText("Notes"), DOWN);
         expect(onClose).not.toHaveBeenCalled();
+    });
+});
+
+describe("re-grabbing a settling sheet", () => {
+    function mount(onDismiss = vi.fn()) {
+        const element = document.body.appendChild(document.createElement("div"));
+        const { result } = renderHook(() => useSheetGesture({ element, enabled: true, onDismiss }));
+        const touch = [{ clientX: 100, clientY: 100 }];
+        return { element, y: result.current.y, touch, onDismiss };
+    }
+
+    it("holds the current offset, then follows the finger from there", () => {
+        const { element, y, touch } = mount();
+        y.set(228);
+        fireEvent.touchStart(element, { touches: touch });
+        expect(y.get()).toBe(228);
+        fireEvent.touchMove(element, { touches: [{ clientX: 100, clientY: 90 }] });
+        expect(y.get()).toBe(218);
+        element.remove();
+    });
+
+    it("a press and release without moving returns it to rest", async () => {
+        const { element, y, touch, onDismiss } = mount();
+        y.set(228);
+        fireEvent.touchStart(element, { touches: touch });
+        fireEvent.touchEnd(element, { touches: [] });
+        await waitFor(() => expect(y.get()).toBe(0));
+        expect(onDismiss).not.toHaveBeenCalled();
+        element.remove();
     });
 });

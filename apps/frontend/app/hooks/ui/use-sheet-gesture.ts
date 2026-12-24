@@ -6,6 +6,8 @@ const BLOCKED =
     'input, textarea, select, [contenteditable="true"], [role="slider"], [data-sheet-no-drag], [data-dnd-draggable], [aria-roledescription="sortable"], [aria-roledescription="draggable"]';
 const SLOP = 8;
 
+type Sample = { t: number; y: number };
+
 export type SheetDecision = "sheet" | "native";
 
 export function decide({
@@ -28,9 +30,13 @@ export function decide({
 export const rubber = (d: number, h: number) => -(0.55 * Math.abs(d) * h) / (h + 0.55 * Math.abs(d));
 
 export const shouldDismiss = (offset: number, velocity: number, height: number) =>
-    offset > 0 && (offset > Math.min(120, 0.25 * height) || velocity > 600);
+    offset > 0 && velocity >= -200 && (offset > Math.min(120, 0.25 * height) || velocity > 600);
 
 export const shouldExpand = (pull: number, velocity: number) => pull < 0 && (pull < -80 || velocity < -600);
+
+function velocityOf(first: Sample | undefined, last: Sample | undefined) {
+    return first && last && last.t > first.t ? ((last.y - first.y) / (last.t - first.t)) * 1000 : 0;
+}
 
 function scrollerOf(target: Element, sheet: Element): Element | null {
     for (let el: Element | null = target; el; el = el.parentElement) {
@@ -67,9 +73,20 @@ export function useSheetGesture({
         let start: { x: number; y: number } | null = null;
         let blocked = false;
         let scroller: Element | null = null;
+        let base = 0;
         let mode: SheetDecision | null = null;
-        let samples: { t: number; y: number }[] = [];
+        let samples: Sample[] = [];
         const settle = () => animate(y, 0, latest.current.reduced ? { duration: 0 } : SPRINGS.GLIDE);
+
+        // A moving sheet is held at once, without waiting for SLOP.
+        const grab = (target: Element) => {
+            blocked = Boolean(target.closest?.(BLOCKED));
+            base = 0;
+            if (blocked) return;
+            y.stop();
+            base = y.get();
+            if (base !== 0) mode = "sheet";
+        };
 
         const onStart = (event: TouchEvent) => {
             const touch = event.touches[0];
@@ -81,9 +98,9 @@ export function useSheetGesture({
             start = { x: touch.clientX, y: touch.clientY };
             mode = null;
             samples = [];
-            blocked = Boolean(target.closest?.(BLOCKED));
             scroller = scrollerOf(target, element);
             height.current = element.offsetHeight || window.innerHeight;
+            grab(target);
         };
         const onMove = (event: TouchEvent) => {
             const touch = event.touches[0];
@@ -96,7 +113,8 @@ export function useSheetGesture({
             }
             if (mode !== "sheet") return;
             event.preventDefault();
-            y.set(dy > 0 ? dy : rubber(dy, height.current));
+            const next = base + dy;
+            y.set(next > 0 ? next : rubber(next, height.current));
             const now = event.timeStamp;
             samples.push({ t: now, y: dy });
             samples = samples.filter((s) => now - s.t <= 100);
@@ -105,10 +123,10 @@ export function useSheetGesture({
             if (mode === "sheet") {
                 const first = samples[0];
                 const last = samples[samples.length - 1];
-                const velocity =
-                    first && last && last.t > first.t ? ((last.y - first.y) / (last.t - first.t)) * 1000 : 0;
+                const velocity = velocityOf(first, last);
                 const { onDismiss, onExpand } = latest.current;
-                if (shouldDismiss(y.get(), velocity, height.current)) onDismiss(velocity);
+                // A grab that never moved only paused the settle, so it resumes.
+                if (first && shouldDismiss(y.get(), velocity, height.current)) onDismiss(velocity);
                 else {
                     settle();
                     if (onExpand && shouldExpand(last?.y ?? 0, velocity)) onExpand();
