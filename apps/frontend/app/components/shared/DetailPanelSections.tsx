@@ -135,7 +135,7 @@ export function FieldRow({
                     {hint ? <span className="text-xs text-twilight-text-soft">{hint}</span> : null}
                 </span>
             </span>
-            <div className="flex min-w-0 flex-1 items-center justify-end">{children}</div>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end">{children}</div>
         </div>
     );
 }
