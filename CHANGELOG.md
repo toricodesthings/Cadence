@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Keyboard focus now shows on the "Waiting on" field and the current page in the sidebar.
+- Faint borders and highlights now show in the light theme, and warning colors are easier to read there.
+
 ## [3.0.5] - 2026-12-23
 
 ### Changed
