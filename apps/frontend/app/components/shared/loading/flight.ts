@@ -30,6 +30,11 @@ function fadeFrames(start: number, [from, span]: [number, number], smooth = fals
     return [{ offset: 0, opacity: start }, ...frames, { offset: 1, opacity: 0 }];
 }
 
+function scaleFrames(scale: string, factor: number): PropertyIndexedKeyframes {
+    const base = scale === "none" ? 1 : Number.parseFloat(scale) || 1;
+    return { scale: [String(base), String(base * factor)] };
+}
+
 export function startFlight(screen: HTMLElement): Animation[] {
     const k = flyK(screen);
     const duration = flyMs();
@@ -44,10 +49,7 @@ export function startFlight(screen: HTMLElement): Animation[] {
     for (const { sel, depth, fade, lift } of FLIGHT) {
         for (const el of screen.querySelectorAll(sel)) {
             const style = getComputedStyle(el);
-            if (depth && k) {
-                const base = style.scale === "none" ? 1 : Number.parseFloat(style.scale) || 1;
-                anims.push(animate(el, { scale: [String(base), String(base * (1 + k * depth))] }));
-            }
+            if (depth && k) anims.push(animate(el, scaleFrames(style.scale, 1 + k * depth)));
             if (lift && k) anims.push(animate(el, { translate: ["0 0", `0 ${-67 * k}%`] }));
             if (fade) anims.push(animate(el, fadeFrames(Number.parseFloat(style.opacity) || 0, fade)));
         }

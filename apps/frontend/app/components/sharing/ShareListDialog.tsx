@@ -38,6 +38,7 @@ import { toastName } from "../../lib/utils/undo-toast";
 import { SPRINGS } from "../../lib/constants/motion";
 import { AvatarFace } from "./AvatarFace";
 import { ProfileCard, ROLE_ICON, ROLE_LABEL, tagOf } from "./ProfileCard";
+import { peopleOrMe } from "./people-or-me";
 
 const ROLES: { role: ShareRole; label: string; icon: typeof Eye }[] = [
     { role: "view", label: ROLE_LABEL.view, icon: Eye },
@@ -248,6 +249,71 @@ function PersonRow({
     );
 }
 
+function SharingActions({
+    project,
+    owner,
+    shared,
+    onClose,
+}: {
+    project: Project;
+    owner: boolean;
+    shared: boolean;
+    onClose: () => void;
+}) {
+    const resetInvites = useResetInvites();
+    const stopSharing = useStopSharing();
+    const leave = useLeaveList();
+
+    if (!owner)
+        return (
+            <ConfirmDanger
+                trigger={
+                    <Button variant="ghost" size="sm">
+                        <LogOut size={14} aria-hidden="true" />
+                        Leave list
+                    </Button>
+                }
+                title={`Leave ${toastName(project.name)}?`}
+                description="You lose this list and its tasks. You can only come back with a new link."
+                confirmLabel="Leave list"
+                onConfirm={() => {
+                    leave.mutate({ listId: project.id, name: project.name });
+                    onClose();
+                }}
+            />
+        );
+    return (
+        shared && (
+            <>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={resetInvites.isPending}
+                    onClick={() => resetInvites.mutate(project.id)}
+                >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    Reset links
+                </Button>
+                <ConfirmDanger
+                    trigger={
+                        <Button variant="ghost" size="sm">
+                            <Link2Off size={14} aria-hidden="true" />
+                            Stop sharing
+                        </Button>
+                    }
+                    title="Stop sharing this list?"
+                    description="Everyone is removed and every link stops working. The list and its tasks stay yours."
+                    confirmLabel="Stop sharing"
+                    onConfirm={() => {
+                        stopSharing.mutate({ listId: project.id });
+                        onClose();
+                    }}
+                />
+            </>
+        )
+    );
+}
+
 export function ShareListPanel({
     project,
     onClose,
@@ -258,7 +324,7 @@ export function ShareListPanel({
     withDone?: boolean;
 }) {
     const owner = project.access === "owner";
-    const shared = (project.members?.length ?? 0) > 0;
+    const shared = Boolean(project.members?.length);
     const { isPhone, isTouch } = useShellMode();
     const { session } = useAuthState();
     const me = session?.user;
@@ -267,14 +333,7 @@ export function ShareListPanel({
     const [viewing, setViewing] = useState<ListPerson | null>(null);
     const createInvite = useCreateInvite();
     const [linkRole, setLinkRole] = useState<ShareRole>("view");
-    const resetInvites = useResetInvites();
-    const stopSharing = useStopSharing();
-    const leave = useLeaveList();
-    const people: ListPerson[] | undefined =
-        fetched ??
-        (owner && !shared && me
-            ? [{ userId: me.id, name: me.name ?? null, image: me.image ?? null, pronouns: null, role: "owner" }]
-            : undefined);
+    const people = peopleOrMe(fetched, owner && !shared, me, me?.image);
 
     return (
         <div className="flex flex-col gap-4">
@@ -354,52 +413,7 @@ export function ShareListPanel({
             )}
 
             <div className="flex flex-wrap items-center gap-1 border-t border-twilight-border/60 pt-3">
-                {owner ? (
-                    shared && (
-                        <>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={resetInvites.isPending}
-                                onClick={() => resetInvites.mutate(project.id)}
-                            >
-                                <RotateCcw size={14} aria-hidden="true" />
-                                Reset links
-                            </Button>
-                            <ConfirmDanger
-                                trigger={
-                                    <Button variant="ghost" size="sm">
-                                        <Link2Off size={14} aria-hidden="true" />
-                                        Stop sharing
-                                    </Button>
-                                }
-                                title="Stop sharing this list?"
-                                description="Everyone is removed and every link stops working. The list and its tasks stay yours."
-                                confirmLabel="Stop sharing"
-                                onConfirm={() => {
-                                    stopSharing.mutate({ listId: project.id });
-                                    onClose();
-                                }}
-                            />
-                        </>
-                    )
-                ) : (
-                    <ConfirmDanger
-                        trigger={
-                            <Button variant="ghost" size="sm">
-                                <LogOut size={14} aria-hidden="true" />
-                                Leave list
-                            </Button>
-                        }
-                        title={`Leave ${toastName(project.name)}?`}
-                        description="You lose this list and its tasks. You can only come back with a new link."
-                        confirmLabel="Leave list"
-                        onConfirm={() => {
-                            leave.mutate({ listId: project.id, name: project.name });
-                            onClose();
-                        }}
-                    />
-                )}
+                <SharingActions project={project} owner={owner} shared={shared} onClose={onClose} />
                 {withDone && (
                     <Button variant="primary" size="md" className="ml-auto min-w-24" onClick={onClose}>
                         Done

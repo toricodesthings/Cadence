@@ -37,6 +37,14 @@ type MiniDayProps = Pick<
     dayStr: LocalDate;
 };
 
+function heatStyle(taskCount: number, isToday: boolean) {
+    if (!(taskCount > 0 && !isToday)) return undefined;
+    const heatOpacity = Math.min(0.7, 0.15 + taskCount * 0.15);
+    return {
+        backgroundColor: `color-mix(in srgb, var(--accent-primary) ${Math.round(heatOpacity * 100)}%, transparent)`,
+    };
+}
+
 function MiniDay({
     day,
     dayStr,
@@ -55,8 +63,6 @@ function MiniDay({
     const hasPersonalEvent = Boolean(personalEventDateSet?.has(dayStr));
     const personalEventCount = personalEventDateCounts?.[dayStr] ?? 0;
 
-    const heatOpacity = taskCount === 0 ? 0 : Math.min(0.7, 0.15 + taskCount * 0.15);
-
     return (
         <button
             type="button"
@@ -70,13 +76,7 @@ function MiniDay({
                         : "text-twilight-text-muted/90 hover:bg-wash/[0.05] hover:text-twilight-text-soft"
                 }
             `}
-            style={
-                taskCount > 0 && !isToday
-                    ? {
-                          backgroundColor: `color-mix(in srgb, var(--accent-primary) ${Math.round(heatOpacity * 100)}%, transparent)`,
-                      }
-                    : undefined
-            }
+            style={heatStyle(taskCount, isToday)}
         >
             {day}
             {hasHoliday && (

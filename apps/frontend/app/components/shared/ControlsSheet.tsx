@@ -42,6 +42,25 @@ function DrillRow({ section, onOpen }: { section: ControlsSheetSection; onOpen: 
     );
 }
 
+function sectionList(description: string | undefined, sections: ControlsSheetSection[], onDrill: (id: string) => void) {
+    return (
+        <>
+            {description ? <p className="px-1 pt-1 text-sm text-twilight-text-soft">{description}</p> : null}
+
+            {sections.map((section) =>
+                section.display === "drill" ? (
+                    <DrillRow key={section.id} section={section} onOpen={() => onDrill(section.id)} />
+                ) : (
+                    <section key={section.id} aria-label={section.label} className="space-y-2">
+                        <h3 className={SECTION_LABEL}>{section.label}</h3>
+                        <div className="px-1">{section.content}</div>
+                    </section>
+                ),
+            )}
+        </>
+    );
+}
+
 export function ControlsSheet({
     routeKey,
     title,
@@ -59,7 +78,8 @@ export function ControlsSheet({
     const activeSection = sections.find((section) => section.id === persisted) ?? sections[0];
 
     if (shell.isCompact) {
-        const drillSection = sections.find((section) => section.id === drillId) ?? null;
+        const drillSection = sections.find((section) => section.id === drillId);
+        const duration = reduceMotion ? 0 : 0.18;
         const slide = (from: number) =>
             reduceMotion
                 ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
@@ -92,7 +112,7 @@ export function ControlsSheet({
                             <motion.div
                                 key={drillSection.id}
                                 {...slide(18)}
-                                transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                                transition={{ duration }}
                                 className="space-y-2"
                             >
                                 <button
@@ -106,30 +126,8 @@ export function ControlsSheet({
                                 <div className="px-1 pb-1">{drillSection.content}</div>
                             </motion.div>
                         ) : (
-                            <motion.div
-                                key="root"
-                                {...slide(-18)}
-                                transition={{ duration: reduceMotion ? 0 : 0.18 }}
-                                className="space-y-3"
-                            >
-                                {description ? (
-                                    <p className="px-1 pt-1 text-sm text-twilight-text-soft">{description}</p>
-                                ) : null}
-
-                                {sections.map((section) =>
-                                    section.display === "drill" ? (
-                                        <DrillRow
-                                            key={section.id}
-                                            section={section}
-                                            onOpen={() => setDrillId(section.id)}
-                                        />
-                                    ) : (
-                                        <section key={section.id} aria-label={section.label} className="space-y-2">
-                                            <h3 className={SECTION_LABEL}>{section.label}</h3>
-                                            <div className="px-1">{section.content}</div>
-                                        </section>
-                                    ),
-                                )}
+                            <motion.div key="root" {...slide(-18)} transition={{ duration }} className="space-y-3">
+                                {sectionList(description, sections, setDrillId)}
                             </motion.div>
                         )}
                     </AnimatePresence>

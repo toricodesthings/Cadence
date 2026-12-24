@@ -40,6 +40,147 @@ const WAYS: { way: RoutineShareWay; label: string; description: string; icon: ty
     },
 ];
 
+function orderParticipants(habit: Habit, participants: ListPerson[]): ListPerson[] {
+    if (habit.shareMode !== "turns" || !habit.turnOrder?.length) return participants;
+    const byId = new Map(participants.map((p) => [p.userId, p]));
+    const ordered = habit.turnOrder.map((id) => byId.get(id)).filter((p): p is ListPerson => Boolean(p));
+    const seen = new Set(ordered.map((p) => p.userId));
+    for (const p of participants) if (!seen.has(p.userId)) ordered.push(p);
+    return ordered;
+}
+
+function nextTurnName(habit: Habit, ordered: ListPerson[]) {
+    if (habit.shareMode !== "turns" || ordered.length < 2) return null;
+    const currentIdx = habit.today?.turn ? ordered.findIndex((p) => p.userId === habit.today?.turn) : 0;
+    const nextIdx = ((currentIdx >= 0 ? currentIdx : 0) + 1) % ordered.length;
+    return ordered[nextIdx]?.name ?? "someone";
+}
+
+function switchTarget(mode: Habit["shareMode"]): RoutineShareMode | null {
+    if (mode === "together") return "turns";
+    return mode === "turns" ? "together" : null;
+}
+
+function modeSwitchItem(otherMode: RoutineShareMode | null, onSelect: (mode: RoutineShareMode) => void) {
+    return otherMode ? (
+        <DropdownMenu.Item onSelect={() => onSelect(otherMode)}>
+            <Repeat2 size={14} aria-hidden="true" />
+            {otherMode === "turns" ? "Switch to taking turns" : "Switch to doing together"}
+        </DropdownMenu.Item>
+    ) : null;
+}
+
+function Participants({
+    habit,
+    meId,
+    isOwner,
+    ordered,
+}: {
+    habit: Habit;
+    meId: string | undefined;
+    isOwner: boolean;
+    ordered: ListPerson[];
+}) {
+    const setTurnOrder = useSetTurnOrder();
+    const removePerson = useRemoveFromRoutine();
+
+    const moveTurn = (index: number, delta: -1 | 1) => {
+        const nextIdx = index + delta;
+        if (nextIdx < 0 || nextIdx >= ordered.length) return;
+        const next = [...ordered];
+        [next[index], next[nextIdx]] = [next[nextIdx], next[index]];
+        setTurnOrder.mutate({ habitId: habit.id, order: next.map((p) => p.userId) });
+    };
+
+    const nextPerson = nextTurnName(habit, ordered);
+
+    if (ordered.length === 0) return null;
+    return (
+        <div className="flex flex-col gap-1.5">
+            <p className="px-1 text-xs font-medium text-twilight-text-soft">Doing it</p>
+            <ul className="flex flex-col gap-0.5 rounded-[22px] surface-item p-1.5">
+                {ordered.map((person, index) => {
+                    const name = person.name ?? "Cadence user";
+                    const turnButtons =
+                        isOwner && habit.shareMode === "turns" && ordered.length > 1 ? (
+                            <span className="flex items-center gap-0.5">
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={index === 0 || setTurnOrder.isPending}
+                                    aria-label={`Move ${name} earlier`}
+                                    className="size-8 p-0"
+                                    onClick={() => moveTurn(index, -1)}
+                                >
+                                    <ArrowUp size={13} aria-hidden="true" />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={index === ordered.length - 1 || setTurnOrder.isPending}
+                                    aria-label={`Move ${name} later`}
+                                    className="size-8 p-0"
+                                    onClick={() => moveTurn(index, 1)}
+                                >
+                                    <ArrowDown size={13} aria-hidden="true" />
+                                </Button>
+                            </span>
+                        ) : null;
+                    return (
+                        <SharePersonRow
+                            key={person.userId}
+                            person={person}
+                            isYou={person.userId === meId}
+                            canRemove={isOwner && person.role !== "owner"}
+                            onRemove={() => removePerson.mutate({ habitId: habit.id, userId: person.userId })}
+                            extra={turnButtons}
+                        />
+                    );
+                })}
+            </ul>
+            {nextPerson ? <p className="px-1 text-xs text-twilight-text-soft">Next: {nextPerson}</p> : null}
+        </div>
+    );
+}
+
+function Supporters({
+    habitId,
+    meId,
+    isOwner,
+    supporters,
+}: {
+    habitId: string;
+    meId: string | undefined;
+    isOwner: boolean;
+    supporters: ListPerson[];
+}) {
+    const removePerson = useRemoveFromRoutine();
+    if (supporters.length === 0) return null;
+    return (
+        <div className="flex flex-col gap-1.5">
+            <p className="px-1 text-xs font-medium text-twilight-text-soft">Cheering</p>
+            <ul className="flex flex-col gap-0.5 rounded-[22px] surface-item p-1.5">
+                {supporters.map((person) => (
+                    <SharePersonRow
+                        key={person.userId}
+                        person={person}
+                        isYou={person.userId === meId}
+                        canRemove={isOwner}
+                        onRemove={() => removePerson.mutate({ habitId, userId: person.userId })}
+                    />
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+const startingWay = (mode: Habit["shareMode"]): RoutineShareWay => (mode === "turns" ? "turns" : "together");
+
+const switchTitle = (mode: RoutineShareMode | null) =>
+    mode === "turns" ? "Switch to taking turns?" : "Switch to doing together?";
+
+const ownsRoutine = (habit: Habit) => (habit.access ?? "owner") === "owner";
+
 function ShareRoutineBody({
     habit,
     onClose,
@@ -51,48 +192,23 @@ function ShareRoutineBody({
 }) {
     const { session } = useAuthState();
     const me = session?.user;
-    const isOwner = (habit.access ?? "owner") === "owner";
-    const shared = (habit.members?.length ?? 0) > 0;
+    const isOwner = ownsRoutine(habit);
+    const everShared = Boolean(habit.members?.length || habit.shareMode);
     const { data: people } = useRoutinePeople(habit);
     const createLink = useCreateRoutineLink();
     const resetLinks = useResetRoutineLinks();
     const setMode = useSetRoutineMode();
-    const setTurnOrder = useSetTurnOrder();
-    const removePerson = useRemoveFromRoutine();
     const stopSharing = useStopSharingRoutine();
 
-    const defaultWay: RoutineShareWay = habit.shareMode === "turns" ? "turns" : "together";
-    const [selectedWay, setSelectedWay] = useState<RoutineShareWay>(defaultWay);
+    const [selectedWay, setSelectedWay] = useState<RoutineShareWay>(startingWay(habit.shareMode));
     const [confirmSwitch, setConfirmSwitch] = useState<RoutineShareMode | null>(null);
 
-    const participants = (people ?? []).filter((p) => p.role === "owner" || p.role === "edit");
-    const supporters = (people ?? []).filter((p) => p.role === "view");
+    const everyone = people ?? [];
+    const participants = everyone.filter((p) => p.role === "owner" || p.role === "edit");
+    const supporters = everyone.filter((p) => p.role === "view");
 
-    const orderedParticipants: ListPerson[] = (() => {
-        if (habit.shareMode !== "turns" || !habit.turnOrder?.length) return participants;
-        const byId = new Map(participants.map((p) => [p.userId, p]));
-        const ordered = habit.turnOrder.map((id) => byId.get(id)).filter((p): p is ListPerson => Boolean(p));
-        const seen = new Set(ordered.map((p) => p.userId));
-        for (const p of participants) if (!seen.has(p.userId)) ordered.push(p);
-        return ordered;
-    })();
-
-    const moveTurn = (index: number, delta: -1 | 1) => {
-        const nextIdx = index + delta;
-        if (nextIdx < 0 || nextIdx >= orderedParticipants.length) return;
-        const next = [...orderedParticipants];
-        [next[index], next[nextIdx]] = [next[nextIdx], next[index]];
-        setTurnOrder.mutate({ habitId: habit.id, order: next.map((p) => p.userId) });
-    };
-
-    const nextPerson = (() => {
-        if (habit.shareMode !== "turns" || orderedParticipants.length < 2) return null;
-        const currentIdx = habit.today?.turn ? orderedParticipants.findIndex((p) => p.userId === habit.today?.turn) : 0;
-        const nextIdx = ((currentIdx >= 0 ? currentIdx : 0) + 1) % orderedParticipants.length;
-        return orderedParticipants[nextIdx]?.name ?? "someone";
-    })();
-    const otherMode: RoutineShareMode | null =
-        habit.shareMode === "together" ? "turns" : habit.shareMode === "turns" ? "together" : null;
+    const orderedParticipants = orderParticipants(habit, participants);
+    const otherMode = switchTarget(habit.shareMode);
 
     return (
         <div className="flex flex-col gap-4">
@@ -151,88 +267,19 @@ function ShareRoutineBody({
                 </div>
             ) : null}
 
-            {orderedParticipants.length > 0 ? (
-                <div className="flex flex-col gap-1.5">
-                    <p className="px-1 text-xs font-medium text-twilight-text-soft">Doing it</p>
-                    <ul className="flex flex-col gap-0.5 rounded-[22px] surface-item p-1.5">
-                        {orderedParticipants.map((person, index) => {
-                            const name = person.name ?? "Cadence user";
-                            const turnButtons =
-                                isOwner && habit.shareMode === "turns" && orderedParticipants.length > 1 ? (
-                                    <span className="flex items-center gap-0.5">
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            disabled={index === 0 || setTurnOrder.isPending}
-                                            aria-label={`Move ${name} earlier`}
-                                            className="size-8 p-0"
-                                            onClick={() => moveTurn(index, -1)}
-                                        >
-                                            <ArrowUp size={13} aria-hidden="true" />
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            disabled={
-                                                index === orderedParticipants.length - 1 || setTurnOrder.isPending
-                                            }
-                                            aria-label={`Move ${name} later`}
-                                            className="size-8 p-0"
-                                            onClick={() => moveTurn(index, 1)}
-                                        >
-                                            <ArrowDown size={13} aria-hidden="true" />
-                                        </Button>
-                                    </span>
-                                ) : null;
-                            return (
-                                <SharePersonRow
-                                    key={person.userId}
-                                    person={person}
-                                    isYou={person.userId === me?.id}
-                                    canRemove={isOwner && person.role !== "owner"}
-                                    onRemove={() => removePerson.mutate({ habitId: habit.id, userId: person.userId })}
-                                    extra={turnButtons}
-                                />
-                            );
-                        })}
-                    </ul>
-                    {nextPerson ? <p className="px-1 text-xs text-twilight-text-soft">Next: {nextPerson}</p> : null}
-                </div>
-            ) : null}
+            <Participants habit={habit} meId={me?.id} isOwner={isOwner} ordered={orderedParticipants} />
 
-            {supporters.length > 0 ? (
-                <div className="flex flex-col gap-1.5">
-                    <p className="px-1 text-xs font-medium text-twilight-text-soft">Cheering</p>
-                    <ul className="flex flex-col gap-0.5 rounded-[22px] surface-item p-1.5">
-                        {supporters.map((person) => (
-                            <SharePersonRow
-                                key={person.userId}
-                                person={person}
-                                isYou={person.userId === me?.id}
-                                canRemove={isOwner}
-                                onRemove={() => removePerson.mutate({ habitId: habit.id, userId: person.userId })}
-                            />
-                        ))}
-                    </ul>
-                </div>
-            ) : null}
+            <Supporters habitId={habit.id} meId={me?.id} isOwner={isOwner} supporters={supporters} />
 
             <ShareSheetFooter
-                showOwnerActions={isOwner && (shared || Boolean(habit.shareMode))}
+                showOwnerActions={isOwner && everShared}
                 stopTitle="Stop sharing this routine?"
                 stopDescription="Everyone else loses it from their routines and old links stop working. Your routine and history stay yours."
                 onStopSharing={() => stopSharing.mutate(habit.id)}
                 resetLabel="Reset links"
                 resetPending={resetLinks.isPending}
                 onResetLinks={() => resetLinks.mutate(habit.id)}
-                extraMenuItems={
-                    otherMode ? (
-                        <DropdownMenu.Item onSelect={() => setConfirmSwitch(otherMode)}>
-                            <Repeat2 size={14} aria-hidden="true" />
-                            {otherMode === "turns" ? "Switch to taking turns" : "Switch to doing together"}
-                        </DropdownMenu.Item>
-                    ) : null
-                }
+                extraMenuItems={modeSwitchItem(otherMode, setConfirmSwitch)}
                 withDone={withDone}
                 onClose={onClose}
             />
@@ -241,7 +288,7 @@ function ShareRoutineBody({
                 trigger={null}
                 open={Boolean(confirmSwitch)}
                 onOpenChange={(open) => !open && setConfirmSwitch(null)}
-                title={confirmSwitch === "turns" ? "Switch to taking turns?" : "Switch to doing together?"}
+                title={switchTitle(confirmSwitch)}
                 description="Everyone's checks so far stay theirs."
                 confirmLabel="Switch"
                 onConfirm={() => {

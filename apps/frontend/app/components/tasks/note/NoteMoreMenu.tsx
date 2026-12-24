@@ -48,6 +48,86 @@ function Row({
     );
 }
 
+function suggestionRows(
+    suggestions: ReturnType<typeof deriveNoteSuggestions>,
+    onPick: (command: ReturnType<typeof deriveNoteSuggestions>[number]["command"]) => void,
+) {
+    if (suggestions.length === 0) {
+        return <p className="px-3 py-2.5 text-[13px] text-twilight-text-muted">Nothing to suggest right now.</p>;
+    }
+    return suggestions.map((s) => (
+        <Row key={s.id} icon={Lightbulb} label={s.title} onClick={() => onPick(s.command)} />
+    ));
+}
+
+function RootRows({
+    inTable,
+    compactToolbar,
+    sourceMode,
+    suggestionCount,
+    wordCount,
+    onView,
+    onAct,
+}: {
+    inTable: boolean;
+    compactToolbar: boolean;
+    sourceMode: boolean;
+    suggestionCount: number;
+    wordCount: number;
+    onView: (view: View) => void;
+    onAct: (id: NoteCommandId) => void;
+}) {
+    return (
+        <>
+            <Row
+                icon={getNoteCommand("find").icon}
+                label="Find and replace"
+                value={getNoteCommand("find").shortcut}
+                onClick={() => onAct("find")}
+                disabled={sourceMode}
+            />
+            {inTable && <Row icon={getNoteCommand("table").icon} label="Table" drill onClick={() => onView("table")} />}
+            {!compactToolbar && !sourceMode && (
+                <>
+                    <Row icon={getNoteCommand("strike").icon} label="Format" drill onClick={() => onView("format")} />
+                    <Row icon={getNoteCommand("table").icon} label="Insert" drill onClick={() => onView("insert")} />
+                </>
+            )}
+            {compactToolbar && (
+                <Row icon={getNoteCommand("outline").icon} label="Outline" onClick={() => onAct("outline")} />
+            )}
+            <Row
+                icon={Lightbulb}
+                label="Writing tools"
+                drill
+                onClick={() => onView("tools")}
+                value={suggestionCount ? `${suggestionCount}` : undefined}
+            />
+            <div className="my-1 h-px bg-twilight-border" />
+            <Row
+                icon={getNoteCommand("copy-markdown").icon}
+                label="Copy Markdown"
+                onClick={() => onAct("copy-markdown")}
+            />
+            <Row
+                icon={getNoteCommand("download-markdown").icon}
+                label="Download .md"
+                onClick={() => onAct("download-markdown")}
+            />
+            <Row
+                icon={getNoteCommand("edit-markdown").icon}
+                label={sourceMode ? "Back to visual editing" : "Edit Markdown"}
+                onClick={() => onAct("edit-markdown")}
+            />
+            <div className="my-1 h-px bg-twilight-border" />
+            <div className={cn(MENU_ITEM, "justify-between text-twilight-text-muted")}>
+                <span>Word count</span>
+                <span className="tabular-nums">{wordCount.toLocaleString()}</span>
+            </div>
+        </>
+    );
+}
+
 export function NoteMoreMenu({
     editor,
     compactToolbar,
@@ -135,74 +215,15 @@ export function NoteMoreMenu({
                     className="max-h-[min(30rem,70dvh)] overflow-y-auto overscroll-contain"
                 >
                     {view === "root" && (
-                        <>
-                            <Row
-                                icon={getNoteCommand("find").icon}
-                                label="Find and replace"
-                                value={getNoteCommand("find").shortcut}
-                                onClick={() => act("find")}
-                                disabled={sourceMode}
-                            />
-                            {inTable && (
-                                <Row
-                                    icon={getNoteCommand("table").icon}
-                                    label="Table"
-                                    drill
-                                    onClick={() => setView("table")}
-                                />
-                            )}
-                            {!compactToolbar && !sourceMode && (
-                                <>
-                                    <Row
-                                        icon={getNoteCommand("strike").icon}
-                                        label="Format"
-                                        drill
-                                        onClick={() => setView("format")}
-                                    />
-                                    <Row
-                                        icon={getNoteCommand("table").icon}
-                                        label="Insert"
-                                        drill
-                                        onClick={() => setView("insert")}
-                                    />
-                                </>
-                            )}
-                            {compactToolbar && (
-                                <Row
-                                    icon={getNoteCommand("outline").icon}
-                                    label="Outline"
-                                    onClick={() => act("outline")}
-                                />
-                            )}
-                            <Row
-                                icon={Lightbulb}
-                                label="Writing tools"
-                                drill
-                                onClick={() => setView("tools")}
-                                value={suggestions.length ? `${suggestions.length}` : undefined}
-                            />
-                            <div className="my-1 h-px bg-twilight-border" />
-                            <Row
-                                icon={getNoteCommand("copy-markdown").icon}
-                                label="Copy Markdown"
-                                onClick={() => act("copy-markdown")}
-                            />
-                            <Row
-                                icon={getNoteCommand("download-markdown").icon}
-                                label="Download .md"
-                                onClick={() => act("download-markdown")}
-                            />
-                            <Row
-                                icon={getNoteCommand("edit-markdown").icon}
-                                label={sourceMode ? "Back to visual editing" : "Edit Markdown"}
-                                onClick={() => act("edit-markdown")}
-                            />
-                            <div className="my-1 h-px bg-twilight-border" />
-                            <div className={cn(MENU_ITEM, "justify-between text-twilight-text-muted")}>
-                                <span>Word count</span>
-                                <span className="tabular-nums">{wordCount.toLocaleString()}</span>
-                            </div>
-                        </>
+                        <RootRows
+                            inTable={inTable}
+                            compactToolbar={compactToolbar}
+                            sourceMode={sourceMode}
+                            suggestionCount={suggestions.length}
+                            wordCount={wordCount}
+                            onView={setView}
+                            onAct={act}
+                        />
                     )}
                     {view === "format" && (
                         <>
@@ -252,25 +273,12 @@ export function NoteMoreMenu({
                                 label="Subtasks from lines"
                                 onClick={() => act("convert-subtasks")}
                             />
-                            {suggestions.length === 0 ? (
-                                <p className="px-3 py-2.5 text-[13px] text-twilight-text-muted">
-                                    Nothing to suggest right now.
-                                </p>
-                            ) : (
-                                suggestions.map((s) => (
-                                    <Row
-                                        key={s.id}
-                                        icon={Lightbulb}
-                                        label={s.title}
-                                        onClick={() =>
-                                            s.command === "convert-subtasks"
-                                                ? act("convert-subtasks")
-                                                : s.command
-                                                  ? run(s.command)
-                                                  : setOpen(false)
-                                        }
-                                    />
-                                ))
+                            {suggestionRows(suggestions, (command) =>
+                                command === "convert-subtasks"
+                                    ? act("convert-subtasks")
+                                    : command
+                                      ? run(command)
+                                      : setOpen(false),
                             )}
                         </>
                     )}

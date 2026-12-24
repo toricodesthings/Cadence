@@ -12,6 +12,16 @@ import { FieldRow, VALUE_BTN } from "../shared/DetailPanelSections";
 export const hasTakesRow = (task: Pick<Task, "scheduledStart" | "state" | "interactionMode">) =>
     !task.scheduledStart && task.interactionMode !== "timetable" && task.state !== "COMPLETE";
 
+function takesCopy(estimate: number | null, guess: ReturnType<typeof useDurationGuess> | null) {
+    if (estimate) return { label: formatMinutes(estimate), name: `Takes ${formatMinutes(estimate)}. Change` };
+    if (!guess) return { label: "Not set", name: "How long will it take? Set" };
+    const tentative = guess.state === "tentative";
+    return {
+        label: `about ${formatMinutes(guess.minutes)}${tentative ? "?" : ""}`,
+        name: `Takes about ${formatMinutes(guess.minutes)}, a guess from ${guess.reports} of your answers${tentative ? ", not yet sure" : ""}. Change`,
+    };
+}
+
 export function TakesRow({ task }: { task: Task }) {
     const guess = useDurationGuess(task);
     const updateTask = useUpdateTask();
@@ -28,16 +38,7 @@ export function TakesRow({ task }: { task: Task }) {
     };
 
     const shownGuess = !estimate && guess ? guess : null;
-    const label = estimate
-        ? formatMinutes(estimate)
-        : shownGuess
-          ? `about ${formatMinutes(shownGuess.minutes)}${shownGuess.state === "tentative" ? "?" : ""}`
-          : "Not set";
-    const name = estimate
-        ? `Takes ${formatMinutes(estimate)}. Change`
-        : shownGuess
-          ? `Takes about ${formatMinutes(shownGuess.minutes)}, a guess from ${shownGuess.reports} of your answers${shownGuess.state === "tentative" ? ", not yet sure" : ""}. Change`
-          : "How long will it take? Set";
+    const { label, name } = takesCopy(estimate, shownGuess);
 
     return (
         <FieldRow icon={Hourglass} label="Takes">

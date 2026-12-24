@@ -26,6 +26,52 @@ interface CalendarGridProps {
     onContextAdd?: (info: CalendarEventInfo) => void;
 }
 
+function dayCellData(
+    day: LocalDate | null,
+    {
+        today,
+        selectedDate,
+        datesWithTasks,
+        holidayDays,
+        birthdayDate,
+        personalEventDays,
+        personalEventCountsByDay,
+        tasksByDay,
+    }: Pick<
+        CalendarGridProps,
+        | "selectedDate"
+        | "datesWithTasks"
+        | "holidayDays"
+        | "birthdayDate"
+        | "personalEventDays"
+        | "personalEventCountsByDay"
+        | "tasksByDay"
+    > & { today: LocalDate },
+) {
+    if (day === null) {
+        return {
+            isPast: false,
+            isSelected: false,
+            hasTask: false,
+            hasHoliday: false,
+            hasBirthday: false,
+            hasPersonalEvent: false,
+            personalEventCount: 0,
+            tasks: [],
+        };
+    }
+    return {
+        isPast: day < today,
+        isSelected: day === selectedDate,
+        hasTask: datesWithTasks.has(day),
+        hasHoliday: holidayDays?.has(day) ?? false,
+        hasBirthday: day === birthdayDate,
+        hasPersonalEvent: personalEventDays?.has(day) ?? false,
+        personalEventCount: personalEventCountsByDay?.[day] ?? 0,
+        tasks: tasksByDay?.[day] ?? [],
+    };
+}
+
 export function CalendarGrid({
     year,
     month,
@@ -82,16 +128,18 @@ export function CalendarGrid({
                         key={day ?? `blank-${i}`}
                         day={day}
                         isToday={day === today}
-                        isPast={day !== null && day < today}
-                        isSelected={day !== null && day === selectedDate}
-                        hasTask={day !== null && datesWithTasks.has(day)}
-                        hasHoliday={day !== null && (holidayDays?.has(day) ?? false)}
-                        hasBirthday={day !== null && day === birthdayDate}
-                        hasPersonalEvent={day !== null && (personalEventDays?.has(day) ?? false)}
-                        personalEventCount={day !== null ? (personalEventCountsByDay?.[day] ?? 0) : 0}
+                        {...dayCellData(day, {
+                            today,
+                            selectedDate,
+                            datesWithTasks,
+                            holidayDays,
+                            birthdayDate,
+                            personalEventDays,
+                            personalEventCountsByDay,
+                            tasksByDay,
+                        })}
                         onSelect={onSelectDate}
                         variant={variant}
-                        tasks={day !== null ? (tasksByDay?.[day] ?? []) : []}
                         onSelectTask={onSelectTask}
                         onContextAdd={onContextAdd}
                     />

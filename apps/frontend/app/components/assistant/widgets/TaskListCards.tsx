@@ -104,6 +104,12 @@ function waitingLine(input: { state?: string; waitingOn?: string; checkInAt?: st
     );
 }
 
+const countsOnly = (terse: boolean, count: number) => terse && count > 3;
+
+function WaitingNote({ line }: { line: string | null }) {
+    return line ? <p className="text-xs text-twilight-text-soft">{line}</p> : null;
+}
+
 export function SetStateCard({ ctx }: { ctx: ToolRenderContext<"set_task_state"> }) {
     const persona = useAssistantPersona();
     const lookupTitle = useTaskTitleLookup();
@@ -114,8 +120,9 @@ export function SetStateCard({ ctx }: { ctx: ToolRenderContext<"set_task_state">
     const titles = taskIds.map(lookupTitle);
     const kept = titles.length - off.size;
     const waiting = waitingLine(input);
-    const doneCount = ctx.part?.output?.updated ?? titles.length;
-    if (ctx.part?.output?.sameTitle) return null;
+    const output = ctx.part?.output;
+    const doneCount = output?.updated ?? titles.length;
+    if (output?.sameTitle) return null;
 
     return (
         <ApprovalCard
@@ -131,10 +138,19 @@ export function SetStateCard({ ctx }: { ctx: ToolRenderContext<"set_task_state">
             doneText={copy.done(doneCount, input.waitingOn)}
             declinedText="Left them as they were."
         >
-            {waiting ? <p className="text-xs text-twilight-text-soft">{waiting}</p> : null}
-            <TaskRows rows={titles} off={off} onToggle={onToggle} countOnly={persona.terse && titles.length > 3} />
+            <WaitingNote line={waiting} />
+            <TaskRows
+                rows={titles}
+                off={off}
+                onToggle={onToggle}
+                countOnly={countsOnly(persona.terse, titles.length)}
+            />
         </ApprovalCard>
     );
+}
+
+function deletedText(titles: string[], deleted: number | undefined): string {
+    return titles.length > 1 ? `Deleted ${deleted ?? titles.length}.` : `Deleted “${titles[0]}”.`;
 }
 
 export function DeleteTasksCard({ ctx }: { ctx: ToolRenderContext<"delete_tasks"> }) {
@@ -151,9 +167,7 @@ export function DeleteTasksCard({ ctx }: { ctx: ToolRenderContext<"delete_tasks"
             ariaLabel={`Delete: ${titles.join(", ")}`}
             primaryLabel={titles.length > 1 ? `Delete ${kept}` : "Delete it"}
             removed={removed(titles)}
-            doneText={
-                titles.length > 1 ? `Deleted ${ctx.part?.output?.deleted ?? titles.length}.` : `Deleted “${titles[0]}”.`
-            }
+            doneText={deletedText(titles, ctx.part?.output?.deleted)}
         >
             <TaskRows rows={titles} off={off} onToggle={onToggle} />
             {persona.terse ? null : <p className="text-xs text-twilight-text-soft">These won’t come back.</p>}
@@ -165,6 +179,10 @@ function dayLabel(iso?: string): string {
     if (!iso) return "later";
     if (Number.isNaN(Date.parse(iso))) return "later";
     return formatInZone(toDay(iso), getUserZone(), { weekday: "long" });
+}
+
+function moveLabel(kept: number, total: number, day: string): string {
+    return kept === total ? `Move ${total > 1 ? "all " : ""}to ${day}` : `Move ${kept} to ${day}`;
 }
 
 export function RescheduleCard({ ctx }: { ctx: ToolRenderContext<"reschedule_tasks"> }) {
@@ -182,9 +200,7 @@ export function RescheduleCard({ ctx }: { ctx: ToolRenderContext<"reschedule_tas
             eyebrow={`RESCHEDULE ${titles.length} ${titles.length === 1 ? "ITEM" : "ITEMS"}`}
             eyebrowGlyph={CalendarClock}
             ariaLabel={`Move to ${day}: ${titles.join(", ")}`}
-            primaryLabel={
-                kept === titles.length ? `Move ${titles.length > 1 ? "all " : ""}to ${day}` : `Move ${kept} to ${day}`
-            }
+            primaryLabel={moveLabel(kept, titles.length, day)}
             primaryGlyph={Check}
             removed={removed(titles)}
             doneText={`Moved ${ctx.part?.output?.moved ?? titles.length} to ${day}.`}
@@ -196,6 +212,10 @@ export function RescheduleCard({ ctx }: { ctx: ToolRenderContext<"reschedule_tas
             <TaskRows rows={titles.map((title) => `${title} → ${day}`)} off={off} onToggle={onToggle} />
         </ApprovalCard>
     );
+}
+
+function copiedText(rows: string[], created: number | undefined): string {
+    return rows.length > 1 ? `Copied ${created ?? rows.length} tasks.` : `Copied as “${rows[0]}”.`;
 }
 
 export function DuplicateTasksCard({ ctx }: { ctx: ToolRenderContext<"duplicate_tasks"> }) {
@@ -216,11 +236,7 @@ export function DuplicateTasksCard({ ctx }: { ctx: ToolRenderContext<"duplicate_
             primaryLabel={rows.length > 1 ? `Copy ${kept}` : "Copy it"}
             primaryGlyph={Check}
             removed={removed(rows)}
-            doneText={
-                rows.length > 1
-                    ? `Copied ${ctx.part?.output?.created?.length ?? rows.length} tasks.`
-                    : `Copied as “${rows[0]}”.`
-            }
+            doneText={copiedText(rows, ctx.part?.output?.created?.length)}
         >
             <TaskRows rows={rows} off={off} onToggle={onToggle} />
         </ApprovalCard>

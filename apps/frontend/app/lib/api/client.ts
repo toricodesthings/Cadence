@@ -136,17 +136,21 @@ function send(a: Attempt): Promise<Response> {
     });
 }
 
-async function acquireToken(a: Attempt): Promise<string | null> {
+function throwIfCallerAborted(a: Attempt): void {
     if (a.callerSignal?.aborted) throw a.callerSignal.reason;
+}
+
+async function acquireToken(a: Attempt): Promise<string | null> {
+    throwIfCallerAborted(a);
     let token: string | null;
     try {
         token = await withSignal(fetchAuthJwt(), a.init.signal);
     } catch (error) {
-        if (a.callerSignal?.aborted) throw a.callerSignal.reason;
+        throwIfCallerAborted(a);
         throw a.init.signal?.aborted ? networkError() : error;
     }
     if (a.generation !== _authGeneration) throw new DOMException("Account changed", "AbortError");
-    if (a.callerSignal?.aborted) throw a.callerSignal.reason;
+    throwIfCallerAborted(a);
     if (a.init.signal?.aborted) throw networkError();
     return token;
 }
@@ -207,6 +211,10 @@ function attemptFor(
     };
 }
 
+function methodOf(requestInit: RequestInit, request: Request | undefined): string {
+    return requestInit.method ?? request?.method ?? "GET";
+}
+
 export async function authenticatedFetch(
     input: RequestInfo | URL,
     init: AuthenticatedFetchOptions = {},
@@ -216,12 +224,28 @@ export async function authenticatedFetch(
     const attempt = attemptFor(input, request, requestInit, authenticated);
     if (!authenticated) return send(attempt);
 
-    await authorize(attempt, requestInit.method ?? request?.method ?? "GET");
+    await authorize(attempt, methodOf(requestInit, request));
     let response = await send(attempt);
     if (response.status === 401 && attempt.generation === _authGeneration)
         response = await retryUnauthorized(attempt, response);
     if (response.headers.get("content-type")?.includes("text/html")) throw networkError();
     return response;
+}
+
+function categoryOf(url: URL): PerformanceSample["category"] {
+    const domain = url.pathname.split("/")[3];
+    return (PERFORMANCE_CATEGORIES as readonly string[]).includes(domain)
+        ? (domain as PerformanceSample["category"])
+        : "other";
+}
+
+function isExpected(response: Response, endpoint: ReturnType<typeof startupEndpoint>): boolean {
+    return response.ok || (endpoint === "debug_capabilities" && (response.status === 403 || response.status === 404));
+}
+
+function failureOf(error: unknown): [PerformanceSample["outcome"], ReadDetails] {
+    const code = error instanceof ApiErrorResponse ? error.code : undefined;
+    return [code === "NETWORK_UNAVAILABLE" ? "network_unavailable" : "error", code ? { error_code: code } : {}];
 }
 
 export const apiClient = {
@@ -231,12 +255,7 @@ export const apiClient = {
             const generation = _authGeneration;
             const url = new URL(input instanceof Request ? input.url : String(input), API_BASE_URL);
             const endpoint = startupEndpoint(url);
-            const domain = url.pathname.split("/")[3];
-            const category: PerformanceSample["category"] = (PERFORMANCE_CATEGORIES as readonly string[]).includes(
-                domain,
-            )
-                ? (domain as PerformanceSample["category"])
-                : "other";
+            const category = categoryOf(url);
             const measured = (requestInit?.method ?? "GET") === "GET";
             const record = (
                 from: number,
@@ -249,10 +268,7 @@ export const apiClient = {
             };
             try {
                 const response = await authenticatedFetch(input, { ...requestInit, authenticated: true });
-                const expected =
-                    response.ok ||
-                    (endpoint === "debug_capabilities" && (response.status === 403 || response.status === 404));
-                record(start, expected ? "ready" : "error", { status: response.status });
+                record(start, isExpected(response, endpoint) ? "ready" : "error", { status: response.status });
                 if (measured && startupCollecting()) {
                     const json = response.json.bind(response);
                     response.json = async () => {
@@ -279,12 +295,7 @@ export const apiClient = {
                 }
                 return response;
             } catch (error) {
-                const code = error instanceof ApiErrorResponse ? error.code : undefined;
-                record(
-                    start,
-                    code === "NETWORK_UNAVAILABLE" ? "network_unavailable" : "error",
-                    code ? { error_code: code } : {},
-                );
+                record(start, ...failureOf(error));
                 throw error;
             }
         },

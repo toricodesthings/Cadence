@@ -25,6 +25,74 @@ function relativeTime(iso: string | null): string {
     return formatShortDate(iso);
 }
 
+function ArchiveButton({
+    archived,
+    title,
+    onArchive,
+}: {
+    archived: ConversationListItem["archived"];
+    title: string;
+    onArchive: (archived: boolean) => void;
+}) {
+    return (
+        <Tip label={archived ? "Unarchive" : "Archive"} side="top">
+            <button
+                type="button"
+                onClick={() => onArchive(!archived)}
+                className="ml-1.5 flex h-7 w-7 min-w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-opacity hover:bg-twilight-surface-hover hover:text-twilight-text group-hover:opacity-100 focus-visible:opacity-100 touch-reveal cursor-pointer"
+                aria-label={`${archived ? "Unarchive" : "Archive"} “${title}”`}
+            >
+                {archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+            </button>
+        </Tip>
+    );
+}
+
+function ConversationMenu({
+    learn,
+    onRename,
+    onToggleLearn,
+    onDelete,
+}: {
+    learn: ConversationListItem["learn"];
+    onRename: () => void;
+    onToggleLearn?: (learn: boolean) => void;
+    onDelete: () => void;
+}) {
+    return (
+        <DropdownMenu.Root>
+            <Tip label="Conversation options" side="top">
+                <DropdownMenu.Trigger asChild>
+                    <button
+                        type="button"
+                        className="ml-0.5 flex h-7 w-7 min-w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-opacity hover:bg-twilight-surface-hover hover:text-twilight-text group-hover:opacity-100 focus-visible:opacity-100 touch-reveal cursor-pointer"
+                        aria-label="Conversation options"
+                    >
+                        <EllipsisVertical size={16} />
+                    </button>
+                </DropdownMenu.Trigger>
+            </Tip>
+            <DropdownMenu.Content align="end" className="min-w-[160px]">
+                <DropdownMenu.Item onSelect={onRename} className="text-[14px]">
+                    <Pencil size={14} />
+                    Rename
+                </DropdownMenu.Item>
+                {onToggleLearn ? (
+                    <DropdownMenu.Item onSelect={() => onToggleLearn(!learn)} className="text-[14px]">
+                        {learn ? <EyeOff size={14} /> : <Brain size={14} />}
+                        {learn ? "Don’t learn from this chat" : "Learn from this chat"}
+                    </DropdownMenu.Item>
+                ) : null}
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item variant="danger" onSelect={() => onDelete()} className="text-[14px]">
+                    <Trash2 size={14} />
+                    Delete
+                </DropdownMenu.Item>
+            </DropdownMenu.Content>
+        </DropdownMenu.Root>
+    );
+}
+
 export function ConversationListItem({
     conversation,
     active,
@@ -134,47 +202,14 @@ export function ConversationListItem({
                 </span>
             </button>
 
-            <Tip label={conversation.archived ? "Unarchive" : "Archive"} side="top">
-                <button
-                    type="button"
-                    onClick={() => onArchive(!conversation.archived)}
-                    className="ml-1.5 flex h-7 w-7 min-w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-opacity hover:bg-twilight-surface-hover hover:text-twilight-text group-hover:opacity-100 focus-visible:opacity-100 touch-reveal cursor-pointer"
-                    aria-label={`${conversation.archived ? "Unarchive" : "Archive"} “${title}”`}
-                >
-                    {conversation.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
-                </button>
-            </Tip>
+            <ArchiveButton archived={conversation.archived} title={title} onArchive={onArchive} />
 
-            <DropdownMenu.Root>
-                <Tip label="Conversation options" side="top">
-                    <DropdownMenu.Trigger asChild>
-                        <button
-                            type="button"
-                            className="ml-0.5 flex h-7 w-7 min-w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-opacity hover:bg-twilight-surface-hover hover:text-twilight-text group-hover:opacity-100 focus-visible:opacity-100 touch-reveal cursor-pointer"
-                            aria-label="Conversation options"
-                        >
-                            <EllipsisVertical size={16} />
-                        </button>
-                    </DropdownMenu.Trigger>
-                </Tip>
-                <DropdownMenu.Content align="end" className="min-w-[160px]">
-                    <DropdownMenu.Item onSelect={() => setEditing(true)} className="text-[14px]">
-                        <Pencil size={14} />
-                        Rename
-                    </DropdownMenu.Item>
-                    {onToggleLearn ? (
-                        <DropdownMenu.Item onSelect={() => onToggleLearn(!conversation.learn)} className="text-[14px]">
-                            {conversation.learn ? <EyeOff size={14} /> : <Brain size={14} />}
-                            {conversation.learn ? "Don’t learn from this chat" : "Learn from this chat"}
-                        </DropdownMenu.Item>
-                    ) : null}
-                    <DropdownMenu.Separator />
-                    <DropdownMenu.Item variant="danger" onSelect={() => onDelete()} className="text-[14px]">
-                        <Trash2 size={14} />
-                        Delete
-                    </DropdownMenu.Item>
-                </DropdownMenu.Content>
-            </DropdownMenu.Root>
+            <ConversationMenu
+                learn={conversation.learn}
+                onRename={() => setEditing(true)}
+                onToggleLearn={onToggleLearn}
+                onDelete={onDelete}
+            />
         </div>
     );
 }

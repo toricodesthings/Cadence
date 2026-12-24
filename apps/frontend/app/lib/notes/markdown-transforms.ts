@@ -47,12 +47,12 @@ export function applyMarkdownAction(
         return insert(text, prefix(0).length, text.length);
     };
 
-    switch (action) {
-        case "bold":
-            return start >= 2 && value.slice(start - 2, start) === "**" && value.slice(end, end + 2) === "**"
+    const actions: Record<MarkdownAction, () => TransformResult> = {
+        bold: () =>
+            start >= 2 && value.slice(start - 2, start) === "**" && value.slice(end, end + 2) === "**"
                 ? unwrap(2)
-                : wrap("**", "bold");
-        case "italic": {
+                : wrap("**", "bold"),
+        italic: () => {
             const charBefore = start >= 1 ? value[start - 1] : "";
             const charAfter = end < value.length ? value[end] : "";
             const twoBefore = start >= 2 ? value[start - 2] : "";
@@ -60,32 +60,30 @@ export function applyMarkdownAction(
             return charBefore === "*" && charAfter === "*" && twoBefore !== "*" && twoAfter !== "*"
                 ? unwrap(1)
                 : wrap("*", "italic");
-        }
-        case "code":
-            return start >= 1 && value[start - 1] === "`" && end < value.length && value[end] === "`"
+        },
+        code: () =>
+            start >= 1 && value[start - 1] === "`" && end < value.length && value[end] === "`"
                 ? unwrap(1)
-                : wrap("`", "code");
-        case "heading": {
+                : wrap("`", "code"),
+        heading: () => {
             const text = `## ${selected || "Heading"}`;
             return insert(text, 3, text.length);
-        }
-        case "bullet-list":
-            return lines(() => "- ", "List item");
-        case "numbered-list":
-            return lines((i) => `${i + 1}. `, "List item");
-        case "checklist":
-            return lines(() => "- [ ] ", "Checklist item");
-        case "quote":
-            return lines(() => "> ", "Quote");
-        case "link": {
+        },
+        "bullet-list": () => lines(() => "- ", "List item"),
+        "numbered-list": () => lines((i) => `${i + 1}. `, "List item"),
+        checklist: () => lines(() => "- [ ] ", "Checklist item"),
+        quote: () => lines(() => "> ", "Quote"),
+        link: () => {
             const inner = selected || "Link text";
             return insert(`[${inner}](https://)`, 1, 1 + inner.length);
-        }
-        case "divider": {
+        },
+        divider: () => {
             const text = `${start > 0 ? "\n" : ""}\n---\n`;
             return insert(text, text.length, text.length);
-        }
-    }
+        },
+    };
+
+    return actions[action]();
 }
 
 export function extractActionableLines(markdown: string): string[] {

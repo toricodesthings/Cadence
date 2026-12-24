@@ -35,7 +35,7 @@ import { useAddTaskTag, useRemoveTaskTag } from "../../hooks/tags/use-task-tags"
 import { EFFORT_OPTIONS, PRIORITY_OPTIONS } from "./task-choice-options";
 import { PRIORITY_CONFIG } from "../../lib/constants/priority";
 import { Tip } from "../primitives";
-import { QuickScheduleSurface } from "./QuickScheduleSurface";
+import { QuickScheduleSurface, type ScheduleUpdates } from "./QuickScheduleSurface";
 import { MoveToSubmenu } from "./MoveToSubmenu";
 import { MoveToSectionSubmenu } from "./MoveToSectionSubmenu";
 import { TagPickerSubmenu } from "./TagPickerSubmenu";
@@ -102,12 +102,76 @@ function menuRow(
     );
 }
 
+export const takerLabel = (name: string | null | undefined, former: boolean | undefined) =>
+    former ? "former member" : (name ?? "someone");
+
+function findTimeRow(Menu: GenericMenu, task: Task, findDay: LocalDate | null | undefined, onPick: () => void) {
+    if (!canFindTime(task)) return null;
+    const label = findDay
+        ? `Find a time on ${formatInZone(atLocal(findDay, "12:00", getUserZone()), getUserZone(), { weekday: "short" })}`
+        : "Find a time";
+    return menuRow(Menu, Clock, label, onPick);
+}
+
+function reminderRow(Menu: GenericMenu, task: Task, onSelect: () => void) {
+    return submenuItem(
+        Menu,
+        <Bell size={16} />,
+        task.reminderAt ? "Reminder" : "Set Reminder",
+        task.reminderAt && <span>{formatShortDateTime(task.reminderAt)}</span>,
+        onSelect,
+    );
+}
+
+function madeByRows(Menu: GenericMenu, task: Task, shared: boolean) {
+    return shared ? (
+        <>
+            <Menu.Separator />
+            <div className="px-3 py-2">
+                <CreatedBy task={task} />
+            </div>
+        </>
+    ) : null;
+}
+
+function readOnlyRows({
+    Menu,
+    task,
+    onOpen,
+    reminderItem,
+    madeBy,
+    onAddTag,
+    onRemoveTag,
+}: {
+    Menu: GenericMenu;
+    task: Task;
+    onOpen?: () => void;
+    reminderItem: React.ReactNode;
+    madeBy: React.ReactNode;
+    onAddTag: (tagId: string) => void;
+    onRemoveTag: (tagId: string) => void;
+}) {
+    return (
+        <>
+            {onOpen && menuRow(Menu, SlidersHorizontal, "Open", onOpen)}
+            {reminderItem}
+            <TagPickerSubmenu
+                MenuComponents={Menu}
+                activeTagIds={task.tagIds ?? []}
+                onAdd={onAddTag}
+                onRemove={onRemoveTag}
+            />
+            {madeBy}
+        </>
+    );
+}
+
 function TakeTaskMenuItems({ Menu, task }: { Menu: GenericMenu; task: Task }) {
     const access = useTaskAccess(task);
     const { session } = useAuthState();
     const myId = session?.user?.id;
     const updateTask = useUpdateTask();
-    const { person: taker, former: takerFormer } = usePersonInList(task.projectId, task.takenBy);
+    const { person: taker, former } = usePersonInList(task.projectId, task.takenBy);
     if (!access.isShared || !access.canEdit || !myId) return null;
     if (task.takenBy === myId) {
         return menuRow(Menu, Undo2, "Not doing it", () => updateTask.mutate({ id: task.id, takenBy: null }));
@@ -117,7 +181,7 @@ function TakeTaskMenuItems({ Menu, task }: { Menu: GenericMenu; task: Task }) {
             {menuRow(Menu, Hand, "I'll do it", () => updateTask.mutate({ id: task.id, takenBy: myId }))}
             {task.takenBy &&
                 access.isOwner &&
-                menuRow(Menu, Undo2, `Clear ${takerFormer ? "former member" : (taker?.name ?? "someone")}`, () =>
+                menuRow(Menu, Undo2, `Clear ${takerLabel(taker?.name, former)}`, () =>
                     updateTask.mutate({ id: task.id, takenBy: null }),
                 )}
         </>
@@ -199,68 +263,29 @@ export function TaskMenuItems({
 
     if (menuView !== "main") {
         return (
-            <div className="-m-1 overflow-hidden">
-                <SubviewHeader
-                    title={SUBVIEW_TITLE[menuView]}
-                    onBack={() => setMenuView("main")}
-                    onClose={() => onCloseMenu?.()}
-                />
-
-                {menuView === "reminder" ? (
-                    <QuickScheduleSurface
-                        variant="moment"
-                        dueDate={null}
-                        scheduledStart={task.reminderAt ?? deadlineInstant}
-                        recurrenceRule={null}
-                        onChange={(updates) => setReminder(updates.scheduledStart)}
-                        onRequestClose={() => onCloseMenu?.()}
-                    />
-                ) : menuView === "reschedule-presets" ? (
-                    <ReschedulePresets
-                        onPick={handleQuickSchedule}
-                        onCustom={() => setMenuView("reschedule-custom")}
-                        onClear={clearSchedule}
-                    />
-                ) : (
-                    <QuickScheduleSurface
-                        dueDate={task.dueDate}
-                        endDate={task.endDate}
-                        scheduledStart={task.scheduledStart}
-                        scheduledEnd={task.scheduledEnd}
-                        recurrenceRule={task.recurrenceRule}
-                        isOpen={menuView === "reschedule-custom"}
-                        onChange={(updates) => updateTask.mutate({ id: task.id, ...updates })}
-                        onRequestClose={() => setMenuView("reschedule-presets")}
-                    />
-                )}
-            </div>
+            <TaskMenuSubview
+                view={menuView}
+                task={task}
+                deadlineInstant={deadlineInstant}
+                onView={setMenuView}
+                onCloseMenu={onCloseMenu}
+                onReminder={setReminder}
+                onPick={handleQuickSchedule}
+                onClear={clearSchedule}
+                onSchedule={(updates) => updateTask.mutate({ id: task.id, ...updates })}
+            />
         );
     }
 
     const rescheduleItem = submenuItem(Menu, <Calendar size={16} />, "Reschedule", <span>r</span>, () =>
         setMenuView("reschedule-presets"),
     );
-    const findTimeItem = canFindTime(task)
-        ? menuRow(
-              Menu,
-              Clock,
-              findDay
-                  ? `Find a time on ${formatInZone(atLocal(findDay, "12:00", getUserZone()), getUserZone(), { weekday: "short" })}`
-                  : "Find a time",
-              () => {
-                  trackMenuAction("find_time");
-                  void findTime.run(task, findDay ? { day: findDay } : {});
-              },
-          )
-        : null;
+    const findTimeItem = findTimeRow(Menu, task, findDay, () => {
+        trackMenuAction("find_time");
+        void findTime.run(task, findDay ? { day: findDay } : {});
+    });
     const suggestedItem = suggestedRow(Menu, shownOffer);
-    const reminderItem = submenuItem(
-        Menu,
-        <Bell size={16} />,
-        task.reminderAt ? "Reminder" : "Set Reminder",
-        task.reminderAt && <span>{formatShortDateTime(task.reminderAt)}</span>,
-        handleOpenReminder,
-    );
+    const reminderItem = reminderRow(Menu, task, handleOpenReminder);
 
     const pinItem = (hint?: string) =>
         menuRow(Menu, Pin, task.isPinned ? "Unpin task" : "Pin to top", handleTogglePin, {
@@ -281,29 +306,18 @@ export function TaskMenuItems({
         />
     );
 
-    const madeBy = access.isShared ? (
-        <>
-            <Menu.Separator />
-            <div className="px-3 py-2">
-                <CreatedBy task={task} />
-            </div>
-        </>
-    ) : null;
+    const madeBy = madeByRows(Menu, task, access.isShared);
 
     if (!access.canEdit)
-        return (
-            <>
-                {onOpen && menuRow(Menu, SlidersHorizontal, "Open", onOpen)}
-                {reminderItem}
-                <TagPickerSubmenu
-                    MenuComponents={Menu}
-                    activeTagIds={task.tagIds ?? []}
-                    onAdd={(tagId) => addTaskTag.mutate({ taskId: task.id, tagId })}
-                    onRemove={(tagId) => removeTaskTag.mutate({ taskId: task.id, tagId })}
-                />
-                {madeBy}
-            </>
-        );
+        return readOnlyRows({
+            Menu,
+            task,
+            onOpen,
+            reminderItem,
+            madeBy,
+            onAddTag: (tagId) => addTaskTag.mutate({ taskId: task.id, tagId }),
+            onRemoveTag: (tagId) => removeTaskTag.mutate({ taskId: task.id, tagId }),
+        });
 
     if (holdingContext)
         return (
@@ -348,6 +362,60 @@ export function TaskMenuItems({
 }
 
 type Subview = "reschedule-presets" | "reschedule-custom" | "reminder";
+
+type TaskMenuSubviewProps = {
+    view: Subview;
+    task: Task;
+    deadlineInstant: string | null;
+    onView: (view: "main" | Subview) => void;
+    onCloseMenu?: () => void;
+    onReminder: (reminderAt: string | null) => void;
+    onPick: (preset: Preset) => void;
+    onClear: () => void;
+    onSchedule: (updates: ScheduleUpdates) => void;
+};
+
+function TaskMenuSubview({
+    view,
+    task,
+    deadlineInstant,
+    onView,
+    onCloseMenu,
+    onReminder,
+    onPick,
+    onClear,
+    onSchedule,
+}: TaskMenuSubviewProps) {
+    return (
+        <div className="-m-1 overflow-hidden">
+            <SubviewHeader title={SUBVIEW_TITLE[view]} onBack={() => onView("main")} onClose={() => onCloseMenu?.()} />
+
+            {view === "reminder" ? (
+                <QuickScheduleSurface
+                    variant="moment"
+                    dueDate={null}
+                    scheduledStart={task.reminderAt ?? deadlineInstant}
+                    recurrenceRule={null}
+                    onChange={(updates) => onReminder(updates.scheduledStart)}
+                    onRequestClose={() => onCloseMenu?.()}
+                />
+            ) : view === "reschedule-presets" ? (
+                <ReschedulePresets onPick={onPick} onCustom={() => onView("reschedule-custom")} onClear={onClear} />
+            ) : (
+                <QuickScheduleSurface
+                    dueDate={task.dueDate}
+                    endDate={task.endDate}
+                    scheduledStart={task.scheduledStart}
+                    scheduledEnd={task.scheduledEnd}
+                    recurrenceRule={task.recurrenceRule}
+                    isOpen={view === "reschedule-custom"}
+                    onChange={onSchedule}
+                    onRequestClose={() => onView("reschedule-presets")}
+                />
+            )}
+        </div>
+    );
+}
 
 const SUBVIEW_TITLE: Record<Subview, string> = {
     reminder: "Remind me",

@@ -62,6 +62,160 @@ const minutesNow = () => {
     return h * 60 + m;
 };
 
+function emptyDayLine(isPast: boolean, hasUnplaced: boolean, canDrag: boolean) {
+    if (isPast) return "Nothing was scheduled.";
+    if (!hasUnplaced) return null;
+    return canDrag
+        ? "Drop something on this day, or place one below."
+        : "Tap Place on this day below to put something here.";
+}
+
+function placeHeader(dropping: boolean, onClose: (() => void) | undefined) {
+    return (
+        <header className="flex h-(--shell-header-h) shrink-0 items-center gap-3 border-b border-twilight-border pl-4 pr-[calc(1rem+var(--rail-toggle-reserve,0px))]">
+            <div className="flex h-9 w-9 min-w-9 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary ring-1 ring-accent-primary/25 glow-lantern">
+                <CalendarDays size={17} aria-hidden="true" />
+            </div>
+            <div className="min-w-0 leading-tight">
+                <h2 className="font-display text-lg font-semibold leading-tight tracking-tight text-twilight-text">
+                    Place
+                </h2>
+                <span
+                    className={`mt-0.5 block truncate text-[11px] font-medium leading-none ${dropping ? "text-accent-primary" : "text-twilight-text-muted"}`}
+                >
+                    {dropping ? "Drop onto a day to place" : "Week summary"}
+                </span>
+            </div>
+            {onClose ? (
+                <Tip label="Close" side="bottom">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close Place"
+                        className={`${ICON_CONTROL} ml-auto size-11`}
+                    >
+                        <X size={18} aria-hidden="true" />
+                    </button>
+                </Tip>
+            ) : null}
+        </header>
+    );
+}
+
+function todayButton(away: boolean, onClick: () => void) {
+    if (!away) return null;
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={`press surface-control min-h-9 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium text-twilight-text-soft hover:text-twilight-text ${FOCUS_RING}`}
+        >
+            Today
+        </button>
+    );
+}
+
+function dayHeading(selected: LocalDate, todayIso: LocalDate, onOpenSchedule: () => void) {
+    return (
+        <div className="flex items-center justify-between gap-2">
+            <h3 className="flex min-w-0 items-baseline gap-2 font-display text-base font-semibold leading-none text-twilight-text">
+                <span className="truncate">{selected === todayIso ? "Today" : formatWeekdayLong(selected)}</span>
+                <span className="shrink-0 font-display text-sm font-normal leading-none text-twilight-text-soft">
+                    {formatShortDate(selected)}
+                </span>
+            </h3>
+            <Tip label="Open this day in Schedule" side="bottom">
+                <button
+                    type="button"
+                    onClick={onOpenSchedule}
+                    className={`press -mr-1.5 flex min-h-11 shrink-0 cursor-pointer items-center gap-0.5 rounded-xl px-2 text-xs font-medium text-twilight-text-soft transition-[background-color,color] duration-150 ease-out ${HOVER_WASH} hover:text-twilight-text pointer-fine:min-h-8 ${FOCUS_RING}`}
+                >
+                    Schedule <ChevronRight size={14} aria-hidden="true" />
+                </button>
+            </Tip>
+        </div>
+    );
+}
+
+function dayList({
+    selected,
+    dayTasks,
+    dayEvents,
+    shownRoutines,
+    timed,
+    allDay,
+    offers,
+    onSelectTask,
+}: {
+    selected: LocalDate;
+    dayTasks: Task[];
+    dayEvents: SharedEvent[];
+    shownRoutines: DayRoutine[];
+    timed: Task[];
+    allDay: Task[];
+    offers: ReturnType<typeof usePlanningOffers>;
+    onSelectTask: ((taskId: string) => void) | undefined;
+}) {
+    if (!(dayTasks.length || dayEvents.length || shownRoutines.length)) return null;
+    return (
+        <FindTimeDayContext.Provider value={selected}>
+            <PlanningOfferProvider shown={offers.shown}>
+                <ul className="mt-3 space-y-1">
+                    {shownRoutines.length ? (
+                        <li>
+                            <RoutinesLine routines={shownRoutines} />
+                        </li>
+                    ) : null}
+                    {dayEvents.map((event) => (
+                        <li key={event.id} className="flex min-h-11 items-center gap-2.5 rounded-2xl px-2">
+                            <span
+                                className="flex w-5 shrink-0 justify-center text-[15px] leading-none"
+                                aria-hidden="true"
+                            >
+                                {event.emoji ?? <CalendarHeart size={14} className="text-solstice" />}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm text-twilight-text">{event.label}</span>
+                            <span className="shrink-0 text-xs text-twilight-text-muted">Event</span>
+                        </li>
+                    ))}
+                    {[...timed, ...allDay].map((task) => (
+                        <li key={task.id}>
+                            <div className="flex items-center gap-0.5">
+                                <DayRow task={task} onSelect={() => onSelectTask?.(task.id)} />
+                                {canFindTime(task) ? <TaskContextMenu task={task} /> : null}
+                            </div>
+                            {offers.task?.id === task.id && offers.kind ? (
+                                <div className="px-2 pb-1 pt-1">
+                                    <PlanningOfferChip
+                                        kind={offers.kind}
+                                        onAccept={() => {
+                                            offers.accept();
+                                            if (offers.kind === "steps") onSelectTask?.(task.id);
+                                        }}
+                                        onNotNow={offers.notNow}
+                                    />
+                                </div>
+                            ) : null}
+                        </li>
+                    ))}
+                </ul>
+            </PlanningOfferProvider>
+        </FindTimeDayContext.Provider>
+    );
+}
+
+function emptyDay(itemCount: number, isPast: boolean, description: string | null) {
+    if (itemCount > 0) return null;
+    return (
+        <EmptyState
+            variant="place"
+            size="inline"
+            title={isPast ? "A quiet day." : undefined}
+            description={description}
+        />
+    );
+}
+
 export function HoldingPlannerPanel({
     onSelectTask,
     onClose,
@@ -166,44 +320,12 @@ export function HoldingPlannerPanel({
         setFocusDay(null);
     }, [focusDay, weekStart]);
 
-    const emptyLine = isPast
-        ? "Nothing was scheduled."
-        : !hasUnplaced
-          ? null
-          : canDrag
-            ? "Drop something on this day, or place one below."
-            : "Tap Place on this day below to put something here.";
+    const emptyLine = emptyDayLine(isPast, hasUnplaced, canDrag);
     const weekLabel = weekSpan(days[0], days[6]);
 
     return (
         <div className="photo-shell-surface surface-shell flex h-full flex-col">
-            <header className="flex h-(--shell-header-h) shrink-0 items-center gap-3 border-b border-twilight-border pl-4 pr-[calc(1rem+var(--rail-toggle-reserve,0px))]">
-                <div className="flex h-9 w-9 min-w-9 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary ring-1 ring-accent-primary/25 glow-lantern">
-                    <CalendarDays size={17} aria-hidden="true" />
-                </div>
-                <div className="min-w-0 leading-tight">
-                    <h2 className="font-display text-lg font-semibold leading-tight tracking-tight text-twilight-text">
-                        Place
-                    </h2>
-                    <span
-                        className={`mt-0.5 block truncate text-[11px] font-medium leading-none ${canDrag && dragging ? "text-accent-primary" : "text-twilight-text-muted"}`}
-                    >
-                        {canDrag && dragging ? "Drop onto a day to place" : "Week summary"}
-                    </span>
-                </div>
-                {onClose ? (
-                    <Tip label="Close" side="bottom">
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            aria-label="Close Place"
-                            className={`${ICON_CONTROL} ml-auto size-11`}
-                        >
-                            <X size={18} aria-hidden="true" />
-                        </button>
-                    </Tip>
-                ) : null}
-            </header>
+            {placeHeader(canDrag && dragging, onClose)}
 
             <ScrollAreaWrapper>
                 <div className="flex min-h-full flex-col gap-4 px-4 py-5">
@@ -223,15 +345,7 @@ export function HoldingPlannerPanel({
                                     <span className="truncate tabular-nums">{weekLabel}</span>
                                 </button>
                             </DatePicker>
-                            {selected !== todayIso || weekStart !== thisWeek ? (
-                                <button
-                                    type="button"
-                                    onClick={() => select(todayIso)}
-                                    className={`press surface-control min-h-9 shrink-0 cursor-pointer rounded-full px-2.5 text-xs font-medium text-twilight-text-soft hover:text-twilight-text ${FOCUS_RING}`}
-                                >
-                                    Today
-                                </button>
-                            ) : null}
+                            {todayButton(selected !== todayIso || weekStart !== thisWeek, () => select(todayIso))}
                             <Tip label="Previous week" side="bottom">
                                 <button
                                     type="button"
@@ -282,87 +396,11 @@ export function HoldingPlannerPanel({
                     </section>
 
                     <section aria-live="polite" aria-label="Day" className="surface-card rounded-[24px] p-4">
-                        <div className="flex items-center justify-between gap-2">
-                            <h3 className="flex min-w-0 items-baseline gap-2 font-display text-base font-semibold leading-none text-twilight-text">
-                                <span className="truncate">
-                                    {selected === todayIso ? "Today" : formatWeekdayLong(selected)}
-                                </span>
-                                <span className="shrink-0 font-display text-sm font-normal leading-none text-twilight-text-soft">
-                                    {formatShortDate(selected)}
-                                </span>
-                            </h3>
-                            <Tip label="Open this day in Schedule" side="bottom">
-                                <button
-                                    type="button"
-                                    onClick={() => navigate(`/schedule?date=${selected}`)}
-                                    className={`press -mr-1.5 flex min-h-11 shrink-0 cursor-pointer items-center gap-0.5 rounded-xl px-2 text-xs font-medium text-twilight-text-soft transition-[background-color,color] duration-150 ease-out ${HOVER_WASH} hover:text-twilight-text pointer-fine:min-h-8 ${FOCUS_RING}`}
-                                >
-                                    Schedule <ChevronRight size={14} aria-hidden="true" />
-                                </button>
-                            </Tip>
-                        </div>
+                        {dayHeading(selected, todayIso, () => navigate(`/schedule?date=${selected}`))}
                         {isPast || pulse.kind === "wide_open" ? null : <DayPulsePill pulse={pulse} />}
 
-                        {dayTasks.length || dayEvents.length || shownRoutines.length ? (
-                            <FindTimeDayContext.Provider value={selected}>
-                                <PlanningOfferProvider shown={offers.shown}>
-                                    <ul className="mt-3 space-y-1">
-                                        {shownRoutines.length ? (
-                                            <li>
-                                                <RoutinesLine routines={shownRoutines} />
-                                            </li>
-                                        ) : null}
-                                        {dayEvents.map((event) => (
-                                            <li
-                                                key={event.id}
-                                                className="flex min-h-11 items-center gap-2.5 rounded-2xl px-2"
-                                            >
-                                                <span
-                                                    className="flex w-5 shrink-0 justify-center text-[15px] leading-none"
-                                                    aria-hidden="true"
-                                                >
-                                                    {event.emoji ?? (
-                                                        <CalendarHeart size={14} className="text-solstice" />
-                                                    )}
-                                                </span>
-                                                <span className="min-w-0 flex-1 truncate text-sm text-twilight-text">
-                                                    {event.label}
-                                                </span>
-                                                <span className="shrink-0 text-xs text-twilight-text-muted">Event</span>
-                                            </li>
-                                        ))}
-                                        {[...timed, ...allDay].map((task) => (
-                                            <li key={task.id}>
-                                                <div className="flex items-center gap-0.5">
-                                                    <DayRow task={task} onSelect={() => onSelectTask?.(task.id)} />
-                                                    {canFindTime(task) ? <TaskContextMenu task={task} /> : null}
-                                                </div>
-                                                {offers.task?.id === task.id && offers.kind ? (
-                                                    <div className="px-2 pb-1 pt-1">
-                                                        <PlanningOfferChip
-                                                            kind={offers.kind}
-                                                            onAccept={() => {
-                                                                offers.accept();
-                                                                if (offers.kind === "steps") onSelectTask?.(task.id);
-                                                            }}
-                                                            onNotNow={offers.notNow}
-                                                        />
-                                                    </div>
-                                                ) : null}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </PlanningOfferProvider>
-                            </FindTimeDayContext.Provider>
-                        ) : null}
-                        {dayTasks.length || dayEvents.length ? null : (
-                            <EmptyState
-                                variant="place"
-                                size="inline"
-                                title={isPast ? "A quiet day." : undefined}
-                                description={emptyLine}
-                            />
-                        )}
+                        {dayList({ selected, dayTasks, dayEvents, shownRoutines, timed, allDay, offers, onSelectTask })}
+                        {emptyDay(dayTasks.length + dayEvents.length, isPast, emptyLine)}
 
                         {isPast ? null : <PlaceCaptureTray day={selected} />}
                     </section>
@@ -508,6 +546,30 @@ function DayRow({ task, onSelect }: { task: Task; onSelect: () => void }) {
     );
 }
 
+function tileTone(isOver: boolean, isSelected: boolean, offering: boolean) {
+    if (isOver) return "scale-[1.04] ring-2 ring-accent-primary bg-accent-primary/20";
+    if (isSelected) return "surface-control-accent ring-1 ring-accent-primary/45";
+    return offering ? `outline-dashed outline-1 -outline-offset-1 outline-accent-primary/35 ${HOVER_WASH}` : HOVER_WASH;
+}
+
+function tileMarks(isPast: boolean, marks: DayMarks) {
+    return (
+        <>
+            <span className="flex h-2 items-center gap-0.5" aria-hidden="true">
+                {!isPast && marks.fixed ? <span className="h-1 w-3 rounded-full bg-moonlit/75" /> : null}
+                {!isPast
+                    ? Array.from({ length: marks.taskDots }, (_, i) => (
+                          <span key={i} className="h-1.5 w-1.5 rounded-full bg-accent-primary/80" />
+                      ))
+                    : null}
+            </span>
+            {!isPast && marks.event ? (
+                <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-solstice" aria-hidden="true" />
+            ) : null}
+        </>
+    );
+}
+
 function DayTile({
     iso,
     marks,
@@ -530,13 +592,7 @@ function DayTile({
     onSelect: () => void;
 }) {
     const { setNodeRef, isOver } = useDroppable({ id: PLACE_DROP + iso, disabled: isPast || !canDrop });
-    const tone = isOver
-        ? "scale-[1.04] ring-2 ring-accent-primary bg-accent-primary/20"
-        : isSelected
-          ? "surface-control-accent ring-1 ring-accent-primary/45"
-          : dragging && canDrop && !isPast
-            ? `outline-dashed outline-1 -outline-offset-1 outline-accent-primary/35 ${HOVER_WASH}`
-            : HOVER_WASH;
+    const tone = tileTone(isOver, isSelected, dragging && canDrop && !isPast);
     const label = [dayLabel(iso), isToday ? "Today" : null, pulse?.label].filter(Boolean).join(", ");
     return (
         <button
@@ -559,17 +615,7 @@ function DayTile({
             >
                 {Number(iso.slice(8, 10))}
             </span>
-            <span className="flex h-2 items-center gap-0.5" aria-hidden="true">
-                {!isPast && marks.fixed ? <span className="h-1 w-3 rounded-full bg-moonlit/75" /> : null}
-                {!isPast
-                    ? Array.from({ length: marks.taskDots }, (_, i) => (
-                          <span key={i} className="h-1.5 w-1.5 rounded-full bg-accent-primary/80" />
-                      ))
-                    : null}
-            </span>
-            {!isPast && marks.event ? (
-                <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-solstice" aria-hidden="true" />
-            ) : null}
+            {tileMarks(isPast, marks)}
         </button>
     );
 }

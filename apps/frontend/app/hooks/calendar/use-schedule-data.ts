@@ -20,6 +20,14 @@ import { isPassiveTimetableTask } from "../../lib/utils/task/task-scheduling";
 
 const EMPTY_TASKS: Task[] = [];
 
+function scheduleSettings(settings: ReturnType<typeof useSettings>["data"]) {
+    return {
+        weekStartsOn: WEEK_START_INDEX[settings?.dateTime?.weekStart ?? "Sunday"],
+        calendarClutter: settings?.calendar?.clutter ?? SETTINGS_DEFAULTS.calendar.clutter,
+        birthday: settings?.profile?.birthday,
+    };
+}
+
 export function useScheduleData({
     currentDate,
     viewMode,
@@ -34,7 +42,7 @@ export function useScheduleData({
     const { y: year, m: month } = parseYMD(currentDate);
     const isPhoneDay = isPhone && viewMode === "day";
     const { data: userSettings } = useSettings();
-    const weekStartsOn = WEEK_START_INDEX[userSettings?.dateTime?.weekStart ?? "Sunday"];
+    const { weekStartsOn, calendarClutter, birthday } = scheduleSettings(userSettings);
     const ranges = useMemo(() => scheduleRanges(currentDate, weekStartsOn), [currentDate, weekStartsOn]);
     const periodRange = ranges[viewMode];
     const queryRange = isPhoneDay ? ranges.week : periodRange;
@@ -44,13 +52,11 @@ export function useScheduleData({
     });
     const weekDates = useMemo(() => getWeekDays(currentDate, weekStartsOn), [currentDate, weekStartsOn]);
     const holidayOverlay = useHolidayOverlay({ ...queryRange, viewMode });
-    const calendarClutter = userSettings?.calendar?.clutter ?? SETTINGS_DEFAULTS.calendar.clutter;
     const birthdayDate = useMemo<LocalDate | null>(() => {
-        const bd = userSettings?.profile?.birthday;
-        if (!bd || !isLocalDate(bd)) return null;
-        const { m, d } = parseYMD(bd);
+        if (!birthday || !isLocalDate(birthday)) return null;
+        const { m, d } = parseYMD(birthday);
         return isoDay(year, m, Math.min(d, getDaysInMonth(year, m)));
-    }, [userSettings?.profile?.birthday, year]);
+    }, [birthday, year]);
 
     const personalEvents = usePersonalEvents(year, month);
 

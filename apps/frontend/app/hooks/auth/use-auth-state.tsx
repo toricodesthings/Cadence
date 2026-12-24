@@ -64,6 +64,22 @@ type AuthStateContextValue = AuthState & {
 
 const AuthStateContext = createContext<AuthStateContextValue | null>(null);
 
+function pickLiveSession(
+    rejected: boolean,
+    web: AuthSessionData | null,
+    desktop: StoredDesktopAuthSession | null,
+): ResolvedSessionData | null {
+    return rejected ? null : (web ?? desktop?.data ?? null);
+}
+
+function dropAccountState(previous: string | null) {
+    if (!previous) return;
+    setDiagnosticsEnabled(false);
+    setCrashReportsEnabled(false);
+    clearAuthJwtCache();
+    resetStartupTiming(false);
+}
+
 export function AuthStateProvider({ children }: { children: ReactNode }) {
     startupMark("session.start");
     const navigate = useNavigate();
@@ -80,7 +96,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
     const signOutTargetRef = useRef<string | null>(null);
     const [sessionRejected, setSessionRejected] = useState(false);
 
-    const liveSession = sessionRejected ? null : (webSession ?? desktopSession?.data ?? null);
+    const liveSession = pickLiveSession(sessionRejected, webSession, desktopSession);
     const [identity, setIdentity] = useState(readIdentity);
     const offlineSession = useMemo<DesktopAuthSessionData | null>(
         () =>
@@ -142,12 +158,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
     useLayoutEffect(() => {
         const userId = resolvedSession?.user.id ?? null;
         if (previousAccount.current !== userId) {
-            if (previousAccount.current) {
-                setDiagnosticsEnabled(false);
-                setCrashReportsEnabled(false);
-                clearAuthJwtCache();
-                resetStartupTiming(false);
-            }
+            dropAccountState(previousAccount.current);
             previousAccount.current = userId;
         }
         if (provisionalSession) {

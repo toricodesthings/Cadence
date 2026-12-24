@@ -38,6 +38,80 @@ interface ManualLocationPatch {
 const APPROXIMATE_STALE_MS = 6 * 60 * 60 * 1000;
 const APPROXIMATE_GC_MS = 24 * 60 * 60 * 1000;
 
+type SavedLocation = NonNullable<ReturnType<typeof useSettings>["data"]>["location"];
+type DeviceSnapshot = ReturnType<typeof getDeviceLocationSnapshot>;
+type ApproximatePlace = RegionInfo & { city: string | null; coordinates: Coordinates | null };
+
+function savedChoices(saved: SavedLocation | undefined) {
+    const mode: LocationMode = saved?.mode ?? "approximate";
+    return {
+        mode,
+        promptDismissedAt: saved?.promptDismissedAt,
+        manualCountryCode: saved?.countryCode ?? null,
+        manualSubdivisionCode: saved?.subdivisionCode ?? null,
+        savedCity: saved?.city ?? null,
+    };
+}
+
+function preciseUnavailable(mode: LocationMode, device: DeviceSnapshot) {
+    return (
+        mode === "precise" &&
+        !device.place &&
+        device.permissionState !== "unknown" &&
+        (device.permissionState !== "granted" || device.failed)
+    );
+}
+
+function manualPlace(saved: SavedLocation): ResolvedPlace | null {
+    if (!saved.countryCode && !saved.city) return null;
+    return {
+        source: "manual",
+        countryCode: saved.countryCode,
+        subdivisionCode: saved.subdivisionCode,
+        subdivisionName: null,
+        city: saved.city?.name ?? null,
+        coordinates: saved.city ? { latitude: saved.city.latitude, longitude: saved.city.longitude } : null,
+    };
+}
+
+function resolvePlace(
+    saved: SavedLocation,
+    mode: LocationMode,
+    devicePlace: DeviceSnapshot["place"],
+    approximate: ApproximatePlace | false | undefined,
+): ResolvedPlace | null {
+    if (mode === "manual") return manualPlace(saved);
+    if (mode === "precise" && devicePlace) return { source: "precise", ...devicePlace, city: null };
+    if (approximate) return { source: "approximate", ...approximate };
+    return null;
+}
+
+function resolvingPlace(
+    ready: boolean,
+    mode: LocationMode,
+    devicePlace: DeviceSnapshot["place"],
+    preciseFallback: boolean,
+    needsApproximate: boolean,
+    approximate: { isLoading: boolean },
+) {
+    return (
+        !ready ||
+        (mode === "precise" && !devicePlace && !preciseFallback) ||
+        (needsApproximate && approximate.isLoading)
+    );
+}
+
+function refreshedAtFor(
+    place: ResolvedPlace | null,
+    deviceRefreshedAt: DeviceSnapshot["refreshedAt"],
+    approximate: { dataUpdatedAt: number },
+) {
+    if (place?.source === "precise") return deviceRefreshedAt;
+    return place?.source === "approximate" && approximate.dataUpdatedAt
+        ? new Date(approximate.dataUpdatedAt).toISOString()
+        : null;
+}
+
 export function useUserLocation() {
     const { data: settings, isFetched: settingsFetched } = useSettings();
     const updateSettings = useUpdateSettings();
@@ -48,7 +122,7 @@ export function useUserLocation() {
 
     const saved = settings?.location;
     const ready = settingsFetched && Boolean(saved);
-    const mode: LocationMode = saved?.mode ?? "approximate";
+    const { mode, promptDismissedAt, manualCountryCode, manualSubdivisionCode, savedCity } = savedChoices(saved);
 
     const device = useSyncExternalStore(subscribeDeviceLocation, getDeviceLocationSnapshot, getDeviceLocationSnapshot);
 
@@ -92,11 +166,7 @@ export function useUserLocation() {
         requestPrecise,
     ]);
 
-    const preciseFallback =
-        mode === "precise" &&
-        !device.place &&
-        device.permissionState !== "unknown" &&
-        (device.permissionState !== "granted" || device.failed);
+    const preciseFallback = preciseUnavailable(mode, device);
     const needsApproximate = ready && (mode === "approximate" || preciseFallback);
 
     const approximateQuery = useQuery({
@@ -113,40 +183,12 @@ export function useUserLocation() {
     const place = useMemo<ResolvedPlace | null>(() => {
         if (!ready || !saved || mode === "off") return null;
 
-        if (mode === "manual") {
-            if (!saved.countryCode && !saved.city) return null;
-            return {
-                source: "manual",
-                countryCode: saved.countryCode,
-                subdivisionCode: saved.subdivisionCode,
-                subdivisionName: null,
-                city: saved.city?.name ?? null,
-                coordinates: saved.city ? { latitude: saved.city.latitude, longitude: saved.city.longitude } : null,
-            };
-        }
-
-        if (mode === "precise" && device.place) {
-            return { source: "precise", ...device.place, city: null };
-        }
-
-        if (needsApproximate && approximateQuery.data) {
-            return { source: "approximate", ...approximateQuery.data };
-        }
-
-        return null;
+        return resolvePlace(saved, mode, device.place, needsApproximate && approximateQuery.data);
     }, [ready, saved, mode, device.place, needsApproximate, approximateQuery.data]);
 
-    const isResolving =
-        !ready ||
-        (mode === "precise" && !device.place && !preciseFallback) ||
-        (needsApproximate && approximateQuery.isLoading);
+    const isResolving = resolvingPlace(ready, mode, device.place, preciseFallback, needsApproximate, approximateQuery);
 
-    const refreshedAt =
-        place?.source === "precise"
-            ? device.refreshedAt
-            : place?.source === "approximate" && approximateQuery.dataUpdatedAt
-              ? new Date(approximateQuery.dataUpdatedAt).toISOString()
-              : null;
+    const refreshedAt = refreshedAtFor(place, device.refreshedAt, approximateQuery);
 
     const saveLocation = useCallback(
         async (patch: { mode?: LocationMode } & ManualLocationPatch) => {
@@ -154,7 +196,7 @@ export function useUserLocation() {
                 await updateSettings.mutateAsync({
                     location: {
                         ...patch,
-                        promptDismissedAt: saved?.promptDismissedAt ?? new Date().toISOString(),
+                        promptDismissedAt: promptDismissedAt ?? new Date().toISOString(),
                     },
                 });
                 return true;
@@ -163,7 +205,7 @@ export function useUserLocation() {
                 return false;
             }
         },
-        [saved?.promptDismissedAt, updateSettings],
+        [promptDismissedAt, updateSettings],
     );
 
     const setMode = useCallback(
@@ -199,10 +241,10 @@ export function useUserLocation() {
         permissionState: device.permissionState,
         isLocating: device.isLocating,
         preciseFailed: device.failed,
-        manualCountryCode: saved?.countryCode ?? null,
-        manualSubdivisionCode: saved?.subdivisionCode ?? null,
-        savedCity: saved?.city ?? null,
-        shouldShowPrompt: ready && mode === "approximate" && !saved?.promptDismissedAt,
+        manualCountryCode,
+        manualSubdivisionCode,
+        savedCity,
+        shouldShowPrompt: ready && mode === "approximate" && !promptDismissedAt,
         setMode,
         requestPrecise,
         setManualLocation,

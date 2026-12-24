@@ -28,6 +28,37 @@ const INSTRUCTION_FIELDS: ReadonlySet<DraftField> = new Set<DraftField>([
     "priority",
 ]);
 
+function useInstructionSources(typing: boolean) {
+    const { data: projects = [] } = useEditableProjects();
+    const { data: tags = [] } = useTags();
+    const { data: settings } = useSettings();
+    const sections = useAllSections(
+        projects.map((p) => p.id),
+        typing,
+    );
+    const parse = useParseModule(typing);
+    return { projects, tags, settings, sections, parse };
+}
+
+function nlpPreferences(settings: ReturnType<typeof useSettings>["data"]) {
+    return {
+        dateStyle: settings?.dateTime?.dateStyle ?? "mdy",
+        enabled: settings?.tasks?.intelligence?.nlpEnabled !== false,
+    };
+}
+
+const withoutMention = (text: string, mention: ReturnType<typeof findSectionMention>) =>
+    mention ? text.slice(0, mention.start) + " ".repeat(mention.end - mention.start) + text.slice(mention.end) : text;
+
+function InstructionPreview({ parts, unread }: { parts: string[]; unread: string }) {
+    return (
+        <p role="status" className="text-xs text-twilight-text-soft">
+            {parts.length ? parts.join(" · ") : "Not sure what to change yet"}
+            {unread && parts.length ? <span className="text-twilight-text-muted"> · skipped “{unread}”</span> : null}
+        </p>
+    );
+}
+
 export function InstructionField({
     placeholder,
     applyLabel,
@@ -44,14 +75,7 @@ export function InstructionField({
     listId?: string | null;
 }) {
     const [text, setText] = useState("");
-    const { data: projects = [] } = useEditableProjects();
-    const { data: tags = [] } = useTags();
-    const { data: settings } = useSettings();
-    const sections = useAllSections(
-        projects.map((p) => p.id),
-        Boolean(text.trim()),
-    );
-    const parse = useParseModule(Boolean(text.trim()));
+    const { projects, tags, settings, sections, parse } = useInstructionSources(Boolean(text.trim()));
     const namesADay = (name: string) =>
         Boolean(
             parse?.({ input: name, sourceSurface: "task_edit_title", clock: nlpClock() }).entities.some(
@@ -61,17 +85,14 @@ export function InstructionField({
             ),
         );
     const mention = findSectionMention(text, sections, namesADay);
-    const parsedText = mention
-        ? text.slice(0, mention.start) + " ".repeat(mention.end - mention.start) + text.slice(mention.end)
-        : text;
+    const parsedText = withoutMention(text, mention);
     const nlp = useNlpParse({
         input: parsedText,
         projects,
         tags,
         capabilities: INSTRUCTION_FIELDS,
         sourceSurface: "task_edit_title",
-        dateStyle: settings?.dateTime?.dateStyle ?? "mdy",
-        enabled: settings?.tasks?.intelligence?.nlpEnabled !== false,
+        ...nlpPreferences(settings),
     });
     const section = resolveSection(mention, nlp.fields.projectId ?? listId);
     const read = (fields: typeof nlp.fields, title: string) => {
@@ -123,14 +144,7 @@ export function InstructionField({
                     <ArrowRight size={14} aria-hidden="true" />
                 </button>
             </form>
-            {text.trim() ? (
-                <p role="status" className="text-xs text-twilight-text-soft">
-                    {parts.length ? parts.join(" · ") : "Not sure what to change yet"}
-                    {unread && parts.length ? (
-                        <span className="text-twilight-text-muted"> · skipped “{unread}”</span>
-                    ) : null}
-                </p>
-            ) : null}
+            {text.trim() ? <InstructionPreview parts={parts} unread={unread} /> : null}
         </div>
     );
 }

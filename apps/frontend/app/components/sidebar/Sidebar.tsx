@@ -10,6 +10,14 @@ import type { ShellMode } from "../../hooks/ui/use-shell-mode";
 const SIDEBAR_MIN_WIDTH = 220;
 const SIDEBAR_MAX_WIDTH = 480;
 
+function showsPersistentPanel(pathname: string) {
+    return !["/schedule", "/routines", "/events"].includes(pathname);
+}
+
+function isPanelOpen(panel: ReturnType<typeof useNavPanel>, persistent: boolean) {
+    return panel.overlay ? panel.open : persistent && panel.open;
+}
+
 export function Sidebar({
     mode,
     onSearchOpen,
@@ -20,13 +28,10 @@ export function Sidebar({
     onQuickAddOpen?: () => void;
 }) {
     const location = useLocation();
-    const isSchedule = location.pathname === "/schedule";
-    const isHabits = location.pathname === "/routines";
-    const isEvents = location.pathname === "/events";
     const { width, setWidth, setDrawerOpen } = useSidebarStore();
     const panel = useNavPanel();
     const [isResizing, setIsResizing] = useState(false);
-    const showPersistentPanel = !isSchedule && !isHabits && !isEvents;
+    const showPersistentPanel = showsPersistentPanel(location.pathname);
     const sidebarMotionTransition = isResizing ? { duration: 0 } : { duration: 0.26, ease: [0.16, 1, 0.3, 1] as const };
 
     const { toggle, close } = panel;
@@ -90,7 +95,7 @@ export function Sidebar({
 
     if (mode === "phone" || mode === "tablet") return null;
 
-    const panelOpen = panel.overlay ? panel.open : showPersistentPanel && panel.open;
+    const panelOpen = isPanelOpen(panel, showPersistentPanel);
 
     return (
         <aside

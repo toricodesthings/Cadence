@@ -53,6 +53,128 @@ const PROMPT_IDEAS = [
 ];
 const IDEA_MS = 4000;
 
+function useSlashMenu({
+    input,
+    onInputChange,
+    textareaRef,
+    onCommand,
+    isTouch,
+}: {
+    input: string;
+    onInputChange: (input: string) => void;
+    textareaRef: RefObject<HTMLTextAreaElement | null>;
+    onCommand: (command: SlashCommand) => void;
+    isTouch: boolean;
+}) {
+    const [slashIndex, setSlashIndex] = useState(0);
+    const [slashMode, setSlashMode] = useState<"auto" | "dismissed" | "forced">("auto");
+    const slashCommands: readonly SlashCommand[] =
+        slashMode === "forced" ? SLASH_COMMANDS : slashMode === "dismissed" ? [] : filterSlashCommands(input);
+    const activeSlash = slashCommands[Math.min(slashIndex, slashCommands.length - 1)];
+    const runSlashCommand = (command: SlashCommand) => {
+        if (/^\/\S*$/.test(input.trim())) onInputChange("");
+        setSlashIndex(0);
+        setSlashMode("auto");
+        onCommand(command);
+        if (command.id === "clear") textareaRef.current?.focus();
+    };
+
+    const toggleSlashMenu = () => {
+        textareaRef.current?.focus();
+        if (slashCommands.length > 0) {
+            if (slashMode !== "forced") onInputChange("");
+            setSlashMode("auto");
+        } else if (!input.trim()) {
+            onInputChange("/");
+            setSlashMode("auto");
+        } else {
+            setSlashMode("forced");
+        }
+        setSlashIndex(0);
+    };
+
+    const handleSlashKey = (e: React.KeyboardEvent, active: SlashCommand): boolean => {
+        const n = slashCommands.length;
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            const step = e.key === "ArrowDown" ? 1 : n - 1;
+            setSlashIndex((i) => (Math.min(i, n - 1) + step) % n);
+        } else if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey && !isTouch)) {
+            runSlashCommand(active);
+        } else if (e.key === "Escape") {
+            e.stopPropagation();
+            setSlashMode("dismissed");
+        } else {
+            return false;
+        }
+        e.preventDefault();
+        return true;
+    };
+
+    const resetSlashMenu = () => {
+        setSlashIndex(0);
+        setSlashMode("auto");
+    };
+    return {
+        slashCommands,
+        slashIndex,
+        activeSlash,
+        runSlashCommand,
+        toggleSlashMenu,
+        handleSlashKey,
+        resetSlashMenu,
+    };
+}
+
+function slashAria(activeSlash: SlashCommand | undefined) {
+    return {
+        "data-escape-owner": activeSlash ? "" : undefined,
+        "aria-controls": activeSlash ? SLASH_MENU_ID : undefined,
+        "aria-activedescendant": activeSlash ? slashOptionId(activeSlash.id) : undefined,
+    };
+}
+
+function ComposerNotice({ online, inputNotice }: { online: boolean; inputNotice: string | null }) {
+    return (
+        <AnimatePresence>
+            {!online || inputNotice ? (
+                <motion.p
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="mb-1.5 text-center text-[11px] text-twilight-text-muted"
+                >
+                    {!online ? "You’re offline — I’ll be here when you’re back." : inputNotice}
+                </motion.p>
+            ) : null}
+        </AnimatePresence>
+    );
+}
+
+function CommandsButton({ expanded, onToggle }: { expanded: boolean; onToggle: () => void }) {
+    return (
+        <Tip label="Commands" side="top">
+            <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={onToggle}
+                aria-label="Commands"
+                aria-expanded={expanded}
+                aria-controls={expanded ? SLASH_MENU_ID : undefined}
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+                    expanded
+                        ? "bg-accent-primary/15 text-accent-primary"
+                        : "text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
+                }`}
+            >
+                <Slash size={15} aria-hidden />
+            </button>
+        </Tip>
+    );
+}
+
+const nothingToSend = (input: string, readyImages: ChatAttachments["readyImages"]) =>
+    !input.trim() && readyImages.length === 0;
+
 export function AssistantComposer({
     assistantName,
     isTouch,
@@ -100,50 +222,8 @@ export function AssistantComposer({
             clearPendingMessage();
         }
     }, [pendingMessage, clearPendingMessage, onInputChange]);
-    const [slashIndex, setSlashIndex] = useState(0);
-    const [slashMode, setSlashMode] = useState<"auto" | "dismissed" | "forced">("auto");
-    const slashCommands: readonly SlashCommand[] =
-        slashMode === "forced" ? SLASH_COMMANDS : slashMode === "dismissed" ? [] : filterSlashCommands(input);
-    const activeSlash = slashCommands[Math.min(slashIndex, slashCommands.length - 1)];
-    const runSlashCommand = (command: SlashCommand) => {
-        if (/^\/\S*$/.test(input.trim())) onInputChange("");
-        setSlashIndex(0);
-        setSlashMode("auto");
-        onCommand(command);
-        if (command.id === "clear") textareaRef.current?.focus();
-    };
-
-    const toggleSlashMenu = () => {
-        textareaRef.current?.focus();
-        if (slashCommands.length > 0) {
-            if (slashMode !== "forced") onInputChange("");
-            setSlashMode("auto");
-        } else if (!input.trim()) {
-            onInputChange("/");
-            setSlashMode("auto");
-        } else {
-            setSlashMode("forced");
-        }
-        setSlashIndex(0);
-    };
-
-    const handleSlashKey = (e: React.KeyboardEvent, active: SlashCommand): boolean => {
-        const n = slashCommands.length;
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            const step = e.key === "ArrowDown" ? 1 : n - 1;
-            setSlashIndex((i) => (Math.min(i, n - 1) + step) % n);
-        } else if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey && !isTouch)) {
-            runSlashCommand(active);
-        } else if (e.key === "Escape") {
-            e.stopPropagation();
-            setSlashMode("dismissed");
-        } else {
-            return false;
-        }
-        e.preventDefault();
-        return true;
-    };
-
+    const { slashCommands, slashIndex, activeSlash, runSlashCommand, toggleSlashMenu, handleSlashKey, resetSlashMenu } =
+        useSlashMenu({ input, onInputChange, textareaRef, onCommand, isTouch });
     const handleSubmit = (e?: React.FormEvent) => {
         e?.preventDefault();
         const command = matchSlashCommand(input);
@@ -167,18 +247,7 @@ export function AssistantComposer({
 
     return (
         <form onSubmit={handleSubmit} className={`shrink-0 px-3 pt-2 ${isMobile && isTouch ? "pb-1" : "pb-3"}`}>
-            <AnimatePresence>
-                {!online || inputNotice ? (
-                    <motion.p
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="mb-1.5 text-center text-[11px] text-twilight-text-muted"
-                    >
-                        {!online ? "You’re offline — I’ll be here when you’re back." : inputNotice}
-                    </motion.p>
-                ) : null}
-            </AnimatePresence>
+            <ComposerNotice online={online} inputNotice={inputNotice} />
 
             <AnimatePresence>
                 {slashCommands.length > 0 ? (
@@ -208,13 +277,10 @@ export function AssistantComposer({
                     value={input}
                     onChange={(e) => {
                         onInputChange(e.target.value);
-                        setSlashIndex(0);
-                        setSlashMode("auto");
+                        resetSlashMenu();
                         if (inputNotice) setInputNotice(null);
                     }}
-                    data-escape-owner={activeSlash ? "" : undefined}
-                    aria-controls={activeSlash ? SLASH_MENU_ID : undefined}
-                    aria-activedescendant={activeSlash ? slashOptionId(activeSlash.id) : undefined}
+                    {...slashAria(activeSlash)}
                     onKeyDown={(e) => {
                         if (activeSlash && handleSlashKey(e, activeSlash)) return;
                         if (e.key === "Enter" && !e.shiftKey && !isTouch) {
@@ -265,23 +331,7 @@ export function AssistantComposer({
                             <ImagePlus size={17} aria-hidden />
                         </button>
                     </Tip>
-                    <Tip label="Commands" side="top">
-                        <button
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={toggleSlashMenu}
-                            aria-label="Commands"
-                            aria-expanded={slashCommands.length > 0}
-                            aria-controls={slashCommands.length > 0 ? SLASH_MENU_ID : undefined}
-                            className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
-                                slashCommands.length > 0
-                                    ? "bg-accent-primary/15 text-accent-primary"
-                                    : "text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
-                            }`}
-                        >
-                            <Slash size={15} aria-hidden />
-                        </button>
-                    </Tip>
+                    <CommandsButton expanded={slashCommands.length > 0} onToggle={toggleSlashMenu} />
 
                     <div className="flex-1" />
 
@@ -290,7 +340,7 @@ export function AssistantComposer({
                     <SendButton
                         isStreaming={isStreaming}
                         onStop={onStop}
-                        disabled={(!input.trim() && readyImages.length === 0) || !online || uploading}
+                        disabled={nothingToSend(input, readyImages) || !online || uploading}
                         uploading={uploading}
                     />
                 </div>

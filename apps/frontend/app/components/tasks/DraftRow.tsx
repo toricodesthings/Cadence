@@ -45,10 +45,13 @@ const LABELS: Partial<Record<ParsedEntity["type"], { field: string; prefix?: str
     not_before: { field: "humanLabel", prefix: "Hidden until " },
 };
 
+const durationLabel = (v: Record<string, unknown> | undefined) =>
+    (v?.humanLabel as string) ?? `${v?.minutes ?? "?"} min`;
+
 export function entityLabel(e: ParsedEntity): string {
     const v = e.normalizedValue as Record<string, unknown> | undefined;
     if (e.type === "priority") return e.sourceText.toUpperCase();
-    if (e.type === "duration") return (v?.humanLabel as string) ?? `${v?.minutes ?? "?"} min`;
+    if (e.type === "duration") return durationLabel(v);
     const label = LABELS[e.type];
     if (!label) return e.sourceText;
     return `${label.prefix ?? ""}${(v?.[label.field] as string) ?? e.sourceText}`;

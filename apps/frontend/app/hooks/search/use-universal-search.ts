@@ -150,28 +150,36 @@ const DUE_WINDOW_LABELS = {
     this_month: "This month",
 } as const;
 
+function describeLimits(definition: FocusViewDefinition): string[] {
+    const parts: string[] = [];
+    if (definition.priorityMin !== null) parts.push(`P${definition.priorityMin}+`);
+    if (definition.effortMin !== null) parts.push(`Effort ≥ ${definition.effortMin}`);
+    if (definition.effortMax !== null) parts.push(`Effort ≤ ${definition.effortMax}`);
+    if (definition.durationMaxMinutes !== null) parts.push(`≤ ${definition.durationMaxMinutes} min`);
+    return parts;
+}
+
 function describeFocusView(definition: FocusViewDefinition): string {
     const parts: string[] = [];
     if (definition.dueWindow) parts.push(DUE_WINDOW_LABELS[definition.dueWindow]);
     if (definition.waitingOnly) parts.push("Waiting");
     if (definition.needsDate) parts.push("Needs a date");
     if (definition.needsProject) parts.push("Needs a list");
-    if (definition.priorityMin !== null) parts.push(`P${definition.priorityMin}+`);
-    if (definition.effortMin !== null) parts.push(`Effort ≥ ${definition.effortMin}`);
-    if (definition.effortMax !== null) parts.push(`Effort ≤ ${definition.effortMax}`);
-    if (definition.durationMaxMinutes !== null) parts.push(`≤ ${definition.durationMaxMinutes} min`);
+    parts.push(...describeLimits(definition));
     if (definition.missingStructureOnly) parts.push("Missing structure");
     return parts.length > 0 ? parts.join(" · ") : "Saved focus view";
+}
+
+function anchorRoute(projectId: Task["projectId"]): { route: string; context: string } {
+    if (projectId) return { route: `/project/${projectId}`, context: "List · Schedule anchor" };
+    return { route: "/schedule", context: "Schedule anchor" };
 }
 
 function resolveTaskRoute(task: Task): { route: string; context: string; scope?: string } {
     if (task.state === "COMPLETE") return { route: "/completed", context: "Completed" };
     if (task.state === "ARCHIVED") return { route: "/trash", context: "Trash" };
 
-    if (isPassiveTimetableTask(task)) {
-        if (task.projectId) return { route: `/project/${task.projectId}`, context: "List · Schedule anchor" };
-        return { route: "/schedule", context: "Schedule anchor" };
-    }
+    if (isPassiveTimetableTask(task)) return anchorRoute(task.projectId);
 
     const today = getToday();
     const effectiveDate = getTaskTimelineAnchor(task);

@@ -132,6 +132,11 @@ function routinePlacementParts(draft: RoutineDraft, tagNames: string[]) {
     ];
 }
 
+function pausedCopy(pausedUntil: RoutineDraft["pausedUntil"]) {
+    if (pausedUntil) return `Paused until ${formatShortDate(pausedUntil)}`;
+    return pausedUntil === null ? "Resumed" : null;
+}
+
 function routineSummary(draft: RoutineDraft, tagNames: string[] = []) {
     const { times, dayTimes } = routineTimeParts(draft);
     const steps = draft.steps?.map((step) => (typeof step === "string" ? step : step.title)).join(" → ");
@@ -147,11 +152,7 @@ function routineSummary(draft: RoutineDraft, tagNames: string[] = []) {
             times,
             draft.steps ? (draft.steps.length ? steps : "No steps") : null,
             switchCopy(draft.reminderEnabled, "Reminder on", "Reminder off"),
-            draft.pausedUntil
-                ? `Paused until ${formatShortDate(draft.pausedUntil)}`
-                : draft.pausedUntil === null
-                  ? "Resumed"
-                  : null,
+            pausedCopy(draft.pausedUntil),
             switchCopy(draft.archived, "Archived", "Restored"),
             dayTimes,
             ...routinePlacementParts(draft, tagNames),
@@ -377,6 +378,8 @@ export const UpdateSectionCard = simpleCard<"update_section">((ctx) => {
     };
 });
 
+const unsectionedNote = (count: number | undefined) => (count ? `; ${count} tasks now have no section` : "");
+
 export const DeleteSectionCard = simpleCard<"delete_section">((ctx) => {
     const lookupSection = useSectionLookup();
     const output = ctx.part?.output;
@@ -385,7 +388,7 @@ export const DeleteSectionCard = simpleCard<"delete_section">((ctx) => {
         danger: true,
         eyebrow: "DELETE SECTION",
         aria: `Delete section: ${name}`,
-        done: `Deleted “${name}”${output?.tasksUnsectioned ? `; ${output.tasksUnsectioned} tasks now have no section` : ""}.`,
+        done: `Deleted “${name}”${unsectionedNote(output?.tasksUnsectioned)}.`,
         title: name,
         terseNote: "Its tasks stay in the list, with no section.",
     };

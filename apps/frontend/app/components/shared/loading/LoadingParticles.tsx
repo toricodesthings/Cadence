@@ -25,6 +25,35 @@ const LEAF_POSES: Record<Tier, readonly (readonly [number, number, number])[]> =
     ],
 };
 
+type Range = readonly [number, number];
+
+const TIERS: Record<Tier, { dur: Range; size?: Range; dx?: Range; sway?: Range; swing: number }> = {
+    far: { dur: [20, 28], size: [11, 16], dx: [6, 12], sway: [1.5, 3], swing: 5 },
+    mid: { dur: [13, 17], size: [16, 24], dx: [8, 14], sway: [2, 4], swing: 4 },
+    near: { dur: [7.5, 9], swing: 3 },
+};
+
+const spread = (range: Range | undefined, rand: () => number, fixed: number) =>
+    range ? lerp(range[0], range[1], rand()) : fixed;
+
+function leafStart(tier: Tier, idx: number, rand: () => number) {
+    if (tier === "near") return idx === 0 ? { x: 5, phase: 0.35 } : { x: 71, phase: 0.7 };
+    const x = 2 + rand() * 96;
+    return { x, phase: rand() };
+}
+
+function leafOpacity(tier: Tier, rand: () => number) {
+    if (tier === "far") return s(lerp(0.55, 0.75, rand()));
+    return tier === "mid" ? "0.9" : "1";
+}
+
+function leafClasses(tier: Tier, idx: number, posed: boolean) {
+    const hiddenInPortrait = !posed && (tier === "far" || idx < 2);
+    return ["ls-leaf", tier === "far" && "is-far", !posed && "ls-rm-hide", hiddenInPortrait && "ls-p-hide"]
+        .filter(Boolean)
+        .join(" ");
+}
+
 const LEAVES = (() => {
     const rand = rng(21);
     const counters: Record<Tier, number> = { far: 0, mid: 0, near: 0 };
@@ -32,42 +61,37 @@ const LEAVES = (() => {
         const tier: Tier = i < 10 ? "far" : i < 20 ? "mid" : "near";
         const idx = counters[tier]++;
         const pose = LEAF_POSES[tier][idx];
-        const dur =
-            tier === "far" ? lerp(20, 28, rand()) : tier === "mid" ? lerp(13, 17, rand()) : lerp(7.5, 9, rand());
-        const x = tier === "near" ? (idx === 0 ? 5 : 71) : 2 + rand() * 96;
-        const phase = tier === "near" ? (idx === 0 ? 0.35 : 0.7) : rand();
-        const size =
-            tier === "far" ? lerp(11, 16, rand()) : tier === "mid" ? lerp(16, 24, rand()) : idx === 0 ? 46 : 60;
+        const spec = TIERS[tier];
+        const dur = lerp(spec.dur[0], spec.dur[1], rand());
+        const { x, phase } = leafStart(tier, idx, rand);
+        const size = spread(spec.size, rand, idx === 0 ? 46 : 60);
         const maple = rand() < 0.7;
         const tone = 1 + Math.floor(rand() * 3);
         const spin = lerp(180, 540, rand()) * (rand() < 0.5 ? -1 : 1);
-        const dx = tier === "far" ? lerp(6, 12, rand()) : tier === "mid" ? lerp(8, 14, rand()) : 8;
-        const sway = tier === "far" ? lerp(1.5, 3, rand()) : tier === "mid" ? lerp(2, 4, rand()) : 3;
+        const dx = spread(spec.dx, rand, 8);
+        const sway = spread(spec.sway, rand, 3);
         const ax = lerp(0.6, 1, rand());
         const ay = lerp(0.1, 0.5, rand());
-        const hiddenInPortrait = !pose && (tier === "far" || idx < 2);
-        const classes = ["ls-leaf", tier === "far" && "is-far", !pose && "ls-rm-hide", hiddenInPortrait && "ls-p-hide"]
-            .filter(Boolean)
-            .join(" ");
+        const [px, py, pr] = pose ? [pose[0] - x, pose[1], pose[2]] : [0, -20, 0];
         return {
-            classes,
+            classes: leafClasses(tier, idx, Boolean(pose)),
             href: `#ls-${maple ? "maple" : "ginkgo"}-art${tier === "near" ? "-blur" : ""}`,
             style: cssVars({
                 "--x": s(x, "%"),
                 "--size": s(size, "px"),
                 "--c": `var(--ls-leaf-${tone})`,
-                "--o": tier === "far" ? s(lerp(0.55, 0.75, rand())) : tier === "mid" ? "0.9" : "1",
+                "--o": leafOpacity(tier, rand),
                 "--dur": s(dur, "s"),
-                "--swp": s(dur / (tier === "far" ? 5 : tier === "mid" ? 4 : 3), "s"),
+                "--swp": s(dur / spec.swing, "s"),
                 "--delay": s(-phase * dur, "s"),
                 "--dx": s(dx, "vw"),
                 "--sway": s(sway, "vw"),
                 "--spin": s(spin, "deg"),
                 "--ax": s(ax),
                 "--ay": s(ay),
-                "--px": s(pose ? pose[0] - x : 0, "vw"),
-                "--py": s(pose ? pose[1] : -20, "vh"),
-                "--pr": s(pose ? pose[2] : 0, "deg"),
+                "--px": s(px, "vw"),
+                "--py": s(py, "vh"),
+                "--pr": s(pr, "deg"),
             }),
         };
     });

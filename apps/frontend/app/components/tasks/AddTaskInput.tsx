@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentProps, type Dispatch, type SetStateAction } from "react";
 import { Plus, CalendarHeart } from "lucide-react";
 import { useCreateTask } from "../../hooks/tasks/use-create-task";
 import { useEditableProjects } from "../../hooks/projects/use-own-projects";
@@ -52,6 +52,161 @@ function manualFields(
         }),
     };
 }
+
+function formClass(compact: boolean, isFocused: boolean) {
+    return `
+                flex flex-wrap items-center border
+                ${compact ? "gap-2 rounded-[10px] px-3 py-2 shadow-none" : "gap-4 rounded-[28px] px-5 py-[13px]"}
+                transition-[color,background-color,border-color,box-shadow] duration-200
+                ${compact && !isFocused ? "border-transparent bg-transparent hover:bg-wash/[0.02]" : ""}
+                ${!compact && !isFocused ? "border-twilight-border bg-transparent hover:border-twilight-border-light" : ""}
+                ${isFocused && !compact ? "border-accent-primary/20 bg-wash/[0.03] shadow-[0_0_0_1px_color-mix(in_srgb,var(--accent-primary)_8%,transparent),0_4px_24px_color-mix(in_srgb,var(--accent-primary)_4%,transparent)]" : ""}
+                ${isFocused && compact ? "border-accent-primary/40 bg-wash/[0.04]" : ""}
+            `;
+}
+
+function leadingMenu(compact: boolean, isFocused: boolean, onAddEvent: () => void) {
+    return (
+        <ContextMenu.Root>
+            <ContextMenu.Trigger asChild>
+                <span className="shrink-0 cursor-default">
+                    <Plus
+                        size={compact ? 14 : 18}
+                        aria-hidden="true"
+                        className={`transition-colors duration-200 ${isFocused ? "text-accent-primary" : "text-twilight-text-muted"}`}
+                    />
+                </span>
+            </ContextMenu.Trigger>
+            <ContextMenu.Content>
+                <ContextMenu.Item onSelect={onAddEvent}>
+                    <div className="flex items-center gap-2">
+                        <CalendarHeart size={15} />
+                        <span>Add personal event</span>
+                    </div>
+                </ContextMenu.Item>
+            </ContextMenu.Content>
+        </ContextMenu.Root>
+    );
+}
+
+function titleInput({
+    value,
+    compact,
+    placeholder,
+    onType,
+    onClear,
+}: {
+    value: string;
+    compact: boolean;
+    placeholder: string | undefined;
+    onType: (value: string) => void;
+    onClear: () => void;
+}) {
+    return (
+        <input
+            type="text"
+            data-add-task-input
+            value={value}
+            onChange={(e) => onType(e.target.value)}
+            placeholder={placeholder ?? (compact ? "Add task to section..." : "What needs to be done?")}
+            aria-label="New task title"
+            className={`flex-1 bg-transparent text-twilight-text placeholder:text-twilight-text-muted/60 ${compact ? "text-sm h-7" : "h-7 text-base"}`}
+            onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                    onClear();
+                    (e.target as HTMLInputElement).blur();
+                }
+            }}
+        />
+    );
+}
+
+function trayVisible(
+    isTrayOpen: boolean,
+    parsed: NlpParseOutput,
+    literal: unknown,
+    effortSuggestion: unknown,
+    effort: EffortLevel,
+) {
+    return Boolean(
+        isTrayOpen ||
+        parsed.applied.length > 0 ||
+        parsed.suggestions.length > 0 ||
+        literal ||
+        effortSuggestion ||
+        effort,
+    );
+}
+
+function DraftTray({
+    compact,
+    quickAddSettings,
+    projectId,
+    preview,
+    parsed,
+    choiceRow,
+    effort,
+    effortSuggestion,
+    onScheduleChange,
+    onProjectChange,
+    onTagsChange,
+    onEffortChange,
+    onEffortDismiss,
+}: {
+    compact: boolean;
+    quickAddSettings: ComponentProps<typeof QuickAddActionTray>["quickAddSettings"];
+    projectId: string | undefined;
+    preview: ScheduleUpdates;
+    parsed: NlpParseOutput;
+    choiceRow: ReturnType<typeof useDraftChoices>["row"];
+    effort: EffortLevel;
+    effortSuggestion: ReturnType<typeof useEffortSuggestion>;
+    onScheduleChange: (updates: ScheduleUpdates) => void;
+    onProjectChange: ComponentProps<typeof QuickAddActionTray>["onProjectChange"];
+    onTagsChange: Dispatch<SetStateAction<string[] | undefined>>;
+    onEffortChange: (effort: EffortLevel) => void;
+    onEffortDismiss: () => void;
+}) {
+    return (
+        <div className={`flex w-full flex-col gap-2 empty:hidden ${compact ? "pl-6" : "pl-8"}`}>
+            <QuickAddActionTray
+                quickAddSettings={quickAddSettings}
+                projectLocked={Boolean(projectId)}
+                excludeActions={["priority"]}
+                dueDate={preview.dueDate}
+                scheduledStart={preview.scheduledStart}
+                endDate={preview.endDate}
+                scheduledEnd={preview.scheduledEnd}
+                recurrenceRule={preview.recurrenceRule}
+                priority={null}
+                projectId={projectId ?? parsed.fields.projectId}
+                tagIds={parsed.fields.tagIds}
+                onScheduleChange={(updates) => onScheduleChange(updates)}
+                onPriorityChange={() => undefined}
+                onProjectChange={(value) => onProjectChange(value)}
+                onToggleTag={(tagId) =>
+                    onTagsChange((current) => {
+                        const shown = current ?? parsed.fields.tagIds;
+                        return shown.includes(tagId) ? shown.filter((item) => item !== tagId) : [...shown, tagId];
+                    })
+                }
+            />
+            <DraftRow
+                applied={parsed.applied}
+                suggestions={parsed.suggestions}
+                shownElsewhere={["due_date", "scheduled_start", "project", "tag"]}
+                {...choiceRow}
+            />
+            {effort ? (
+                <AcceptedEffort level={effort} onUndo={() => onEffortChange(null)} />
+            ) : effortSuggestion ? (
+                <EffortSuggestionRow suggestion={effortSuggestion} onUse={onEffortChange} onDismiss={onEffortDismiss} />
+            ) : null}
+        </div>
+    );
+}
+
+const hasDay = (schedule: ScheduleUpdates) => Boolean(schedule.dueDate || schedule.scheduledStart);
 
 export function AddTaskInput({ projectId, sectionId, tasks, compact = false, placeholder }: AddTaskInputProps) {
     const [value, setValue] = useState("");
@@ -157,7 +312,7 @@ export function AddTaskInput({ projectId, sectionId, tasks, compact = false, pla
     };
 
     const previewDeadline = schedule(parsedInput);
-    const hasDeadlineSet = Boolean(previewDeadline.dueDate || previewDeadline.scheduledStart);
+    const hasDeadlineSet = hasDay(previewDeadline);
 
     return (
         <form
@@ -177,103 +332,38 @@ export function AddTaskInput({ projectId, sectionId, tasks, compact = false, pla
                 setIsFocused(false);
                 setIsTrayOpen(Boolean(value.trim()) || hasDeadlineSet);
             }}
-            className={`
-                flex flex-wrap items-center border
-                ${compact ? "gap-2 rounded-[10px] px-3 py-2 shadow-none" : "gap-4 rounded-[28px] px-5 py-[13px]"}
-                transition-[color,background-color,border-color,box-shadow] duration-200
-                ${compact && !isFocused ? "border-transparent bg-transparent hover:bg-wash/[0.02]" : ""}
-                ${!compact && !isFocused ? "border-twilight-border bg-transparent hover:border-twilight-border-light" : ""}
-                ${isFocused && !compact ? "border-accent-primary/20 bg-wash/[0.03] shadow-[0_0_0_1px_color-mix(in_srgb,var(--accent-primary)_8%,transparent),0_4px_24px_color-mix(in_srgb,var(--accent-primary)_4%,transparent)]" : ""}
-                ${isFocused && compact ? "border-accent-primary/40 bg-wash/[0.04]" : ""}
-            `}
+            className={formClass(compact, isFocused)}
             aria-label="Add new task"
             data-focus-container
         >
-            <ContextMenu.Root>
-                <ContextMenu.Trigger asChild>
-                    <span className="shrink-0 cursor-default">
-                        <Plus
-                            size={compact ? 14 : 18}
-                            aria-hidden="true"
-                            className={`transition-colors duration-200 ${isFocused ? "text-accent-primary" : "text-twilight-text-muted"}`}
-                        />
-                    </span>
-                </ContextMenu.Trigger>
-                <ContextMenu.Content>
-                    <ContextMenu.Item onSelect={() => setShowEventDialog(true)}>
-                        <div className="flex items-center gap-2">
-                            <CalendarHeart size={15} />
-                            <span>Add personal event</span>
-                        </div>
-                    </ContextMenu.Item>
-                </ContextMenu.Content>
-            </ContextMenu.Root>
-            <input
-                type="text"
-                data-add-task-input
-                value={value}
-                onChange={(e) => {
-                    setValue(e.target.value);
+            {leadingMenu(compact, isFocused, () => setShowEventDialog(true))}
+            {titleInput({
+                value,
+                compact,
+                placeholder,
+                onType: (next) => {
+                    setValue(next);
                     setIsTrayOpen(true);
-                }}
-                placeholder={placeholder ?? (compact ? "Add task to section..." : "What needs to be done?")}
-                aria-label="New task title"
-                className={`flex-1 bg-transparent text-twilight-text placeholder:text-twilight-text-muted/60 ${compact ? "text-sm h-7" : "h-7 text-base"}`}
-                onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                        setValue("");
-                        (e.target as HTMLInputElement).blur();
-                    }
-                }}
-            />
+                },
+                onClear: () => setValue(""),
+            })}
 
-            {isTrayOpen ||
-            parsedInput.applied.length > 0 ||
-            parsedInput.suggestions.length > 0 ||
-            literal ||
-            effortSuggestion ||
-            effort ? (
-                <div className={`flex w-full flex-col gap-2 empty:hidden ${compact ? "pl-6" : "pl-8"}`}>
-                    <QuickAddActionTray
-                        quickAddSettings={taskDefaults?.quickAdd}
-                        projectLocked={Boolean(projectId)}
-                        excludeActions={["priority"]}
-                        dueDate={previewDeadline.dueDate}
-                        scheduledStart={previewDeadline.scheduledStart}
-                        endDate={previewDeadline.endDate}
-                        scheduledEnd={previewDeadline.scheduledEnd}
-                        recurrenceRule={previewDeadline.recurrenceRule}
-                        priority={null}
-                        projectId={projectId ?? parsedInput.fields.projectId}
-                        tagIds={parsedInput.fields.tagIds}
-                        onScheduleChange={(updates) => setDeadline(updates)}
-                        onPriorityChange={() => undefined}
-                        onProjectChange={(value) => setManualProject(value)}
-                        onToggleTag={(tagId) =>
-                            setManualTags((current) => {
-                                const shown = current ?? parsedInput.fields.tagIds;
-                                return shown.includes(tagId)
-                                    ? shown.filter((item) => item !== tagId)
-                                    : [...shown, tagId];
-                            })
-                        }
-                    />
-                    <DraftRow
-                        applied={parsedInput.applied}
-                        suggestions={parsedInput.suggestions}
-                        shownElsewhere={["due_date", "scheduled_start", "project", "tag"]}
-                        {...choices.row}
-                    />
-                    {effort ? (
-                        <AcceptedEffort level={effort} onUndo={() => setEffort(null)} />
-                    ) : effortSuggestion ? (
-                        <EffortSuggestionRow
-                            suggestion={effortSuggestion}
-                            onUse={setEffort}
-                            onDismiss={() => setEffortDismissed(true)}
-                        />
-                    ) : null}
-                </div>
+            {trayVisible(isTrayOpen, parsedInput, literal, effortSuggestion, effort) ? (
+                <DraftTray
+                    compact={compact}
+                    quickAddSettings={taskDefaults?.quickAdd}
+                    projectId={projectId}
+                    preview={previewDeadline}
+                    parsed={parsedInput}
+                    choiceRow={choices.row}
+                    effort={effort}
+                    effortSuggestion={effortSuggestion}
+                    onScheduleChange={setDeadline}
+                    onProjectChange={setManualProject}
+                    onTagsChange={setManualTags}
+                    onEffortChange={setEffort}
+                    onEffortDismiss={() => setEffortDismissed(true)}
+                />
             ) : null}
             <AddPersonalEventDialog open={showEventDialog} onClose={() => setShowEventDialog(false)} />
         </form>

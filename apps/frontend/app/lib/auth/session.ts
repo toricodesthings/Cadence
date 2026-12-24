@@ -50,6 +50,37 @@ export async function withAuthRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
     return fn();
 }
 
+type TokenUser = { sub?: unknown; email?: unknown; picture?: unknown } | undefined;
+type TokenPayload = {
+    data?: { token?: unknown; user?: TokenUser };
+    token?: unknown;
+    user?: TokenUser;
+} | null;
+
+function assertReachable(response: Response | null): asserts response is Response {
+    if (!response || response.status >= 500 || response.headers.get("content-type")?.includes("text/html")) {
+        log.warn("api-auth", `/session/token request failed (${response?.status ?? "network"})`);
+        throw networkError();
+    }
+    if (response.status === 429) throw networkError();
+}
+
+const textOrNull = (value: unknown) => (typeof value === "string" ? value : null);
+
+function sessionUser(user: TokenUser, token: string): AuthSessionUser | null {
+    const sub = typeof user?.sub === "string" && user.sub ? user.sub : jwtSubject(token);
+    if (!sub) return null;
+    return { id: sub, email: textOrNull(user?.email), image: textOrNull(user?.picture) };
+}
+
+function sessionFrom(payload: TokenPayload): AuthSessionData | null {
+    const data = payload?.data ?? payload;
+    const token = data?.token;
+    if (typeof token !== "string" || jwtExpiry(token) <= Date.now()) return null;
+    const user = sessionUser(data?.user, token);
+    return user ? { user, session: { token } } : null;
+}
+
 export async function fetchWebSession(): Promise<AuthSessionData | null> {
     return withAuthRefreshLock(async () => {
         const response = await fetch(`${API_BASE_URL}/api/v1/session/token`, {
@@ -59,39 +90,14 @@ export async function fetchWebSession(): Promise<AuthSessionData | null> {
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         }).catch(() => null);
 
-        if (!response || response.status >= 500 || response.headers.get("content-type")?.includes("text/html")) {
-            log.warn("api-auth", `/session/token request failed (${response?.status ?? "network"})`);
-            throw networkError();
-        }
-        if (response.status === 429) throw networkError();
+        assertReachable(response);
         if (!response.ok) {
             log.warn("api-auth", `/session/token request failed (${response.status})`);
             if (response.status !== 401 && response.status !== 403) throw networkError();
             return null;
         }
 
-        const payload = (await response.json().catch(() => null)) as {
-            data?: { token?: unknown; user?: { sub?: unknown; email?: unknown; picture?: unknown } };
-            token?: unknown;
-            user?: { sub?: unknown; email?: unknown; picture?: unknown };
-        } | null;
-
-        const data = payload?.data ?? payload;
-        const token = data?.token;
-        if (typeof token !== "string" || jwtExpiry(token) <= Date.now()) {
-            return null;
-        }
-        const sub = typeof data?.user?.sub === "string" && data.user.sub ? data.user.sub : jwtSubject(token);
-        if (!sub) return null;
-
-        return {
-            user: {
-                id: sub,
-                email: typeof data?.user?.email === "string" ? data.user.email : null,
-                image: typeof data?.user?.picture === "string" ? data.user.picture : null,
-            },
-            session: { token },
-        };
+        return sessionFrom((await response.json().catch(() => null)) as TokenPayload);
     });
 }
 

@@ -22,6 +22,22 @@ interface ProjectLinkProps {
     avatar?: React.ReactNode;
 }
 
+function linkName(label: string, count: number | undefined) {
+    if (count === undefined) return label;
+    return `${label}, ${count} ${count === 1 ? "task" : "tasks"}`;
+}
+
+function leadingMark(emoji: string | null | undefined, avatar: React.ReactNode, color: string) {
+    if (emoji) return <span className="text-[14px] shrink-0 w-4 pl-0.5">{emoji}</span>;
+    return avatar ?? <span className="w-2 h-2 ml-1 rounded-full shrink-0" style={{ backgroundColor: color }} />;
+}
+
+function rowTone(active: boolean) {
+    return active
+        ? "bg-wash/[0.06] text-twilight-text font-medium"
+        : "text-twilight-text-soft hover:text-twilight-text hover:bg-wash/[0.03]";
+}
+
 export function ProjectLink({ id, label, color, href, emoji, count, project, avatar }: ProjectLinkProps) {
     const location = useLocation();
     const navigate = useNavigate();
@@ -33,6 +49,7 @@ export function ProjectLink({ id, label, color, href, emoji, count, project, ava
     const openRename = () => setRenameOpen(true);
     const openShare = () => setShareOpen(true);
     const owner = !project || isOwnList(project);
+    const shareLabel = owner ? "Share…" : "People";
 
     const handleDelete = () => {
         deleteProject.mutate({ id, name: label });
@@ -64,32 +81,17 @@ export function ProjectLink({ id, label, color, href, emoji, count, project, ava
                         className={`
                     group flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px]
                     transition-colors duration-200
-                    ${
-                        active
-                            ? "bg-wash/[0.06] text-twilight-text font-medium"
-                            : "text-twilight-text-soft hover:text-twilight-text hover:bg-wash/[0.03]"
-                    }
+                    ${rowTone(active)}
                 `}
                     >
                         <Link
                             to={href}
                             prefetch="intent"
-                            aria-label={
-                                count === undefined ? label : `${label}, ${count} ${count === 1 ? "task" : "tasks"}`
-                            }
+                            aria-label={linkName(label, count)}
                             aria-current={active ? "page" : undefined}
                             className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
                         >
-                            {emoji ? (
-                                <span className="text-[14px] shrink-0 w-4 pl-0.5">{emoji}</span>
-                            ) : (
-                                (avatar ?? (
-                                    <span
-                                        className="w-2 h-2 ml-1 rounded-full shrink-0"
-                                        style={{ backgroundColor: color }}
-                                    />
-                                ))
-                            )}
+                            {leadingMark(emoji, avatar, color)}
                             <span className="flex-1 truncate">{label}</span>
                             <PlainNavCount count={count} />
                         </Link>
@@ -108,7 +110,7 @@ export function ProjectLink({ id, label, color, href, emoji, count, project, ava
                                 {project && (
                                     <DropdownMenu.Item className="text-[13px]" onSelect={openShare}>
                                         <Users size={12} aria-hidden="true" />
-                                        {owner ? "Share…" : "People"}
+                                        {shareLabel}
                                     </DropdownMenu.Item>
                                 )}
                                 {owner && (
@@ -136,7 +138,7 @@ export function ProjectLink({ id, label, color, href, emoji, count, project, ava
                         <ContextMenu.Item onSelect={openShare}>
                             <div className="flex items-center gap-2">
                                 <Users size={16} />
-                                <span>{owner ? "Share…" : "People"}</span>
+                                <span>{shareLabel}</span>
                             </div>
                         </ContextMenu.Item>
                     )}

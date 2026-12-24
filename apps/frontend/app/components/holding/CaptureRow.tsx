@@ -5,7 +5,7 @@ import {
     COLLECTION_ROW_SELECTED,
     COLLECTION_ROW_TITLE,
 } from "../tasks/task-row-styles";
-import { useRef, useState, useEffect, useId, type ReactElement } from "react";
+import { useRef, useState, useEffect, useId, type ComponentProps, type ReactElement } from "react";
 import {
     CalendarPlus,
     CheckSquare,
@@ -62,28 +62,52 @@ import { PendingMark } from "../shared/PendingMark";
 
 const NO_DAY = { dueDate: null, scheduledStart: null, scheduledEnd: null };
 
+function subjectTitle(
+    item: InboxItem | undefined,
+    task: Task | undefined,
+    overrides: ReturnType<typeof overridesOf> | undefined,
+) {
+    return task?.title ?? overrides?.title ?? item!.rawText;
+}
+
 function rowSubject(item: InboxItem | undefined, task: Task | undefined) {
     const overrides = item ? overridesOf(item) : undefined;
     return {
         object: (item ?? task)!,
         overrides,
-        title: task?.title ?? overrides?.title ?? item!.rawText,
+        title: subjectTitle(item, task, overrides),
         dismissedIds: (item?.analysis?.dismissedEntityIds ?? []) as string[],
         rawText: item?.rawText ?? "",
         taskId: task?.id ?? "",
     };
 }
 
-function usePlacementChip(item: InboxItem | undefined, cueProjectId: string | null | undefined) {
-    const placement = item ? placementFor(item, { cue: cueProjectId }) : null;
-    const chip = item?.captureStatus !== "kept" && placement?.projectId !== cueProjectId ? placement : null;
-    const { data: lists = [] } = useEditableProjects();
-    const { data: listSections = [] } = useSections(chip?.projectId);
+function chipOf(
+    item: InboxItem | undefined,
+    placement: ReturnType<typeof placementFor> | null,
+    cueProjectId: string | null | undefined,
+) {
+    return item?.captureStatus !== "kept" && placement?.projectId !== cueProjectId ? placement : null;
+}
+
+function chipLabel(
+    chip: ReturnType<typeof chipOf>,
+    lists: { id: string; name: string }[],
+    listSections: { id: string; name: string }[],
+) {
     const listName = chip ? lists.find((list) => list.id === chip.projectId)?.name : undefined;
     const sectionName = chip?.sectionId
         ? listSections.find((section) => section.id === chip.sectionId)?.name
         : undefined;
-    return { placement, placementLabelText: listLabel(listName, sectionName) };
+    return listLabel(listName, sectionName);
+}
+
+function usePlacementChip(item: InboxItem | undefined, cueProjectId: string | null | undefined) {
+    const placement = item ? placementFor(item, { cue: cueProjectId }) : null;
+    const chip = chipOf(item, placement, cueProjectId);
+    const { data: lists = [] } = useEditableProjects();
+    const { data: listSections = [] } = useSections(chip?.projectId);
+    return { placement, placementLabelText: chipLabel(chip, lists, listSections) };
 }
 
 function listLabel(listName: string | undefined, sectionName: string | undefined) {
@@ -159,6 +183,84 @@ type RowMenuProps = {
     onToggleSelection?: () => void;
 };
 
+function dayItems({
+    Menu,
+    disabled,
+    place,
+    closeMenu,
+    pickerMonth,
+    setPickerMonth,
+}: Pick<RowMenuProps, "disabled" | "place"> & {
+    Menu: GenericMenu;
+    closeMenu?: () => void;
+    pickerMonth: LocalDate;
+    setPickerMonth: (day: LocalDate) => void;
+}) {
+    return (
+        <>
+            <Menu.Item className="gap-2.5" disabled={disabled} onSelect={() => place(todayISO())}>
+                <Sun aria-hidden size={16} className="text-accent-primary" />
+                Today
+            </Menu.Item>
+            <Menu.Item className="gap-2.5" disabled={disabled} onSelect={() => place(tomorrowISO())}>
+                <Sunrise aria-hidden size={16} />
+                Tomorrow
+            </Menu.Item>
+            {closeMenu && (
+                <Menu.Sub>
+                    <Menu.SubTrigger className="flex items-center gap-2.5" disabled={disabled}>
+                        <Calendar aria-hidden size={16} />
+                        Pick day…
+                    </Menu.SubTrigger>
+                    <Menu.SubContent className="w-72 p-0">
+                        <MonthCalendar
+                            viewDay={pickerMonth}
+                            onViewDayChange={setPickerMonth}
+                            selectedDate=""
+                            onSelectDate={(day) => {
+                                place(day);
+                                closeMenu();
+                            }}
+                        />
+                    </Menu.SubContent>
+                </Menu.Sub>
+            )}
+            <Menu.Separator />
+        </>
+    );
+}
+
+function keepItem({
+    Menu,
+    item,
+    disabled,
+    status,
+}: Pick<RowMenuProps, "disabled" | "status"> & { Menu: GenericMenu; item: InboxItem }) {
+    const kept = item.captureStatus === "kept";
+    return (
+        <Menu.Item
+            className="gap-2.5"
+            disabled={disabled}
+            onSelect={() => void status.setStatus(item, kept ? "clarifying" : "kept").catch(() => {})}
+        >
+            {kept ? <Inbox aria-hidden size={16} /> : <StickyNote aria-hidden size={16} />}
+            {kept ? "Back to New" : "Keep as a note"}
+        </Menu.Item>
+    );
+}
+
+function moveItem({ Menu, task, moveToList }: Pick<RowMenuProps, "task" | "moveToList"> & { Menu: GenericMenu }) {
+    return (
+        <MoveToSubmenu
+            MenuComponents={Menu}
+            currentProjectId={task?.projectId ?? null}
+            currentSectionId={task?.sectionId ?? null}
+            hideNoList
+            onSelect={moveToList}
+        />
+    );
+}
+
 function RowMenuItems({
     Menu,
     item,
@@ -175,71 +277,16 @@ function RowMenuItems({
     const [pickerMonth, setPickerMonth] = useState<LocalDate>(() => today());
     return (
         <>
-            {item?.captureStatus !== "kept" && (
-                <>
-                    <Menu.Item className="gap-2.5" disabled={disabled} onSelect={() => place(todayISO())}>
-                        <Sun aria-hidden size={16} className="text-accent-primary" />
-                        Today
-                    </Menu.Item>
-                    <Menu.Item className="gap-2.5" disabled={disabled} onSelect={() => place(tomorrowISO())}>
-                        <Sunrise aria-hidden size={16} />
-                        Tomorrow
-                    </Menu.Item>
-                    {closeMenu && (
-                        <Menu.Sub>
-                            <Menu.SubTrigger className="flex items-center gap-2.5" disabled={disabled}>
-                                <Calendar aria-hidden size={16} />
-                                Pick day…
-                            </Menu.SubTrigger>
-                            <Menu.SubContent className="w-72 p-0">
-                                <MonthCalendar
-                                    viewDay={pickerMonth}
-                                    onViewDayChange={setPickerMonth}
-                                    selectedDate=""
-                                    onSelectDate={(day) => {
-                                        place(day);
-                                        closeMenu();
-                                    }}
-                                />
-                            </Menu.SubContent>
-                        </Menu.Sub>
-                    )}
-                    <Menu.Separator />
-                </>
-            )}
+            {item?.captureStatus !== "kept" &&
+                dayItems({ Menu, disabled, place, closeMenu, pickerMonth, setPickerMonth })}
             {item && (
                 <Menu.Item className="gap-2.5" disabled={disabled} onSelect={() => place()}>
                     <Moon aria-hidden size={16} />
                     No day yet
                 </Menu.Item>
             )}
-            {!disabled && (
-                <MoveToSubmenu
-                    MenuComponents={Menu}
-                    currentProjectId={task?.projectId ?? null}
-                    currentSectionId={task?.sectionId ?? null}
-                    hideNoList
-                    onSelect={moveToList}
-                />
-            )}
-            {item && (
-                <Menu.Item
-                    className="gap-2.5"
-                    disabled={disabled}
-                    onSelect={() =>
-                        void status
-                            .setStatus(item, item.captureStatus === "kept" ? "clarifying" : "kept")
-                            .catch(() => {})
-                    }
-                >
-                    {item.captureStatus === "kept" ? (
-                        <Inbox aria-hidden size={16} />
-                    ) : (
-                        <StickyNote aria-hidden size={16} />
-                    )}
-                    {item.captureStatus === "kept" ? "Back to New" : "Keep as a note"}
-                </Menu.Item>
-            )}
+            {!disabled && moveItem({ Menu, task, moveToList })}
+            {item && keepItem({ Menu, item, disabled, status })}
             {task && (
                 <Menu.Item className="gap-2.5" disabled={disabled} onSelect={subtaskUi.startAdding}>
                     <ListChecks aria-hidden size={16} />
@@ -307,6 +354,164 @@ type CaptureRowProps = {
     stacked?: boolean;
 };
 
+function tagIdsOf(task: Task | undefined, overrides: ReturnType<typeof overridesOf> | undefined, parsed: string[]) {
+    return task?.tagIds ?? overrides?.tagIds ?? parsed;
+}
+
+function detectedDay(item: InboxItem | undefined, parse: ReturnType<typeof useThoughtParse>) {
+    return item && item.captureStatus !== "kept" ? (parse.scheduledStart ?? parse.dueDate) : null;
+}
+
+function leadingControls({ task, disabled, place }: Pick<RowMenuProps, "task" | "disabled" | "place">) {
+    return (
+        <>
+            <div className="flex h-11 shrink-0 items-center">
+                {task ? (
+                    <TaskCheckbox task={task} compact />
+                ) : (
+                    <Tip label="Tick off thought">
+                        <Button
+                            variant="ghost"
+                            size="none"
+                            aria-label="Tick off thought"
+                            disabled={disabled}
+                            onClick={() => place(undefined, true)}
+                            className="h-8 w-8 shrink-0 rounded-full hover:bg-transparent press-none"
+                        >
+                            <span
+                                aria-hidden
+                                className="h-6 w-6 rounded-full border-[1.5px] border-twilight-text-muted/70 transition-colors duration-200 group-hover:border-accent-primary/50"
+                            />
+                        </Button>
+                    </Tip>
+                )}
+            </div>
+            {task?.origin === "thought" && (
+                <div className="flex h-11 shrink-0 items-center">
+                    <ThoughtMark />
+                </div>
+            )}
+        </>
+    );
+}
+
+function rowChips({
+    rowTags,
+    placementLabelText,
+    stacked,
+    detected,
+    disabled,
+    place,
+}: {
+    rowTags: ComponentProps<typeof TagSignal>["tags"];
+    placementLabelText: string | null;
+    stacked: boolean;
+    detected: string | null | undefined;
+    disabled: boolean;
+    place: (day: string) => void;
+}) {
+    if (!(rowTags.length > 0 || placementLabelText || (stacked && detected))) return null;
+    return (
+        <div className="flex flex-wrap items-center gap-1.5 px-1 pb-0.5">
+            {stacked && detected && <DayPill day={detected} suggested disabled={disabled} onPlace={place} />}
+            {placementLabelText && (
+                <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-twilight-border px-2 py-0.5 text-xs text-twilight-text-soft">
+                    <FolderOpen aria-hidden size={12} />
+                    {placementLabelText}
+                </span>
+            )}
+            <TagSignal tags={rowTags} />
+        </div>
+    );
+}
+
+function sideDayPill({
+    stacked,
+    item,
+    detected,
+    lightest,
+    isTouch,
+    disabled,
+    place,
+}: {
+    stacked: boolean;
+    item: InboxItem | undefined;
+    detected: string | null | undefined;
+    lightest: string;
+    isTouch: boolean;
+    disabled: boolean;
+    place: (day: string) => void;
+}) {
+    if (stacked) return null;
+    return (
+        <SideDayPill
+            detected={detected}
+            lightest={lightest}
+            offerLightest={!isTouch && item?.captureStatus !== "kept"}
+            disabled={disabled}
+            onPlace={place}
+        />
+    );
+}
+
+function ageStamp(settings: ReturnType<typeof useSettings>["data"], stacked: boolean, createdAt: string) {
+    const quiet = settings?.tasks.intelligence?.lowStimulationMode;
+    const ageDays = Math.floor((Date.now() - Date.parse(createdAt)) / 86_400_000);
+    return (
+        !quiet &&
+        !stacked &&
+        ageDays >= 3 && (
+            <time
+                className="min-w-9 shrink-0 whitespace-nowrap text-right text-xs leading-[2.75rem] tabular-nums text-twilight-text-muted"
+                dateTime={createdAt}
+                title={`Captured ${ageDays} days ago`}
+            >
+                {relativeTime(createdAt)}
+            </time>
+        )
+    );
+}
+
+type SubtaskArea = {
+    task: Task | undefined;
+    subtasks: Subtask[];
+    subtaskUi: ReturnType<typeof useInlineSubtasks>;
+    panelId: string;
+};
+
+function subtaskToggle({ task, subtasks, subtaskUi, panelId }: SubtaskArea) {
+    if (!task || subtasks.length === 0) return null;
+    return (
+        <div className="px-1">
+            <SubtaskChip subtasks={subtasks} open={subtaskUi.open} onToggle={subtaskUi.toggle} controls={panelId} />
+        </div>
+    );
+}
+
+function subtaskArea({ task, subtasks, subtaskUi, panelId }: SubtaskArea) {
+    if (!task) return null;
+    return (
+        <>
+            {((subtaskUi.open && subtasks.length > 0) || subtaskUi.adding) && (
+                <span
+                    aria-hidden="true"
+                    className={`absolute bottom-3.5 left-8 top-[3.25rem] sm:left-9 ${SUBTASK_RAIL}`}
+                />
+            )}
+            <div data-subtask-panel="" className={task.origin === "thought" ? "pl-[3.875rem]" : "pl-10"}>
+                <InlineSubtaskPanel
+                    id={panelId}
+                    taskId={task.id}
+                    subtasks={subtasks}
+                    open={subtaskUi.open}
+                    adding={subtaskUi.adding}
+                    onAddingChange={subtaskUi.setAdding}
+                />
+            </div>
+        </>
+    );
+}
+
 export function CaptureRow({
     item,
     task,
@@ -333,8 +538,6 @@ export function CaptureRow({
     const shell = useShellMode();
     const stacked = stackedProp || shell.isPhone;
     const { data: settings } = useSettings();
-    const quiet = settings?.tasks.intelligence?.lowStimulationMode;
-    const ageDays = Math.floor((Date.now() - Date.parse(object.createdAt)) / 86_400_000);
     const { data: allTags = [] } = useTags();
     const { placement, placementLabelText } = usePlacementChip(item, parse.projectId);
     const subtaskUi = useInlineSubtasks(taskId);
@@ -359,7 +562,6 @@ export function CaptureRow({
     const captureTitle = (when: LocalDate | Instant | undefined) =>
         overrides?.title ?? (when || parse.tagIds.length ? parse.cleanedTitle || title : title);
     const placedIn = () => ({ projectId: placement?.projectId ?? null, sectionId: placement?.sectionId ?? null });
-    const dateStyle = settings?.dateTime.dateStyle ?? "mdy";
     const capturePayload = (when: LocalDate | Instant | undefined, complete: boolean) => ({
         inboxItemId: object.id,
         rawText: item!.rawText,
@@ -373,7 +575,7 @@ export function CaptureRow({
         reminderAt: parse.fields.reminderAt,
         notBefore: parse.fields.notBefore,
         complete,
-        nlp: resolvedNlp(item!.rawText, "inbox", dateStyle, dismissedIds, overrides ?? {}),
+        nlp: resolvedNlp(item!.rawText, "inbox", settings?.dateTime.dateStyle ?? "mdy", dismissedIds, overrides ?? {}),
     });
     const { data: lists = [] } = useEditableProjects();
     const { guard: guardSharedMove, dialog: sharedMoveDialog } = useMoveToSharedGuard(task ? "task" : "capture");
@@ -431,7 +633,7 @@ export function CaptureRow({
     const cancelPress = () => {
         if (timer.current) clearTimeout(timer.current);
     };
-    const rowTagIds = task?.tagIds ?? overrides?.tagIds ?? parse.tagIds;
+    const rowTagIds = tagIdsOf(task, overrides, parse.tagIds);
     const rowTags = allTags.filter((t) => rowTagIds.includes(t.id));
     const addTag = (tagId: string) => {
         if (disabled || rowTagIds.includes(tagId)) return;
@@ -573,7 +775,7 @@ export function CaptureRow({
         subtaskUi,
         onToggleSelection,
     };
-    const detected = item && item.captureStatus !== "kept" ? (parse.scheduledStart ?? parse.dueDate) : null;
+    const detected = detectedDay(item, parse);
     return (
         <PlaceDraggable
             id={`capture:${object.id}`}
@@ -593,32 +795,7 @@ export function CaptureRow({
                     className={rowClass(selected, tagOver)}
                 >
                     <div className="flex min-h-9 items-start gap-2">
-                        <div className="flex h-11 shrink-0 items-center">
-                            {task ? (
-                                <TaskCheckbox task={task} compact />
-                            ) : (
-                                <Tip label="Tick off thought">
-                                    <Button
-                                        variant="ghost"
-                                        size="none"
-                                        aria-label="Tick off thought"
-                                        disabled={disabled}
-                                        onClick={() => place(undefined, true)}
-                                        className="h-8 w-8 shrink-0 rounded-full hover:bg-transparent press-none"
-                                    >
-                                        <span
-                                            aria-hidden
-                                            className="h-6 w-6 rounded-full border-[1.5px] border-twilight-text-muted/70 transition-colors duration-200 group-hover:border-accent-primary/50"
-                                        />
-                                    </Button>
-                                </Tip>
-                            )}
-                        </div>
-                        {task?.origin === "thought" && (
-                            <div className="flex h-11 shrink-0 items-center">
-                                <ThoughtMark />
-                            </div>
-                        )}
+                        {leadingControls({ task, disabled, place })}
                         <div className="min-w-0 flex-1">
                             <Button
                                 variant="text"
@@ -633,73 +810,26 @@ export function CaptureRow({
                                     <PendingMark id={object.id} />
                                 </span>
                             </Button>
-                            {(rowTags.length > 0 || placementLabelText || (stacked && detected)) && (
-                                <div className="flex flex-wrap items-center gap-1.5 px-1 pb-0.5">
-                                    {stacked && detected && (
-                                        <DayPill day={detected} suggested disabled={disabled} onPlace={place} />
-                                    )}
-                                    {placementLabelText && (
-                                        <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-twilight-border px-2 py-0.5 text-xs text-twilight-text-soft">
-                                            <FolderOpen aria-hidden size={12} />
-                                            {placementLabelText}
-                                        </span>
-                                    )}
-                                    <TagSignal tags={rowTags} />
-                                </div>
-                            )}
-                            {task && subtasks.length > 0 && (
-                                <div className="px-1">
-                                    <SubtaskChip
-                                        subtasks={subtasks}
-                                        open={subtaskUi.open}
-                                        onToggle={subtaskUi.toggle}
-                                        controls={subtaskPanelId}
-                                    />
-                                </div>
-                            )}
+                            {rowChips({ rowTags, placementLabelText, stacked, detected, disabled, place })}
+                            {subtaskToggle({ task, subtasks, subtaskUi, panelId: subtaskPanelId })}
                         </div>
                         <div className="flex h-11 shrink-0 items-center">
-                            {stacked ? null : (
-                                <SideDayPill
-                                    detected={detected}
-                                    lightest={lightest}
-                                    offerLightest={!shell.isTouch && item?.captureStatus !== "kept"}
-                                    disabled={disabled}
-                                    onPlace={place}
-                                />
-                            )}
+                            {sideDayPill({
+                                stacked,
+                                item,
+                                detected,
+                                lightest,
+                                isTouch: shell.isTouch,
+                                disabled,
+                                place,
+                            })}
                         </div>
-                        {!quiet && !stacked && ageDays >= 3 && (
-                            <time
-                                className="min-w-9 shrink-0 whitespace-nowrap text-right text-xs leading-[2.75rem] tabular-nums text-twilight-text-muted"
-                                dateTime={object.createdAt}
-                                title={`Captured ${ageDays} days ago`}
-                            >
-                                {relativeTime(object.createdAt)}
-                            </time>
-                        )}
+                        {ageStamp(settings, stacked, object.createdAt)}
                         <div className="-mr-2.5 shrink-0 sm:-mr-3.5">
                             <RowMenu {...menuProps} />
                         </div>
                     </div>
-                    {task && ((subtaskUi.open && subtasks.length > 0) || subtaskUi.adding) && (
-                        <span
-                            aria-hidden="true"
-                            className={`absolute bottom-3.5 left-8 top-[3.25rem] sm:left-9 ${SUBTASK_RAIL}`}
-                        />
-                    )}
-                    {task && (
-                        <div data-subtask-panel="" className={task.origin === "thought" ? "pl-[3.875rem]" : "pl-10"}>
-                            <InlineSubtaskPanel
-                                id={subtaskPanelId}
-                                taskId={task.id}
-                                subtasks={subtasks}
-                                open={subtaskUi.open}
-                                adding={subtaskUi.adding}
-                                onAddingChange={subtaskUi.setAdding}
-                            />
-                        </div>
-                    )}
+                    {subtaskArea({ task, subtasks, subtaskUi, panelId: subtaskPanelId })}
                 </article>
             </RowContextMenu>
             {sharedMoveDialog}

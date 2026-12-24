@@ -126,6 +126,24 @@ export function getDismissalState(): NotificationDismissalState {
     return { dismissedIds, deferredUntil };
 }
 
+function mergePersistedRow(row: NotificationState): boolean {
+    let changed = false;
+    if (row.dismissedAt && !dismissedIds.has(row.triggerId)) {
+        dismissedIds.add(row.triggerId);
+        changed = true;
+    }
+    if (row.actionTaken === "read" && !readIds.has(row.triggerId)) {
+        readIds.add(row.triggerId);
+        changed = true;
+    }
+    if (row.actionTaken === "unread" && readIds.delete(row.triggerId)) changed = true;
+    if (row.deferredUntil && deferredUntil.get(row.triggerId) !== row.deferredUntil) {
+        deferredUntil.set(row.triggerId, row.deferredUntil);
+        changed = true;
+    }
+    return changed;
+}
+
 export interface GroupedNotifications {
     group: NotificationGroup;
     label: string;
@@ -178,19 +196,7 @@ export function useNotificationCenter() {
 
         let changed = false;
         for (const row of persistedRows) {
-            if (row.dismissedAt && !dismissedIds.has(row.triggerId)) {
-                dismissedIds.add(row.triggerId);
-                changed = true;
-            }
-            if (row.actionTaken === "read" && !readIds.has(row.triggerId)) {
-                readIds.add(row.triggerId);
-                changed = true;
-            }
-            if (row.actionTaken === "unread" && readIds.delete(row.triggerId)) changed = true;
-            if (row.deferredUntil && deferredUntil.get(row.triggerId) !== row.deferredUntil) {
-                deferredUntil.set(row.triggerId, row.deferredUntil);
-                changed = true;
-            }
+            if (mergePersistedRow(row)) changed = true;
         }
 
         if (changed) emitChange();

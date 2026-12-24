@@ -129,3 +129,42 @@ it("refreshDesktopAuthSession exchanges the refresh token after /api/v1/session/
     expect(String(runtime.platformFetch.mock.calls[0]?.[0])).toContain("/api/v1/session/check");
     expect(String(runtime.platformFetch.mock.calls[1]?.[0])).toContain("/oauth2/token");
 });
+
+it.each([
+    ["the session check is down", [new Response(null, { status: 503 })]],
+    ["the token endpoint is down", [new Response(null, { status: 204 }), new Response(null, { status: 503 })]],
+    [
+        "the token endpoint refuses without saying why",
+        [new Response(null, { status: 204 }), Response.json({}, { status: 403 })],
+    ],
+])("refreshDesktopAuthSession keeps the session and throws when %s", async (_, responses) => {
+    runtime.hasDesktopWindow.mockReturnValue(false);
+    const mod = await import("../../app/lib/desktop-auth-session");
+    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60) });
+    for (const response of responses) runtime.platformFetch.mockResolvedValueOnce(response.clone());
+
+    await expect(mod.refreshDesktopAuthSession()).rejects.toThrow();
+    expect(await mod.readDesktopAuthSession()).not.toBeNull();
+});
+
+it("refreshDesktopAuthSession signs out on invalid_grant", async () => {
+    runtime.hasDesktopWindow.mockReturnValue(false);
+    const mod = await import("../../app/lib/desktop-auth-session");
+    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60) });
+    runtime.platformFetch
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        .mockResolvedValueOnce(Response.json({ error: "invalid_grant" }, { status: 400 }));
+
+    expect(await mod.refreshDesktopAuthSession()).toBeNull();
+    expect(await mod.readDesktopAuthSession()).toBeNull();
+});
+
+it("refreshDesktopAuthSession without a refresh token keeps only an unexpired session", async () => {
+    runtime.hasDesktopWindow.mockReturnValue(false);
+    const mod = await import("../../app/lib/desktop-auth-session");
+    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", 60), refreshToken: null as never });
+    expect(await mod.refreshDesktopAuthSession()).not.toBeNull();
+    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60), refreshToken: null as never });
+    expect(await mod.refreshDesktopAuthSession()).toBeNull();
+    expect(runtime.platformFetch).not.toHaveBeenCalled();
+});

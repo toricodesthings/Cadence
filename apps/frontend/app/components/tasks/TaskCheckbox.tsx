@@ -58,6 +58,47 @@ function checkboxLabel({ fixed, title, isComplete, isPendingComplete, isWaiting 
     return isWaiting ? "Finish waiting" : "Mark complete";
 }
 
+function checkboxAriaLabel(locked: boolean, state: CheckboxLabelState) {
+    return locked ? `${state.title}: view only` : checkboxLabel(state);
+}
+
+function useCheckboxLock(task: Task | undefined, readOnly: boolean | undefined) {
+    const taskAccess = useTaskAccess(task);
+    return readOnly ?? (task ? !taskAccess.canEdit : false);
+}
+
+function useShowDoneCelebration() {
+    const { data: userSettings } = useSettings();
+    return userSettings?.tasks?.showDoneCelebration ?? true;
+}
+
+function usePendingCompletion(id: string, isComplete: boolean | undefined) {
+    const pendingCompletion = useTaskCompletionStore((state) => state.pendingById[id]);
+    const clearCompletion = useTaskCompletionStore((state) => state.clearCompletion);
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+        if (!pendingCompletion) return;
+
+        const intervalId = window.setInterval(() => {
+            setNow(Date.now());
+        }, 100);
+
+        return () => window.clearInterval(intervalId);
+    }, [pendingCompletion]);
+
+    useEffect(() => {
+        if (isComplete && pendingCompletion) {
+            clearCompletion(id);
+        }
+    }, [clearCompletion, pendingCompletion, id, isComplete]);
+
+    return {
+        isPendingComplete: Boolean(pendingCompletion),
+        countdownProgress: countdownOf(pendingCompletion, now),
+    };
+}
+
 function FixedMark() {
     return (
         <span
@@ -183,40 +224,16 @@ const MARK_POP = {
 };
 
 export function TaskCheckbox({ task, subtask, compact = false, readOnly }: TaskCheckboxProps) {
-    const taskAccess = useTaskAccess(task);
-    const locked = readOnly ?? (task ? !taskAccess.canEdit : false);
+    const locked = useCheckboxLock(task, readOnly);
     const updateTask = useUpdateTask();
     const updateSubtask = useUpdateSubtask(subtask?.taskId ?? "");
-    const { data: userSettings } = useSettings();
-    const showCelebration = userSettings?.tasks?.showDoneCelebration ?? true;
+    const showCelebration = useShowDoneCelebration();
     const { id, title, fixed, isComplete, isWaiting } = checkboxSubject(task, subtask);
     const [sparkleKey, setSparkleKey] = useState(0);
-    const pendingCompletion = useTaskCompletionStore((state) => state.pendingById[id]);
     const queueCompletion = useTaskCompletionStore((state) => state.queueCompletion);
     const cancelCompletion = useTaskCompletionStore((state) => state.cancelCompletion);
-    const clearCompletion = useTaskCompletionStore((state) => state.clearCompletion);
-    const [now, setNow] = useState(() => Date.now());
-
-    const isPendingComplete = Boolean(pendingCompletion);
+    const { isPendingComplete, countdownProgress } = usePendingCompletion(id, isComplete);
     const showsConfirmedState = isComplete || isPendingComplete;
-
-    useEffect(() => {
-        if (!pendingCompletion) return;
-
-        const intervalId = window.setInterval(() => {
-            setNow(Date.now());
-        }, 100);
-
-        return () => window.clearInterval(intervalId);
-    }, [pendingCompletion]);
-
-    useEffect(() => {
-        if (isComplete && pendingCompletion) {
-            clearCompletion(id);
-        }
-    }, [clearCompletion, pendingCompletion, id, isComplete]);
-
-    const countdownProgress = countdownOf(pendingCompletion, now);
 
     const trackQuickAction = (outcome: string, inputMethod: "click" | "context_menu") => {
         if (!task) return;
@@ -229,9 +246,11 @@ export function TaskCheckbox({ task, subtask, compact = false, readOnly }: TaskC
         });
     };
 
+    const disabled = fixed || locked;
+
     const handleToggle = (e: React.MouseEvent) => {
         e.stopPropagation();
-        if (fixed || locked) {
+        if (disabled) {
             return;
         }
 
@@ -282,15 +301,11 @@ export function TaskCheckbox({ task, subtask, compact = false, readOnly }: TaskC
             onClick={handleToggle}
             type="button"
             data-no-dnd="true"
-            disabled={fixed || locked}
+            disabled={disabled}
             className={`group relative flex shrink-0 items-center justify-center rounded-full transition-colors duration-200 ${
-                fixed || locked ? "cursor-default" : "cursor-pointer"
+                disabled ? "cursor-default" : "cursor-pointer"
             } ${compact ? "h-8 w-8" : "h-11 w-11 lg:h-8 lg:w-8"}`}
-            aria-label={
-                locked
-                    ? `${title}: view only`
-                    : checkboxLabel({ fixed, title, isComplete, isPendingComplete, isWaiting })
-            }
+            aria-label={checkboxAriaLabel(locked, { fixed, title, isComplete, isPendingComplete, isWaiting })}
         >
             {fixed ? (
                 <FixedMark />

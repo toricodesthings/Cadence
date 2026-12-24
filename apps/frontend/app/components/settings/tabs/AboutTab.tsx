@@ -59,6 +59,32 @@ function Pill({ icon, children, accent }: { icon: ReactNode; children: ReactNode
     );
 }
 
+function updateStatus(
+    checking: boolean,
+    update: ReturnType<typeof useAvailableDesktopUpdate>,
+    checkedLabel: string | null,
+) {
+    const unchecked = {
+        Icon: RefreshCw,
+        title: "Check for updates",
+        detail: "Look for a signed Cadence desktop update and review the release notes before restarting.",
+    };
+    if (checking)
+        return {
+            ...unchecked,
+            title: "Checking for updates…",
+            detail: "Looking for a signed Cadence desktop update.",
+        };
+    if (update)
+        return {
+            Icon: Download,
+            title: `Cadence ${update.version} is available`,
+            detail: checkedLabel ?? unchecked.detail,
+        };
+    if (checkedLabel) return { Icon: CheckCircle2, title: "Cadence is up to date", detail: checkedLabel };
+    return unchecked;
+}
+
 function DesktopUpdatePanel() {
     const update = useAvailableDesktopUpdate();
     const lastChecked = useLastUpdateCheck();
@@ -83,21 +109,7 @@ function DesktopUpdatePanel() {
         ? `Last checked: ${dayOfInstant(lastChecked) === today() ? formatTime(lastChecked) : formatShortDateTime(lastChecked)}`
         : null;
 
-    let Icon = RefreshCw;
-    let title = "Check for updates";
-    let detail = "Look for a signed Cadence desktop update and review the release notes before restarting.";
-    if (checking) {
-        title = "Checking for updates…";
-        detail = "Looking for a signed Cadence desktop update.";
-    } else if (update) {
-        Icon = Download;
-        title = `Cadence ${update.version} is available`;
-        detail = checkedLabel ?? detail;
-    } else if (checkedLabel) {
-        Icon = CheckCircle2;
-        title = "Cadence is up to date";
-        detail = checkedLabel;
-    }
+    const { Icon, title, detail } = updateStatus(checking, update, checkedLabel);
 
     return (
         <SettingsSection title="Desktop app" className="mb-0">

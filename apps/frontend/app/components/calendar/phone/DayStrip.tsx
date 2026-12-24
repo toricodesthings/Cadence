@@ -18,6 +18,10 @@ interface DayStripProps {
     onShiftWeek: (delta: number) => void;
 }
 
+function stripDayLabel(iso: LocalDate, isToday: boolean, load: number, marked: boolean): string {
+    return `${dayHeading(iso)}${isToday ? ", today" : ""}, ${loadWord(load)}${marked ? ", has an event" : ""}`;
+}
+
 function StripDay({
     iso,
     selected,
@@ -41,7 +45,7 @@ function StripDay({
             type="button"
             onClick={onSelect}
             aria-pressed={selected}
-            aria-label={`${dayHeading(iso)}${isToday ? ", today" : ""}, ${loadWord(load)}${marked ? ", has an event" : ""}`}
+            aria-label={stripDayLabel(iso, isToday, load, marked)}
             className={`relative flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
                 isOver
                     ? "bg-moonlit/20 ring-1 ring-moonlit/50"

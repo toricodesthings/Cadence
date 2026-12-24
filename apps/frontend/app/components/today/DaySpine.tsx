@@ -71,6 +71,33 @@ function rangeOf(item: SpineItem): string {
     return formatChipTime(item.start.toISOString(), item.end?.toISOString());
 }
 
+const maxScrollOf = (scroller: HTMLElement, axis: "x" | "y") =>
+    axis === "x" ? scroller.scrollWidth - scroller.clientWidth : scroller.scrollHeight - scroller.clientHeight;
+
+function centeredOffset(scroller: HTMLElement, target: HTMLElement, axis: "x" | "y") {
+    const scrollerRect = scroller.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    return axis === "x"
+        ? targetRect.left - scrollerRect.left + scroller.scrollLeft + targetRect.width / 2 - scroller.clientWidth / 2
+        : targetRect.top - scrollerRect.top + scroller.scrollTop + targetRect.height / 2 - scroller.clientHeight / 2;
+}
+
+function scrollBehaviorOf(isInitial: boolean, prefersReduced: boolean | null): ScrollBehavior {
+    const setting = document.documentElement.dataset.motion;
+    const reduced = setting === "reduced" || (setting !== "full" && Boolean(prefersReduced));
+    return isInitial || reduced ? "auto" : "smooth";
+}
+
+function scrollAlong(scroller: HTMLElement, axis: "x" | "y", offset: number, behavior: ScrollBehavior) {
+    if (typeof scroller.scrollTo === "function") {
+        scroller.scrollTo(axis === "x" ? { left: offset, behavior } : { top: offset, behavior });
+    } else if (axis === "x") {
+        scroller.scrollLeft = offset;
+    } else {
+        scroller.scrollTop = offset;
+    }
+}
+
 function useAutoCenterAnchor(
     listRef: React.RefObject<HTMLOListElement | null>,
     { axis, anchorId, hasCompleted }: { axis: "x" | "y"; anchorId: string | null; hasCompleted: boolean },
@@ -86,40 +113,14 @@ function useAutoCenterAnchor(
         const target = list?.querySelector<HTMLElement>('[data-spine-anchor="true"]');
         if (!scroller || !target) return;
 
-        const maxScroll =
-            axis === "x" ? scroller.scrollWidth - scroller.clientWidth : scroller.scrollHeight - scroller.clientHeight;
+        const maxScroll = maxScrollOf(scroller, axis);
         if (maxScroll <= 0) return;
 
         const isInitial = lastAnchoredId.current === null;
         lastAnchoredId.current = anchorId;
 
-        const scrollerRect = scroller.getBoundingClientRect();
-        const targetRect = target.getBoundingClientRect();
-        const raw =
-            axis === "x"
-                ? targetRect.left -
-                  scrollerRect.left +
-                  scroller.scrollLeft +
-                  targetRect.width / 2 -
-                  scroller.clientWidth / 2
-                : targetRect.top -
-                  scrollerRect.top +
-                  scroller.scrollTop +
-                  targetRect.height / 2 -
-                  scroller.clientHeight / 2;
-        const clamped = Math.max(0, Math.min(maxScroll, raw));
-
-        const setting = document.documentElement.dataset.motion;
-        const reduced = setting === "reduced" || (setting !== "full" && Boolean(prefersReduced));
-        const behavior: ScrollBehavior = isInitial || reduced ? "auto" : "smooth";
-
-        if (typeof scroller.scrollTo === "function") {
-            scroller.scrollTo(axis === "x" ? { left: clamped, behavior } : { top: clamped, behavior });
-        } else if (axis === "x") {
-            scroller.scrollLeft = clamped;
-        } else {
-            scroller.scrollTop = clamped;
-        }
+        const clamped = Math.max(0, Math.min(maxScroll, centeredOffset(scroller, target, axis)));
+        scrollAlong(scroller, axis, clamped, scrollBehaviorOf(isInitial, prefersReduced));
     }, [listRef, axis, anchorId, hasCompleted, prefersReduced]);
 }
 
@@ -157,6 +158,74 @@ function useScrollFadeFallback(ref: React.RefObject<HTMLOListElement | null>, co
     }, [ref, count]);
 }
 
+const STATUS_SUFFIX: Record<SpineState, string> = {
+    current: ", happening now",
+    next: ", up next",
+    past: ", passed",
+    upcoming: "",
+};
+
+const STATE_CLASS: Record<SpineState, string> = {
+    current: "spine-block-current",
+    next: "spine-block-next",
+    past: "border-twilight-border/40 opacity-60 hover:opacity-85",
+    upcoming: "",
+};
+
+function blockSurfaceClass(surface: "list" | "board", isAnchor: boolean) {
+    if (surface === "list") {
+        return isAnchor ? "surface-card rounded-[18px]" : "surface-row rounded-[18px] border border-twilight-border/70";
+    }
+    return isAnchor
+        ? "surface-item rounded-[16px] border"
+        : "surface-row rounded-[16px] border border-twilight-border/60";
+}
+
+function SpineBlockHeading({
+    state,
+    surface,
+    timeRange,
+}: {
+    state: SpineState;
+    surface: "list" | "board";
+    timeRange: string;
+}) {
+    return (
+        <div className="flex items-center justify-between gap-3">
+            {state === "current" ? (
+                <>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] leading-none text-accent-primary">
+                        {surface === "list" ? (
+                            <span className="h-1.5 w-1.5 rounded-full bg-accent-primary" aria-hidden="true" />
+                        ) : null}
+                        Now
+                    </span>
+                    <span className="shrink-0 text-[12px] tabular-nums leading-none text-twilight-text-soft">
+                        {timeRange}
+                    </span>
+                </>
+            ) : state === "next" ? (
+                <>
+                    <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] leading-none text-moonlit">
+                        Next
+                    </span>
+                    <span className="shrink-0 text-[12px] tabular-nums leading-none text-twilight-text-soft">
+                        {timeRange}
+                    </span>
+                </>
+            ) : (
+                <span
+                    className={`text-[12px] tabular-nums leading-none ${
+                        state === "past" ? "text-twilight-text-muted/90" : "text-twilight-text-soft"
+                    }`}
+                >
+                    {timeRange}
+                </span>
+            )}
+        </div>
+    );
+}
+
 function SpineBlockCard({
     item,
     state,
@@ -172,26 +241,9 @@ function SpineBlockCard({
 }) {
     const timeRange = rangeOf(item);
     const isAnchor = state === "current" || state === "next";
-    const statusSuffix =
-        state === "current" ? ", happening now" : state === "next" ? ", up next" : state === "past" ? ", passed" : "";
-
-    const surfaceClass =
-        surface === "list"
-            ? isAnchor
-                ? "surface-card rounded-[18px]"
-                : "surface-row rounded-[18px] border border-twilight-border/70"
-            : isAnchor
-              ? "surface-item rounded-[16px] border"
-              : "surface-row rounded-[16px] border border-twilight-border/60";
-
-    const stateClass =
-        state === "current"
-            ? "spine-block-current"
-            : state === "next"
-              ? "spine-block-next"
-              : state === "past"
-                ? "border-twilight-border/40 opacity-60 hover:opacity-85"
-                : "";
+    const statusSuffix = STATUS_SUFFIX[state];
+    const surfaceClass = blockSurfaceClass(surface, isAnchor);
+    const stateClass = STATE_CLASS[state];
 
     return (
         <button
@@ -212,38 +264,7 @@ function SpineBlockCard({
                 />
             ) : null}
 
-            <div className="flex items-center justify-between gap-3">
-                {state === "current" ? (
-                    <>
-                        <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] leading-none text-accent-primary">
-                            {surface === "list" ? (
-                                <span className="h-1.5 w-1.5 rounded-full bg-accent-primary" aria-hidden="true" />
-                            ) : null}
-                            Now
-                        </span>
-                        <span className="shrink-0 text-[12px] tabular-nums leading-none text-twilight-text-soft">
-                            {timeRange}
-                        </span>
-                    </>
-                ) : state === "next" ? (
-                    <>
-                        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.12em] leading-none text-moonlit">
-                            Next
-                        </span>
-                        <span className="shrink-0 text-[12px] tabular-nums leading-none text-twilight-text-soft">
-                            {timeRange}
-                        </span>
-                    </>
-                ) : (
-                    <span
-                        className={`text-[12px] tabular-nums leading-none ${
-                            state === "past" ? "text-twilight-text-muted/90" : "text-twilight-text-soft"
-                        }`}
-                    >
-                        {timeRange}
-                    </span>
-                )}
-            </div>
+            <SpineBlockHeading state={state} surface={surface} timeRange={timeRange} />
 
             <span
                 className={`mt-1.5 block truncate text-[15px] leading-snug tracking-[-0.01em] ${
@@ -297,17 +318,16 @@ export function DaySpine({ items, onOpen }: { items: SpineItem[]; onOpen: (item:
     );
 }
 
+function peekTime(current: SpineItem | null, next: SpineItem | null) {
+    if (!current) return next ? rangeOf(next) : null;
+    return current.end ? `until ${formatTime(current.end.toISOString())}` : formatTime(current.start.toISOString());
+}
+
 export function SpinePeek({ items, onOpen }: { items: SpineItem[]; onOpen: () => void }) {
     const { current, next } = useSpine(items);
     const anchor = current ?? next;
     const label = current ? "Now" : next ? "Next" : null;
-    const time = current
-        ? current.end
-            ? `until ${formatTime(current.end.toISOString())}`
-            : formatTime(current.start.toISOString())
-        : next
-          ? rangeOf(next)
-          : null;
+    const time = peekTime(current, next);
 
     return (
         <button

@@ -13,6 +13,15 @@ import { ProfileCard, roleRing } from "./ProfileCard";
 
 const STACK = 3;
 
+function headCount(people: unknown[] | undefined, members: unknown[] | undefined) {
+    return people?.length ?? (members?.length ?? 0) + 1;
+}
+
+function stackSpacing(index: number, apart: boolean) {
+    if (index === 0) return "";
+    return apart ? "ml-1" : "-ml-3";
+}
+
 export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () => void }) {
     const owner = project.access === "owner";
     const shared = isSharedList(project);
@@ -37,7 +46,7 @@ export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () 
         (a, b) => Number(onlineIds.has(b.userId)) - Number(onlineIds.has(a.userId)),
     );
     const shown = ordered.slice(0, STACK);
-    const more = Math.max(0, (people?.length ?? (project.members?.length ?? 0) + 1) - STACK);
+    const more = Math.max(0, headCount(people, project.members) - STACK);
     return (
         <div
             className="flex items-center"
@@ -55,7 +64,7 @@ export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () 
                         layout="position"
                         style={{ zIndex: shown.length - index }}
                         transition={reduced ? { duration: 0 } : SPRINGS.GLIDE}
-                        className={`relative inline-flex ${index === 0 ? "" : apart ? "ml-1" : "-ml-3"}`}
+                        className={`relative inline-flex ${stackSpacing(index, apart)}`}
                     >
                         <Tip
                             card

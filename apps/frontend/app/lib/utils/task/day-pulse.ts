@@ -36,24 +36,33 @@ export interface DayPulseOptions<T extends PulseTask> {
     nlpEnabled: boolean;
 }
 
+function pulseItem<T extends PulseTask>(
+    day: LocalDate,
+    task: T,
+    kind: DayPulseItem["kind"],
+    opts: DayPulseOptions<T>,
+): DayPulseItem {
+    const start = task.scheduledStart;
+    const end = task.scheduledEnd;
+    const guess = opts.durationGuessOf(task);
+    return {
+        kind,
+        title: task.title,
+        startMin: start ? minutesOf(toTimeValue(start)) : null,
+        endMin: start && end ? (dayOfInstant(end) > day ? 1440 : minutesOf(toTimeValue(end))) : null,
+        knownMinutes: task.durationEstimate ?? (guess?.state === "supported" ? guess.minutes : null),
+        effort: (task.effort as Level | null) ?? null,
+        effortGuess: opts.effortGuessOf(task) ?? null,
+        priority: task.priority,
+    };
+}
+
 export function buildDayPulse<T extends PulseTask>(day: LocalDate, tasks: readonly T[], opts: DayPulseOptions<T>) {
     const items: DayPulseItem[] = [];
     for (const task of tasks) {
         const kind = scheduleKind(task);
         if (kind === "routine") continue;
-        const start = task.scheduledStart;
-        const end = task.scheduledEnd;
-        const guess = opts.durationGuessOf(task);
-        items.push({
-            kind,
-            title: task.title,
-            startMin: start ? minutesOf(toTimeValue(start)) : null,
-            endMin: start && end ? (dayOfInstant(end) > day ? 1440 : minutesOf(toTimeValue(end))) : null,
-            knownMinutes: task.durationEstimate ?? (guess?.state === "supported" ? guess.minutes : null),
-            effort: (task.effort as Level | null) ?? null,
-            effortGuess: opts.effortGuessOf(task) ?? null,
-            priority: task.priority,
-        });
+        items.push(pulseItem(day, task, kind, opts));
     }
     return analyzeDayPulse({
         items,
@@ -79,28 +88,18 @@ export interface DayPulseView {
 
 export function formatDayPulse(pulse: DayPulse): DayPulseView {
     const about = pulse.bookedMinutes > 0 ? ` · ~${formatDayMinutes(pulse.bookedMinutes)}` : "";
-    const [label, Icon] = ((): [string, LucideIcon] => {
-        switch (pulse.kind) {
-            case "wide_open":
-                return ["Wide open", Feather];
-            case "event_only":
-                return [`Open · ${plural(pulse.eventCount, "event")}`, CalendarHeart];
-            case "free_after":
-                return [`Free after ${wall(pulse.anchorMinutes ?? 0)}`, Sun];
-            case "open_morning":
-                return ["Open morning", Sunrise];
-            case "open_afternoon":
-                return ["Open afternoon", Sun];
-            case "light":
-                return [about ? `Light${about}` : "Light day", Feather];
-            case "focused":
-                return [about ? `Focus day${about}` : "Focus day", Zap];
-            case "balanced":
-                return [about ? `Paced${about}` : "Paced day", Clock];
-            case "packed":
-                return [about ? `Full day${about}` : "Full day", Hourglass];
-        }
-    })();
+    const headlines: Record<DayPulseKind, () => [string, LucideIcon]> = {
+        wide_open: () => ["Wide open", Feather],
+        event_only: () => [`Open · ${plural(pulse.eventCount, "event")}`, CalendarHeart],
+        free_after: () => [`Free after ${wall(pulse.anchorMinutes ?? 0)}`, Sun],
+        open_morning: () => ["Open morning", Sunrise],
+        open_afternoon: () => ["Open afternoon", Sun],
+        light: () => [about ? `Light${about}` : "Light day", Feather],
+        focused: () => [about ? `Focus day${about}` : "Focus day", Zap],
+        balanced: () => [about ? `Paced${about}` : "Paced day", Clock],
+        packed: () => [about ? `Full day${about}` : "Full day", Hourglass],
+    };
+    const [label, Icon] = headlines[pulse.kind]();
     const facts = [
         pulse.fixedCount ? plural(pulse.fixedCount, "fixed block") : null,
         pulse.taskCount ? plural(pulse.taskCount, "task") : null,

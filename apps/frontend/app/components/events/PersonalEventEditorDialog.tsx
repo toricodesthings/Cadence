@@ -83,6 +83,19 @@ function isMovedFrom(startDate: string, draft: EventTiming) {
     return draft.eventDate !== startDate || draft.trackMilestone || draft.startedOn !== startDate || !draft.notify;
 }
 
+type EventWords = { label: string; emoji: string; color: string; dateTouched: boolean };
+
+function isEventDirty(startDate: string, draft: EventTiming & EventWords) {
+    return (
+        Boolean(draft.label.trim() || draft.emoji.trim() || draft.color || draft.dateTouched) ||
+        isMovedFrom(startDate, draft)
+    );
+}
+
+function chosenDay(touched: boolean, picked: string, typed: string | null | undefined): string {
+    return touched ? picked : (typed ?? picked);
+}
+
 type UnfitNoticeProps = { words: string; onKeep: () => void };
 
 function UnfitNotice({ words, onKeep }: UnfitNoticeProps) {
@@ -181,7 +194,7 @@ export function usePersonalEventComposer({
     const { literal } = choices;
     const saveThought = useCreateInboxItem();
     const unfit = literal ? undefined : nlp.unfit[0];
-    const shownDate = dateTouched ? eventDate : (nlp.fields.dueDate ?? eventDate);
+    const shownDate = chosenDay(dateTouched, eventDate, nlp.fields.dueDate);
 
     useEffect(() => {
         if (!open || !autoFocus) return;
@@ -205,7 +218,7 @@ export function usePersonalEventComposer({
         if (!label.trim() || unfit) return;
         const draft = nlp.ready ? nlp : await nlp.finalize();
         const trimmedLabel = (draft.cleanedTitle || label).trim().slice(0, 80);
-        const day = dateTouched ? eventDate : (draft.fields.dueDate ?? eventDate);
+        const day = chosenDay(dateTouched, eventDate, draft.fields.dueDate);
         if (!trimmedLabel || !day) return;
         onSubmit({
             label: trimmedLabel,
@@ -223,9 +236,16 @@ export function usePersonalEventComposer({
         icon: CalendarHeart,
         tone: "schedule",
         subtitle: "Yearly personal event",
-        isDirty:
-            Boolean(label.trim() || emoji.trim() || color || dateTouched) ||
-            isMovedFrom(startDate, { eventDate, trackMilestone, startedOn, notify }),
+        isDirty: isEventDirty(startDate, {
+            label,
+            emoji,
+            color,
+            dateTouched,
+            eventDate,
+            trackMilestone,
+            startedOn,
+            notify,
+        }),
         discardTitle: "Discard this event?",
         submit: {
             onSubmit: () => void handleSubmit(),

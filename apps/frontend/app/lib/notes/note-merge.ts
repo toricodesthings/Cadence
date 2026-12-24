@@ -36,6 +36,17 @@ const fences = (text: string) => (text.match(/^\s*(```|~~~)/gm) ?? []).length % 
 
 export type Merge = { ok: true; body: string } | { ok: false };
 
+function combine(mine: Hunk[], theirs: Hunk[]): Hunk[] | null {
+    const all: Hunk[] = [];
+    for (const h of mine) {
+        const twin = theirs.find((t) => touches(h, t));
+        if (twin && !sameHunk(h, twin)) return null;
+        if (!twin) all.push(h);
+    }
+    all.push(...theirs);
+    return all.sort((x, y) => x.start - y.start || x.end - y.end);
+}
+
 export function mergeNotes(base: string, local: string, remote: string): Merge {
     if (local === remote) return { ok: true, body: local };
     if (local === base) return { ok: true, body: remote };
@@ -45,14 +56,8 @@ export function mergeNotes(base: string, local: string, remote: string): Merge {
     const mine = hunks(baseLines, local.split("\n"));
     const theirs = hunks(baseLines, remote.split("\n"));
     if (!mine || !theirs) return { ok: false };
-    const all: Hunk[] = [];
-    for (const h of mine) {
-        const twin = theirs.find((t) => touches(h, t));
-        if (twin && !sameHunk(h, twin)) return { ok: false };
-        if (!twin) all.push(h);
-    }
-    all.push(...theirs);
-    all.sort((x, y) => x.start - y.start || x.end - y.end);
+    const all = combine(mine, theirs);
+    if (!all) return { ok: false };
 
     const out: string[] = [];
     let at = 0;

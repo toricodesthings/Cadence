@@ -41,36 +41,40 @@ function placedDay(task: Task, variables: ProcessInboxParams) {
     );
 }
 
-function optimisticFields(params: ProcessInboxParams) {
+function optimisticTiming(params: ProcessInboxParams) {
     const {
         endDate = null,
         scheduledStart = null,
         scheduledEnd = null,
-        projectId = null,
-        sectionId = null,
         recurrenceRule = null,
-        waitingOn = null,
         reminderAt = null,
         notBefore = null,
         durationEstimate = null,
     } = params;
     return {
-        title: params.title?.trim() || params.rawText,
-        orderIndex: 0,
-        state: waitingOn ? ("WAITING" as const) : ("ACTIVE" as const),
         dueDate: params.dueDate ?? params.scheduledDay ?? null,
         endDate,
         scheduledStart,
         scheduledEnd,
+        recurrenceRule,
+        reminderAt,
+        notBefore,
+        durationEstimate,
+    };
+}
+
+function optimisticFields(params: ProcessInboxParams) {
+    const { projectId = null, sectionId = null, waitingOn = null } = params;
+    return {
+        ...optimisticTiming(params),
+        title: params.title?.trim() || params.rawText,
+        orderIndex: 0,
+        state: waitingOn ? ("WAITING" as const) : ("ACTIVE" as const),
         projectId,
         sectionId,
         tagIds: params.tagIds ?? [],
         priority: (params.priority ?? 0) as TaskPriority,
-        recurrenceRule,
         waitingOn,
-        reminderAt,
-        notBefore,
-        durationEstimate,
     };
 }
 

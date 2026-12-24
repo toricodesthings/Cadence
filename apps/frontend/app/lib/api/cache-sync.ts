@@ -16,13 +16,16 @@ function matchesBasics(task: Task, filters: Record<string, unknown>) {
     return !(filters.hasNoDate === true && (task.dueDate || task.scheduledStart || task.scheduledEnd));
 }
 
+function withinRange(anchor: ReturnType<typeof getTaskEffectiveAnchor>, range: { from?: string; to?: string }) {
+    if (!anchor) return false;
+    if (range.from && anchor < range.from) return false;
+    return !(range.to && anchor > range.to);
+}
+
 function matchesDays(task: Task, filters: Record<string, unknown>) {
     if (filters.range && typeof filters.range === "object") {
         const range = filters.range as { from?: string; to?: string };
-        const anchor = getTaskEffectiveAnchor(task);
-        if (!anchor) return false;
-        if (range.from && anchor < range.from) return false;
-        if (range.to && anchor > range.to) return false;
+        if (!withinRange(getTaskEffectiveAnchor(task), range)) return false;
     }
     if (filters.effectiveOnOrBeforeDate) {
         const anchor = getTaskEffectiveAnchor(task);

@@ -147,7 +147,8 @@ function classifyUpcomingBucket(
 type Buckets = Record<UpcomingBucketKey, UpcomingViewerItem[]>;
 type RangeHabit = NonNullable<ReturnType<typeof useHabitsRange>["data"]>[number];
 
-function taskItem(task: Task, day: LocalDate, project: Project | undefined): UpcomingViewerItem {
+function taskItem(task: Task, day: LocalDate, projectById: Map<string, Project>): UpcomingViewerItem {
+    const project = task.projectId ? projectById.get(task.projectId) : undefined;
     return {
         id: task.id,
         kind: "task",
@@ -165,6 +166,15 @@ function taskItem(task: Task, day: LocalDate, project: Project | undefined): Upc
     };
 }
 
+function habitTimeOn(habit: RangeHabit, log: NonNullable<RangeHabit["logs"]>[number], today: LocalDate) {
+    const day = log.targetDate;
+    const times = habit.times?.length ? habit.times : null;
+    const time = times
+        ? nextOpenTime(times, timeMarksOn(times, log), day === today ? wallTimeOf(new Date(), getUserZone()) : "00:00")
+        : routineTimeOn(habit, day);
+    return { times, time };
+}
+
 function habitItems(
     habit: RangeHabit,
     week: { today: LocalDate; tomorrow: LocalDate; nextWeek: LocalDate },
@@ -177,14 +187,7 @@ function habitItems(
                 ? classifyUpcomingBucket(day, week.today, week.tomorrow, week.nextWeek)
                 : null;
         if (bucket !== "today" && bucket !== "tomorrow") return [];
-        const times = habit.times?.length ? habit.times : null;
-        const time = times
-            ? nextOpenTime(
-                  times,
-                  timeMarksOn(times, log),
-                  day === week.today ? wallTimeOf(new Date(), getUserZone()) : "00:00",
-              )
-            : routineTimeOn(habit, day);
+        const { times, time } = habitTimeOn(habit, log, week.today);
         return [
             [
                 bucket,
@@ -226,6 +229,25 @@ function rankBucket(items: UpcomingViewerItem[], guessOf: GuessOf): UpcomingView
         rationaleLabel: rationaleByTaskId[task.id] ?? null,
     }));
     return [...ranked, ...items.filter((item) => item.kind !== "task")];
+}
+
+function dayEventsByBucket(
+    events: Array<{ event: Omit<DayEvent, "dateStr" | "dateLabel">; dateStr: LocalDate }>,
+    today: LocalDate,
+    tomorrow: LocalDate,
+    nextWeek: LocalDate,
+) {
+    const dayEvents: Record<UpcomingBucketKey, DayEvent[]> = { overdue: [], today: [], tomorrow: [], nextWeek: [] };
+    for (const { event, dateStr } of events) {
+        const bucket = classifyUpcomingBucket(dateStr, today, tomorrow, nextWeek);
+        if (bucket)
+            dayEvents[bucket].push({
+                ...event,
+                dateStr,
+                dateLabel: bucket === "nextWeek" ? formatShortDate(dateStr) : null,
+            });
+    }
+    return dayEvents;
 }
 
 export default function Upcoming() {
@@ -294,8 +316,7 @@ export default function Upcoming() {
             if (isPassiveTimetableTask(task)) continue;
             const day = getTaskTimelineAnchor(task, todayISO) ?? task.dueDate;
             const bucket = day && classifyUpcomingBucket(day, todayISO, tomorrowISO, nextWeekISO);
-            if (bucket)
-                grouped[bucket].push(taskItem(task, day, task.projectId ? projectById.get(task.projectId) : undefined));
+            if (bucket) grouped[bucket].push(taskItem(task, day, projectById));
         }
         for (const habit of activeTagId ? [] : habits) {
             for (const [bucket, item] of habitItems(habit, week)) grouped[bucket].push(item);
@@ -397,16 +418,7 @@ export default function Upcoming() {
         );
     };
 
-    const dayEvents: Record<UpcomingBucketKey, DayEvent[]> = { overdue: [], today: [], tomorrow: [], nextWeek: [] };
-    for (const { event, dateStr } of upcomingEvents) {
-        const bucket = classifyUpcomingBucket(dateStr, todayISO, tomorrowISO, nextWeekISO);
-        if (bucket)
-            dayEvents[bucket].push({
-                ...event,
-                dateStr,
-                dateLabel: bucket === "nextWeek" ? formatShortDate(dateStr) : null,
-            });
-    }
+    const dayEvents = dayEventsByBucket(upcomingEvents, todayISO, tomorrowISO, nextWeekISO);
 
     const furtherSection = useFurtherOutSection({
         items: furtherItems,

@@ -172,6 +172,28 @@ function Row({ lead, title, onOpen }: { lead: ReactNode; title: string; onOpen: 
     );
 }
 
+function DayPills({ day }: { day: Day }) {
+    return (
+        <div className="flex flex-wrap gap-1.5">
+            {day.blocks.length ? (
+                <Pill icon={CalendarClock} tone="bg-accent-primary/12 text-accent-primary">
+                    {day.blocks.length} planned · {hm(day.bookedMinutes)}
+                </Pill>
+            ) : null}
+            {day.due.length ? (
+                <Pill icon={Flag} tone="bg-accent-secondary/15 text-accent-secondary">
+                    {day.due.length} due
+                </Pill>
+            ) : null}
+            {day.routines.length ? (
+                <Pill icon={Flame} tone="bg-accent-primary/12 text-accent-primary">
+                    {plural(day.routines.length, "routine")}
+                </Pill>
+            ) : null}
+        </div>
+    );
+}
+
 function DayView({
     day,
     hours,
@@ -207,23 +229,7 @@ function DayView({
                             planned. The day is yours.
                         </p>
                     ) : (
-                        <div className="flex flex-wrap gap-1.5">
-                            {day.blocks.length ? (
-                                <Pill icon={CalendarClock} tone="bg-accent-primary/12 text-accent-primary">
-                                    {day.blocks.length} planned · {hm(day.bookedMinutes)}
-                                </Pill>
-                            ) : null}
-                            {day.due.length ? (
-                                <Pill icon={Flag} tone="bg-accent-secondary/15 text-accent-secondary">
-                                    {day.due.length} due
-                                </Pill>
-                            ) : null}
-                            {day.routines.length ? (
-                                <Pill icon={Flame} tone="bg-accent-primary/12 text-accent-primary">
-                                    {plural(day.routines.length, "routine")}
-                                </Pill>
-                            ) : null}
-                        </div>
+                        <DayPills day={day} />
                     )}
                 </div>
             </header>

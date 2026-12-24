@@ -19,6 +19,14 @@ interface SortableTaskCardProps {
     reorderable?: boolean;
 }
 
+const cardPose = (isDragging: boolean, isComplete: boolean) => ({
+    opacity: isDragging ? 0.5 : isComplete ? 0.4 : 1,
+    scale: isDragging ? 1.02 : 1,
+    boxShadow: isDragging
+        ? "0 12px 40px rgba(0,0,0,0.3), 0 0 20px color-mix(in srgb, var(--accent-primary) 6%, transparent)"
+        : "0 0 0 rgba(0,0,0,0)",
+});
+
 export function SortableTaskCard({
     task,
     tags = [],
@@ -50,13 +58,7 @@ export function SortableTaskCard({
             data-dnd-draggable="true"
             layout
             initial={false}
-            animate={{
-                opacity: isDragging ? 0.5 : isComplete ? 0.4 : 1,
-                scale: isDragging ? 1.02 : 1,
-                boxShadow: isDragging
-                    ? "0 12px 40px rgba(0,0,0,0.3), 0 0 20px color-mix(in srgb, var(--accent-primary) 6%, transparent)"
-                    : "0 0 0 rgba(0,0,0,0)",
-            }}
+            animate={cardPose(isDragging, isComplete)}
             transition={{
                 opacity: { duration: 0.3, ease: "easeOut" },
                 scale: SPRINGS.SNAP,

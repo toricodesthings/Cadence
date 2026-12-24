@@ -4,6 +4,7 @@ import { useApiClient } from "../auth/use-api-client";
 import { useAuthState } from "../auth/use-auth-state";
 import { useSettings } from "../core/use-settings";
 import { unwrapResponse } from "../../lib/api/helpers";
+import { smartSuggestionsOn } from "../../lib/ai/smart-suggestions";
 
 const PAUSE_MS = 700;
 
@@ -11,7 +12,7 @@ export function useDidYouMean(query: string): { id: string; title: string } | nu
     const client = useApiClient();
     const { authReady, isAuthenticated } = useAuthState();
     const settings = useSettings().data;
-    const on = !!settings && settings.tasks.intelligence?.smartPlacement !== false;
+    const on = smartSuggestionsOn(settings);
     const [settled, setSettled] = useState("");
 
     useEffect(() => {

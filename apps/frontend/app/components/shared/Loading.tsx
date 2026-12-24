@@ -33,9 +33,17 @@ const listeners = new Set<() => void>();
 let cancelRelease = () => {};
 let sceneSince = typeof document !== "undefined" && document.querySelector(".loading-screen") ? 0 : -1;
 
+function currentOwner(last: Request | undefined) {
+    return requests.filter((r) => r.title !== undefined).at(-1) ?? requests.at(-1) ?? last ?? null;
+}
+
+function shownProgress(owner: Request | null, last: Request | undefined) {
+    return owner === last && owner?.progress !== undefined ? 1 : owner?.progress;
+}
+
 function publish(last?: Request) {
-    const owner = requests.filter((r) => r.title !== undefined).at(-1) ?? requests.at(-1) ?? last ?? null;
-    const progress = owner === last && owner?.progress !== undefined ? 1 : owner?.progress;
+    const owner = currentOwner(last);
+    const progress = shownProgress(owner, last);
     const leaving = !requests.length && owner !== null;
     if (
         owner === snapshot.owner &&

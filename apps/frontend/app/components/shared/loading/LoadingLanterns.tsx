@@ -72,6 +72,11 @@ const NEAR: readonly LanternConfig[] = [
     { x: 91, scale: 0.95, opacity: 1, color: "honey", duration: 21, phase: 0.08, pose: 520, sway: 5.7, flicker: 3.9 },
 ];
 
+function driftX(near: boolean, scale: number) {
+    if (near) return 90;
+    return scale > 0.6 ? 50 : 30;
+}
+
 export function LoadingLanterns({ plane }: { plane: "far" | "near" }) {
     const near = plane === "near";
     return (
@@ -88,7 +93,7 @@ export function LoadingLanterns({ plane }: { plane: "far" | "near" }) {
                             "--x": `${l.x}%`,
                             ...(l.xp !== undefined ? { "--xp": `${l.xp}%` } : {}),
                             "--y0": near ? 1180 : 760,
-                            "--dx": near ? 90 : l.scale > 0.6 ? 50 : 30,
+                            "--dx": driftX(near, l.scale),
                             "--dur": `${l.duration}s`,
                             "--delay": `${-(l.phase * l.duration).toFixed(2)}s`,
                             "--pose": l.pose,

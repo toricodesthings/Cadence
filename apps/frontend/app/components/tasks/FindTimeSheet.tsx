@@ -102,6 +102,95 @@ export function FindTimeSheet() {
     );
 }
 
+function choiceOf(plan: DayPlan | null, index: number) {
+    const count = plan?.proposals.length;
+    const noGap = count === 0;
+    const exhausted = !!count && index >= count - 1;
+    return {
+        proposal: plan?.proposals[index] ?? null,
+        noGap,
+        lastOfSeveral: exhausted && count > 1,
+        noOther: !plan || exhausted || noGap,
+    };
+}
+
+function ProposalView({
+    proposal,
+    zone,
+    day,
+    anchorDay,
+    hours,
+    busy,
+    everyGapOn,
+}: {
+    proposal: Proposal;
+    zone: string;
+    day: LocalDate;
+    anchorDay: LocalDate | null;
+    hours: Required<DayHours>;
+    busy: DayPlan["busy"] | undefined;
+    everyGapOn: string | null;
+}) {
+    return (
+        <>
+            <p className="text-base font-medium text-twilight-text">{proposalLabel(proposal, zone)}</p>
+            {anchorDay && day > anchorDay ? <p className="text-xs text-twilight-text-muted">After its day</p> : null}
+            <MiniDay day={day} hours={hours} busy={busy ?? []} proposal={proposal} />
+            {everyGapOn ? <p className="text-xs text-twilight-text-muted">That’s every gap on {everyGapOn}</p> : null}
+        </>
+    );
+}
+
+function NoGap({ minutes, dayName, reason }: { minutes: number; dayName: string; reason?: "no-gap" }) {
+    return (
+        <>
+            <p className="text-base text-twilight-text">
+                No {formatMinutes(minutes)} gap on {dayName}.
+            </p>
+            {reason === "no-gap" ? (
+                <p className="text-xs text-twilight-text-muted">
+                    Nothing was moved. Pick another day, or change how long it takes.
+                </p>
+            ) : null}
+        </>
+    );
+}
+
+function LengthChoice({
+    plan,
+    editing,
+    onEditing,
+    onPick,
+}: {
+    plan: DayPlan | null;
+    editing: boolean;
+    onEditing: (editing: boolean) => void;
+    onPick: (minutes: number) => void;
+}) {
+    return (
+        <div className="flex flex-col gap-1.5">
+            <p className="text-xs text-twilight-text-muted">Takes {plan ? formatMinutes(plan.minutes) : ""}</p>
+            {editing ? (
+                <DurationChoices
+                    reference={null}
+                    pointsOnly
+                    skipLabel="Cancel"
+                    onSkip={() => onEditing(false)}
+                    onPick={(value) => value.kind === "point" && onPick(value.minutes)}
+                />
+            ) : (
+                <button
+                    type="button"
+                    onClick={() => onEditing(true)}
+                    className="min-h-11 w-fit cursor-pointer rounded-full px-3 text-sm text-accent-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                >
+                    Change how long it takes
+                </button>
+            )}
+        </div>
+    );
+}
+
 function SheetBody({
     task,
     start,
@@ -149,9 +238,7 @@ function SheetBody({
     }, [day, task.durationEstimate, task.id]);
 
     const days = useMemo(() => Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(today(), i)), []);
-    const proposal = plan?.proposals[index] ?? null;
-    const noGap = !!plan && plan.proposals.length === 0;
-    const exhausted = !!plan && plan.proposals.length > 0 && index >= plan.proposals.length - 1;
+    const { proposal, noGap, lastOfSeveral, noOther } = choiceOf(plan, index);
     const dayName = formatInZone(atLocal(day, "12:00", zone), zone, { weekday: "short" });
 
     const onStripKey = (event: KeyboardEvent, i: number) => {
@@ -246,59 +333,28 @@ function SheetBody({
             <div role="status" aria-live="polite" className="flex min-h-[5.5rem] flex-col gap-2">
                 {!plan ? <p className="text-sm text-twilight-text-muted">Looking…</p> : null}
                 {proposal ? (
-                    <>
-                        <p className="text-base font-medium text-twilight-text">{proposalLabel(proposal, zone)}</p>
-                        {anchorDay && day > anchorDay ? (
-                            <p className="text-xs text-twilight-text-muted">After its day</p>
-                        ) : null}
-                        <MiniDay day={day} hours={hours} busy={plan?.busy ?? []} proposal={proposal} />
-                        {exhausted && plan!.proposals.length > 1 ? (
-                            <p className="text-xs text-twilight-text-muted">That’s every gap on {dayName}</p>
-                        ) : null}
-                    </>
+                    <ProposalView
+                        proposal={proposal}
+                        zone={zone}
+                        day={day}
+                        anchorDay={anchorDay}
+                        hours={hours}
+                        busy={plan?.busy}
+                        everyGapOn={lastOfSeveral ? dayName : null}
+                    />
                 ) : null}
-                {noGap ? (
-                    <>
-                        <p className="text-base text-twilight-text">
-                            No {formatMinutes(plan!.minutes)} gap on {dayName}.
-                        </p>
-                        {reason === "no-gap" ? (
-                            <p className="text-xs text-twilight-text-muted">
-                                Nothing was moved. Pick another day, or change how long it takes.
-                            </p>
-                        ) : null}
-                    </>
-                ) : null}
+                {noGap ? <NoGap minutes={plan!.minutes} dayName={dayName} reason={reason} /> : null}
             </div>
 
             {noGap || editingLength ? (
-                <div className="flex flex-col gap-1.5">
-                    <p className="text-xs text-twilight-text-muted">Takes {plan ? formatMinutes(plan.minutes) : ""}</p>
-                    {editingLength ? (
-                        <DurationChoices
-                            reference={null}
-                            pointsOnly
-                            skipLabel="Cancel"
-                            onSkip={() => setEditingLength(false)}
-                            onPick={(value) => value.kind === "point" && setLength(value.minutes)}
-                        />
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={() => setEditingLength(true)}
-                            className="min-h-11 w-fit cursor-pointer rounded-full px-3 text-sm text-accent-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                        >
-                            Change how long it takes
-                        </button>
-                    )}
-                </div>
+                <LengthChoice plan={plan} editing={editingLength} onEditing={setEditingLength} onPick={setLength} />
             ) : null}
 
             <DialogFooter>
                 <Button variant="ghost" size="md" onClick={onClose}>
                     Cancel
                 </Button>
-                <Button variant="secondary" size="md" onClick={another} disabled={!plan || exhausted || noGap}>
+                <Button variant="secondary" size="md" onClick={another} disabled={noOther}>
                     Another time
                 </Button>
                 <Button variant="cardPrimary" size="md" onClick={() => void place()} disabled={!proposal || placing}>

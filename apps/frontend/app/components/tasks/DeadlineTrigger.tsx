@@ -10,6 +10,12 @@ export const quickChipTone = (active: unknown) =>
         ? "border-accent-primary/20 bg-accent-primary/10 text-accent-primary"
         : "border-twilight-border/35 bg-wash/[0.03] text-twilight-text-soft hover:bg-wash/[0.05]";
 
+function dateLabel({ scheduledStart, dueDate, endDate }: ScheduleUpdates, empty: string): string {
+    if (scheduledStart) return formatShortDateTime(scheduledStart);
+    if (dueDate && endDate) return formatDateSpan(dueDate, endDate);
+    return dueDate ? formatShortDate(dueDate) : empty;
+}
+
 export function DeadlineTrigger({
     schedule,
     onChange,
@@ -24,15 +30,7 @@ export function DeadlineTrigger({
     row?: boolean;
 }) {
     const set = Boolean(schedule.dueDate || schedule.scheduledStart);
-    const label = schedule.scheduledStart
-        ? formatShortDateTime(schedule.scheduledStart)
-        : schedule.dueDate && schedule.endDate
-          ? formatDateSpan(schedule.dueDate, schedule.endDate)
-          : schedule.dueDate
-            ? formatShortDate(schedule.dueDate)
-            : row
-              ? "None"
-              : "Add date";
+    const label = dateLabel(schedule, row ? "None" : "Add date");
     return (
         <DeadlinePickerPopover
             dueDate={schedule.dueDate}

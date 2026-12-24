@@ -10,7 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthState } from "../auth/use-auth-state";
 import { API_BASE_URL } from "../../lib/env";
 import { dropAuthJwt, getAuthJwt, isSessionHeld, PAGE_ORIGIN } from "../../lib/api/client";
-import { publishSessionRevoked } from "../../lib/auth/session";
+import { publishSessionRevoked, type SessionRevokeReason } from "../../lib/auth/session";
 import { getWalSnapshot, subscribeWal } from "../../lib/api/offline-wal";
 import { WAKE_EVENT } from "./use-wake-refresh";
 import { reconcileTaskInCaches, removeTaskFromCaches } from "../../lib/api/cache-sync";
@@ -38,6 +38,27 @@ const liveUrl = () => `${API_BASE_URL.replace(/^http/, "ws")}/api/v1/live`;
 const isLive = (q: { queryKey: readonly unknown[] }) => LIVE_ROOTS.has(String(q.queryKey[0]));
 const isListRead = (q: { queryKey: readonly unknown[] }) =>
     ["projects", "sections", "tasks"].includes(String(q.queryKey[0]));
+
+function revocationFor(code: number, reason: string): SessionRevokeReason | null {
+    if (code === WS_CLOSE.accountGone) return "deleted";
+    if (code !== WS_CLOSE.sessionRevoked) return null;
+    return reason === "disconnected" ? "disconnected" : "signed_out";
+}
+
+function parseFrame(data: unknown): unknown {
+    try {
+        return JSON.parse(String(data));
+    } catch {
+        return undefined;
+    }
+}
+
+function revocationIn(raw: unknown): SessionRevokeReason | null {
+    const revoked = sessionRevokedMessageSchema.safeParse(raw);
+    if (revoked.success) return revoked.data.reason;
+    if (typeof raw === "object" && raw !== null && "type" in raw && raw.type === "session_revoked") return "signed_out";
+    return null;
+}
 
 export function useLiveSync() {
     const queryClient = useQueryClient();
@@ -114,6 +135,24 @@ export function useLiveSync() {
             if (minimumMs) notBefore = Date.now() + minimumMs;
             retryTimer = window.setTimeout(() => void connect(), Math.max(backoff, minimumMs));
         };
+        const refreshAuth = (sentToken: string) => {
+            if (sentToken === ticket) {
+                ticket = null;
+                void connect();
+                return;
+            }
+            dropAuthJwt(sentToken);
+            getAuthJwt().then(
+                (fresh) => {
+                    if (disposed || socket || connecting) return;
+                    if (fresh && fresh !== sentToken && !authRetried) {
+                        authRetried = true;
+                        void connect();
+                    } else paused = true;
+                },
+                () => schedule(),
+            );
+        };
         const closed = (ws: WebSocket, code: number, sentToken: string, reason = "") => {
             if (socket !== ws) return;
             socket = null;
@@ -121,35 +160,13 @@ export function useLiveSync() {
             if (disposed) return;
             if (Date.now() - openedAt >= STABLE_MS && openedAt) attempt = 0;
             openedAt = 0;
-            if (code === WS_CLOSE.accountGone) {
+            const revoked = revocationFor(code, reason);
+            if (revoked) {
                 gone = true;
-                publishSessionRevoked("deleted");
+                publishSessionRevoked(revoked);
                 return;
             }
-            if (code === WS_CLOSE.sessionRevoked) {
-                gone = true;
-                publishSessionRevoked(reason === "disconnected" ? "disconnected" : "signed_out");
-                return;
-            }
-            if (code === WS_CLOSE.badToken && sentToken === ticket) {
-                ticket = null;
-                void connect();
-                return;
-            }
-            if (code === WS_CLOSE.badToken) {
-                dropAuthJwt(sentToken);
-                getAuthJwt().then(
-                    (fresh) => {
-                        if (disposed || socket || connecting) return;
-                        if (fresh && fresh !== sentToken && !authRetried) {
-                            authRetried = true;
-                            void connect();
-                        } else paused = true;
-                    },
-                    () => schedule(),
-                );
-                return;
-            }
+            if (code === WS_CLOSE.badToken) return refreshAuth(sentToken);
             schedule(code === WS_CLOSE.rateLimited ? 60_000 : 0);
         };
         const ping = (ws: WebSocket) => {
@@ -163,8 +180,24 @@ export function useLiveSync() {
                 closed(ws, 1006, "");
             }, PONG_WAIT_MS);
         };
+        const inSequence = (v: number, first: boolean) => !first && lastV !== null && v === lastV + 1 && !writing();
+        const failedReads = () =>
+            queryClient
+                .getQueryCache()
+                .findAll({ type: "active", predicate: isLive })
+                .some((q) => q.state.status === "error");
+        const receive = (v: number, raw: unknown, first: boolean) => {
+            const parsed = liveMessageSchema.safeParse(raw);
+            const changes = parsed.success ? parsed.data.changes : undefined;
+            authRetried = false;
+            const missed = first && failedReads();
+            if (changes?.length && inSequence(v, first)) apply(changes);
+            else if ((lastV !== null && v !== lastV) || missed) markPending();
+            lastV = v;
+        };
+        const connectBlocked = () => disposed || gone || Boolean(socket) || connecting || !navigator.onLine;
         async function connect() {
-            if (disposed || gone || socket || connecting || !navigator.onLine) return;
+            if (connectBlocked()) return;
             if (isSessionHeld()) return schedule();
             connecting = true;
             try {
@@ -184,24 +217,12 @@ export function useLiveSync() {
                         window.clearTimeout(pongTimer);
                         return;
                     }
-                    let raw: unknown;
-                    try {
-                        raw = JSON.parse(String(event.data));
-                    } catch {
-                        return;
-                    }
-                    const revoked = sessionRevokedMessageSchema.safeParse(raw);
-                    if (revoked.success) {
+                    const raw = parseFrame(event.data);
+                    if (raw === undefined) return;
+                    const revoked = revocationIn(raw);
+                    if (revoked) {
                         gone = true;
-                        publishSessionRevoked(revoked.data.reason);
-                        try {
-                            ws.close(1000);
-                        } catch {}
-                        return;
-                    }
-                    if (typeof raw === "object" && raw !== null && "type" in raw && raw.type === "session_revoked") {
-                        gone = true;
-                        publishSessionRevoked("signed_out");
+                        publishSessionRevoked(revoked);
                         try {
                             ws.close(1000);
                         } catch {}
@@ -211,20 +232,9 @@ export function useLiveSync() {
                     if (typeof message.ticket === "string") ticket = message.ticket;
                     const { v } = message;
                     if (typeof v !== "number") return;
-                    const parsed = liveMessageSchema.safeParse(raw);
-                    const changes = parsed.success ? parsed.data.changes : undefined;
-                    authRetried = false;
-                    const missed =
-                        first &&
-                        queryClient
-                            .getQueryCache()
-                            .findAll({ type: "active", predicate: isLive })
-                            .some((q) => q.state.status === "error");
                     const wasFirst = first;
                     first = false;
-                    if (changes?.length && !wasFirst && lastV !== null && v === lastV + 1 && !writing()) apply(changes);
-                    else if ((lastV !== null && v !== lastV) || missed) markPending();
-                    lastV = v;
+                    receive(v, raw, wasFirst);
                 };
                 ws.onclose = (event) => closed(ws, event.code, token, event.reason);
             } catch {

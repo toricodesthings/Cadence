@@ -22,13 +22,14 @@ function backgroundStyle(mode: string, color: string | null, gradient: string | 
 type Appearance = NonNullable<ReturnType<typeof useSettings>["data"]>["appearance"];
 
 function backgroundChoice(appearance: Appearance | undefined) {
-    const bgMode = appearance?.backgroundMode ?? "theme";
+    const saved: Partial<NonNullable<Appearance>> = appearance ?? {};
+    const bgMode = saved.backgroundMode ?? "theme";
     return {
         bgMode,
-        bgColor: appearance?.backgroundColor ?? null,
-        bgGradient: appearance?.backgroundGradient ?? null,
-        themePreset: (appearance?.themePreset ?? "default") as ThemePresetId,
-        photo: bgMode === "image" ? (appearance?.backgroundImage ?? null) : null,
+        bgColor: saved.backgroundColor ?? null,
+        bgGradient: saved.backgroundGradient ?? null,
+        themePreset: (saved.themePreset ?? "default") as ThemePresetId,
+        photo: bgMode === "image" ? (saved.backgroundImage ?? null) : null,
     };
 }
 

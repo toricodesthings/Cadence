@@ -136,6 +136,30 @@ const emptyResult = (input: string, sourceSurface: SourceSurface): ParseResult =
     overallConfidence: null,
 });
 
+function parseInput(parse: ParseFn | null, options: UseNlpParseOptions, dismissed: string[]): ParseResult {
+    const { input, projects, tags, sourceSurface = "inline_add", dateStyle = "mdy", enabled = true } = options;
+    if (!enabled || !parse || !input.trim()) return emptyResult(input, sourceSurface);
+    return parse({
+        input,
+        sourceSurface,
+        clock: nlpClock(),
+        dateStyle,
+        context: {
+            projects: projects.map((p) => ({ id: p.id, name: p.name })),
+            tags: tags.map((t) => ({ id: t.id, name: t.name })),
+        },
+        dismissedEntityIds: dismissed,
+    });
+}
+
+function dueLabelOf(applied: ParsedEntity[]): string | null {
+    const dateEntity = applied.find((e) => e.type === "due_date" || e.type === "scheduled_start");
+    return (dateEntity?.normalizedValue as { humanLabel?: string } | undefined)?.humanLabel ?? null;
+}
+
+const parseSettled = (enabled: boolean, input: string, parse: ParseFn | null) =>
+    !enabled || !input.trim() || parse !== null;
+
 export function computeNlp(
     parse: ParseFn | null,
     options: UseNlpParseOptions,
@@ -143,10 +167,6 @@ export function computeNlp(
 ): NlpParseOutput {
     const {
         input,
-        projects,
-        tags,
-        sourceSurface = "inline_add",
-        dateStyle = "mdy",
         ignoredTokenIds = [],
         dismissedEntityIds = [],
         acceptedEntityIds = [],
@@ -157,20 +177,7 @@ export function computeNlp(
         enabled = true,
     } = options;
     const dismissed = [...ignoredTokenIds, ...dismissedEntityIds];
-    const parsed =
-        enabled && parse && input.trim()
-            ? parse({
-                  input,
-                  sourceSurface,
-                  clock: nlpClock(),
-                  dateStyle,
-                  context: {
-                      projects: projects.map((p) => ({ id: p.id, name: p.name })),
-                      tags: tags.map((t) => ({ id: t.id, name: t.name })),
-                  },
-                  dismissedEntityIds: dismissed,
-              })
-            : emptyResult(input, sourceSurface);
+    const parsed = parseInput(parse, options, dismissed);
     const draft = resolveDraft(
         input,
         parsed.entities,
@@ -180,7 +187,6 @@ export function computeNlp(
     const f = draft.fields;
     const applied = parsed.entities.filter((e) => draft.applied.includes(e.id));
     const tokens = applied.map(entityToToken).filter((t): t is QuickAddParsedToken => t !== null);
-    const dateEntity = applied.find((e) => e.type === "due_date" || e.type === "scheduled_start");
 
     return {
         cleanedTitle: draft.title,
@@ -194,13 +200,13 @@ export function computeNlp(
         summary: parsed.summary ?? "",
         waitingOn: f.waitingOn,
         durationMinutes: f.durationMinutes,
-        dueHumanLabel: (dateEntity?.normalizedValue as { humanLabel?: string } | undefined)?.humanLabel ?? null,
+        dueHumanLabel: dueLabelOf(applied),
         scheduledStart: f.scheduledStart,
         scheduledEnd: f.scheduledEnd,
         suggestions: draft.suggestions,
         unfit: draft.unfit,
         applied,
-        ready: !enabled || !input.trim() || parse !== null,
+        ready: parseSettled(enabled, input, parse),
         fields: f,
     };
 }

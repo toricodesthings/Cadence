@@ -53,6 +53,8 @@ function mergeTasksPreservingLocalOrder(current: Task[], incoming: Task[]) {
     return merged;
 }
 
+const taskById = (tasks: Task[], id: string | null) => (id ? (tasks.find((task) => task.id === id) ?? null) : null);
+
 function reorderedBy(tasks: Task[], activeId: UniqueIdentifier, overId: UniqueIdentifier) {
     const oldIndex = tasks.findIndex((t) => t.id === activeId);
     const newIndex = tasks.findIndex((t) => t.id === overId);
@@ -126,7 +128,7 @@ export function TaskList({
         rationaleLabel: rationaleByTaskId?.[task.id] ?? null,
     });
 
-    const activeTask = activeTaskId ? (tasks.find((task) => task.id === activeTaskId) ?? null) : null;
+    const activeTask = taskById(tasks, activeTaskId);
 
     const handleDragStart = (event: DragStartEvent) => {
         setActiveTaskId(String(event.active.id));

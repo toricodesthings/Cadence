@@ -156,7 +156,7 @@ function ChipShell({
     );
 }
 
-function PillChip({ chip, fit, month }: { chip: ChipParts; fit: boolean; month: boolean }) {
+function PillChip({ chip, fit = false, month = false }: { chip: ChipParts; fit?: boolean; month?: boolean }) {
     const { task, kind, look, isDragging, open } = chip;
     const showTime = month && task.scheduledStart;
     return (
@@ -186,7 +186,7 @@ function PillChip({ chip, fit, month }: { chip: ChipParts; fit: boolean; month: 
 type BlockChipProps = {
     chip: ChipParts;
     style: CSSProperties | undefined;
-    badge: boolean;
+    badge?: boolean;
     isNowLive: boolean;
     resizeDeltaPx: number;
     resizeHandlers: ReturnType<typeof useChipResize>["handlers"] | null;
@@ -254,6 +254,24 @@ function BlockChip({ chip, style, badge, isNowLive, resizeDeltaPx, resizeHandler
     );
 }
 
+function chipDragStyle(
+    transform: string | undefined,
+    presentation: CSSProperties | undefined,
+    style: CSSProperties | undefined,
+    isDragging: boolean,
+): CSSProperties {
+    return { transform, ...presentation, ...style, ...(isDragging ? { opacity: 0.35 } : {}) };
+}
+
+function allowedHandlers(
+    resizable: boolean,
+    movable: boolean,
+    isDragging: boolean,
+    handlers: ReturnType<typeof useChipResize>["handlers"],
+) {
+    return resizable && movable && !isDragging ? handlers : null;
+}
+
 export function CalendarTaskChip({
     task,
     variant,
@@ -262,10 +280,10 @@ export function CalendarTaskChip({
     isSuggested,
     style,
     sourceId,
-    month = false,
-    fit = false,
+    month,
+    fit,
     tipSide = "right",
-    badge = false,
+    badge,
 }: CalendarTaskChipProps) {
     const priority = (task.priority ?? 0) as TaskPriority;
     const kind = scheduleKind(task);
@@ -299,12 +317,7 @@ export function CalendarTaskChip({
             setNodeRef(el);
             chipRef.current = el;
         },
-        dragStyle: {
-            transform: CSS.Translate.toString(transform),
-            ...presentation.style,
-            ...style,
-            ...(isDragging ? { opacity: 0.35 } : {}),
-        },
+        dragStyle: chipDragStyle(CSS.Translate.toString(transform), presentation.style, style, isDragging),
         presentationClass: presentation.className,
         open: (e) => {
             e.stopPropagation();
@@ -315,7 +328,6 @@ export function CalendarTaskChip({
     };
 
     if (variant === "pill") return <PillChip chip={chip} fit={fit} month={month} />;
-    const canResize = !!onResize && movable && !isDragging;
     return (
         <BlockChip
             chip={chip}
@@ -323,7 +335,7 @@ export function CalendarTaskChip({
             badge={badge}
             isNowLive={isNowLive}
             resizeDeltaPx={resize.resizeDeltaPx}
-            resizeHandlers={canResize ? resize.handlers : null}
+            resizeHandlers={allowedHandlers(!!onResize, movable, isDragging, resize.handlers)}
         />
     );
 }

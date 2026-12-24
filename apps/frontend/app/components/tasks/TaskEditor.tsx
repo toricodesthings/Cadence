@@ -1,4 +1,5 @@
 import { TaskMetadata } from "./TaskMetadata";
+import { takerLabel } from "./TaskContextMenu";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import {
     Calendar,
@@ -158,65 +159,27 @@ function TaskEditorBody({ task, onClose, detailMode = "peek", onDetailModeChange
     const { data: subtasks = [] } = useSubtasks(taskId);
 
     const { state: noteState } = useTaskNote(taskId);
-    const notes = noteState?.body ?? "";
 
-    useEffect(() => {
-        const handleFocusTitle = (e: Event) => {
-            const detail = (e as CustomEvent).detail;
-            if (detail?.taskId === taskId) {
-                titleTextareaRef.current?.focus();
-                titleTextareaRef.current?.select();
-            }
-        };
-        window.addEventListener("cadence:focus-task-title", handleFocusTitle);
-        return () => window.removeEventListener("cadence:focus-task-title", handleFocusTitle);
-    }, [taskId]);
+    useFocusTitleRequest(taskId, titleTextareaRef);
 
     const handleDelete = () => {
         archiveTask.mutate(task.id);
         onClose();
     };
 
-    const scheduleSummary = getTaskScheduleSummary(task);
-    const recurrenceSummary = getTaskRecurrenceSummary(task);
     const isPassiveTimetable = isPassiveTimetableTask(task);
-    const scheduleLabel = recurrenceSummary?.label ?? scheduleSummary?.primaryLabel ?? "No schedule";
+    const subtaskSummary = subtaskSummaryOf(subtasks);
+    const noteSummary = noteSummaryOf(noteState?.body);
+    const detailsSummary = detailsSummaryOf(task);
 
-    const completedSubtasks = subtasks.filter((subtask) => subtask.isComplete).length;
-    const subtaskSummary = subtasks.length ? `${completedSubtasks}/${subtasks.length} complete` : "No subtasks yet";
-    const noteSummary = notes.trim()
-        ? `${notes.trim().split(/\s+/).length.toLocaleString()} words`
-        : "Tap to write notes";
-    const stateLabel =
-        task.state === "WAITING"
-            ? "Waiting"
-            : task.state === "COMPLETE"
-              ? "Complete"
-              : isPassiveTimetable
-                ? "Fixed"
-                : "Active";
-    const detailsSummary = [
-        stateLabel,
-        scheduleSummary ? scheduleLabel : null,
-        task.priority > 0 ? `${PRIORITY_CONFIG[task.priority].label} priority` : null,
-    ]
-        .filter(Boolean)
-        .join(" · ");
-
-    const hasApp = Boolean(task.linkedAppId || task.linkedUrl);
-    const appPane =
-        !isPassiveTimetable || hasApp ? (
-            <AppPane
-                value={task.linkedAppId}
-                url={task.linkedUrl}
-                title={task.title}
-                kind="task"
-                hint={isRecurringTask(task) ? "Used for every occurrence" : undefined}
-                open={activePanel === "app"}
-                onOpenChange={(open) => setActivePanel(open ? "app" : "notes")}
-                onChange={(patch) => updateTask.mutate({ id: getTaskSeriesId(task), ...patch })}
-            />
-        ) : null;
+    const hasApp = hasLinkedApp(task);
+    const appPane = appPaneOf({
+        task,
+        show: !isPassiveTimetable || hasApp,
+        open: activePanel === "app",
+        onOpenChange: (open) => setActivePanel(open ? "app" : "notes"),
+        onChange: (patch) => updateTask.mutate({ id: getTaskSeriesId(task), ...patch }),
+    });
 
     return (
         <DetailPanelLayout
@@ -236,24 +199,13 @@ function TaskEditorBody({ task, onClose, detailMode = "peek", onDetailModeChange
 
             {hasApp ? appPane : null}
 
-            {activePanel !== "notes" ? (
-                <PanelTrigger
-                    icon={StickyNote}
-                    title="Notes"
-                    summary={noteSummary}
-                    onOpen={() => setActivePanel("notes")}
-                />
-            ) : null}
-
-            <AnimatePresence initial={false}>
-                {activePanel === "notes" ? (
-                    <motion.div key="notes-panel" {...PANE_IN} className="flex shrink-0 flex-col gap-3">
-                        <Suspense fallback={<TaskNoteSkeleton />}>
-                            <TaskNoteInline taskId={task.id} onOpenRoom={isWide ? undefined : onClose} />
-                        </Suspense>
-                    </motion.div>
-                ) : null}
-            </AnimatePresence>
+            <NotesSection
+                taskId={task.id}
+                open={activePanel === "notes"}
+                summary={noteSummary}
+                onOpen={() => setActivePanel("notes")}
+                onOpenRoom={isWide ? undefined : onClose}
+            />
 
             {hasApp ? null : appPane}
 
@@ -270,65 +222,197 @@ function TaskEditorBody({ task, onClose, detailMode = "peek", onDetailModeChange
                 <TaskDetailsFields task={task} onDone={() => setActivePanel("notes")} onClose={onClose} />
             </Reveal>
 
-            {activePanel !== "subtasks" ? (
-                <PanelTrigger
-                    icon={ListChecks}
-                    title="Subtasks"
-                    summary={subtaskSummary}
-                    onOpen={() => setActivePanel("subtasks")}
-                />
-            ) : null}
+            <SubtasksSection
+                taskId={task.id}
+                open={activePanel === "subtasks"}
+                summary={subtaskSummary}
+                focusAdd={stepsAsked}
+                onFocused={() => consumeStepsAsk(task.id)}
+                onOpen={() => setActivePanel("subtasks")}
+                onDone={() => setActivePanel("notes")}
+            />
+
+            <TrashButton recurring={!!task.recurrenceRule} disabled={archiveTask.isPending} onDelete={handleDelete} />
+
+            <TaskMetadata task={task} format={formatDateTime} />
+        </DetailPanelLayout>
+    );
+}
+
+function useFocusTitleRequest(taskId: string, ref: React.RefObject<HTMLTextAreaElement | null>) {
+    useEffect(() => {
+        const handleFocusTitle = (e: Event) => {
+            const detail = (e as CustomEvent).detail;
+            if (detail?.taskId === taskId) {
+                ref.current?.focus();
+                ref.current?.select();
+            }
+        };
+        window.addEventListener("cadence:focus-task-title", handleFocusTitle);
+        return () => window.removeEventListener("cadence:focus-task-title", handleFocusTitle);
+    }, [taskId, ref]);
+}
+
+const hasLinkedApp = (task: Task) => Boolean(task.linkedAppId || task.linkedUrl);
+
+function appPaneOf({
+    task,
+    show,
+    open,
+    onOpenChange,
+    onChange,
+}: {
+    task: Task;
+    show: boolean;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onChange: React.ComponentProps<typeof AppPane>["onChange"];
+}) {
+    if (!show) return null;
+    return (
+        <AppPane
+            value={task.linkedAppId}
+            url={task.linkedUrl}
+            title={task.title}
+            kind="task"
+            hint={isRecurringTask(task) ? "Used for every occurrence" : undefined}
+            open={open}
+            onOpenChange={onOpenChange}
+            onChange={onChange}
+        />
+    );
+}
+
+function subtaskSummaryOf(subtasks: { isComplete: boolean }[]) {
+    const completed = subtasks.filter((subtask) => subtask.isComplete).length;
+    return subtasks.length ? `${completed}/${subtasks.length} complete` : "No subtasks yet";
+}
+
+function noteSummaryOf(body: string | undefined) {
+    const notes = (body ?? "").trim();
+    return notes ? `${notes.split(/\s+/).length.toLocaleString()} words` : "Tap to write notes";
+}
+
+function stateLabelOf(task: Task) {
+    if (task.state === "WAITING") return "Waiting";
+    if (task.state === "COMPLETE") return "Complete";
+    return isPassiveTimetableTask(task) ? "Fixed" : "Active";
+}
+
+function detailsSummaryOf(task: Task) {
+    const schedule = getTaskScheduleSummary(task);
+    return [
+        stateLabelOf(task),
+        schedule ? scheduleTextOf(getTaskRecurrenceSummary(task), schedule) : null,
+        task.priority > 0 ? `${PRIORITY_CONFIG[task.priority].label} priority` : null,
+    ]
+        .filter(Boolean)
+        .join(" · ");
+}
+
+function NotesSection({
+    taskId,
+    open,
+    summary,
+    onOpen,
+    onOpenRoom,
+}: {
+    taskId: string;
+    open: boolean;
+    summary: string;
+    onOpen: () => void;
+    onOpenRoom?: () => void;
+}) {
+    return (
+        <>
+            {!open ? <PanelTrigger icon={StickyNote} title="Notes" summary={summary} onOpen={onOpen} /> : null}
 
             <AnimatePresence initial={false}>
-                {activePanel === "subtasks" ? (
+                {open ? (
+                    <motion.div key="notes-panel" {...PANE_IN} className="flex shrink-0 flex-col gap-3">
+                        <Suspense fallback={<TaskNoteSkeleton />}>
+                            <TaskNoteInline taskId={taskId} onOpenRoom={onOpenRoom} />
+                        </Suspense>
+                    </motion.div>
+                ) : null}
+            </AnimatePresence>
+        </>
+    );
+}
+
+function SubtasksSection({
+    taskId,
+    open,
+    summary,
+    focusAdd,
+    onFocused,
+    onOpen,
+    onDone,
+}: {
+    taskId: string;
+    open: boolean;
+    summary: string;
+    focusAdd: boolean;
+    onFocused: () => void;
+    onOpen: () => void;
+    onDone: () => void;
+}) {
+    return (
+        <>
+            {!open ? <PanelTrigger icon={ListChecks} title="Subtasks" summary={summary} onOpen={onOpen} /> : null}
+
+            <AnimatePresence initial={false}>
+                {open ? (
                     <motion.div
                         key="subtasks-panel"
                         {...PANE_IN}
                         className={`${CARD} flex min-h-64 flex-1 flex-col overflow-hidden px-4 py-3`}
                     >
                         <div className="mb-2">
-                            <PanelHeader
-                                title="Subtasks"
-                                summary={subtaskSummary}
-                                onDone={() => setActivePanel("notes")}
-                            />
+                            <PanelHeader title="Subtasks" summary={summary} onDone={onDone} />
                         </div>
                         <div className="min-h-0 flex-1 overflow-y-auto pr-1 scrollbar-thin">
-                            <SubtaskList
-                                taskId={task.id}
-                                focusAdd={stepsAsked}
-                                onFocused={() => consumeStepsAsk(task.id)}
-                            />
+                            <SubtaskList taskId={taskId} focusAdd={focusAdd} onFocused={onFocused} />
                         </div>
                     </motion.div>
                 ) : null}
             </AnimatePresence>
+        </>
+    );
+}
 
-            <Button
-                variant="ghost"
-                size="none"
-                type="button"
-                onClick={handleDelete}
-                disabled={archiveTask.isPending}
-                className={`${PANEL_TRIGGER} shrink-0 font-normal text-feedback-error disabled:cursor-not-allowed disabled:opacity-50`}
-            >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-feedback-error/10">
-                    <Trash2 size={16} aria-hidden="true" />
+function TrashButton({
+    recurring,
+    disabled,
+    onDelete,
+}: {
+    recurring: boolean;
+    disabled: boolean;
+    onDelete: () => void;
+}) {
+    return (
+        <Button
+            variant="ghost"
+            size="none"
+            type="button"
+            onClick={onDelete}
+            disabled={disabled}
+            className={`${PANEL_TRIGGER} shrink-0 font-normal text-feedback-error disabled:cursor-not-allowed disabled:opacity-50`}
+        >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-feedback-error/10">
+                <Trash2 size={16} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">
+                    {recurring ? "Move series to Trash" : "Move to Trash"}
                 </span>
-                <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">
-                        {task.recurrenceRule ? "Move series to Trash" : "Move to Trash"}
-                    </span>
-                    <span className="block text-xs text-twilight-text-muted">
-                        {task.recurrenceRule
-                            ? "Removes every occurrence. Restore from Trash."
-                            : "You can restore this task from Trash."}
-                    </span>
+                <span className="block text-xs text-twilight-text-muted">
+                    {recurring
+                        ? "Removes every occurrence. Restore from Trash."
+                        : "You can restore this task from Trash."}
                 </span>
-            </Button>
-
-            <TaskMetadata task={task} format={formatDateTime} />
-        </DetailPanelLayout>
+            </span>
+        </Button>
     );
 }
 
@@ -406,17 +490,21 @@ function WaitingFields({ task, waitingOn, onWaitingOnChange: handleWaitingOnChan
 
 type StatusGroupProps = { task: Task; onClose: () => void };
 
+function useMyId() {
+    const { session } = useAuthState();
+    return session?.user?.id;
+}
+
 function TakeTaskRow({ task }: { task: Task }) {
     const access = useTaskAccess(task);
-    const { session } = useAuthState();
-    const myId = session?.user?.id;
+    const myId = useMyId();
     const updateTask = useUpdateTask();
     const { person, former } = usePersonInList(task.projectId, task.takenBy);
 
     if (!access.isShared || !access.canEdit || !myId) return null;
 
     const takenByMe = task.takenBy === myId;
-    const takerName = former ? "former member" : (person?.name ?? "someone");
+    const takerName = takerLabel(person?.name, former);
 
     return (
         <FieldRow icon={Hand} label="Doing it">
@@ -460,6 +548,49 @@ function TakeTaskRow({ task }: { task: Task }) {
     );
 }
 
+function StateChips({
+    state,
+    fixed,
+    onChange,
+}: {
+    state: TaskState;
+    fixed: boolean;
+    onChange: (state: TaskState) => void;
+}) {
+    return (
+        <div className="grid grid-cols-3 gap-1.5">
+            <button
+                type="button"
+                aria-pressed={state === "ACTIVE"}
+                onClick={() => onChange("ACTIVE")}
+                className={`${CHIP_BASE} ${state === "ACTIVE" ? CHIP_ACTIVE : CHIP_IDLE}`}
+            >
+                Active
+            </button>
+            <button
+                type="button"
+                aria-pressed={state === "WAITING"}
+                onClick={() => onChange("WAITING")}
+                className={`${CHIP_BASE} ${state === "WAITING" ? "border-moonlit/30 bg-moonlit/15 text-moonlit" : CHIP_IDLE}`}
+            >
+                Waiting
+            </button>
+            {!fixed ? (
+                <button
+                    type="button"
+                    aria-pressed={state === "COMPLETE"}
+                    onClick={() => onChange("COMPLETE")}
+                    className={`${CHIP_BASE} ${state === "COMPLETE" ? "border-feedback-success/30 bg-feedback-success/15 text-feedback-success" : CHIP_IDLE}`}
+                >
+                    Complete
+                </button>
+            ) : (
+                <span className={`${CHIP_BASE} cursor-default border-moonlit/20 text-moonlit`}>Anchor</span>
+            )}
+        </div>
+    );
+}
+
 function StatusGroup({ task, onClose }: StatusGroupProps) {
     const updateTask = useUpdateTask();
     const convertRepeat = useConvertRepeat();
@@ -488,36 +619,7 @@ function StatusGroup({ task, onClose }: StatusGroupProps) {
     return (
         <DetailGroup title="Status">
             <FieldBlock icon={CircleDot} label="State">
-                <div className="grid grid-cols-3 gap-1.5">
-                    <button
-                        type="button"
-                        aria-pressed={task.state === "ACTIVE"}
-                        onClick={() => handleStateChange("ACTIVE")}
-                        className={`${CHIP_BASE} ${task.state === "ACTIVE" ? CHIP_ACTIVE : CHIP_IDLE}`}
-                    >
-                        Active
-                    </button>
-                    <button
-                        type="button"
-                        aria-pressed={task.state === "WAITING"}
-                        onClick={() => handleStateChange("WAITING")}
-                        className={`${CHIP_BASE} ${task.state === "WAITING" ? "border-moonlit/30 bg-moonlit/15 text-moonlit" : CHIP_IDLE}`}
-                    >
-                        Waiting
-                    </button>
-                    {!isPassiveTimetable ? (
-                        <button
-                            type="button"
-                            aria-pressed={task.state === "COMPLETE"}
-                            onClick={() => handleStateChange("COMPLETE")}
-                            className={`${CHIP_BASE} ${task.state === "COMPLETE" ? "border-feedback-success/30 bg-feedback-success/15 text-feedback-success" : CHIP_IDLE}`}
-                        >
-                            Complete
-                        </button>
-                    ) : (
-                        <span className={`${CHIP_BASE} cursor-default border-moonlit/20 text-moonlit`}>Anchor</span>
-                    )}
-                </div>
+                <StateChips state={task.state} fixed={isPassiveTimetable} onChange={handleStateChange} />
             </FieldBlock>
 
             <TakeTaskRow task={task} />
@@ -560,6 +662,54 @@ function StatusGroup({ task, onClose }: StatusGroupProps) {
     );
 }
 
+function scheduleTextOf(
+    recurrence: ReturnType<typeof getTaskRecurrenceSummary>,
+    schedule: ReturnType<typeof getTaskScheduleSummary>,
+) {
+    return recurrence?.label ?? schedule?.primaryLabel ?? "No schedule";
+}
+
+function RepeatRows({
+    task,
+    isTimetableBlock,
+    detail,
+}: {
+    task: Task;
+    isTimetableBlock: boolean;
+    detail: string | null | undefined;
+}) {
+    if (isTimetableBlock) {
+        return (
+            <FieldBlock icon={Clock} label="Time block">
+                <TimetableBlockEditor task={task} />
+            </FieldBlock>
+        );
+    }
+    return task.recurrenceRule && detail ? (
+        <FieldRow icon={Repeat} label="Repeats">
+            <span className="truncate px-2.5 text-right text-[13px] text-moonlit">{detail}</span>
+        </FieldRow>
+    ) : null;
+}
+
+function HideUntilRow({
+    notBefore,
+    onChange,
+}: {
+    notBefore: Task["notBefore"];
+    onChange: React.ComponentProps<typeof DatePicker>["onChange"];
+}) {
+    return (
+        <FieldRow icon={EyeOff} label="Hide until">
+            <DatePicker value={notBefore ?? null} onChange={onChange} label="Hide until date" clearLabel="Always show">
+                <button type="button" className={`${VALUE_BTN} ${notBefore ? "" : "text-twilight-text-muted"}`}>
+                    {notBefore ? formatShortDate(notBefore) : "Always shown"}
+                </button>
+            </DatePicker>
+        </FieldRow>
+    );
+}
+
 function WhenGroup({ task }: { task: Task }) {
     const updateTask = useUpdateTask();
 
@@ -572,7 +722,7 @@ function WhenGroup({ task }: { task: Task }) {
     const isPassiveTimetable = isPassiveTimetableTask(task);
     const canToggleInteractionMode = Boolean(task.recurrenceRule && task.scheduledStart);
     const isTimetableBlock = isPassiveTimetable && canToggleInteractionMode;
-    const scheduleLabel = recurrenceSummary?.label ?? scheduleSummary?.primaryLabel ?? "No schedule";
+    const scheduleLabel = scheduleTextOf(recurrenceSummary, scheduleSummary);
     const scheduleFieldLabel = scheduleFieldLabelOf(task);
 
     return (
@@ -601,36 +751,15 @@ function WhenGroup({ task }: { task: Task }) {
 
             {hasTakesRow(task) && !isPassiveTimetable ? <TakesRow task={task} /> : null}
 
-            {isTimetableBlock ? (
-                <FieldBlock icon={Clock} label="Time block">
-                    <TimetableBlockEditor task={task} />
-                </FieldBlock>
-            ) : task.recurrenceRule && recurrenceSummary?.detailLabel ? (
-                <FieldRow icon={Repeat} label="Repeats">
-                    <span className="truncate px-2.5 text-right text-[13px] text-moonlit">
-                        {recurrenceSummary.detailLabel}
-                    </span>
-                </FieldRow>
-            ) : null}
+            <RepeatRows task={task} isTimetableBlock={isTimetableBlock} detail={recurrenceSummary?.detailLabel} />
 
             {!isTimetableBlock ? (
-                <FieldRow icon={EyeOff} label="Hide until">
-                    <DatePicker
-                        value={task.notBefore ?? null}
-                        onChange={(date) => {
-                            updateTask.mutate({ id: task.id, notBefore: date });
-                        }}
-                        label="Hide until date"
-                        clearLabel="Always show"
-                    >
-                        <button
-                            type="button"
-                            className={`${VALUE_BTN} ${task.notBefore ? "" : "text-twilight-text-muted"}`}
-                        >
-                            {task.notBefore ? formatShortDate(task.notBefore) : "Always shown"}
-                        </button>
-                    </DatePicker>
-                </FieldRow>
+                <HideUntilRow
+                    notBefore={task.notBefore}
+                    onChange={(date) => {
+                        updateTask.mutate({ id: task.id, notBefore: date });
+                    }}
+                />
             ) : null}
 
             <TaskReminderRow task={task} />

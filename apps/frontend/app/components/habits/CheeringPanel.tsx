@@ -5,20 +5,14 @@ import type { Habit } from "@cadence/contracts/habit";
 import { useSettings } from "../../hooks/core/use-settings";
 import { useHabitsRange } from "../../hooks/habits/use-habits";
 import { useRoutinePeople } from "../../hooks/sharing/use-share-routine";
-import {
-    formatMonthYear,
-    fromTimeValue,
-    getMonthDateRange,
-    weekdayLabels,
-    WEEK_START_INDEX,
-} from "../../lib/utils/date-format";
+import { formatMonthYear, getMonthDateRange, weekdayLabels, WEEK_START_INDEX } from "../../lib/utils/date-format";
 import { routineTone } from "../../lib/utils/habits";
-import { getTaskRecurrenceSummary } from "../../lib/utils/task/task-scheduling";
 import { useToday } from "../../lib/utils/user-zone";
 import { DetailPanelLayout } from "../shared/DetailPanelLayout";
 import { CARD } from "../shared/DetailPanelSections";
 import { ProfileFace } from "../sharing/PersonAvatar";
 import { RoutineMark } from "./RoutineMark";
+import { scheduleLabel } from "./schedule-label";
 
 export function CheeringPanel({
     habit,
@@ -51,12 +45,7 @@ export function CheeringPanel({
     }, [year, month, weekStartsOn]);
     const { data: people } = useRoutinePeople(habit);
     const owner = people?.find((p) => p.role === "owner");
-    const schedule =
-        getTaskRecurrenceSummary({
-            recurrenceRule: habit.recurrenceRule,
-            scheduledStart: habit.targetTime ? fromTimeValue(today, habit.targetTime) : null,
-            scheduledEnd: null,
-        })?.label ?? "Repeats";
+    const schedule = scheduleLabel(habit, today);
     const doneThisMonth = cells.filter((iso) => iso && done.has(iso)).length;
 
     return (

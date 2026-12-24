@@ -30,6 +30,80 @@ export interface MonthFoldProps extends ScheduleRowHandlers {
     reducedMotion?: boolean;
 }
 
+function isBusy(iso: LocalDate, groups: Map<LocalDate, Task[]>, markers: Map<LocalDate, string[]>): boolean {
+    return (groups.get(iso)?.length ?? 0) > 0 || (markers.get(iso)?.length ?? 0) > 0;
+}
+
+function anchorY(topY: number | null, y: number, direction: "up" | "down" | null): number {
+    return topY === null || direction === "up" ? y : topY;
+}
+
+function foldIntent(
+    t: { y: number; topY: number | null },
+    y: number,
+    folded: boolean,
+    direction: "up" | "down" | null,
+): boolean | null {
+    if (!folded && direction === "up" && t.y - y > INTENT) return true;
+    return folded && t.topY !== null && y - t.topY > INTENT ? false : null;
+}
+
+type MonthDay = {
+    iso: LocalDate;
+    items: Task[];
+    names: string[] | undefined;
+    selected: boolean;
+    isToday: boolean;
+    shareOf: ReturnType<typeof useLoadShare>;
+};
+
+function monthDayLabel({ iso, items, names, selected, isToday, shareOf }: MonthDay): string {
+    const marked = (names?.length ?? 0) > 0;
+    return `${dayHeading(iso)}${isToday ? ", today" : ""}${items.length ? `, ${loadWord(dayLoad(items, shareOf))}` : ", open"}${marked ? `, ${names!.join(", ")}` : ""}${selected ? ". Tap again to open the day" : ""}`;
+}
+
+function DayDots({ kinds, marked }: { kinds: Set<ReturnType<typeof scheduleKind>>; marked: boolean }) {
+    return (
+        <>
+            {kinds.has("task") ? <span className="h-1.5 w-1.5 rounded-full bg-accent-primary/80" /> : null}
+            {kinds.has("fixed") ? <span className="h-1.5 w-1.5 rounded-full bg-moonlit/80" /> : null}
+            {kinds.has("routine") ? <span className="h-1.5 w-1.5 rounded-full border border-moonlit/70" /> : null}
+            {marked ? <span className="h-1.5 w-1.5 rounded-full bg-solstice" /> : null}
+        </>
+    );
+}
+
+function MonthDayCell({ onPick, ...day }: MonthDay & { onPick: (iso: LocalDate) => void }) {
+    const { iso, items, names, selected, isToday } = day;
+    const kinds = new Set(items.filter((t) => t.state !== "COMPLETE").map(scheduleKind));
+    const marked = (names?.length ?? 0) > 0;
+    return (
+        <span role="gridcell" aria-selected={selected}>
+            <button
+                type="button"
+                onClick={() => onPick(iso)}
+                aria-label={monthDayLabel(day)}
+                className="flex min-h-11 w-full cursor-pointer flex-col items-center justify-center gap-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 rounded-xl"
+            >
+                <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-[14px] tabular-nums transition-colors ${
+                        selected
+                            ? "bg-accent-primary font-semibold text-twilight-void"
+                            : isToday
+                              ? "font-semibold text-accent-primary ring-1 ring-accent-primary/60"
+                              : "text-twilight-text"
+                    }`}
+                >
+                    {dayOfMonth(iso)}
+                </span>
+                <span className="flex h-1.5 items-center gap-0.5" aria-hidden="true">
+                    <DayDots kinds={kinds} marked={marked} />
+                </span>
+            </button>
+        </span>
+    );
+}
+
 export function MonthFold({
     year,
     month,
@@ -68,8 +142,7 @@ export function MonthFold({
         const selectedDay = dayOfMonth(selectedIso);
         for (let day = selectedDay; day <= getDaysInMonth(year, month); day++) {
             const iso = isoDay(year, month, day);
-            const busy = (groups.get(iso)?.length ?? 0) > 0 || (markers.get(iso)?.length ?? 0) > 0;
-            if (busy || iso === selectedIso) {
+            if (isBusy(iso, groups, markers) || iso === selectedIso) {
                 blocks.push({ kind: "day", iso });
                 continue;
             }
@@ -95,17 +168,20 @@ export function MonthFold({
         touch.current = { x, y, lastY: y, topY: onGrid || atTop() ? y : null, onGrid };
     };
 
+    const trackDirection = (t: { lastY: number }, y: number) => {
+        if (y !== t.lastY) direction.current = y < t.lastY ? "up" : "down";
+        t.lastY = y;
+    };
+
     const handleTouchMove = (event: React.TouchEvent) => {
         const t = touch.current;
         if (!t || dragActive) return;
         const { clientX: x, clientY: y } = event.touches[0];
-        if (y !== t.lastY) direction.current = y < t.lastY ? "up" : "down";
-        t.lastY = y;
+        trackDirection(t, y);
         if (Math.abs(y - t.y) <= Math.abs(x - t.x)) return;
-        if (!t.onGrid && !atTop()) t.topY = null;
-        else if (t.topY === null || direction.current === "up") t.topY = y;
-        if (!folded && direction.current === "up" && t.y - y > INTENT) setFolded(true);
-        else if (folded && t.topY !== null && y - t.topY > INTENT) setFolded(false);
+        t.topY = !t.onGrid && !atTop() ? null : anchorY(t.topY, y, direction.current);
+        const intent = foldIntent(t, y, folded, direction.current);
+        if (intent !== null) setFolded(intent);
     };
 
     const handleWheel = (event: React.WheelEvent) => {
@@ -149,51 +225,17 @@ export function MonthFold({
                                 >
                                     {week.map((iso, i) => {
                                         if (!iso) return <span key={i} role="gridcell" aria-label="No day" />;
-                                        const items = groups.get(iso) ?? [];
-                                        const kinds = new Set(
-                                            items.filter((t) => t.state !== "COMPLETE").map(scheduleKind),
-                                        );
-                                        const marked = (markers.get(iso)?.length ?? 0) > 0;
-                                        const selected = iso === selectedIso;
-                                        const isToday = iso === todayIso;
                                         return (
-                                            <span key={iso} role="gridcell" aria-selected={selected}>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleCell(iso)}
-                                                    aria-label={`${dayHeading(iso)}${isToday ? ", today" : ""}${items.length ? `, ${loadWord(dayLoad(items, shareOf))}` : ", open"}${marked ? `, ${markers.get(iso)!.join(", ")}` : ""}${selected ? ". Tap again to open the day" : ""}`}
-                                                    className="flex min-h-11 w-full cursor-pointer flex-col items-center justify-center gap-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 rounded-xl"
-                                                >
-                                                    <span
-                                                        className={`flex h-8 w-8 items-center justify-center rounded-full text-[14px] tabular-nums transition-colors ${
-                                                            selected
-                                                                ? "bg-accent-primary font-semibold text-twilight-void"
-                                                                : isToday
-                                                                  ? "font-semibold text-accent-primary ring-1 ring-accent-primary/60"
-                                                                  : "text-twilight-text"
-                                                        }`}
-                                                    >
-                                                        {dayOfMonth(iso)}
-                                                    </span>
-                                                    <span
-                                                        className="flex h-1.5 items-center gap-0.5"
-                                                        aria-hidden="true"
-                                                    >
-                                                        {kinds.has("task") ? (
-                                                            <span className="h-1.5 w-1.5 rounded-full bg-accent-primary/80" />
-                                                        ) : null}
-                                                        {kinds.has("fixed") ? (
-                                                            <span className="h-1.5 w-1.5 rounded-full bg-moonlit/80" />
-                                                        ) : null}
-                                                        {kinds.has("routine") ? (
-                                                            <span className="h-1.5 w-1.5 rounded-full border border-moonlit/70" />
-                                                        ) : null}
-                                                        {marked ? (
-                                                            <span className="h-1.5 w-1.5 rounded-full bg-solstice" />
-                                                        ) : null}
-                                                    </span>
-                                                </button>
-                                            </span>
+                                            <MonthDayCell
+                                                key={iso}
+                                                iso={iso}
+                                                items={groups.get(iso) ?? []}
+                                                names={markers.get(iso)}
+                                                selected={iso === selectedIso}
+                                                isToday={iso === todayIso}
+                                                shareOf={shareOf}
+                                                onPick={handleCell}
+                                            />
                                         );
                                     })}
                                 </motion.div>

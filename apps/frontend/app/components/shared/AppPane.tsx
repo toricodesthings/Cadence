@@ -15,6 +15,59 @@ export interface AppLinkPatch {
     linkedUrl: string | null;
 }
 
+function websiteHref(appId: string | null | undefined, url: string | null | undefined) {
+    return appId ? null : (resolveWebsite(url)?.href ?? null);
+}
+
+function nlpEnabledIn(settings: ReturnType<typeof useSettings>["data"]) {
+    return settings?.tasks?.intelligence?.nlpEnabled !== false;
+}
+
+function collapsedPane({
+    saved,
+    website,
+    entry,
+    launch,
+    value,
+    row,
+    onOpen,
+}: {
+    saved: boolean;
+    website: ReturnType<typeof resolveWebsite>;
+    entry: ReturnType<typeof appEntry>;
+    launch: ReturnType<typeof resolveAppLaunch> | null;
+    value: string | null | undefined;
+    row: (tile: React.ReactNode, name: string, summary: string, action: React.ReactNode) => React.ReactNode;
+    onOpen: () => void;
+}) {
+    if (!saved)
+        return (
+            <PanelTrigger icon={Smartphone} title="App" summary="Open an app or website in one tap" onOpen={onOpen} />
+        );
+    if (website)
+        return row(
+            <WebsiteTile />,
+            website.label,
+            "Website",
+            <OpenPill href={website.href} opens="website" label={`Open ${website.label}`} />,
+        );
+    if (entry && launch)
+        return row(
+            <AppInitials initials={entry.initials} />,
+            entry.label,
+            launch.opens === "app" ? "Opens the app" : "Opens the website",
+            <AppLaunchLink appId={value} />,
+        );
+    return row(
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-wash/[0.04] text-twilight-text-muted">
+            <Smartphone size={16} aria-hidden="true" />
+        </span>,
+        value ? "App unavailable" : "Website unavailable",
+        "Not on this device",
+        null,
+    );
+}
+
 export function AppPane({
     value,
     url,
@@ -82,37 +135,15 @@ export function AppPane({
         </div>
     );
 
-    const collapsed = !saved ? (
-        <PanelTrigger
-            icon={Smartphone}
-            title="App"
-            summary="Open an app or website in one tap"
-            onOpen={() => onOpenChange(true)}
-        />
-    ) : website ? (
-        row(
-            <WebsiteTile />,
-            website.label,
-            "Website",
-            <OpenPill href={website.href} opens="website" label={`Open ${website.label}`} />,
-        )
-    ) : entry && launch ? (
-        row(
-            <AppInitials initials={entry.initials} />,
-            entry.label,
-            launch.opens === "app" ? "Opens the app" : "Opens the website",
-            <AppLaunchLink appId={value} />,
-        )
-    ) : (
-        row(
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-wash/[0.04] text-twilight-text-muted">
-                <Smartphone size={16} aria-hidden="true" />
-            </span>,
-            value ? "App unavailable" : "Website unavailable",
-            "Not on this device",
-            null,
-        )
-    );
+    const collapsed = collapsedPane({
+        saved,
+        website,
+        entry,
+        launch,
+        value,
+        row,
+        onOpen: () => onOpenChange(true),
+    });
 
     if (readOnly) return saved ? collapsed : null;
 
@@ -132,8 +163,8 @@ export function AppPane({
                         title={title}
                         kind={kind}
                         currentId={value}
-                        currentUrl={value ? null : (resolveWebsite(url)?.href ?? null)}
-                        nlpEnabled={settings?.tasks?.intelligence?.nlpEnabled !== false}
+                        currentUrl={websiteHref(value, url)}
+                        nlpEnabled={nlpEnabledIn(settings)}
                         onSelect={(id) => choose({ linkedAppId: id, linkedUrl: null })}
                         onWebsite={(next, opening) => {
                             change({ linkedAppId: null, linkedUrl: next });

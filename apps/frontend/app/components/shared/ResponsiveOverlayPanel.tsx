@@ -116,6 +116,32 @@ function keepOwnedEscape(event: KeyboardEvent) {
     if ((event.target as Element | null)?.closest?.("[data-escape-owner]")) event.preventDefault();
 }
 
+function useHeldKeyboard(open: boolean, isMobile: boolean) {
+    const live = useKeyboardInset(open && isMobile);
+    const [held, setHeld] = useState({ inset: 0, aboveKeyboard: null as string | null });
+    if (open && (held.inset !== live.inset || held.aboveKeyboard !== live.aboveKeyboard))
+        setHeld({ inset: live.inset, aboveKeyboard: live.aboveKeyboard });
+    return open ? live : held;
+}
+
+function sheetHandle(isPeekMobile: boolean) {
+    return (
+        isPeekMobile && (
+            <div data-sheet-handle className="flex h-8 shrink-0 items-center justify-center" aria-hidden="true">
+                <div className="h-1 w-10 rounded-full bg-twilight-text-soft/40" />
+            </div>
+        )
+    );
+}
+
+function sheetTitle(showHeader: boolean, title: string | undefined, ariaLabel: string, onClose: () => void) {
+    return showHeader && title ? (
+        <SheetHeader title={title} onClose={onClose} />
+    ) : (
+        <DialogPrimitive.Title className="sr-only">{ariaLabel}</DialogPrimitive.Title>
+    );
+}
+
 export function ResponsiveOverlayPanel({
     ariaLabel,
     children,
@@ -133,11 +159,7 @@ export function ResponsiveOverlayPanel({
     const isMobile = shell.isCompact && shell.isTouch;
     const isFocus = mode === "focus";
     const isPeekMobile = isMobile && !isFocus;
-    const live = useKeyboardInset(open && isMobile);
-    const [held, setHeld] = useState({ inset: 0, aboveKeyboard: null as string | null });
-    if (open && (held.inset !== live.inset || held.aboveKeyboard !== live.aboveKeyboard))
-        setHeld({ inset: live.inset, aboveKeyboard: live.aboveKeyboard });
-    const { inset: keyboard, aboveKeyboard } = open ? live : held;
+    const { inset: keyboard, aboveKeyboard } = useHeldKeyboard(open, isMobile);
     const panelRef = useRef<HTMLElement | null>(null);
     const openerRef = useRef<HTMLElement | null>(null);
     const [panel, setPanel] = useState<HTMLElement | null>(null);
@@ -182,21 +204,9 @@ export function ResponsiveOverlayPanel({
                         )}
                         className={sheetClass({ isPeekMobile, isMobile, isFocus, fit, fill, layer })}
                     >
-                        {isPeekMobile && (
-                            <div
-                                data-sheet-handle
-                                className="flex h-8 shrink-0 items-center justify-center"
-                                aria-hidden="true"
-                            >
-                                <div className="h-1 w-10 rounded-full bg-twilight-text-soft/40" />
-                            </div>
-                        )}
+                        {sheetHandle(isPeekMobile)}
 
-                        {showHeader && title ? (
-                            <SheetHeader title={title} onClose={onClose} />
-                        ) : (
-                            <DialogPrimitive.Title className="sr-only">{ariaLabel}</DialogPrimitive.Title>
-                        )}
+                        {sheetTitle(showHeader, title, ariaLabel, onClose)}
 
                         <ToasterFocusBranch />
 

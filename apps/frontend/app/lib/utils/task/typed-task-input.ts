@@ -9,6 +9,16 @@ export interface TaskSchedule {
     recurrenceRule: string | null;
 }
 
+function scheduleInput(schedule: TaskSchedule) {
+    return {
+        dueDate: schedule.dueDate ?? undefined,
+        endDate: schedule.endDate ?? undefined,
+        scheduledStart: schedule.scheduledStart ?? undefined,
+        scheduledEnd: schedule.scheduledEnd ?? undefined,
+        recurrenceRule: schedule.recurrenceRule ?? undefined,
+    };
+}
+
 export function buildTypedTaskInput({
     rawInput,
     title,
@@ -44,11 +54,7 @@ export function buildTypedTaskInput({
         ...extra,
         title,
         tagIds,
-        dueDate: schedule.dueDate ?? undefined,
-        endDate: schedule.endDate ?? undefined,
-        scheduledStart: schedule.scheduledStart ?? undefined,
-        scheduledEnd: schedule.scheduledEnd ?? undefined,
-        recurrenceRule: schedule.recurrenceRule ?? undefined,
+        ...scheduleInput(schedule),
         ...(priority > 0 && { priority }),
         ...(projectId && { projectId }),
         ...(waitingOn && { waitingOn, state: "WAITING" as const }),

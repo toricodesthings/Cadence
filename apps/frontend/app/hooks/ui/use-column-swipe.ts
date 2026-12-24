@@ -44,6 +44,16 @@ type Gesture = {
     velocity: number;
 };
 
+const pastEdge = (dx: number, index: number, count: number) =>
+    (dx > 0 && index === 0) || (dx < 0 && index === count - 1);
+
+function trackVelocity(g: Gesture, clientX: number, time: number) {
+    const dt = time - g.lastT;
+    if (dt > 0) g.velocity = (clientX - g.lastX) / dt;
+    g.lastX = clientX;
+    g.lastT = time;
+}
+
 export function useColumnSwipe({
     index,
     count,
@@ -99,13 +109,9 @@ export function useColumnSwipe({
                     return;
                 }
                 e.preventDefault();
-                const dt = e.timeStamp - g.lastT;
-                if (dt > 0) g.velocity = (t.clientX - g.lastX) / dt;
-                g.lastX = t.clientX;
-                g.lastT = e.timeStamp;
+                trackVelocity(g, t.clientX, e.timeStamp);
                 const { index: i, count: n } = latest.current;
-                const edge = (dx > 0 && i === 0) || (dx < 0 && i === n - 1);
-                x.set(edge ? rubberBand(dx, g.width) : dx);
+                x.set(pastEdge(dx, i, n) ? rubberBand(dx, g.width) : dx);
             };
             const settle = (to: number, velocity: number, done: () => void) => {
                 const { reduced: still } = latest.current;

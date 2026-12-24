@@ -91,40 +91,44 @@ function emitDesktopAuthSessionChange(session: StoredDesktopAuthSession | null) 
     );
 }
 
+async function readStoreSession(
+    adapter: NonNullable<Awaited<ReturnType<typeof getDesktopStore>>>,
+): Promise<StoredDesktopAuthSession | null> {
+    const stored = await adapter.get<unknown>(DESKTOP_AUTH_STORAGE_KEY);
+    if (!stored || typeof stored !== "object") {
+        memoryCache = null;
+        return memoryCache;
+    }
+
+    const [jwt, refreshToken] = await Promise.all([
+        readDesktopSecureSecret(DESKTOP_AUTH_JWT_SECRET_KEY),
+        readDesktopSecureSecret(DESKTOP_AUTH_REFRESH_SECRET_KEY),
+    ]);
+    if (!jwt && !refreshToken) {
+        log.error("desktop-auth", "Your saved desktop sign-in was incomplete, so you were signed out.");
+        await adapter.del(DESKTOP_AUTH_STORAGE_KEY).catch(() => undefined);
+        memoryCache = null;
+        return memoryCache;
+    }
+
+    const data = (stored as { data?: DesktopAuthSessionData }).data;
+    const hydrated = {
+        ...stored,
+        jwt: jwt ?? null,
+        refreshToken: refreshToken ?? null,
+        data: data && { ...data, session: { ...data.session, token: jwt ?? undefined } },
+    };
+    memoryCache = isStoredDesktopAuthSession(hydrated) ? hydrated : null;
+    return memoryCache;
+}
+
 export async function readDesktopAuthSession(): Promise<StoredDesktopAuthSession | null> {
     if (memoryCache !== undefined) {
         return memoryCache;
     }
 
     const adapter = await getDesktopStore(DESKTOP_AUTH_STORE_NAME);
-    if (adapter) {
-        const stored = await adapter.get<unknown>(DESKTOP_AUTH_STORAGE_KEY);
-        if (!stored || typeof stored !== "object") {
-            memoryCache = null;
-            return memoryCache;
-        }
-
-        const [jwt, refreshToken] = await Promise.all([
-            readDesktopSecureSecret(DESKTOP_AUTH_JWT_SECRET_KEY),
-            readDesktopSecureSecret(DESKTOP_AUTH_REFRESH_SECRET_KEY),
-        ]);
-        if (!jwt && !refreshToken) {
-            log.error("desktop-auth", "Your saved desktop sign-in was incomplete, so you were signed out.");
-            await adapter.del(DESKTOP_AUTH_STORAGE_KEY).catch(() => undefined);
-            memoryCache = null;
-            return memoryCache;
-        }
-
-        const data = (stored as { data?: DesktopAuthSessionData }).data;
-        const hydrated = {
-            ...stored,
-            jwt: jwt ?? null,
-            refreshToken: refreshToken ?? null,
-            data: data && { ...data, session: { ...data.session, token: jwt ?? undefined } },
-        };
-        memoryCache = isStoredDesktopAuthSession(hydrated) ? hydrated : null;
-        return memoryCache;
-    }
+    if (adapter) return readStoreSession(adapter);
 
     try {
         memoryCache = parseStoredSession(getWebStorage()?.getItem(DESKTOP_AUTH_STORAGE_KEY));
@@ -215,6 +219,94 @@ export async function fetchDesktopUserinfo(
     }
 }
 
+function unexpiredSession(stored: StoredDesktopAuthSession) {
+    return stored.jwt && jwtExpiry(stored.jwt) > Date.now() ? stored : null;
+}
+
+async function isSessionAccepted(jwt: string): Promise<boolean> {
+    let res: Response;
+    try {
+        res = await platformFetch(`${API_BASE_URL.replace(/\/$/, "")}/api/v1/session/check`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${jwt}` },
+            signal: AbortSignal.timeout(DESKTOP_TOKEN_TIMEOUT_MS),
+        });
+    } catch {
+        throw networkError();
+    }
+    if (res.status === 401) return false;
+    if (!res.ok) {
+        throw networkError();
+    }
+    return true;
+}
+
+async function requestTokenRefresh(refreshToken: string) {
+    const issuer = MISTWOOD_ISSUER.replace(/\/$/, "");
+    let res: Response;
+    try {
+        res = await platformFetch(`${issuer}/oauth2/token`, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+                grant_type: "refresh_token",
+                client_id: MISTWOOD_DESKTOP_CLIENT_ID,
+                refresh_token: refreshToken,
+                resource: MISTWOOD_RESOURCE,
+            }).toString(),
+            signal: AbortSignal.timeout(DESKTOP_TOKEN_TIMEOUT_MS),
+        });
+    } catch {
+        throw networkError();
+    }
+
+    if (res.status >= 500 || res.status === 429) {
+        throw networkError();
+    }
+
+    const body = (await res.json().catch(() => ({}))) as {
+        access_token?: string;
+        refresh_token?: string;
+        error?: string;
+    };
+
+    if (!res.ok || !body.access_token) {
+        if (body.error === "invalid_grant" || res.status === 400 || res.status === 401) return null;
+        throw networkError();
+    }
+
+    return { accessToken: body.access_token, refreshToken: body.refresh_token };
+}
+
+function refreshedUser(
+    id: string,
+    info: Awaited<ReturnType<typeof fetchDesktopUserinfo>>,
+    previous: StoredDesktopAuthSession["data"]["user"],
+) {
+    return {
+        id,
+        email: info?.email ?? previous.email ?? null,
+        image: info?.picture ?? previous.image ?? null,
+    };
+}
+
+async function refreshedSession(
+    stored: StoredDesktopAuthSession,
+    tokens: NonNullable<Awaited<ReturnType<typeof requestTokenRefresh>>>,
+): Promise<StoredDesktopAuthSession> {
+    const info = await fetchDesktopUserinfo(tokens.accessToken);
+    const sub = info?.sub ?? jwtSubject(tokens.accessToken) ?? stored.data.user.id;
+    return {
+        jwt: tokens.accessToken,
+        refreshToken: tokens.refreshToken ?? stored.refreshToken,
+        data: {
+            session: { token: tokens.accessToken },
+            user: refreshedUser(sub, info, stored.data.user),
+        },
+        persistedAt: Date.now(),
+    };
+}
+
 export async function refreshDesktopAuthSession(): Promise<StoredDesktopAuthSession | null> {
     return withAuthRefreshLock(async () => {
         memoryCache = undefined;
@@ -225,90 +317,21 @@ export async function refreshDesktopAuthSession(): Promise<StoredDesktopAuthSess
             return stored;
         }
 
-        if (!stored.refreshToken || !MISTWOOD_DESKTOP_CLIENT_ID) {
-            if (stored.jwt && jwtExpiry(stored.jwt) > Date.now()) {
-                return stored;
-            }
-            return null;
-        }
+        if (!stored.refreshToken || !MISTWOOD_DESKTOP_CLIENT_ID) return unexpiredSession(stored);
 
-        if (!stored.jwt) {
+        if (!stored.jwt || !(await isSessionAccepted(stored.jwt))) {
             await revokeRefreshTokenValue(stored.refreshToken);
             await clearDesktopAuthSession().catch(() => undefined);
             return null;
         }
 
-        let checkRes: Response;
-        try {
-            checkRes = await platformFetch(`${API_BASE_URL.replace(/\/$/, "")}/api/v1/session/check`, {
-                method: "POST",
-                headers: { Authorization: `Bearer ${stored.jwt}` },
-                signal: AbortSignal.timeout(DESKTOP_TOKEN_TIMEOUT_MS),
-            });
-        } catch {
-            throw networkError();
-        }
-        if (checkRes.status === 401) {
-            await revokeRefreshTokenValue(stored.refreshToken);
+        const tokens = await requestTokenRefresh(stored.refreshToken);
+        if (!tokens) {
             await clearDesktopAuthSession().catch(() => undefined);
             return null;
         }
-        if (!checkRes.ok) {
-            throw networkError();
-        }
 
-        const issuer = MISTWOOD_ISSUER.replace(/\/$/, "");
-        let res: Response;
-        try {
-            res = await platformFetch(`${issuer}/oauth2/token`, {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: new URLSearchParams({
-                    grant_type: "refresh_token",
-                    client_id: MISTWOOD_DESKTOP_CLIENT_ID,
-                    refresh_token: stored.refreshToken,
-                    resource: MISTWOOD_RESOURCE,
-                }).toString(),
-                signal: AbortSignal.timeout(DESKTOP_TOKEN_TIMEOUT_MS),
-            });
-        } catch {
-            throw networkError();
-        }
-
-        if (res.status >= 500 || res.status === 429) {
-            throw networkError();
-        }
-
-        const body = (await res.json().catch(() => ({}))) as {
-            access_token?: string;
-            refresh_token?: string;
-            error?: string;
-        };
-
-        if (!res.ok || !body.access_token) {
-            if (body.error === "invalid_grant" || res.status === 400 || res.status === 401) {
-                await clearDesktopAuthSession().catch(() => undefined);
-                return null;
-            }
-            throw networkError();
-        }
-
-        const info = await fetchDesktopUserinfo(body.access_token);
-        const sub = info?.sub ?? jwtSubject(body.access_token) ?? stored.data.user.id;
-        const next: StoredDesktopAuthSession = {
-            jwt: body.access_token,
-            refreshToken: body.refresh_token ?? stored.refreshToken,
-            data: {
-                session: { token: body.access_token },
-                user: {
-                    id: sub,
-                    email: info?.email ?? stored.data.user.email ?? null,
-                    image: info?.picture ?? stored.data.user.image ?? null,
-                },
-            },
-            persistedAt: Date.now(),
-        };
-
+        const next = await refreshedSession(stored, tokens);
         await writeDesktopAuthSession(next);
         return next;
     });

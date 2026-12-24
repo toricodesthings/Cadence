@@ -34,6 +34,86 @@ import type { Task } from "@cadence/contracts/task";
 const STEP_STORAGE_KEY = "cadence-weekly-reset-step";
 const SLIDE_PX = 40;
 
+type Panel = { kind: "habit" | "task"; id: string } | null;
+
+function panelHabitOf(panel: Panel, habits: ReturnType<typeof useWeeklyReviewActions>["habits"]) {
+    return panel?.kind === "habit" ? (habits.find((h) => h.id === panel.id) ?? null) : null;
+}
+
+function panelName(panel: Panel) {
+    return panel?.kind === "task" ? "Task" : "Routine";
+}
+
+function resetPanelBody(
+    panel: Panel,
+    habit: ReturnType<typeof panelHabitOf>,
+    onClose: () => void,
+    onOpenRoutine: (id: string) => void,
+) {
+    if (panel?.kind === "task") return <EditSidePanel kind="task" taskId={panel.id} onClose={onClose} />;
+    if (!habit) return null;
+    return (
+        <EditSidePanel kind="habit" habit={habit} onClose={onClose} onOpenInRoutines={() => onOpenRoutine(habit.id)} />
+    );
+}
+
+function resetOverlay(wide: boolean, body: React.ReactNode, name: string, onClose: () => void) {
+    if (wide || !body) return null;
+    return (
+        <ResponsiveOverlayPanel ariaLabel={`${name} details`} open onClose={onClose} mode="peek">
+            {body}
+        </ResponsiveOverlayPanel>
+    );
+}
+
+function compactHeader(
+    showSidebar: boolean,
+    nav: Omit<React.ComponentProps<typeof CompactStepHeader>, "onBack" | "onExit">,
+    onExit: () => void,
+) {
+    if (showSidebar) return false;
+    const { currentStep, onStep } = nav;
+    return (
+        <CompactStepHeader
+            {...nav}
+            onBack={currentStep === 0 ? onExit : () => onStep(currentStep - 1)}
+            onExit={onExit}
+        />
+    );
+}
+
+function resetFooter({
+    currentStep,
+    keyboardOpen,
+    onStep,
+    onDone,
+    selectedCount,
+    onApply,
+    onClear,
+}: {
+    currentStep: number;
+    keyboardOpen: boolean;
+    onStep: (step: number) => void;
+    onDone: () => void;
+    selectedCount: number;
+    onApply: React.ComponentProps<typeof BatchBar>["onApply"];
+    onClear: () => void;
+}) {
+    if (currentStep <= 0 || keyboardOpen) return null;
+    return (
+        <StepFooter
+            step={currentStep}
+            onBack={() => onStep(currentStep - 1)}
+            onNext={() => onStep(currentStep + 1)}
+            onDone={onDone}
+        >
+            {currentStep === 2 && selectedCount > 0 ? (
+                <BatchBar count={selectedCount} onApply={onApply} onClear={onClear} />
+            ) : undefined}
+        </StepFooter>
+    );
+}
+
 export default function WeeklyReview() {
     const shell = useShellMode();
     const navigate = useNavigate();
@@ -94,20 +174,10 @@ export default function WeeklyReview() {
     const [reviewedHabitIds, setReviewedHabitIds] = useState<Set<string>>(new Set());
     const unreviewedHabits = habitReviewItems.filter((h) => !reviewedHabitIds.has(h.id));
     const markHabitReviewed = (id: string) => setReviewedHabitIds((prev) => new Set(prev).add(id));
-    const [panel, setPanel] = useState<{ kind: "habit" | "task"; id: string } | null>(null);
-    const panelHabit = panel?.kind === "habit" ? (review.habits.find((h) => h.id === panel.id) ?? null) : null;
+    const [panel, setPanel] = useState<Panel>(null);
+    const panelHabit = panelHabitOf(panel, review.habits);
     const closePanel = () => setPanel(null);
-    const panelBody =
-        panel?.kind === "task" ? (
-            <EditSidePanel kind="task" taskId={panel.id} onClose={closePanel} />
-        ) : panelHabit ? (
-            <EditSidePanel
-                kind="habit"
-                habit={panelHabit}
-                onClose={closePanel}
-                onOpenInRoutines={() => navigate(`/routines?routine=${panelHabit.id}`)}
-            />
-        ) : null;
+    const panelBody = resetPanelBody(panel, panelHabit, closePanel, (id) => navigate(`/routines?routine=${id}`));
 
     const counts = [null, inboxItems.length, workRows.length, unreviewedHabits.length, null, null] as const;
 
@@ -206,27 +276,12 @@ export default function WeeklyReview() {
                 <EditSidePanelRail ariaLabel="Resize detail panel">{shell.isWide ? panelBody : null}</EditSidePanelRail>
             }
             sidePanelActive={shell.isWide && Boolean(panelBody)}
-            sidePanelLabel={panel?.kind === "task" ? "Task" : "Routine"}
+            sidePanelLabel={panelName(panel)}
             onCloseSidePanel={closePanel}
         >
-            {!shell.isWide && panelBody ? (
-                <ResponsiveOverlayPanel
-                    ariaLabel={panel?.kind === "task" ? "Task details" : "Routine details"}
-                    open
-                    onClose={closePanel}
-                    mode="peek"
-                >
-                    {panelBody}
-                </ResponsiveOverlayPanel>
-            ) : null}
+            {resetOverlay(shell.isWide, panelBody, panelName(panel), closePanel)}
             <div className="relative flex h-full min-h-0 flex-col">
-                {!showSidebar && (
-                    <CompactStepHeader
-                        {...nav}
-                        onBack={currentStep === 0 ? handleExit : () => goTo(currentStep - 1)}
-                        onExit={handleExit}
-                    />
-                )}
+                {compactHeader(showSidebar, nav, handleExit)}
 
                 <div className="relative z-10 flex flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 pt-6 sm:px-8 md:px-12 md:pt-10">
                     <AnimatePresence mode="popLayout" initial={false} custom={custom}>
@@ -243,22 +298,15 @@ export default function WeeklyReview() {
                             {step}
                         </motion.div>
                     </AnimatePresence>
-                    {currentStep > 0 && !keyboardOpen ? (
-                        <StepFooter
-                            step={currentStep}
-                            onBack={() => goTo(currentStep - 1)}
-                            onNext={() => goTo(currentStep + 1)}
-                            onDone={handleFinish}
-                        >
-                            {currentStep === 2 && selectedTasks.length > 0 ? (
-                                <BatchBar
-                                    count={selectedTasks.length}
-                                    onApply={applyToSelected}
-                                    onClear={() => setSelectedIds(new Set())}
-                                />
-                            ) : undefined}
-                        </StepFooter>
-                    ) : null}
+                    {resetFooter({
+                        currentStep,
+                        keyboardOpen,
+                        onStep: goTo,
+                        onDone: handleFinish,
+                        selectedCount: selectedTasks.length,
+                        onApply: applyToSelected,
+                        onClear: () => setSelectedIds(new Set()),
+                    })}
                 </div>
             </div>
         </MainLayout>

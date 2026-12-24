@@ -37,7 +37,7 @@ import { useSectionNav } from "../hooks/ui/use-section-nav";
 import { useShellMode } from "../hooks/ui/use-shell-mode";
 import { useHabitsRange } from "../hooks/habits/use-habits";
 import { useResolveHabit } from "../hooks/habits/use-resolve-habit";
-import { addDays } from "@cadence/domain/time";
+import { addDays, type LocalDate } from "@cadence/domain/time";
 import { dayOfInstant, nlpClock } from "../lib/utils/date-format";
 import { useToday } from "../lib/utils/user-zone";
 import { EditListDialog } from "../components/shared/EditListDialog";
@@ -86,6 +86,363 @@ function LinkedHabitRow({
     );
 }
 
+type Project = NonNullable<ReturnType<typeof useProjects>["data"]>[number];
+type ListAccess = ReturnType<typeof useListAccess>;
+type ListTasks = NonNullable<ReturnType<typeof useTasks>["data"]>;
+
+function listNotFound(navigate: ReturnType<typeof useNavigate>) {
+    return (
+        <MainLayout requireAuth pageTitle="List not found">
+            <PageContent width="default">
+                <div className="flex flex-col items-center justify-center py-24 px-4 text-center">
+                    <div className="w-16 h-16 rounded-full bg-twilight-surface ring-1 ring-twilight-border flex items-center justify-center mb-6">
+                        <X size={24} className="text-twilight-text-muted" />
+                    </div>
+                    <h3 className="text-lg font-medium text-twilight-text mb-2">List not found</h3>
+                    <p className="text-twilight-text-muted text-sm max-w-sm mb-6">
+                        This list may have been deleted or the link is incorrect.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => navigate("/")}
+                        className="px-5 py-2.5 rounded-2xl text-sm font-medium bg-accent-primary/20 text-accent-primary hover:bg-accent-primary/30 transition-colors"
+                    >
+                        Go to Capture
+                    </button>
+                </div>
+            </PageContent>
+        </MainLayout>
+    );
+}
+
+function ProjectDialogs({
+    project,
+    access,
+    shareOpen,
+    setShareOpen,
+    leaveOpen,
+    setLeaveOpen,
+    onLeave,
+    renameOpen,
+    setRenameOpen,
+}: {
+    project: Project;
+    access: ListAccess;
+    shareOpen: boolean;
+    setShareOpen: (open: boolean) => void;
+    leaveOpen: boolean;
+    setLeaveOpen: (open: boolean) => void;
+    onLeave: () => void;
+    renameOpen: boolean;
+    setRenameOpen: (open: boolean) => void;
+}) {
+    return (
+        <>
+            <ShareListDialog project={project} open={shareOpen} onOpenChange={setShareOpen} />
+            {!access.isOwner && (
+                <ConfirmDanger
+                    open={leaveOpen}
+                    onOpenChange={setLeaveOpen}
+                    trigger={<span hidden />}
+                    title={`Leave ${project.name}?`}
+                    description="You lose this list and its tasks. You can only come back with a new link."
+                    confirmLabel="Leave list"
+                    onConfirm={onLeave}
+                />
+            )}
+            {access.isOwner && (
+                <EditListDialog
+                    open={renameOpen}
+                    onOpenChange={setRenameOpen}
+                    list={{
+                        id: project.id,
+                        name: project.name,
+                        colorAccent: project.colorAccent ?? "luminous-amber",
+                        emoji: project.emoji,
+                    }}
+                />
+            )}
+        </>
+    );
+}
+
+function listActions(
+    access: ListAccess,
+    on: {
+        newTask: () => void;
+        newTaskCompact: () => void;
+        addSection: () => void;
+        sectionsCompact: () => void;
+        share: () => void;
+        rename: () => void;
+        remove: () => void;
+        leave: () => void;
+    },
+) {
+    return [
+        ...(access.canEdit
+            ? [
+                  { label: "New task", icon: Plus, onSelect: on.newTask, compact: { onSelect: on.newTaskCompact } },
+                  {
+                      label: "Add section",
+                      icon: Columns3,
+                      onSelect: on.addSection,
+                      compact: { label: "Sections", onSelect: on.sectionsCompact },
+                  },
+              ]
+            : []),
+        ...(access.isOwner
+            ? [
+                  { label: "Share…", icon: Users, onSelect: on.share },
+                  {
+                      label: "Rename / Edit list",
+                      icon: Pencil,
+                      onSelect: on.rename,
+                      compact: { label: "Rename / edit list" },
+                  },
+                  { label: "Delete list", icon: Trash2, onSelect: on.remove, danger: true },
+              ]
+            : [
+                  { label: "People", icon: Users, onSelect: on.share },
+                  { label: "Leave list", icon: LogOut, onSelect: on.leave, danger: true },
+              ]),
+    ];
+}
+
+function projectShellHeader(project: Project | undefined, title: string) {
+    return {
+        title,
+        icon: project?.emoji ? (
+            <span className="text-xl leading-none">{project.emoji}</span>
+        ) : (
+            <FolderOpen size={18} aria-hidden="true" />
+        ),
+        accentColor: project ? resolveAccentColor(project.colorAccent) : "var(--accent-primary)",
+    };
+}
+
+function boardBody(isLoading: boolean, board: React.ComponentProps<typeof KanbanBoard>) {
+    return isLoading ? <BoardSkeleton /> : <KanbanBoard {...board} />;
+}
+
+function sectionedBody(
+    isLoading: boolean,
+    hasSections: boolean,
+    projectName: string | undefined,
+    list: React.ComponentProps<typeof SectionedTaskList>,
+) {
+    if (isLoading) return <TaskListSkeleton />;
+    if (list.tasks.length || hasSections) return <SectionedTaskList {...list} />;
+    return (
+        <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
+            <div className="w-16 h-16 rounded-full bg-twilight-surface ring-1 ring-twilight-border flex items-center justify-center mb-6">
+                <FolderOpen size={24} className="text-twilight-text-muted" />
+            </div>
+            <h3 className="text-lg font-medium text-twilight-text mb-2">No tasks in this list</h3>
+            <p className="text-twilight-text-muted text-sm max-w-sm">
+                Add some tasks to get started with {projectName || "this list"}.
+            </p>
+        </div>
+    );
+}
+
+function linkedRoutines(
+    habits: NonNullable<ReturnType<typeof useHabitsRange>["data"]>,
+    todayISO: LocalDate,
+    onNavigate: () => void,
+) {
+    if (habits.length === 0) return false;
+    return (
+        <div className="mt-8 rounded-[28px] border border-moonlit/20 bg-moonlit/[0.04] px-5 py-5">
+            <div className="mb-3 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-moonlit/90">
+                <Repeat size={11} aria-hidden="true" />
+                <span>Routines linked to this list</span>
+            </div>
+            <div className="flex flex-col divide-y divide-moonlit/10">
+                {habits.map((habit) => {
+                    const pendingLog = habit.logs?.find((l) => l.status === "PENDING" && l.targetDate <= todayISO);
+                    return (
+                        <LinkedHabitRow
+                            key={habit.id}
+                            habit={habit}
+                            targetDate={pendingLog?.targetDate ?? todayISO}
+                            onNavigate={onNavigate}
+                        />
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
+
+function compactSheets({
+    compact,
+    projectId,
+    project,
+    canEdit,
+    tasks,
+    addOpen,
+    setAddOpen,
+    sectionId,
+    setSectionId,
+    sectionsFocus,
+    setSectionsFocus,
+}: {
+    compact: boolean;
+    projectId: string | undefined;
+    project: Project | undefined;
+    canEdit: boolean;
+    tasks: ListTasks | undefined;
+    addOpen: boolean;
+    setAddOpen: (open: boolean) => void;
+    sectionId: string;
+    setSectionId: (id: string) => void;
+    sectionsFocus: string | null;
+    setSectionsFocus: (focus: string | null) => void;
+}) {
+    if (!compact || !projectId || !project || !canEdit) return null;
+    return (
+        <>
+            <ContextualAddOrb directCapture directLabel="Add task" onOpen={() => setAddOpen(true)} />
+            <ProjectTaskSheet
+                open={addOpen}
+                onClose={() => setAddOpen(false)}
+                projectId={projectId}
+                projectName={project.name}
+                tasks={tasks ?? []}
+                sectionId={sectionId}
+                onSectionChange={setSectionId}
+            />
+            <ProjectSectionsSheet
+                open={sectionsFocus !== null}
+                onClose={() => setSectionsFocus(null)}
+                focus={sectionsFocus}
+                projectId={projectId}
+                tasks={tasks ?? []}
+            />
+        </>
+    );
+}
+
+function projectHeader({
+    project,
+    projectId,
+    access,
+    view,
+    setView,
+    sortMode,
+    setSortMode,
+    onShare,
+    actions,
+}: {
+    project: Project | undefined;
+    projectId: string | undefined;
+    access: ListAccess;
+    view: React.ComponentProps<typeof TaskRouteControls>["view"];
+    setView: React.ComponentProps<typeof TaskRouteControls>["onViewChange"];
+    sortMode: React.ComponentProps<typeof TaskRouteControls>["sortMode"];
+    setSortMode: React.ComponentProps<typeof TaskRouteControls>["onSortModeChange"];
+    onShare: () => void;
+    actions: Parameters<typeof listActions>[1];
+}) {
+    if (!project) return undefined;
+    return (
+        <>
+            {(access.isShared || access.isOwner) && <ShareHeader project={project} onOpen={onShare} />}
+            <TaskRouteControls
+                routeKey={`project:${projectId ?? "unknown"}`}
+                title={project.name}
+                view={view}
+                onViewChange={setView}
+                sortMode={sortMode}
+                onSortModeChange={setSortMode}
+                actionsLabel="List"
+                actions={listActions(access, actions)}
+            />
+        </>
+    );
+}
+
+function listContent({
+    view,
+    isLoading,
+    tasks,
+    projectId,
+    projectName,
+    compact,
+    canEdit,
+    selectedTaskId,
+    onSelectTask,
+    activeSectionId,
+    onActiveSectionChange,
+    setSectionsFocus,
+    hideEmptySections,
+    hasSections,
+    rationaleByTaskId,
+    dueLinkedHabits,
+    todayISO,
+    onOpenRoutines,
+}: {
+    view: string;
+    isLoading: boolean;
+    tasks: ListTasks | undefined;
+    projectId: string | undefined;
+    projectName: string | undefined;
+    compact: boolean;
+    canEdit: boolean;
+    selectedTaskId: React.ComponentProps<typeof KanbanBoard>["selectedTaskId"];
+    onSelectTask: React.ComponentProps<typeof KanbanBoard>["onSelectTask"];
+    activeSectionId: string;
+    onActiveSectionChange: (id: string) => void;
+    setSectionsFocus: (focus: string) => void;
+    hideEmptySections: boolean;
+    hasSections: boolean;
+    rationaleByTaskId: Record<string, string | null>;
+    dueLinkedHabits: Parameters<typeof linkedRoutines>[0];
+    todayISO: LocalDate;
+    onOpenRoutines: () => void;
+}) {
+    if (view === "kanban") {
+        return (
+            <div className="flex-1 min-h-0 min-w-0 flex flex-col">
+                {boardBody(isLoading, {
+                    tasks: tasks ?? [],
+                    projectId,
+                    selectedTaskId,
+                    onSelectTask,
+                    activeSectionId,
+                    onActiveSectionChange,
+                    onManageSections: canEdit ? () => setSectionsFocus("") : undefined,
+                    hideEmptySections,
+                })}
+            </div>
+        );
+    }
+    return (
+        <ScrollAreaWrapper>
+            <PageContent width="default">
+                {projectId && !compact && canEdit && (
+                    <div className="mb-4">
+                        <AddTaskInput projectId={projectId} tasks={tasks ?? []} />
+                    </div>
+                )}
+
+                {sectionedBody(isLoading, hasSections, projectName, {
+                    tasks: tasks ?? [],
+                    projectId,
+                    selectedTaskId,
+                    onSelectTask,
+                    rationaleByTaskId,
+                    onManageSections: setSectionsFocus,
+                    hideEmptySections,
+                })}
+
+                {linkedRoutines(dueLinkedHabits, todayISO, onOpenRoutines)}
+            </PageContent>
+        </ScrollAreaWrapper>
+    );
+}
+
 export default function ProjectView() {
     const { projectId } = useParams();
     const guessOf = useEffortGuess();
@@ -108,7 +465,6 @@ export default function ProjectView() {
 
     const project = projects?.find((p) => p.id === projectId);
     const access = useListAccess(projectId);
-    const projectAccent = project ? resolveAccentColor(project.colorAccent) : "var(--accent-primary)";
 
     const { data: rawTasks, isLoading } = useTasks({ projectId, state: "ACTIVE" });
     const { activeTagId } = useTagFilterStore();
@@ -173,55 +529,23 @@ export default function ProjectView() {
         <TaskDetailsRail selection={selection} ariaLabel="Resize task panel" minWidth={300} maxWidth={500} />
     );
 
-    if (projects && !project) {
-        return (
-            <MainLayout requireAuth pageTitle="List not found">
-                <PageContent width="default">
-                    <div className="flex flex-col items-center justify-center py-24 px-4 text-center">
-                        <div className="w-16 h-16 rounded-full bg-twilight-surface ring-1 ring-twilight-border flex items-center justify-center mb-6">
-                            <X size={24} className="text-twilight-text-muted" />
-                        </div>
-                        <h3 className="text-lg font-medium text-twilight-text mb-2">List not found</h3>
-                        <p className="text-twilight-text-muted text-sm max-w-sm mb-6">
-                            This list may have been deleted or the link is incorrect.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => navigate("/")}
-                            className="px-5 py-2.5 rounded-2xl text-sm font-medium bg-accent-primary/20 text-accent-primary hover:bg-accent-primary/30 transition-colors"
-                        >
-                            Go to Capture
-                        </button>
-                    </div>
-                </PageContent>
-            </MainLayout>
-        );
-    }
+    if (projects && !project) return listNotFound(navigate);
+
+    const title = project?.name ?? "List";
 
     return (
         <>
-            {project && <ShareListDialog project={project} open={shareOpen} onOpenChange={setShareOpen} />}
-            {project && !access.isOwner && (
-                <ConfirmDanger
-                    open={leaveOpen}
-                    onOpenChange={setLeaveOpen}
-                    trigger={<span hidden />}
-                    title={`Leave ${project.name}?`}
-                    description="You lose this list and its tasks. You can only come back with a new link."
-                    confirmLabel="Leave list"
-                    onConfirm={() => leaveList.mutate({ listId: project.id, name: project.name })}
-                />
-            )}
-            {project && access.isOwner && (
-                <EditListDialog
-                    open={renameOpen}
-                    onOpenChange={setRenameOpen}
-                    list={{
-                        id: project.id,
-                        name: project.name,
-                        colorAccent: project.colorAccent ?? "luminous-amber",
-                        emoji: project.emoji,
-                    }}
+            {project && (
+                <ProjectDialogs
+                    project={project}
+                    access={access}
+                    shareOpen={shareOpen}
+                    setShareOpen={setShareOpen}
+                    leaveOpen={leaveOpen}
+                    setLeaveOpen={setLeaveOpen}
+                    onLeave={() => leaveList.mutate({ listId: project.id, name: project.name })}
+                    renameOpen={renameOpen}
+                    setRenameOpen={setRenameOpen}
                 />
             )}
 
@@ -233,181 +557,66 @@ export default function ProjectView() {
                 onCloseSidePanel={() => setSelectedTaskId(null)}
                 sidePanelLabel="Task"
                 compactHeaderRightInline
-                headerRight={
-                    project ? (
-                        <>
-                            {(access.isShared || access.isOwner) && (
-                                <ShareHeader project={project} onOpen={() => setShareOpen(true)} />
-                            )}
-                            <TaskRouteControls
-                                routeKey={`project:${projectId ?? "unknown"}`}
-                                title={project.name}
-                                view={view}
-                                onViewChange={setView}
-                                sortMode={sortMode}
-                                onSortModeChange={setSortMode}
-                                actionsLabel="List"
-                                actions={[
-                                    ...(access.canEdit
-                                        ? [
-                                              {
-                                                  label: "New task",
-                                                  icon: Plus,
-                                                  onSelect: focusAddTask,
-                                                  compact: { onSelect: () => setAddOpen(true) },
-                                              },
-                                              {
-                                                  label: "Add section",
-                                                  icon: Columns3,
-                                                  onSelect: triggerAddSection,
-                                                  compact: { label: "Sections", onSelect: () => setSectionsFocus("") },
-                                              },
-                                          ]
-                                        : []),
-                                    ...(access.isOwner
-                                        ? [
-                                              { label: "Share…", icon: Users, onSelect: () => setShareOpen(true) },
-                                              {
-                                                  label: "Rename / Edit list",
-                                                  icon: Pencil,
-                                                  onSelect: handleRenameOpen,
-                                                  compact: { label: "Rename / edit list" },
-                                              },
-                                              {
-                                                  label: "Delete list",
-                                                  icon: Trash2,
-                                                  onSelect: handleDelete,
-                                                  danger: true,
-                                              },
-                                          ]
-                                        : [
-                                              { label: "People", icon: Users, onSelect: () => setShareOpen(true) },
-                                              {
-                                                  label: "Leave list",
-                                                  icon: LogOut,
-                                                  onSelect: () => setLeaveOpen(true),
-                                                  danger: true,
-                                              },
-                                          ]),
-                                ]}
-                            />
-                        </>
-                    ) : undefined
-                }
-                pageTitle={project?.name ?? "List"}
-                shellHeader={{
-                    title: project?.name ?? "List",
-                    icon: project?.emoji ? (
-                        <span className="text-xl leading-none">{project.emoji}</span>
-                    ) : (
-                        <FolderOpen size={18} aria-hidden="true" />
-                    ),
-                    accentColor: projectAccent,
-                }}
+                headerRight={projectHeader({
+                    project,
+                    projectId,
+                    access,
+                    view,
+                    setView,
+                    sortMode,
+                    setSortMode,
+                    onShare: () => setShareOpen(true),
+                    actions: {
+                        newTask: focusAddTask,
+                        newTaskCompact: () => setAddOpen(true),
+                        addSection: triggerAddSection,
+                        sectionsCompact: () => setSectionsFocus(""),
+                        share: () => setShareOpen(true),
+                        rename: handleRenameOpen,
+                        remove: handleDelete,
+                        leave: () => setLeaveOpen(true),
+                    },
+                })}
+                pageTitle={title}
+                shellHeader={projectShellHeader(project, title)}
             >
                 <PageContent width="default" className="empty:hidden">
                     <ActiveFilterBar placement="body" />
                 </PageContent>
-                {view === "kanban" ? (
-                    <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-                        {isLoading ? (
-                            <BoardSkeleton />
-                        ) : (
-                            <KanbanBoard
-                                tasks={tasks ?? []}
-                                projectId={projectId}
-                                selectedTaskId={selectedTaskId}
-                                onSelectTask={handleSelectTask}
-                                activeSectionId={activeSectionId}
-                                onActiveSectionChange={setActiveSectionId}
-                                onManageSections={access.canEdit ? () => setSectionsFocus("") : undefined}
-                                hideEmptySections={!!activeTagId}
-                            />
-                        )}
-                    </div>
-                ) : (
-                    <ScrollAreaWrapper>
-                        <PageContent width="default">
-                            {projectId && !shell.isCompact && access.canEdit && (
-                                <div className="mb-4">
-                                    <AddTaskInput projectId={projectId} tasks={tasks ?? []} />
-                                </div>
-                            )}
+                {listContent({
+                    view,
+                    isLoading,
+                    tasks,
+                    projectId,
+                    projectName: project?.name,
+                    compact: shell.isCompact,
+                    canEdit: access.canEdit,
+                    selectedTaskId,
+                    onSelectTask: handleSelectTask,
+                    activeSectionId,
+                    onActiveSectionChange: setActiveSectionId,
+                    setSectionsFocus,
+                    hideEmptySections: !!activeTagId,
+                    hasSections: sections.length > 0,
+                    rationaleByTaskId,
+                    dueLinkedHabits,
+                    todayISO,
+                    onOpenRoutines: () => navigate("/routines"),
+                })}
 
-                            {isLoading ? (
-                                <TaskListSkeleton />
-                            ) : tasks?.length || sections.length ? (
-                                <SectionedTaskList
-                                    tasks={tasks ?? []}
-                                    projectId={projectId}
-                                    selectedTaskId={selectedTaskId}
-                                    onSelectTask={handleSelectTask}
-                                    rationaleByTaskId={rationaleByTaskId}
-                                    onManageSections={setSectionsFocus}
-                                    hideEmptySections={!!activeTagId}
-                                />
-                            ) : (
-                                <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-                                    <div className="w-16 h-16 rounded-full bg-twilight-surface ring-1 ring-twilight-border flex items-center justify-center mb-6">
-                                        <FolderOpen size={24} className="text-twilight-text-muted" />
-                                    </div>
-                                    <h3 className="text-lg font-medium text-twilight-text mb-2">
-                                        No tasks in this list
-                                    </h3>
-                                    <p className="text-twilight-text-muted text-sm max-w-sm">
-                                        Add some tasks to get started with {project?.name || "this list"}.
-                                    </p>
-                                </div>
-                            )}
-
-                            {dueLinkedHabits.length > 0 && (
-                                <div className="mt-8 rounded-[28px] border border-moonlit/20 bg-moonlit/[0.04] px-5 py-5">
-                                    <div className="mb-3 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-moonlit/90">
-                                        <Repeat size={11} aria-hidden="true" />
-                                        <span>Routines linked to this list</span>
-                                    </div>
-                                    <div className="flex flex-col divide-y divide-moonlit/10">
-                                        {dueLinkedHabits.map((habit) => {
-                                            const pendingLog = habit.logs?.find(
-                                                (l) => l.status === "PENDING" && l.targetDate <= todayISO,
-                                            );
-                                            return (
-                                                <LinkedHabitRow
-                                                    key={habit.id}
-                                                    habit={habit}
-                                                    targetDate={pendingLog?.targetDate ?? todayISO}
-                                                    onNavigate={() => navigate("/routines")}
-                                                />
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            )}
-                        </PageContent>
-                    </ScrollAreaWrapper>
-                )}
-
-                {shell.isCompact && projectId && project && access.canEdit && (
-                    <>
-                        <ContextualAddOrb directCapture directLabel="Add task" onOpen={() => setAddOpen(true)} />
-                        <ProjectTaskSheet
-                            open={addOpen}
-                            onClose={() => setAddOpen(false)}
-                            projectId={projectId}
-                            projectName={project.name}
-                            tasks={rawTasks ?? []}
-                            sectionId={activeSectionId}
-                            onSectionChange={setActiveSectionId}
-                        />
-                        <ProjectSectionsSheet
-                            open={sectionsFocus !== null}
-                            onClose={() => setSectionsFocus(null)}
-                            focus={sectionsFocus}
-                            projectId={projectId}
-                            tasks={rawTasks ?? []}
-                        />
-                    </>
-                )}
+                {compactSheets({
+                    compact: shell.isCompact,
+                    projectId,
+                    project,
+                    canEdit: access.canEdit,
+                    tasks: rawTasks,
+                    addOpen,
+                    setAddOpen,
+                    sectionId: activeSectionId,
+                    setSectionId: setActiveSectionId,
+                    sectionsFocus,
+                    setSectionsFocus,
+                })}
             </MainLayout>
 
             <PhoneTaskDetails selection={selection} ariaLabel="List task details" />

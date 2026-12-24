@@ -114,7 +114,7 @@ export function QuickAddSurface({
             switcher={
                 <ComposerTabs role="tablist" ariaLabel="What to add" value={tab} onChange={setTab} options={TABS} />
             }
-            isDirty={task.isDirty || capture.isDirty || routine.isDirty || event.isDirty}
+            isDirty={[task, capture, routine, event].some((draft) => draft.isDirty)}
             discardDescription="This closes Quick Add and loses what you've typed in any tab."
             onClose={() => {
                 task.reset();

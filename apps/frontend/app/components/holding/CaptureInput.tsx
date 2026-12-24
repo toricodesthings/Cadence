@@ -84,6 +84,99 @@ function taskPayload(
     };
 }
 
+function useCaptureSettings() {
+    const { data: settings } = useSettings();
+    return {
+        nlpEnabled: settings?.tasks?.intelligence?.nlpEnabled !== false,
+        dateStyle: settings?.dateTime?.dateStyle ?? "mdy",
+    };
+}
+
+function heldSchedule(pick: DayPick | null, value: string) {
+    return pick && pickHolds(pick.for, value) ? pick.schedule : null;
+}
+
+function manualSchedule(picked: ScheduleUpdates | null, value: string) {
+    if (picked) {
+        const { dueDate, scheduledStart, scheduledEnd, recurrenceRule } = picked;
+        return { dueDate, scheduledStart, scheduledEnd, recurrenceRule };
+    }
+    return isTaskLine(value) ? undefined : WORDS_ONLY;
+}
+
+function savesAsTask(draft: { fields: DraftFields } | null, forceTask: boolean) {
+    return draft !== null && (forceTask || isDated(draft.fields));
+}
+
+function submitLabelFor(busy: boolean, asTask: boolean) {
+    if (busy) return asTask ? "Adding…" : "Capturing…";
+    return asTask ? "Add task" : "Capture";
+}
+
+function draftFeedback({
+    pasted,
+    lineCount,
+    busy,
+    error,
+    save,
+}: {
+    pasted: boolean;
+    lineCount: number;
+    busy: boolean;
+    error: boolean;
+    save: (forceTask?: boolean, split?: boolean) => void;
+}) {
+    return (
+        <>
+            {pasted && lineCount > 1 && (
+                <Button variant="secondary" size="md" disabled={busy} onClick={() => save(false, true)}>
+                    Add as {lineCount} thoughts?
+                </Button>
+            )}
+            {error && (
+                <p role="alert" className="text-sm text-twilight-text-muted">
+                    Couldn't save. Your draft is still here.
+                </p>
+            )}
+        </>
+    );
+}
+
+function asTaskButton({
+    disabled,
+    isTouch,
+    save,
+}: {
+    disabled: boolean;
+    isTouch: boolean;
+    save: (forceTask?: boolean) => void;
+}) {
+    return (
+        <Button
+            variant="ghost"
+            size="none"
+            disabled={disabled}
+            aria-keyshortcuts="Meta+Enter Control+Enter"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => save(true)}
+            className={`shrink-0 gap-1 rounded-lg font-sans text-xs font-medium ${isTouch ? "min-h-9 px-2" : "px-1.5 py-1"}`}
+        >
+            {isTouch ? (
+                <>
+                    <Plus size={13} aria-hidden="true" />
+                    As task
+                </>
+            ) : (
+                <>
+                    <kbd className={KEYCAP}>{MOD_KEY}</kbd>
+                    <kbd className={KEYCAP}>↵</kbd>
+                    <span className="ml-0.5">as task</span>
+                </>
+            )}
+        </Button>
+    );
+}
+
 function useCaptureDraft(onSaved?: (item: InboxItem | undefined) => void, storageKey?: string) {
     const [value, setValue] = useState(() => readCaptureDraft(storageKey));
     useEffect(() => {
@@ -103,27 +196,16 @@ function useCaptureDraft(onSaved?: (item: InboxItem | undefined) => void, storag
     const process = useProcessInboxToTask();
     const { data: projects = [] } = useEditableProjects();
     const { data: tags = [] } = useTags();
-    const { data: settings } = useSettings();
-    const nlpEnabled = settings?.tasks?.intelligence?.nlpEnabled !== false;
-    const dateStyle = settings?.dateTime?.dateStyle ?? "mdy";
+    const { nlpEnabled, dateStyle } = useCaptureSettings();
     const { isTouch } = useShellMode();
     const savedCapture = useRef<InboxItem | undefined>(undefined);
     const [pick, setPick] = useState<DayPick | null>(null);
-    const picked = pick && pickHolds(pick.for, value) ? pick.schedule : null;
+    const picked = heldSchedule(pick, value);
     const nlp = useNlpParse({
         input: value,
         projects,
         tags,
-        manual: picked
-            ? {
-                  dueDate: picked.dueDate,
-                  scheduledStart: picked.scheduledStart,
-                  scheduledEnd: picked.scheduledEnd,
-                  recurrenceRule: picked.recurrenceRule,
-              }
-            : isTaskLine(value)
-              ? undefined
-              : WORDS_ONLY,
+        manual: manualSchedule(picked, value),
         capabilities: TASK_FIELDS,
         sourceSurface: "inbox",
         dateStyle,
@@ -167,7 +249,7 @@ function useCaptureDraft(onSaved?: (item: InboxItem | undefined) => void, storag
         const pending = draftFor(forceTask, split);
         const run = async (draft: Awaited<ReturnType<typeof draftFor>>) => {
             setError(false);
-            const task = draft !== null && (forceTask || isDated(draft.fields));
+            const task = savesAsTask(draft, forceTask);
             const retry = savedCapture.current;
             savedCapture.current = undefined;
             setValue((current) => (current === original ? "" : current));
@@ -236,20 +318,7 @@ function useCaptureDraft(onSaved?: (item: InboxItem | undefined) => void, storag
             }
         />
     );
-    const feedback = (
-        <>
-            {pasted && lines.length > 1 && (
-                <Button variant="secondary" size="md" disabled={busy} onClick={() => save(false, true)}>
-                    Add as {lines.length} thoughts?
-                </Button>
-            )}
-            {error && (
-                <p role="alert" className="text-sm text-twilight-text-muted">
-                    Couldn't save. Your draft is still here.
-                </p>
-            )}
-        </>
-    );
+    const feedback = draftFeedback({ pasted, lineCount: lines.length, busy, error, save });
     const focusField = () => {
         const el = input.current;
         el?.focus();
@@ -267,31 +336,8 @@ function useCaptureDraft(onSaved?: (item: InboxItem | undefined) => void, storag
             </ComposerRow>
         </ComposerRows>
     );
-    const taskControl = asTask ? null : (
-        <Button
-            variant="ghost"
-            size="none"
-            disabled={!value.trim() || busy}
-            aria-keyshortcuts="Meta+Enter Control+Enter"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => save(true)}
-            className={`shrink-0 gap-1 rounded-lg font-sans text-xs font-medium ${isTouch ? "min-h-9 px-2" : "px-1.5 py-1"}`}
-        >
-            {isTouch ? (
-                <>
-                    <Plus size={13} aria-hidden="true" />
-                    As task
-                </>
-            ) : (
-                <>
-                    <kbd className={KEYCAP}>{MOD_KEY}</kbd>
-                    <kbd className={KEYCAP}>↵</kbd>
-                    <span className="ml-0.5">as task</span>
-                </>
-            )}
-        </Button>
-    );
-    const submitLabel = busy ? (asTask ? "Adding…" : "Capturing…") : asTask ? "Add task" : "Capture";
+    const taskControl = asTask ? null : asTaskButton({ disabled: !value.trim() || busy, isTouch, save });
+    const submitLabel = submitLabelFor(busy, asTask);
     return {
         value,
         input,
@@ -357,12 +403,13 @@ export const KBD =
 
 const KEYCAP = KBD.replace("text-[10px]", "text-[11px]");
 
+function draftStorageKey(session: ReturnType<typeof useAuthState>["session"]) {
+    return session?.user?.id ? `cadence:capture-draft:${session.user.id}` : undefined;
+}
+
 export function CaptureInput() {
     const { session } = useAuthState();
-    const draft = useCaptureDraft(
-        undefined,
-        session?.user?.id ? `cadence:capture-draft:${session.user.id}` : undefined,
-    );
+    const draft = useCaptureDraft(undefined, draftStorageKey(session));
     const [focused, setFocused] = useState(false);
     const [engaged, setEngaged] = useState(false);
     const hasDraft = draft.value.trim().length > 0;

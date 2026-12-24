@@ -1,5 +1,4 @@
 import type { SharedEvent } from "@cadence/contracts/personal-event";
-import type { ListPerson } from "@cadence/contracts/sharing";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
 import { useMyPicture } from "../../hooks/core/use-settings";
 import {
@@ -9,6 +8,7 @@ import {
     useResetEventLinks,
     useStopSharingEvent,
 } from "../../hooks/sharing/use-share-event";
+import { peopleOrMe } from "./people-or-me";
 import { CopyLinkButton } from "./ShareListDialog";
 import { SharePersonRow, ShareSheetFooter, ShareSheetShell } from "./ShareSheetParts";
 
@@ -32,11 +32,7 @@ function ShareEventBody({
     const removePerson = useRemoveFromEvent();
     const stopSharing = useStopSharingEvent();
 
-    const people: ListPerson[] | undefined =
-        fetched ??
-        (isOwner && !shared && me
-            ? [{ userId: me.id, name: me.name ?? null, image: myPicture, pronouns: null, role: "owner" }]
-            : undefined);
+    const people = peopleOrMe(fetched, isOwner && !shared, me, myPicture);
 
     return (
         <div className="flex flex-col gap-4">

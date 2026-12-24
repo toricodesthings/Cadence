@@ -52,6 +52,90 @@ function ResolvedFooter({ committed, text }: { committed: boolean; text: string 
     );
 }
 
+function phaseOf(state: ProposalCardState): "skeleton" | "resolved" | "interactive" {
+    if (state === "input-streaming") return "skeleton";
+    return state === "output-available" ? "resolved" : "interactive";
+}
+
+function ProposalBody({
+    tone,
+    eyebrow,
+    eyebrowGlyph: EyebrowGlyph,
+    children,
+    primaryLabel,
+    primaryGlyph: PrimaryGlyph,
+    primaryVariant,
+    declineLabel,
+    resolving,
+    writeError,
+    onPrimary,
+    onDecline,
+}: {
+    tone: CardTone;
+    eyebrow: string;
+    eyebrowGlyph: LucideIcon;
+    children: React.ReactNode;
+    primaryLabel: string;
+    primaryGlyph?: LucideIcon;
+    primaryVariant: ButtonVariant;
+    declineLabel: string;
+    resolving?: boolean;
+    writeError?: string | null;
+    onPrimary?: () => void;
+    onDecline?: () => void;
+}) {
+    return (
+        <>
+            <div
+                className={`mb-2.5 flex items-center gap-1.5 font-display text-[11px] font-semibold uppercase tracking-wider ${TONE_EYEBROW[tone]}`}
+            >
+                <EyebrowGlyph size={11} />
+                <span>{eyebrow}</span>
+            </div>
+
+            <div className="space-y-2 text-xs text-twilight-text-soft">{children}</div>
+
+            {writeError ? (
+                <p className="mt-2.5 flex items-center gap-1 text-[11px] text-feedback-error">
+                    <CircleAlert size={12} className="shrink-0" />
+                    {writeError}
+                </p>
+            ) : null}
+
+            <div className="mt-3 flex gap-2">
+                <Button
+                    size="none"
+                    variant={primaryVariant}
+                    className="flex h-8 min-h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold"
+                    disabled={!!resolving}
+                    onClick={onPrimary}
+                >
+                    {resolving ? (
+                        <>
+                            <LoaderCircle size={12} className="animate-spin" />
+                            Saving…
+                        </>
+                    ) : (
+                        <>
+                            {PrimaryGlyph ? <PrimaryGlyph size={12} /> : null}
+                            {writeError ? "Try again" : primaryLabel}
+                        </>
+                    )}
+                </Button>
+                <Button
+                    size="none"
+                    variant="ghost"
+                    className="h-8 min-h-8 rounded-lg px-3 text-xs text-twilight-text-muted hover:bg-twilight-surface-hover"
+                    disabled={!!resolving}
+                    onClick={onDecline}
+                >
+                    {declineLabel}
+                </Button>
+            </div>
+        </>
+    );
+}
+
 export function ProposalCard({
     state,
     tone = "accent",
@@ -88,10 +172,7 @@ export function ProposalCard({
     onDecline?: () => void;
 }) {
     const reduceMotion = useReducedMotion();
-    const disabled = !!resolving;
-
-    const phase: "skeleton" | "resolved" | "interactive" =
-        state === "input-streaming" ? "skeleton" : state === "output-available" ? "resolved" : "interactive";
+    const phase = phaseOf(state);
 
     const fade = {
         initial: reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 },
@@ -119,52 +200,21 @@ export function ProposalCard({
                         role="group"
                         aria-label={ariaLabel}
                     >
-                        <div
-                            className={`mb-2.5 flex items-center gap-1.5 font-display text-[11px] font-semibold uppercase tracking-wider ${TONE_EYEBROW[tone]}`}
+                        <ProposalBody
+                            tone={tone}
+                            eyebrow={eyebrow}
+                            eyebrowGlyph={EyebrowGlyph}
+                            primaryLabel={primaryLabel}
+                            primaryGlyph={PrimaryGlyph}
+                            primaryVariant={primaryVariant}
+                            declineLabel={declineLabel}
+                            resolving={resolving}
+                            writeError={writeError}
+                            onPrimary={onPrimary}
+                            onDecline={onDecline}
                         >
-                            <EyebrowGlyph size={11} />
-                            <span>{eyebrow}</span>
-                        </div>
-
-                        <div className="space-y-2 text-xs text-twilight-text-soft">{children}</div>
-
-                        {writeError ? (
-                            <p className="mt-2.5 flex items-center gap-1 text-[11px] text-feedback-error">
-                                <CircleAlert size={12} className="shrink-0" />
-                                {writeError}
-                            </p>
-                        ) : null}
-
-                        <div className="mt-3 flex gap-2">
-                            <Button
-                                size="none"
-                                variant={primaryVariant}
-                                className="flex h-8 min-h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-semibold"
-                                disabled={disabled}
-                                onClick={onPrimary}
-                            >
-                                {resolving ? (
-                                    <>
-                                        <LoaderCircle size={12} className="animate-spin" />
-                                        Saving…
-                                    </>
-                                ) : (
-                                    <>
-                                        {PrimaryGlyph ? <PrimaryGlyph size={12} /> : null}
-                                        {writeError ? "Try again" : primaryLabel}
-                                    </>
-                                )}
-                            </Button>
-                            <Button
-                                size="none"
-                                variant="ghost"
-                                className="h-8 min-h-8 rounded-lg px-3 text-xs text-twilight-text-muted hover:bg-twilight-surface-hover"
-                                disabled={disabled}
-                                onClick={onDecline}
-                            >
-                                {declineLabel}
-                            </Button>
-                        </div>
+                            {children}
+                        </ProposalBody>
                     </motion.div>
                 )}
             </AnimatePresence>

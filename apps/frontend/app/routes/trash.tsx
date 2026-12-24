@@ -18,6 +18,21 @@ import type { Task } from "@cadence/contracts/task";
 
 const trashedOn = (task: Task) => (task.updatedAt ? `Moved to trash ${formatShortDate(task.updatedAt)}` : null);
 
+function restoreButton(stacked: boolean, onRestore: () => void, title: string) {
+    return (
+        <Button
+            variant={stacked ? "cardPrimary" : "ghost"}
+            size={stacked ? "md" : "sm"}
+            onClick={onRestore}
+            className={stacked ? "flex-1" : "text-forest-green hover:text-forest-green"}
+            aria-label={`Restore "${title}"`}
+        >
+            <RotateCcw size={14} className="mr-1.5" aria-hidden="true" />
+            Restore
+        </Button>
+    );
+}
+
 function TrashActions({ task, stacked = false, onDone }: { task: Task; stacked?: boolean; onDone?: () => void }) {
     const restoreTask = useRestoreTask();
     const deleteTask = useDeleteTask();
@@ -25,20 +40,13 @@ function TrashActions({ task, stacked = false, onDone }: { task: Task; stacked?:
     const size = stacked ? "md" : "sm";
     const wide = stacked ? "flex-1" : "";
 
-    const restore = (
-        <Button
-            variant={stacked ? "cardPrimary" : "ghost"}
-            size={size}
-            onClick={() => {
-                restoreTask.mutate(task.id);
-                onDone?.();
-            }}
-            className={stacked ? wide : "text-forest-green hover:text-forest-green"}
-            aria-label={`Restore "${task.title}"`}
-        >
-            <RotateCcw size={14} className="mr-1.5" aria-hidden="true" />
-            Restore
-        </Button>
+    const restore = restoreButton(
+        stacked,
+        () => {
+            restoreTask.mutate(task.id);
+            onDone?.();
+        },
+        task.title,
     );
 
     if (confirmDelete) {
@@ -145,6 +153,40 @@ function EmptyTrashButton({ compact }: { compact: boolean }) {
     );
 }
 
+function trashList({
+    isLoading,
+    tasks,
+    compact,
+    onOpen,
+}: {
+    isLoading: boolean;
+    tasks: Task[] | undefined;
+    compact: boolean;
+    onOpen: (id: string) => void;
+}) {
+    if (isLoading) return <TaskListSkeleton />;
+    if (tasks && tasks.length > 0) {
+        return (
+            <div className="space-y-2">
+                {tasks.map((task) => (
+                    <TrashTaskRow key={task.id} task={task} onOpen={compact ? () => onOpen(task.id) : undefined} />
+                ))}
+            </div>
+        );
+    }
+    return (
+        <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
+            <div className="w-16 h-16 rounded-full bg-twilight-surface ring-1 ring-twilight-border flex items-center justify-center mb-6">
+                <Trash2 size={24} className="text-twilight-text-muted" />
+            </div>
+            <h3 className="text-lg font-medium text-twilight-text mb-2">Trash is empty</h3>
+            <p className="text-twilight-text-muted text-sm max-w-sm">
+                When you move tasks to trash, they&apos;ll appear here for recovery.
+            </p>
+        </div>
+    );
+}
+
 export default function TrashView() {
     const shell = useShellMode();
     const { data: tasks, isLoading, isFetching, loadMore } = usePagedTasks("ARCHIVED");
@@ -177,29 +219,7 @@ export default function TrashView() {
                         </p>
                     </div>
 
-                    {isLoading ? (
-                        <TaskListSkeleton />
-                    ) : hasTasks ? (
-                        <div className="space-y-2">
-                            {tasks!.map((task) => (
-                                <TrashTaskRow
-                                    key={task.id}
-                                    task={task}
-                                    onOpen={shell.isCompact ? () => setOpenId(task.id) : undefined}
-                                />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
-                            <div className="w-16 h-16 rounded-full bg-twilight-surface ring-1 ring-twilight-border flex items-center justify-center mb-6">
-                                <Trash2 size={24} className="text-twilight-text-muted" />
-                            </div>
-                            <h3 className="text-lg font-medium text-twilight-text mb-2">Trash is empty</h3>
-                            <p className="text-twilight-text-muted text-sm max-w-sm">
-                                When you move tasks to trash, they&apos;ll appear here for recovery.
-                            </p>
-                        </div>
-                    )}
+                    {trashList({ isLoading, tasks, compact: shell.isCompact, onOpen: setOpenId })}
                     <ShowOlder loadMore={loadMore} isFetching={isFetching} />
                 </PageContent>
             </ScrollAreaWrapper>

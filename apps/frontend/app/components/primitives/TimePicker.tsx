@@ -50,12 +50,16 @@ function hourMinute(digits: string): [number, number] | null {
     return Number.isNaN(h) || Number.isNaN(m) || m > 59 ? null : [h, m];
 }
 
+function afternoonOffset(current: string) {
+    const curH = Number(current.split(":")[0]);
+    return Number.isNaN(curH) || curH < 12 ? 0 : 12;
+}
+
 function to24Hour(h: number, period: "AM" | "PM" | null, current: string, is24h: boolean): number | null {
     if (period) return h < 1 || h > 12 ? null : (h % 12) + (period === "PM" ? 12 : 0);
     if (h > 23) return null;
     if (is24h || h < 1 || h > 12) return h;
-    const curH = Number(current.split(":")[0]);
-    return (h % 12) + (Number.isNaN(curH) || curH < 12 ? 0 : 12);
+    return (h % 12) + afternoonOffset(current);
 }
 
 function parseTimeInput(raw: string, current: string, is24h: boolean): string | null {

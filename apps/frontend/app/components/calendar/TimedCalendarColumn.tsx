@@ -34,6 +34,32 @@ export function useOpenAtHour(startHour: number, day?: string) {
     return ref;
 }
 
+function timedPreview(preview: TimelineProps["activeDropPreview"], dateStr: string) {
+    return preview?.kind === "timed" && preview.dateStr === dateStr ? preview : null;
+}
+
+function dropTint(preview: TimelineProps["activeDropPreview"], dateStr: string): string {
+    return preview?.dateStr === dateStr ? "bg-twilight-border/10" : "";
+}
+
+function DraftGhost({ placement, dateStr }: { placement: TimelineProps["draftPlacement"]; dateStr: string }) {
+    if (placement?.dateStr !== dateStr) return null;
+    return (
+        <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1 right-1 z-15 flex items-center rounded-xl border border-dashed border-accent-primary/30 bg-accent-primary/10 px-3"
+            style={{
+                top: minuteToPx(placement.startMinute),
+                height: minuteToPx(placement.endMinute - placement.startMinute),
+            }}
+        >
+            <span className="text-[12px] font-medium text-accent-primary/70">
+                {minutesToWallTime(placement.startMinute)} – {minutesToWallTime(placement.endMinute)}
+            </span>
+        </div>
+    );
+}
+
 export function TimedCalendarColumn({
     dateStr,
     tasks,
@@ -57,6 +83,7 @@ export function TimedCalendarColumn({
     const ref = useRef<HTMLDivElement>(null);
     const [contextMinute, setContextMinute] = useState<number | null>(null);
     const layouts = useMemo(() => buildTimedTaskLayouts(tasks), [tasks]);
+    const dropPreview = timedPreview(activeDropPreview, dateStr);
     const minuteAt = (e: { clientY: number }) => {
         const rect = ref.current?.getBoundingClientRect();
         if (!rect) return 9 * 60;
@@ -106,7 +133,7 @@ export function TimedCalendarColumn({
                 <div
                     ref={ref}
                     data-calendar-column={dateStr}
-                    className={`relative min-w-0 flex-1 cursor-pointer transition-colors duration-150 ${className} ${isToday ? "calendar-today-column" : ""} ${activeDropPreview?.dateStr === dateStr ? "bg-twilight-border/10" : ""}`}
+                    className={`relative min-w-0 flex-1 cursor-pointer transition-colors duration-150 ${className} ${isToday ? "calendar-today-column" : ""} ${dropTint(activeDropPreview, dateStr)}`}
                     style={{ height: DAY_GRID_HEIGHT }}
                     onContextMenu={(e) => {
                         if (!(e.target as HTMLElement).closest("[data-task-chip]")) setContextMinute(minuteAt(e));
@@ -118,14 +145,7 @@ export function TimedCalendarColumn({
                         onClick={(e) => create(e.detail === 0 ? 9 * 60 : minuteAt(e), "task", e.clientX, e.clientY)}
                         className="absolute inset-0 cursor-pointer bg-transparent"
                     />
-                    <TimeSlotDropLayer
-                        dateStr={dateStr}
-                        activeMinutes={
-                            activeDropPreview?.kind === "timed" && activeDropPreview.dateStr === dateStr
-                                ? (activeDropPreview.startMinutes ?? null)
-                                : null
-                        }
-                    />
+                    <TimeSlotDropLayer dateStr={dateStr} activeMinutes={dropPreview?.startMinutes ?? null} />
                     {Array.from({ length: 48 }, (_, i) => (
                         <div
                             key={i}
@@ -134,9 +154,7 @@ export function TimedCalendarColumn({
                             style={{ top: minuteToPx(i * 30) }}
                         />
                     ))}
-                    {activeDropPreview?.kind === "timed" && activeDropPreview.dateStr === dateStr ? (
-                        <TimedDropPreview preview={activeDropPreview} />
-                    ) : null}
+                    {dropPreview ? <TimedDropPreview preview={dropPreview} /> : null}
                     {layouts.map((layout) =>
                         layout.marker === "badge" ? (
                             <RoutineBadge
@@ -171,21 +189,7 @@ export function TimedCalendarColumn({
                             />
                         ),
                     )}
-                    {draftPlacement?.dateStr === dateStr ? (
-                        <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute left-1 right-1 z-15 flex items-center rounded-xl border border-dashed border-accent-primary/30 bg-accent-primary/10 px-3"
-                            style={{
-                                top: minuteToPx(draftPlacement.startMinute),
-                                height: minuteToPx(draftPlacement.endMinute - draftPlacement.startMinute),
-                            }}
-                        >
-                            <span className="text-[12px] font-medium text-accent-primary/70">
-                                {minutesToWallTime(draftPlacement.startMinute)} –{" "}
-                                {minutesToWallTime(draftPlacement.endMinute)}
-                            </span>
-                        </div>
-                    ) : null}
+                    <DraftGhost placement={draftPlacement} dateStr={dateStr} />
                     {isToday ? <CurrentTimeIndicator /> : null}
                 </div>
             </ContextMenu.Trigger>

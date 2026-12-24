@@ -11,45 +11,58 @@ import { withOfflineSupport } from "../../lib/api/offline-mutation";
 import { toastError } from "../../lib/utils/error-toast";
 import { clientIdFor } from "../../lib/api/optimistic-id";
 
-function optimisticHabitFrom(input: InsertHabit): Habit {
+function scheduleModeFor(times: InsertHabit["times"], steps: InsertHabit["steps"]): Habit["scheduleMode"] {
+    if (times?.length && times.length >= 2) return "times";
+    return steps?.length ? "steps" : "simple";
+}
+
+function optimisticTimingFrom(input: InsertHabit) {
     const {
-        description = null,
         steps = null,
         targetTime = null,
         reminderEnabled = false,
-        colorAccent = "lantern",
         targetTimes = null,
         times = null,
+        pausedUntil = null,
+    } = input;
+    return {
+        steps,
+        scheduleMode: scheduleModeFor(times, steps),
+        targetTime,
+        reminderEnabled,
+        targetTimes,
+        times,
+        pausedUntil,
+    };
+}
+
+function optimisticHabitFrom(input: InsertHabit): Habit {
+    const {
+        description = null,
+        colorAccent = "lantern",
         emoji = null,
         projectId = null,
         sortOrder = Number.MAX_SAFE_INTEGER,
-        pausedUntil = null,
         tagIds = [],
     } = input;
     return {
+        ...optimisticTimingFrom(input),
         id: clientIdFor(input),
         userId: "",
         title: input.title,
         description,
         archived: false,
         notes: null,
-        steps,
         recurrenceRule: input.recurrenceRule,
-        scheduleMode: times?.length && times.length >= 2 ? "times" : steps?.length ? "steps" : "simple",
-        targetTime,
-        reminderEnabled,
         colorAccent,
         totalCompletions: 0,
         currentStreak: 0,
         longestStreak: 0,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        targetTimes,
-        times,
         emoji,
         projectId,
         sortOrder,
-        pausedUntil,
         tagIds,
         logs: [],
     };

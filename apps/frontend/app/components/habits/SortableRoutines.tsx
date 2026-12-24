@@ -18,6 +18,16 @@ import { useReducedMotionSetting } from "../../hooks/ui/use-reduced-motion";
 
 const SLIDE = { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 
+function orderWrites(next: Habit[], to: number, custom: boolean, movedId: string) {
+    const [prev, after] = [next[to - 1]?.sortOrder, next[to + 1]?.sortOrder];
+    const mid = computeMidpointIndex(prev, after, 0);
+    const fits = custom && (prev === undefined || mid > prev) && (after === undefined || mid < after);
+    if (fits) return [{ id: movedId, sortOrder: mid }];
+    return next
+        .map((habit, index) => ({ id: habit.id, sortOrder: computeGappedOrderIndex(index + 1) }))
+        .filter((write, index) => next[index].sortOrder !== write.sortOrder);
+}
+
 export function SortableRoutines({
     habits,
     sort,
@@ -50,14 +60,7 @@ export function SortableRoutines({
         setHeld(next.map((habit) => habit.id));
         if (sort !== "custom") onSortChange("custom");
 
-        const [prev, after] = [next[to - 1]?.sortOrder, next[to + 1]?.sortOrder];
-        const mid = computeMidpointIndex(prev, after, 0);
-        const fits = sort === "custom" && (prev === undefined || mid > prev) && (after === undefined || mid < after);
-        const writes = fits
-            ? [{ id: String(active.id), sortOrder: mid }]
-            : next
-                  .map((habit, index) => ({ id: habit.id, sortOrder: computeGappedOrderIndex(index + 1) }))
-                  .filter((write, index) => next[index].sortOrder !== write.sortOrder);
+        const writes = orderWrites(next, to, sort === "custom", String(active.id));
         void Promise.allSettled(writes.map((write) => updateHabit.mutateAsync(write))).finally(() => setHeld(null));
     };
 

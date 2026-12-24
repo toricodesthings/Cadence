@@ -180,6 +180,119 @@ function EmptyDay({ dateIso, isToday, now, onAddAt }: EmptyDayProps) {
     );
 }
 
+function ReadyPrompt({
+    hasReady = false,
+    upcomingDay,
+    onOpenReady,
+}: {
+    hasReady?: boolean;
+    upcomingDay: boolean;
+    onOpenReady?: () => void;
+}) {
+    if (!(hasReady && upcomingDay && onOpenReady)) return null;
+    return (
+        <button
+            type="button"
+            onClick={onOpenReady}
+            className="mx-1 mt-3 flex min-h-11 w-[calc(100%-0.5rem)] cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-accent-primary/30 px-3 text-left text-[13px] text-twilight-text-soft transition-colors hover:bg-accent-primary/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+        >
+            <Inbox size={15} className="shrink-0 text-accent-primary" aria-hidden="true" />
+            <span className="flex-1">Things are ready to place</span>
+            <span className="text-accent-primary">Place here</span>
+        </button>
+    );
+}
+
+type RenderRow = (task: Task, past?: boolean) => React.ReactNode;
+type SetOpen = React.Dispatch<React.SetStateAction<boolean>>;
+
+function AnyTimeSection({
+    allDay,
+    row,
+    open,
+    setOpen,
+}: {
+    allDay: Task[];
+    row: RenderRow;
+    open: boolean;
+    setOpen: SetOpen;
+}) {
+    if (allDay.length === 0) return null;
+    const allDayOpen = allDay.filter((task) => !(task.isHabit && task.state === "COMPLETE"));
+    const allDayDone = allDay.filter((task) => task.isHabit && task.state === "COMPLETE");
+    return (
+        <section aria-label="Any time">
+            <h3 className={SECTION_LABEL}>Any time</h3>
+            {allDayOpen.map((task) => row(task))}
+            {allDayDone.length > 0 ? (
+                <Fold label={`${allDayDone.length} done`} open={open} setOpen={setOpen}>
+                    {allDayDone.map((task) => row(task))}
+                </Fold>
+            ) : null}
+        </section>
+    );
+}
+
+const hasTimeline = (earlier: Task[], upcoming: Task[], isToday: boolean) =>
+    earlier.length > 0 || upcoming.length > 0 || isToday;
+
+type TimelineSectionProps = {
+    now: Date;
+    isToday: boolean;
+    earlier: Task[];
+    upcoming: Task[];
+    gapsAfter: Map<string, FreeGap>;
+    current: Task | null;
+    next: Task | null;
+    headed: boolean;
+    showEarlier: boolean;
+    setShowEarlier: SetOpen;
+    row: RenderRow;
+    onAddAt: DayAgendaProps["onAddAt"];
+};
+
+function Timeline({
+    now,
+    isToday,
+    earlier,
+    upcoming,
+    gapsAfter,
+    current,
+    next,
+    headed,
+    showEarlier,
+    setShowEarlier,
+    row,
+    onAddAt,
+}: TimelineSectionProps) {
+    if (!hasTimeline(earlier, upcoming, isToday)) return null;
+    const nowIndex = isToday ? upcoming.findIndex((task) => itemStart(task) > now) : -2;
+    const gapRow = (gap: FreeGap) => <GapRow key={`gap-${gap.afterId}`} gap={gap} onAddAt={onAddAt} />;
+    const nowLine = <NowLine key="now" now={now} current={current} next={next} gapAfterNow={gapsAfter.has("now")} />;
+    const nowGap = isToday ? gapsAfter.get("now") : undefined;
+
+    return (
+        <section aria-label="Timeline">
+            {headed ? <h3 className={SECTION_LABEL}>Timeline</h3> : null}
+            {earlier.length > 0 ? (
+                <Fold label="Earlier today" open={showEarlier} setOpen={setShowEarlier}>
+                    {earlier.map((task) => row(task, true))}
+                </Fold>
+            ) : null}
+            {isToday && (nowIndex === 0 || upcoming.length === 0) ? nowLine : null}
+            {nowGap ? gapRow(nowGap) : null}
+            {upcoming.map((task, index) => (
+                <Fragment key={task.id}>
+                    {isToday && index === nowIndex && index > 0 ? nowLine : null}
+                    {row(task)}
+                    {gapsAfter.get(task.id) ? gapRow(gapsAfter.get(task.id)!) : null}
+                    {isToday && nowIndex === -1 && index === upcoming.length - 1 ? nowLine : null}
+                </Fragment>
+            ))}
+        </section>
+    );
+}
+
 export function DayAgenda({
     dateIso,
     tasks,
@@ -187,7 +300,7 @@ export function DayAgenda({
     isBirthday = false,
     personalEvents = [],
     routineEmoji,
-    hasReady = false,
+    hasReady,
     onOpenReady,
     onAddAt,
     dragActive,
@@ -228,9 +341,6 @@ export function DayAgenda({
         };
     }, [isToday, now, tasks]);
 
-    const allDayOpen = allDay.filter((task) => !(task.isHabit && task.state === "COMPLETE"));
-    const allDayDone = allDay.filter((task) => task.isHabit && task.state === "COMPLETE");
-    const nowIndex = isToday ? upcoming.findIndex((task) => itemStart(task) > now) : -2;
     const hasMarkers = holidays.length > 0 || isBirthday || personalEvents.length > 0;
     const isEmpty = tasks.length === 0;
 
@@ -248,62 +358,34 @@ export function DayAgenda({
         />
     );
 
-    const gapRow = (gap: FreeGap) => <GapRow key={`gap-${gap.afterId}`} gap={gap} onAddAt={onAddAt} />;
-    const nowLine = <NowLine key="now" now={now} current={current} next={next} gapAfterNow={gapsAfter.has("now")} />;
-    const nowGap = isToday ? gapsAfter.get("now") : undefined;
-
     return (
         <div ref={scrollRef} onScroll={handleScroll} className="touch-scroll-y h-full min-h-0 px-3 pb-36">
             {hasMarkers ? (
                 <DayMarkerPills holidays={holidays} isBirthday={isBirthday} personalEvents={personalEvents} />
             ) : null}
 
-            {hasReady && dateIso >= todayIso && onOpenReady ? (
-                <button
-                    type="button"
-                    onClick={onOpenReady}
-                    className="mx-1 mt-3 flex min-h-11 w-[calc(100%-0.5rem)] cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-accent-primary/30 px-3 text-left text-[13px] text-twilight-text-soft transition-colors hover:bg-accent-primary/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                >
-                    <Inbox size={15} className="shrink-0 text-accent-primary" aria-hidden="true" />
-                    <span className="flex-1">Things are ready to place</span>
-                    <span className="text-accent-primary">Place here</span>
-                </button>
-            ) : null}
+            <ReadyPrompt hasReady={hasReady} upcomingDay={dateIso >= todayIso} onOpenReady={onOpenReady} />
 
             {isEmpty ? <EmptyDay dateIso={dateIso} isToday={isToday} now={now} onAddAt={onAddAt} /> : null}
 
-            {allDay.length > 0 ? (
-                <section aria-label="Any time">
-                    <h3 className={SECTION_LABEL}>Any time</h3>
-                    {allDayOpen.map((task) => row(task))}
-                    {allDayDone.length > 0 ? (
-                        <Fold label={`${allDayDone.length} done`} open={showDoneRoutines} setOpen={setShowDoneRoutines}>
-                            {allDayDone.map((task) => row(task))}
-                        </Fold>
-                    ) : null}
-                </section>
-            ) : null}
+            <AnyTimeSection allDay={allDay} row={row} open={showDoneRoutines} setOpen={setShowDoneRoutines} />
 
-            {!isEmpty && (earlier.length > 0 || upcoming.length > 0 || isToday) ? (
-                <section aria-label="Timeline">
-                    {allDay.length > 0 || hasMarkers ? <h3 className={SECTION_LABEL}>Timeline</h3> : null}
-                    {earlier.length > 0 ? (
-                        <Fold label="Earlier today" open={showEarlier} setOpen={setShowEarlier}>
-                            {earlier.map((task) => row(task, true))}
-                        </Fold>
-                    ) : null}
-                    {isToday && (nowIndex === 0 || upcoming.length === 0) ? nowLine : null}
-                    {nowGap ? gapRow(nowGap) : null}
-                    {upcoming.map((task, index) => (
-                        <Fragment key={task.id}>
-                            {isToday && index === nowIndex && index > 0 ? nowLine : null}
-                            {row(task)}
-                            {gapsAfter.get(task.id) ? gapRow(gapsAfter.get(task.id)!) : null}
-                            {isToday && nowIndex === -1 && index === upcoming.length - 1 ? nowLine : null}
-                        </Fragment>
-                    ))}
-                </section>
-            ) : null}
+            {isEmpty ? null : (
+                <Timeline
+                    now={now}
+                    isToday={isToday}
+                    earlier={earlier}
+                    upcoming={upcoming}
+                    gapsAfter={gapsAfter}
+                    current={current}
+                    next={next}
+                    headed={allDay.length > 0 || hasMarkers}
+                    showEarlier={showEarlier}
+                    setShowEarlier={setShowEarlier}
+                    row={row}
+                    onAddAt={onAddAt}
+                />
+            )}
         </div>
     );
 }

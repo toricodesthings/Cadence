@@ -62,6 +62,13 @@ const offerDismissed = () => {
     }
 };
 
+const browserAlertsOn = (settings: ReturnType<typeof useSettings>["data"]) => settings?.notifications?.browser ?? false;
+
+function assumedDevice(loaded: boolean, device: Device | undefined, permission: NotificationPermissionState) {
+    if (loaded) return device;
+    return device ?? (readLocalEnabled() && permission === "granted" ? { enabled: true, push: false } : undefined);
+}
+
 export function useDeviceDelivery() {
     const local = useSyncExternalStore(store.subscribe, store.get, store.get);
     const { data: settings } = useSettings();
@@ -70,7 +77,7 @@ export function useDeviceDelivery() {
     const queryClient = useQueryClient();
     const { authReady, isAuthenticated, session } = useAuthState();
     const userId = session?.user.id;
-    const accountOn = settings?.notifications?.browser ?? false;
+    const accountOn = browserAlertsOn(settings);
     const iosTab = !IS_DESKTOP_RUNTIME && isIosTab();
 
     const devicesKey = useMemo(() => queryKeys.settings.devices(userId), [userId]);
@@ -88,10 +95,7 @@ export function useDeviceDelivery() {
     const thisInstallId = installId();
     const thisDevice = devices.find((device) => device.installId === thisInstallId);
 
-    const assumed = devicesLoaded
-        ? thisDevice
-        : (thisDevice ??
-          (readLocalEnabled() && local.permission === "granted" ? { enabled: true, push: false } : undefined));
+    const assumed = assumedDevice(devicesLoaded, thisDevice, local.permission);
     useEffect(() => {
         if (devicesLoaded) writeLocalEnabled(!!thisDevice?.enabled);
     }, [devicesLoaded, thisDevice?.enabled]);

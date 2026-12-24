@@ -20,6 +20,42 @@ import { EmojiMarkButton } from "../shared/EmojiMarkButton";
 import { Reveal } from "../shared/Reveal";
 import { PersonalEventDetailsFields } from "./PersonalEventDetailsFields";
 
+function reminderSummary(monthDayLabel: string, isOwner: boolean, notify: boolean): string {
+    return `${monthDayLabel} · ${!isOwner ? "Remind me" : "Reminder"} ${notify ? "on" : "off"}`;
+}
+
+const swatchValue = (color: MaybeSharedEvent["color"]) => (eventToneColor(color) ? color! : "");
+
+function RemoveEventButton({
+    isOwner,
+    onDelete,
+    onRemoveFromMyEvents,
+}: {
+    isOwner: boolean;
+    onDelete: () => void;
+    onRemoveFromMyEvents?: () => void;
+}) {
+    return (
+        <Button
+            variant="ghost"
+            size="none"
+            type="button"
+            onClick={isOwner ? onDelete : (onRemoveFromMyEvents ?? onDelete)}
+            className={`${PANEL_TRIGGER} shrink-0 font-normal text-feedback-error`}
+        >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-feedback-error/10">
+                {isOwner ? <Trash2 size={16} aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">{isOwner ? "Delete event" : "Remove from my events"}</span>
+                <span className="block text-xs text-twilight-text-muted">
+                    {isOwner ? "Remove this event from every year." : "Remove this shared date from your calendar."}
+                </span>
+            </span>
+        </Button>
+    );
+}
+
 export function PersonalEventEditor({
     event,
     onChange,
@@ -95,7 +131,7 @@ export function PersonalEventEditor({
                     <PanelTrigger
                         icon={SlidersHorizontal}
                         title="Details"
-                        summary={`${summary.monthDayLabel} · ${!isOwner ? "Remind me" : "Reminder"} ${event.notify ? "on" : "off"}`}
+                        summary={reminderSummary(summary.monthDayLabel, isOwner, event.notify)}
                         onOpen={() => setDetailsOpen(true)}
                     />
                 ) : null}
@@ -119,7 +155,7 @@ export function PersonalEventEditor({
                     <FieldBlock icon={Palette} label="Colour">
                         <Swatches
                             options={EVENT_SWATCHES}
-                            value={eventToneColor(event.color) ? event.color! : ""}
+                            value={swatchValue(event.color)}
                             onChange={(color) => onChange({ color: color || null })}
                         />
                     </FieldBlock>
@@ -140,27 +176,7 @@ export function PersonalEventEditor({
                         </span>
                     </Button>
                 ) : null}
-                <Button
-                    variant="ghost"
-                    size="none"
-                    type="button"
-                    onClick={isOwner ? onDelete : (onRemoveFromMyEvents ?? onDelete)}
-                    className={`${PANEL_TRIGGER} shrink-0 font-normal text-feedback-error`}
-                >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-feedback-error/10">
-                        {isOwner ? <Trash2 size={16} aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium">
-                            {isOwner ? "Delete event" : "Remove from my events"}
-                        </span>
-                        <span className="block text-xs text-twilight-text-muted">
-                            {isOwner
-                                ? "Remove this event from every year."
-                                : "Remove this shared date from your calendar."}
-                        </span>
-                    </span>
-                </Button>
+                <RemoveEventButton isOwner={isOwner} onDelete={onDelete} onRemoveFromMyEvents={onRemoveFromMyEvents} />
                 <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-1">
                     <EventPeopleLine event={event} className="!text-xs" />
                 </div>

@@ -18,6 +18,8 @@ import { RangeSlider } from "./RangeSlider";
 const KINDS = {
     background: {
         aspect: 16 / 9,
+        stage: "aspect-[16/9]",
+        cropShape: "rect",
         title: "Position your background",
         confirm: "Set background",
         alt: "Preview of your background crop",
@@ -26,6 +28,8 @@ const KINDS = {
     },
     picture: {
         aspect: 1,
+        stage: "aspect-square sm:mx-auto sm:max-w-sm",
+        cropShape: "round",
         title: "Your picture in Cadence",
         confirm: "Apply",
         alt: "Preview of your picture crop",
@@ -74,6 +78,7 @@ export function PhotoCropDialog({ kind = "background", file, isUploading, onCanc
     const [error, setError] = useState<string | null>(null);
     const confirming = useRef(false);
     const busy = cropping || isUploading;
+    const locked = !source || busy;
 
     useEffect(() => {
         if (!file) return;
@@ -138,13 +143,13 @@ export function PhotoCropDialog({ kind = "background", file, isUploading, onCanc
 
                 <div
                     data-sheet-no-drag
-                    className={`relative ${kind === "picture" ? "aspect-square sm:mx-auto sm:max-w-sm" : "aspect-[16/9]"} w-full touch-none select-none overflow-hidden rounded-2xl bg-twilight-deep ring-1 ring-on-photo/10`}
+                    className={`relative ${copy.stage} w-full touch-none select-none overflow-hidden rounded-2xl bg-twilight-deep ring-1 ring-on-photo/10`}
                 >
                     {source ? (
                         <Cropper
                             image={source.url}
                             aspect={copy.aspect}
-                            cropShape={kind === "picture" ? "round" : "rect"}
+                            cropShape={copy.cropShape}
                             objectFit="cover"
                             crop={crop}
                             zoom={zoom}
@@ -167,7 +172,7 @@ export function PhotoCropDialog({ kind = "background", file, isUploading, onCanc
                     {busy && <BusyOverlay label={isUploading ? "Uploading…" : "Preparing your photo…"} />}
                 </div>
 
-                <fieldset disabled={!source || busy} className="flex min-w-0 flex-col gap-3">
+                <fieldset disabled={locked} className="flex min-w-0 flex-col gap-3">
                     <div className="flex items-center gap-3">
                         <ZoomIn size={14} className="shrink-0 text-twilight-text-muted" aria-hidden="true" />
                         <RangeSlider
@@ -210,7 +215,7 @@ export function PhotoCropDialog({ kind = "background", file, isUploading, onCanc
                     <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>
                         Cancel
                     </Button>
-                    <Button type="button" onClick={handleConfirm} disabled={!source || !area || busy}>
+                    <Button type="button" onClick={handleConfirm} disabled={locked || !area}>
                         {copy.confirm}
                     </Button>
                 </DialogFooter>

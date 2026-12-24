@@ -55,6 +55,10 @@ function subdivisionLabelOf(
     return subdivisions?.find((subdivision) => subdivision.code === code)?.label ?? place?.subdivisionName ?? code;
 }
 
+function holidaysEnabled(settings: ReturnType<typeof useSettings>["data"]) {
+    return settings?.calendar?.holidays?.enabled ?? true;
+}
+
 export function useHolidayOverlay({
     start,
     end,
@@ -69,7 +73,7 @@ export function useHolidayOverlay({
     const updateSettings = useUpdateSettings();
     const location = useUserLocation();
     const locale = getPreferredLocale();
-    const enabled = settings?.calendar?.holidays?.enabled ?? true;
+    const enabled = holidaysEnabled(settings);
     const place = location.place;
     const year = Number.parseInt(start.slice(0, 4), 10);
 

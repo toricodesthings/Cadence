@@ -42,6 +42,7 @@ import type { Task } from "@cadence/contracts/task";
 import type { Tag } from "@cadence/contracts/tag";
 import { BoardCanvas } from "../shared/BoardCanvas";
 import { ManageSectionsButton } from "../tasks/ProjectSheets";
+import { resolveDrop } from "./drop-position";
 
 interface KanbanBoardProps {
     tasks: Task[];
@@ -53,6 +54,65 @@ interface KanbanBoardProps {
     onActiveSectionChange?: (id: string) => void;
     onManageSections?: () => void;
     hideEmptySections?: boolean;
+}
+
+type ColumnActions = {
+    onRename?: (name: string) => void;
+    onDelete?: () => void;
+    onMove?: (by: -1 | 1) => void;
+    first?: boolean;
+    last?: boolean;
+};
+
+function columnMenu({
+    section,
+    onRename,
+    onDelete,
+    onMove,
+    first,
+    last,
+    setIsRenaming,
+}: ColumnActions & {
+    section: { id: string; name: string };
+    setIsRenaming: (renaming: boolean) => void;
+}) {
+    if (section.id === "ungrouped" || !onRename || !onDelete) return null;
+    return (
+        <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+                <button
+                    type="button"
+                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 touch-reveal hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:opacity-100"
+                    aria-label={`Open actions for column ${section.name}`}
+                >
+                    <EllipsisVertical size={16} aria-hidden="true" />
+                </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content align="end" sideOffset={4}>
+                <DropdownMenu.Item onClick={() => setIsRenaming(true)}>
+                    <Pencil size={14} className="text-twilight-text-muted shrink-0" />
+                    Rename
+                </DropdownMenu.Item>
+                <DropdownMenu.Item disabled={first} onSelect={() => onMove?.(-1)}>
+                    <ArrowLeft size={14} className="text-twilight-text-muted shrink-0" />
+                    Move left
+                </DropdownMenu.Item>
+                <DropdownMenu.Item disabled={last} onSelect={() => onMove?.(1)}>
+                    <ArrowRight size={14} className="text-twilight-text-muted shrink-0" />
+                    Move right
+                </DropdownMenu.Item>
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item onClick={onDelete} className="text-feedback-error focus:text-feedback-error">
+                    <Trash2 size={14} className="shrink-0" />
+                    Delete
+                </DropdownMenu.Item>
+            </DropdownMenu.Content>
+        </DropdownMenu.Root>
+    );
+}
+
+function renameDialog(task: Task | null, setTask: (task: Task | null) => void) {
+    return <RenameTaskDialog taskId={task?.id ?? null} currentName={task?.title ?? ""} onClose={() => setTask(null)} />;
 }
 
 function KanbanColumn({
@@ -70,18 +130,13 @@ function KanbanColumn({
     grip,
     projectId,
     canEdit = true,
-}: {
+}: ColumnActions & {
     section: TaskSection | { id: "ungrouped"; name: string };
     tasks: Task[];
     subtasksByTaskId: Record<string, Subtask[]>;
     tagsByTaskId: Record<string, Tag[]>;
     selectedTaskId?: string | null;
     onSelectTask?: (id: string) => void;
-    onRename?: (name: string) => void;
-    onDelete?: () => void;
-    onMove?: (by: -1 | 1) => void;
-    first?: boolean;
-    last?: boolean;
     grip?: React.ReactNode;
     projectId?: string | null;
     canEdit?: boolean;
@@ -130,41 +185,7 @@ function KanbanColumn({
                 )}
 
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center">
-                    {section.id !== "ungrouped" && onRename && onDelete ? (
-                        <DropdownMenu.Root>
-                            <DropdownMenu.Trigger asChild>
-                                <button
-                                    type="button"
-                                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-[opacity,color,background-color] group-hover:opacity-100 touch-reveal hover:bg-wash/[0.05] hover:text-twilight-text focus-visible:opacity-100"
-                                    aria-label={`Open actions for column ${section.name}`}
-                                >
-                                    <EllipsisVertical size={16} aria-hidden="true" />
-                                </button>
-                            </DropdownMenu.Trigger>
-                            <DropdownMenu.Content align="end" sideOffset={4}>
-                                <DropdownMenu.Item onClick={() => setIsRenaming(true)}>
-                                    <Pencil size={14} className="text-twilight-text-muted shrink-0" />
-                                    Rename
-                                </DropdownMenu.Item>
-                                <DropdownMenu.Item disabled={first} onSelect={() => onMove?.(-1)}>
-                                    <ArrowLeft size={14} className="text-twilight-text-muted shrink-0" />
-                                    Move left
-                                </DropdownMenu.Item>
-                                <DropdownMenu.Item disabled={last} onSelect={() => onMove?.(1)}>
-                                    <ArrowRight size={14} className="text-twilight-text-muted shrink-0" />
-                                    Move right
-                                </DropdownMenu.Item>
-                                <DropdownMenu.Separator />
-                                <DropdownMenu.Item
-                                    onClick={onDelete}
-                                    className="text-feedback-error focus:text-feedback-error"
-                                >
-                                    <Trash2 size={14} className="shrink-0" />
-                                    Delete
-                                </DropdownMenu.Item>
-                            </DropdownMenu.Content>
-                        </DropdownMenu.Root>
-                    ) : null}
+                    {columnMenu({ section, onRename, onDelete, onMove, first, last, setIsRenaming })}
                 </div>
             </div>
 
@@ -213,12 +234,130 @@ function KanbanColumn({
                 </div>
             )}
 
-            <RenameTaskDialog
-                taskId={renamingTask?.id ?? null}
-                currentName={renamingTask?.title ?? ""}
-                onClose={() => setRenamingTask(null)}
+            {renameDialog(renamingTask, setRenamingTask)}
+        </div>
+    );
+}
+
+type BoardColumn = {
+    id: string;
+    name: string;
+    tasks: Task[];
+    section: TaskSection | { id: "ungrouped"; name: string };
+};
+
+function compactBoard({
+    visibleColumns,
+    activeSectionId,
+    onActiveSectionChange,
+    onManageSections,
+    selectedTaskId,
+    onSelectTask,
+}: Pick<KanbanBoardProps, "activeSectionId" | "onActiveSectionChange" | "onManageSections" | "selectedTaskId"> & {
+    visibleColumns: BoardColumn[];
+    onSelectTask: (id: string) => void;
+}) {
+    return (
+        <div className="flex min-h-0 flex-1 flex-col">
+            <BoardCanvas
+                activeColumnId={activeSectionId}
+                onActiveColumnChange={onActiveSectionChange}
+                compactTrailing={onManageSections ? <ManageSectionsButton onClick={onManageSections} /> : null}
+                columns={visibleColumns.map((column) => ({
+                    id: column.id,
+                    title: column.name,
+                    count: column.tasks.length,
+                    content:
+                        column.tasks.length > 0 ? (
+                            <TaskList
+                                tasks={column.tasks}
+                                selectedTaskId={selectedTaskId}
+                                onSelectTask={onSelectTask}
+                                cardVariant="board"
+                            />
+                        ) : (
+                            <EmptyState title={`Nothing in ${column.name} yet.`} description={null} compact />
+                        ),
+                }))}
             />
         </div>
+    );
+}
+
+function addColumnSlot({
+    isAddingColumn,
+    setIsAddingColumn,
+    newColumnName,
+    setNewColumnName,
+    handleCreateColumn,
+}: {
+    isAddingColumn: boolean;
+    setIsAddingColumn: (adding: boolean) => void;
+    newColumnName: string;
+    setNewColumnName: (name: string) => void;
+    handleCreateColumn: () => void;
+}) {
+    return isAddingColumn ? (
+        <div className="bg-twilight-backdrop/20 rounded-2xl border border-twilight-border/40 p-4">
+            <input
+                autoFocus
+                value={newColumnName}
+                onChange={(e) => setNewColumnName(e.target.value)}
+                placeholder="Section name..."
+                className="w-full bg-transparent text-[13px] text-twilight-text border-b border-twilight-border/40 pb-2 placeholder:text-twilight-text-muted/40"
+                onKeyDown={(e) => {
+                    if (e.key === "Enter") handleCreateColumn();
+                    if (e.key === "Escape") {
+                        setIsAddingColumn(false);
+                        setNewColumnName("");
+                    }
+                }}
+                onBlur={() => {
+                    if (newColumnName.trim()) handleCreateColumn();
+                    else {
+                        setIsAddingColumn(false);
+                        setNewColumnName("");
+                    }
+                }}
+            />
+        </div>
+    ) : (
+        <button
+            type="button"
+            onClick={() => setIsAddingColumn(true)}
+            data-add-section-trigger
+            className="w-full h-[60px] rounded-2xl border-2 border-dashed border-twilight-border/30 flex items-center justify-center gap-2 text-[13px] text-twilight-text-muted/50 hover:text-twilight-text-muted hover:border-twilight-border/50 transition-colors cursor-pointer"
+        >
+            <Plus size={16} />
+            Add section
+        </button>
+    );
+}
+
+function overlayCard({
+    activeTask,
+    tagsByTaskId,
+    subtasksByTaskId,
+    selectedTaskId,
+    onSelectTask,
+}: {
+    activeTask: Task | null;
+    tagsByTaskId: Record<string, Tag[]>;
+    subtasksByTaskId: Record<string, Subtask[]>;
+    selectedTaskId: string | null;
+    onSelectTask: (id: string) => void;
+}) {
+    if (!activeTask) return null;
+    return (
+        <TaskCard
+            task={activeTask}
+            tags={tagsByTaskId[activeTask.id] ?? []}
+            subtasks={subtasksByTaskId[activeTask.id] ?? []}
+            onSelect={onSelectTask}
+            isSelected={activeTask.id === selectedTaskId}
+            variant="board"
+            isDragging
+        />
     );
 }
 
@@ -275,12 +414,7 @@ export function KanbanBoard({
     const { ungroupedTasks, sectionTaskMap } = useMemo(() => groupTasksBySection(tasks), [tasks]);
 
     const visibleColumns = useMemo(() => {
-        const columns: Array<{
-            id: string;
-            name: string;
-            tasks: Task[];
-            section: TaskSection | { id: "ungrouped"; name: string };
-        }> = [];
+        const columns: BoardColumn[] = [];
 
         columns.push({
             id: "ungrouped",
@@ -320,60 +454,11 @@ export function KanbanBoard({
         }
 
         const taskId = active.id as string;
-        const overData = over.data.current;
-
         const draggedTask = tasks.find((t) => t.id === taskId);
         if (!draggedTask) return;
 
-        let targetSectionId: string | null = draggedTask.sectionId || null;
-        let newOrderIndex = draggedTask.orderIndex || 0;
-        let shouldUpdate = false;
-
-        if (overData?.type === "Column") {
-            const newSectionId = overData.section.id === "ungrouped" ? null : overData.section.id;
-            targetSectionId = newSectionId;
-            const targetTasks = (targetSectionId ? sectionTaskMap.get(targetSectionId) : ungroupedTasks) || [];
-            newOrderIndex =
-                targetTasks.length > 0 ? Math.max(...targetTasks.map((t) => t.orderIndex || 0)) + 1000 : 1000;
-
-            if (draggedTask.sectionId !== targetSectionId) {
-                shouldUpdate = true;
-            }
-        } else {
-            const overTask = tasks.find((t) => t.id === over.id);
-            if (overTask) {
-                targetSectionId = overTask.sectionId || null;
-                const targetTasks = (targetSectionId ? sectionTaskMap.get(targetSectionId) : ungroupedTasks) || [];
-                const sortedTasks = [...targetTasks].sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0));
-                const overIndex = sortedTasks.findIndex((t) => t.id === over.id);
-
-                const activeRect = active.rect.current.translated;
-                const isBelow = activeRect && activeRect.top > over.rect.top + over.rect.height / 2;
-
-                if (isBelow) {
-                    const prevOrder = overTask.orderIndex || 0;
-                    const nextTask = sortedTasks[overIndex + 1];
-                    const nextOrder = nextTask ? nextTask.orderIndex || prevOrder + 2000 : prevOrder + 2000;
-                    newOrderIndex = (prevOrder + nextOrder) / 2;
-                } else {
-                    const nextOrder = overTask.orderIndex || 0;
-                    const prevTask = sortedTasks[overIndex - 1];
-                    const prevOrder = prevTask ? prevTask.orderIndex || nextOrder - 2000 : nextOrder - 2000;
-                    newOrderIndex = (prevOrder + nextOrder) / 2;
-                }
-
-                if (
-                    draggedTask.sectionId !== targetSectionId ||
-                    Math.abs(draggedTask.orderIndex - newOrderIndex) > 0.001
-                ) {
-                    shouldUpdate = true;
-                }
-            }
-        }
-
-        if (shouldUpdate) {
-            updateTask.mutate({ id: taskId, sectionId: targetSectionId, orderIndex: newOrderIndex });
-        }
+        const drop = resolveDrop({ active, over, draggedTask, tasks, sectionTaskMap, ungroupedTasks });
+        if (drop) updateTask.mutate({ id: taskId, ...drop });
     };
 
     const columnProps = (column: (typeof visibleColumns)[number]) => ({
@@ -420,31 +505,14 @@ export function KanbanBoard({
     };
 
     if (shell.isCompact) {
-        return (
-            <div className="flex min-h-0 flex-1 flex-col">
-                <BoardCanvas
-                    activeColumnId={activeSectionId}
-                    onActiveColumnChange={onActiveSectionChange}
-                    compactTrailing={onManageSections ? <ManageSectionsButton onClick={onManageSections} /> : null}
-                    columns={visibleColumns.map((column) => ({
-                        id: column.id,
-                        title: column.name,
-                        count: column.tasks.length,
-                        content:
-                            column.tasks.length > 0 ? (
-                                <TaskList
-                                    tasks={column.tasks}
-                                    selectedTaskId={selectedTaskId}
-                                    onSelectTask={onSelectTask}
-                                    cardVariant="board"
-                                />
-                            ) : (
-                                <EmptyState title={`Nothing in ${column.name} yet.`} description={null} compact />
-                            ),
-                    }))}
-                />
-            </div>
-        );
+        return compactBoard({
+            visibleColumns,
+            activeSectionId,
+            onActiveSectionChange,
+            onManageSections,
+            selectedTaskId,
+            onSelectTask,
+        });
     }
 
     return (
@@ -496,57 +564,19 @@ export function KanbanBoard({
                     </SortableContext>
 
                     <div ref={addColumnRef} className="w-[min(20rem,70vw)] shrink-0" hidden={!canEdit}>
-                        {isAddingColumn ? (
-                            <div className="bg-twilight-backdrop/20 rounded-2xl border border-twilight-border/40 p-4">
-                                <input
-                                    autoFocus
-                                    value={newColumnName}
-                                    onChange={(e) => setNewColumnName(e.target.value)}
-                                    placeholder="Section name..."
-                                    className="w-full bg-transparent text-[13px] text-twilight-text border-b border-twilight-border/40 pb-2 placeholder:text-twilight-text-muted/40"
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter") handleCreateColumn();
-                                        if (e.key === "Escape") {
-                                            setIsAddingColumn(false);
-                                            setNewColumnName("");
-                                        }
-                                    }}
-                                    onBlur={() => {
-                                        if (newColumnName.trim()) handleCreateColumn();
-                                        else {
-                                            setIsAddingColumn(false);
-                                            setNewColumnName("");
-                                        }
-                                    }}
-                                />
-                            </div>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={() => setIsAddingColumn(true)}
-                                data-add-section-trigger
-                                className="w-full h-[60px] rounded-2xl border-2 border-dashed border-twilight-border/30 flex items-center justify-center gap-2 text-[13px] text-twilight-text-muted/50 hover:text-twilight-text-muted hover:border-twilight-border/50 transition-colors cursor-pointer"
-                            >
-                                <Plus size={16} />
-                                Add section
-                            </button>
-                        )}
+                        {addColumnSlot({
+                            isAddingColumn,
+                            setIsAddingColumn,
+                            newColumnName,
+                            setNewColumnName,
+                            handleCreateColumn,
+                        })}
                     </div>
                 </div>
             </div>
 
             <DragOverlay dropAnimation={{ duration: 200, easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)" }}>
-                {activeTask ? (
-                    <TaskCard
-                        task={activeTask}
-                        tags={tagsByTaskId[activeTask.id] ?? []}
-                        subtasks={subtasksByTaskId[activeTask.id] ?? []}
-                        onSelect={onSelectTask}
-                        isSelected={activeTask.id === selectedTaskId}
-                        variant="board"
-                        isDragging
-                    />
-                ) : null}
+                {overlayCard({ activeTask, tagsByTaskId, subtasksByTaskId, selectedTaskId, onSelectTask })}
             </DragOverlay>
         </DndContext>
     );

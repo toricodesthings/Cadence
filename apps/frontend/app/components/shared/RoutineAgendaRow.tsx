@@ -15,6 +15,52 @@ import { RoutineMark } from "../habits/RoutineMark";
 import { stepProgress } from "../habits/RoutineSteps";
 import { PendingMark } from "./PendingMark";
 
+function RoutineCheck({
+    title,
+    emoji,
+    tone,
+    done,
+    isResolving,
+    onClick,
+}: {
+    title: string;
+    emoji: string | null;
+    tone: string | undefined;
+    done: boolean;
+    isResolving: boolean;
+    onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            data-no-dnd="true"
+            disabled={isResolving}
+            aria-label={done ? `Mark ${title} not done` : isResolving ? "Checking in" : `Check in ${title}`}
+            style={{ "--routine-tone": tone ?? "var(--color-moonlit)" } as CSSProperties}
+            className="group/check relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+        >
+            <span
+                className={`flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ${
+                    done
+                        ? "border-transparent bg-[color-mix(in_srgb,var(--routine-tone)_80%,transparent)] text-[var(--primary-foreground)]"
+                        : isResolving
+                          ? "border-accent-primary/60 bg-accent-primary/15 text-[var(--routine-tone)]"
+                          : "border-[color-mix(in_srgb,var(--routine-tone)_45%,transparent)] text-[var(--routine-tone)] group-hover/check:border-[color-mix(in_srgb,var(--routine-tone)_75%,transparent)]"
+                }`}
+            >
+                {done ? (
+                    <Check size={15} strokeWidth={3} aria-hidden="true" />
+                ) : isResolving ? (
+                    <Clock className="h-3 w-3 animate-pulse" aria-hidden="true" />
+                ) : (
+                    <RoutineMark emoji={emoji} size={12} className="opacity-90" />
+                )}
+            </span>
+        </button>
+    );
+}
+
 export function RoutineAgendaRow({
     id,
     title,
@@ -56,33 +102,14 @@ export function RoutineAgendaRow({
     return (
         <AgendaRow
             leading={
-                <button
-                    type="button"
+                <RoutineCheck
+                    title={title}
+                    emoji={emoji}
+                    tone={tone}
+                    done={done}
+                    isResolving={isResolving}
                     onClick={handleResolve}
-                    data-no-dnd="true"
-                    disabled={isResolving}
-                    aria-label={done ? `Mark ${title} not done` : isResolving ? "Checking in" : `Check in ${title}`}
-                    style={{ "--routine-tone": tone ?? "var(--color-moonlit)" } as CSSProperties}
-                    className="group/check relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                >
-                    <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-200 ${
-                            done
-                                ? "border-transparent bg-[color-mix(in_srgb,var(--routine-tone)_80%,transparent)] text-[var(--primary-foreground)]"
-                                : isResolving
-                                  ? "border-accent-primary/60 bg-accent-primary/15 text-[var(--routine-tone)]"
-                                  : "border-[color-mix(in_srgb,var(--routine-tone)_45%,transparent)] text-[var(--routine-tone)] group-hover/check:border-[color-mix(in_srgb,var(--routine-tone)_75%,transparent)]"
-                        }`}
-                    >
-                        {done ? (
-                            <Check size={15} strokeWidth={3} aria-hidden="true" />
-                        ) : isResolving ? (
-                            <Clock className="h-3 w-3 animate-pulse" aria-hidden="true" />
-                        ) : (
-                            <RoutineMark emoji={emoji} size={12} className="opacity-90" />
-                        )}
-                    </span>
-                </button>
+                />
             }
             onOpen={onOpen}
             ariaLabel={`Open routine ${title}`}

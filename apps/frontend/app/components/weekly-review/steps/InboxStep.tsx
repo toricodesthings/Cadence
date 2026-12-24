@@ -14,6 +14,60 @@ import { ReviewCardsSkeleton } from "../WeeklyReviewSkeleton";
 import { dayActions, ReviewListItem, type ReviewAction, type ReviewActions } from "./shared";
 import type { useWeekRoom } from "../../../hooks/core/use-week-room";
 
+function listPatchOf(useList: boolean, suggestion: ReturnType<typeof storedSuggestion>): InstructionPatch {
+    if (!useList || !suggestion) return {};
+    return { projectId: suggestion.projectId, ...(suggestion.sectionId && { sectionId: suggestion.sectionId }) };
+}
+
+function typedDayAction({
+    item,
+    parse,
+    listPatch,
+    review,
+}: {
+    item: InboxItem;
+    parse: ReturnType<typeof useThoughtParse>;
+    listPatch: InstructionPatch;
+    review: ReviewActions;
+}): ReviewAction | null {
+    if (toDay(item.createdAt) !== today()) return null;
+    const { scheduledStart: start, scheduledEnd, dueDate: day } = parse;
+    if (start) {
+        return {
+            label: formatShortDateTime(start),
+            icon: Calendar,
+            onClick: () =>
+                review.placeCapture(item, {
+                    patch: { ...listPatch, scheduledStart: start, scheduledEnd, dueDate: null },
+                }),
+        };
+    }
+    if (!day) return null;
+    return {
+        label: formatShortDate(day),
+        icon: Calendar,
+        onClick: () => review.placeCapture(item, { day, patch: listPatch }),
+    };
+}
+
+function listChip(name: string, useList: boolean, onToggle: () => void) {
+    return (
+        <button
+            type="button"
+            onClick={onToggle}
+            aria-pressed={useList}
+            aria-label={`Put in ${name}`}
+            className={`inline-flex min-h-8 w-fit cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
+                useList
+                    ? "surface-control-accent text-accent-primary"
+                    : "surface-control text-twilight-text-soft hover:text-twilight-text"
+            }`}
+        >
+            <FolderOpen size={13} aria-hidden="true" /> → {name}
+        </button>
+    );
+}
+
 export function CaptureReviewRow({
     item,
     guess,
@@ -30,51 +84,14 @@ export function CaptureReviewRow({
     const suggestion = storedSuggestion(item);
     const list = suggestion ? projects.find((p) => p.id === suggestion.projectId) : undefined;
     const [useList, setUseList] = useState(false);
-    const listPatch: InstructionPatch =
-        useList && suggestion
-            ? { projectId: suggestion.projectId, ...(suggestion.sectionId && { sectionId: suggestion.sectionId }) }
-            : {};
-    const fresh = toDay(item.createdAt) === today();
-    const start = fresh ? parse.scheduledStart : null;
-    const day = fresh ? parse.dueDate : null;
-    const words: ReviewAction | null = start
-        ? {
-              label: formatShortDateTime(start),
-              icon: Calendar,
-              onClick: () =>
-                  review.placeCapture(item, {
-                      patch: { ...listPatch, scheduledStart: start, scheduledEnd: parse.scheduledEnd, dueDate: null },
-                  }),
-          }
-        : day
-          ? {
-                label: formatShortDate(day),
-                icon: Calendar,
-                onClick: () => review.placeCapture(item, { day, patch: listPatch }),
-            }
-          : null;
+    const listPatch = listPatchOf(useList, suggestion);
+    const words = typedDayAction({ item, parse, listPatch, review });
     return (
         <ReviewListItem
             title={item.rawText || "Empty"}
             onRename={(text) => review.renameCapture(item, text)}
             actionKeyPrefix={`inbox:${item.id}`}
-            chip={
-                list ? (
-                    <button
-                        type="button"
-                        onClick={() => setUseList((on) => !on)}
-                        aria-pressed={useList}
-                        aria-label={`Put in ${list.name}`}
-                        className={`inline-flex min-h-8 w-fit cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
-                            useList
-                                ? "surface-control-accent text-accent-primary"
-                                : "surface-control text-twilight-text-soft hover:text-twilight-text"
-                        }`}
-                    >
-                        <FolderOpen size={13} aria-hidden="true" /> → {list.name}
-                    </button>
-                ) : null
-            }
+            chip={list ? listChip(list.name, useList, () => setUseList((on) => !on)) : null}
             actions={dayActions({
                 words,
                 guess,

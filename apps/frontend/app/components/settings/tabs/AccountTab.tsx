@@ -103,15 +103,179 @@ function ProfileFieldRow({ label, value, action }: { label: string; value: strin
     );
 }
 
+type SessionUser = NonNullable<ReturnType<typeof useAuthState>["session"]>["user"];
+
+function readyValue(authReady: boolean, value: string) {
+    return authReady ? value : "...";
+}
+
+function accountName(authReady: boolean, user: SessionUser | undefined, displayName: string) {
+    if (!authReady) return "Loading...";
+    return user ? displayName || "Cadence User" : "Guest User";
+}
+
+function AccountHeading({
+    authReady,
+    user,
+    displayName,
+}: {
+    authReady: boolean;
+    user: SessionUser | undefined;
+    displayName: string;
+}) {
+    return (
+        <h3 className="text-xl font-bold text-warm-white flex flex-wrap items-center gap-2 break-words">
+            {accountName(authReady, user, displayName)}
+            {user?.id && <span className="text-warm-white/40 font-normal text-sm">#{user.id.slice(0, 4)}</span>}
+        </h3>
+    );
+}
+
+function AvatarPicker({
+    signedIn,
+    picture,
+    displayName,
+    fileInput,
+}: {
+    signedIn: boolean;
+    picture: ReturnType<typeof useMyPicture>;
+    displayName: string;
+    fileInput: React.RefObject<HTMLInputElement | null>;
+}) {
+    const [failedImage, setFailedImage] = useState<string | null>(null);
+    const [pendingFile, setPendingFile] = useState<File | null>(null);
+    const setPicture = useSetProfilePicture();
+
+    return (
+        <div className="absolute -bottom-10 left-6 z-10">
+            <button
+                type="button"
+                aria-label="Change your picture in Cadence"
+                disabled={!signedIn || setPicture.isPending}
+                onClick={() => fileInput.current?.click()}
+                className="group w-20 h-20 bg-twilight-base rounded-full border-4 border-twilight-surface flex items-center justify-center overflow-hidden relative cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:cursor-default"
+            >
+                {picture && failedImage !== picture ? (
+                    <img
+                        src={picture}
+                        alt={displayName || "User"}
+                        referrerPolicy="no-referrer"
+                        onError={() => setFailedImage(picture)}
+                        className="w-full h-full object-cover"
+                    />
+                ) : (
+                    <UserRound size={32} className="text-twilight-text-muted" aria-hidden="true" />
+                )}
+                <span className="absolute inset-0 flex items-center justify-center bg-twilight-deep/60 text-twilight-text opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-disabled:opacity-0 pointer-coarse:opacity-60">
+                    <Camera size={22} aria-hidden="true" />
+                </span>
+            </button>
+            <input
+                ref={fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Choose your picture"
+                className="hidden"
+                onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) setPendingFile(file);
+                }}
+            />
+            {pendingFile && (
+                <PhotoCropDialog
+                    kind="picture"
+                    file={pendingFile}
+                    isUploading={setPicture.isPending}
+                    onCancel={() => setPendingFile(null)}
+                    onConfirm={async (cropped) => {
+                        await setPicture.mutateAsync(cropped);
+                        setPendingFile(null);
+                    }}
+                />
+            )}
+        </div>
+    );
+}
+
+function PictureRow({ custom, signedIn, onChoose }: { custom: boolean; signedIn: boolean; onChoose: () => void }) {
+    const clearPicture = useClearProfilePicture();
+    return (
+        <ProfileFieldRow
+            label="Picture"
+            value={custom ? "Only in Cadence" : "From your Mistwood account"}
+            action={
+                custom ? (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-11"
+                        disabled={clearPicture.isPending}
+                        onClick={() =>
+                            clearPicture.mutate(undefined, {
+                                onError: (error) => toastError(error, "Couldn't switch your picture"),
+                            })
+                        }
+                    >
+                        Use Mistwood's
+                    </Button>
+                ) : (
+                    <Button variant="ghost" size="sm" className="min-h-11" disabled={!signedIn} onClick={onChoose}>
+                        Change
+                    </Button>
+                )
+            }
+        />
+    );
+}
+
+function BirthdayRow({
+    birthday,
+    onChange,
+}: {
+    birthday: string | null | undefined;
+    onChange: (value: string | null) => void;
+}) {
+    return (
+        <ProfileFieldRow
+            label="Birthday"
+            value={
+                birthday
+                    ? formatInZone(birthday, getUserZone(), { month: "long", day: "numeric", year: "numeric" })
+                    : "Not set"
+            }
+            action={
+                <EditorModal
+                    title="Set Birthday"
+                    triggerText={birthday ? "Edit" : "Set"}
+                    initialValue={birthday ?? ""}
+                    onSave={(val) => Promise.resolve(onChange(val || null))}
+                    onClear={birthday ? () => Promise.resolve(onChange(null)) : undefined}
+                    field={(val, setVal) => (
+                        <>
+                            <p className="text-sm text-warm-white/70">
+                                Your birthday will appear as an overlay on the Schedule calendar. You can clear it at
+                                any time.
+                            </p>
+                            <DatePicker
+                                label="Birthday"
+                                yearNav
+                                value={val}
+                                onChange={(date) => date && setVal(date)}
+                            />
+                        </>
+                    )}
+                />
+            }
+        />
+    );
+}
+
 export function AccountTab() {
     const { session, authReady, completeSignOut } = useAuthState();
     const user = session?.user;
     const picture = useMyPicture();
-    const [failedImage, setFailedImage] = useState<string | null>(null);
-    const [pendingFile, setPendingFile] = useState<File | null>(null);
     const fileInput = useRef<HTMLInputElement>(null);
-    const setPicture = useSetProfilePicture();
-    const clearPicture = useClearProfilePicture();
 
     const { data: settings } = useSettings();
     const updateSettings = useUpdateSettings();
@@ -134,69 +298,22 @@ export function AccountTab() {
 
             <div className="profile-card-bg rounded-2xl border border-twilight-border overflow-hidden">
                 <ProfileBanner>
-                    <div className="absolute -bottom-10 left-6 z-10">
-                        <button
-                            type="button"
-                            aria-label="Change your picture in Cadence"
-                            disabled={!user || setPicture.isPending}
-                            onClick={() => fileInput.current?.click()}
-                            className="group w-20 h-20 bg-twilight-base rounded-full border-4 border-twilight-surface flex items-center justify-center overflow-hidden relative cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary disabled:cursor-default"
-                        >
-                            {picture && failedImage !== picture ? (
-                                <img
-                                    src={picture}
-                                    alt={displayName || "User"}
-                                    referrerPolicy="no-referrer"
-                                    onError={() => setFailedImage(picture)}
-                                    className="w-full h-full object-cover"
-                                />
-                            ) : (
-                                <UserRound size={32} className="text-twilight-text-muted" aria-hidden="true" />
-                            )}
-                            <span className="absolute inset-0 flex items-center justify-center bg-twilight-deep/60 text-twilight-text opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-disabled:opacity-0 pointer-coarse:opacity-60">
-                                <Camera size={22} aria-hidden="true" />
-                            </span>
-                        </button>
-                        <input
-                            ref={fileInput}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            aria-label="Choose your picture"
-                            className="hidden"
-                            onChange={(event) => {
-                                const file = event.target.files?.[0];
-                                event.target.value = "";
-                                if (file) setPendingFile(file);
-                            }}
-                        />
-                        {pendingFile && (
-                            <PhotoCropDialog
-                                kind="picture"
-                                file={pendingFile}
-                                isUploading={setPicture.isPending}
-                                onCancel={() => setPendingFile(null)}
-                                onConfirm={async (cropped) => {
-                                    await setPicture.mutateAsync(cropped);
-                                    setPendingFile(null);
-                                }}
-                            />
-                        )}
-                    </div>
+                    <AvatarPicker
+                        signedIn={Boolean(user)}
+                        picture={picture}
+                        displayName={displayName}
+                        fileInput={fileInput}
+                    />
                 </ProfileBanner>
                 <div className="pt-14 pb-6 px-6 relative">
                     <div className="flex flex-col gap-1">
-                        <h3 className="text-xl font-bold text-warm-white flex flex-wrap items-center gap-2 break-words">
-                            {!authReady ? "Loading..." : user ? displayName || "Cadence User" : "Guest User"}
-                            {user?.id && (
-                                <span className="text-warm-white/40 font-normal text-sm">#{user.id.slice(0, 4)}</span>
-                            )}
-                        </h3>
+                        <AccountHeading authReady={authReady} user={user} displayName={displayName} />
                     </div>
 
                     <div className="mt-8 bg-scrim/20 rounded-xl p-4 flex flex-col gap-4 border border-twilight-border">
                         <ProfileFieldRow
                             label="Username"
-                            value={!authReady ? "..." : displayName || "None"}
+                            value={readyValue(authReady, displayName || "None")}
                             action={
                                 <EditorModal
                                     title="Edit Username"
@@ -220,76 +337,16 @@ export function AccountTab() {
                                 />
                             }
                         />
-                        <ProfileFieldRow
-                            label="Picture"
-                            value={profile.picture ? "Only in Cadence" : "From your Mistwood account"}
-                            action={
-                                profile.picture ? (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="min-h-11"
-                                        disabled={clearPicture.isPending}
-                                        onClick={() =>
-                                            clearPicture.mutate(undefined, {
-                                                onError: (error) => toastError(error, "Couldn't switch your picture"),
-                                            })
-                                        }
-                                    >
-                                        Use Mistwood's
-                                    </Button>
-                                ) : (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="min-h-11"
-                                        disabled={!user}
-                                        onClick={() => fileInput.current?.click()}
-                                    >
-                                        Change
-                                    </Button>
-                                )
-                            }
+                        <PictureRow
+                            custom={Boolean(profile.picture)}
+                            signedIn={Boolean(user)}
+                            onChoose={() => fileInput.current?.click()}
                         />
                         <ProfileFieldRow
                             label="Email"
-                            value={!authReady ? "..." : user?.email || "No email provided"}
+                            value={readyValue(authReady, user?.email || "No email provided")}
                         />
-                        <ProfileFieldRow
-                            label="Birthday"
-                            value={
-                                birthday
-                                    ? formatInZone(birthday, getUserZone(), {
-                                          month: "long",
-                                          day: "numeric",
-                                          year: "numeric",
-                                      })
-                                    : "Not set"
-                            }
-                            action={
-                                <EditorModal
-                                    title="Set Birthday"
-                                    triggerText={birthday ? "Edit" : "Set"}
-                                    initialValue={birthday ?? ""}
-                                    onSave={(val) => Promise.resolve(setBirthday(val || null))}
-                                    onClear={birthday ? () => Promise.resolve(setBirthday(null)) : undefined}
-                                    field={(val, setVal) => (
-                                        <>
-                                            <p className="text-sm text-warm-white/70">
-                                                Your birthday will appear as an overlay on the Schedule calendar. You
-                                                can clear it at any time.
-                                            </p>
-                                            <DatePicker
-                                                label="Birthday"
-                                                yearNav
-                                                value={val}
-                                                onChange={(date) => date && setVal(date)}
-                                            />
-                                        </>
-                                    )}
-                                />
-                            }
-                        />
+                        <BirthdayRow birthday={birthday} onChange={setBirthday} />
                     </div>
                 </div>
             </div>

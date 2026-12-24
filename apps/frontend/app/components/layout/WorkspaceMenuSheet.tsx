@@ -25,6 +25,8 @@ const INPUT =
 
 type View = "menu" | "project" | "tag";
 
+const TITLES: Record<View, string> = { menu: "Workspace", project: "New list", tag: "New tag" };
+
 function CreateForm({
     onSubmit,
     disabled,
@@ -49,6 +51,37 @@ function CreateForm({
                 {label}
             </Button>
         </form>
+    );
+}
+
+function listsContent(projects: Project[] | undefined, loading: boolean, listRow: (project: Project) => ReactNode) {
+    if (loading)
+        return (
+            <div className={`${NAV_GROUP} flex flex-col gap-3 px-4 py-4`} aria-label="Loading lists">
+                <Skeleton className="h-4 w-3/4 rounded-xl" />
+                <Skeleton className="h-4 w-1/2 rounded-xl" />
+            </div>
+        );
+    if (!projects || projects.length === 0)
+        return (
+            <p className="px-4 text-[13px] leading-relaxed text-twilight-text-soft/90">
+                No lists yet. Create one to organize your tasks.
+            </p>
+        );
+    return (
+        <>
+            <nav aria-label="Lists" className={NAV_GROUP}>
+                {projects.filter((p) => !isSharedList(p)).map(listRow)}
+            </nav>
+            {projects.some(isSharedList) && (
+                <>
+                    <h3 className={NAV_GROUP_LABEL}>Shared</h3>
+                    <nav aria-label="Shared" className={NAV_GROUP}>
+                        {projects.filter(isSharedList).map(listRow)}
+                    </nav>
+                </>
+            )}
+        </>
     );
 }
 
@@ -169,7 +202,7 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
 
     return (
         <UtilitySheet
-            title={view === "project" ? "New list" : view === "tag" ? "New tag" : "Workspace"}
+            title={TITLES[view]}
             open={open}
             onClose={close}
             onBack={view === "menu" ? undefined : () => setView("menu")}
@@ -216,33 +249,7 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
 
                         <section className="space-y-1.5">
                             <SectionHeading label="Lists" onAdd={() => openForm("project")} addLabel="Create list" />
-                            {projectsLoading ? (
-                                <div
-                                    className={`${NAV_GROUP} flex flex-col gap-3 px-4 py-4`}
-                                    aria-label="Loading lists"
-                                >
-                                    <Skeleton className="h-4 w-3/4 rounded-xl" />
-                                    <Skeleton className="h-4 w-1/2 rounded-xl" />
-                                </div>
-                            ) : !projects || projects.length === 0 ? (
-                                <p className="px-4 text-[13px] leading-relaxed text-twilight-text-soft/90">
-                                    No lists yet. Create one to organize your tasks.
-                                </p>
-                            ) : (
-                                <>
-                                    <nav aria-label="Lists" className={NAV_GROUP}>
-                                        {projects.filter((p) => !isSharedList(p)).map(listRow)}
-                                    </nav>
-                                    {projects.some(isSharedList) && (
-                                        <>
-                                            <h3 className={NAV_GROUP_LABEL}>Shared</h3>
-                                            <nav aria-label="Shared" className={NAV_GROUP}>
-                                                {projects.filter(isSharedList).map(listRow)}
-                                            </nav>
-                                        </>
-                                    )}
-                                </>
-                            )}
+                            {listsContent(projects, projectsLoading, listRow)}
                         </section>
 
                         <section aria-label="Tags" className="space-y-1.5">

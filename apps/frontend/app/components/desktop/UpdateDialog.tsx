@@ -80,6 +80,79 @@ type RequiredUpdateDialogProps = {
 
 export type UpdateDialogProps = SettingsUpdateDialogProps | RequiredUpdateDialogProps;
 
+function RequiredActions({
+    update,
+    minVersion,
+    checking,
+    onRetry,
+    installing,
+    progress,
+    install,
+}: {
+    update: AvailableAppUpdate | null;
+    minVersion: string;
+    checking?: boolean;
+    onRetry?: () => void;
+    installing: boolean;
+    progress: number | null;
+    install: (update: AvailableAppUpdate) => Promise<void>;
+}) {
+    if (update) {
+        return (
+            <>
+                <ReleaseNotesBox body={update.body} />
+                <AlertDialog.Action asChild>
+                    <Button
+                        variant="primary"
+                        size="md"
+                        className="min-h-10 w-full rounded-[1rem] font-semibold"
+                        disabled={installing}
+                        onClick={(event) => {
+                            event.preventDefault();
+                            void install(update);
+                        }}
+                    >
+                        {installLabel(installing, progress)}
+                    </Button>
+                </AlertDialog.Action>
+            </>
+        );
+    }
+    if (checking) {
+        return (
+            <div className="flex flex-col items-center gap-3 py-4 text-sm text-twilight-text-soft">
+                <LoaderCircle className="animate-spin text-twilight-text-soft" aria-label="Checking for updates" />
+                <span>Checking for the latest update…</span>
+            </div>
+        );
+    }
+    return (
+        <div className="space-y-3">
+            <p className="text-center text-sm leading-relaxed text-twilight-text-soft">
+                Cadence {minVersion} or newer is required, but the update could not be reached right now.
+            </p>
+            {onRetry && (
+                <Button
+                    variant="primary"
+                    size="md"
+                    className="min-h-10 w-full rounded-[1rem] font-semibold"
+                    onClick={onRetry}
+                >
+                    Check again
+                </Button>
+            )}
+            <p className="text-center text-sm text-twilight-text-soft">
+                <ExternalLink
+                    href={`${CADENCE_REPOSITORY_URL}/releases/latest`}
+                    className="font-medium text-accent-primary transition-colors hover:text-accent-primary/80"
+                >
+                    Download the latest installer
+                </ExternalLink>
+            </p>
+        </div>
+    );
+}
+
 export function UpdateDialog(props: UpdateDialogProps) {
     const [installing, setInstalling] = useState(false);
     const [progress, setProgress] = useState<number | null>(null);
@@ -97,7 +170,7 @@ export function UpdateDialog(props: UpdateDialogProps) {
     };
 
     if (props.variant === "required") {
-        const { update, minVersion, checking = false, onRetry } = props;
+        const { update, minVersion, checking, onRetry } = props;
         const currentVersion = update?.currentVersion ?? CADENCE_VERSION;
         const targetVersion = update?.version ?? minVersion;
 
@@ -127,58 +200,15 @@ export function UpdateDialog(props: UpdateDialogProps) {
                                 date={update?.date}
                             />
 
-                            {update ? (
-                                <>
-                                    <ReleaseNotesBox body={update.body} />
-                                    <AlertDialog.Action asChild>
-                                        <Button
-                                            variant="primary"
-                                            size="md"
-                                            className="min-h-10 w-full rounded-[1rem] font-semibold"
-                                            disabled={installing}
-                                            onClick={(event) => {
-                                                event.preventDefault();
-                                                void install(update);
-                                            }}
-                                        >
-                                            {installLabel(installing, progress)}
-                                        </Button>
-                                    </AlertDialog.Action>
-                                </>
-                            ) : checking ? (
-                                <div className="flex flex-col items-center gap-3 py-4 text-sm text-twilight-text-soft">
-                                    <LoaderCircle
-                                        className="animate-spin text-twilight-text-soft"
-                                        aria-label="Checking for updates"
-                                    />
-                                    <span>Checking for the latest update…</span>
-                                </div>
-                            ) : (
-                                <div className="space-y-3">
-                                    <p className="text-center text-sm leading-relaxed text-twilight-text-soft">
-                                        Cadence {minVersion} or newer is required, but the update could not be reached
-                                        right now.
-                                    </p>
-                                    {onRetry && (
-                                        <Button
-                                            variant="primary"
-                                            size="md"
-                                            className="min-h-10 w-full rounded-[1rem] font-semibold"
-                                            onClick={onRetry}
-                                        >
-                                            Check again
-                                        </Button>
-                                    )}
-                                    <p className="text-center text-sm text-twilight-text-soft">
-                                        <ExternalLink
-                                            href={`${CADENCE_REPOSITORY_URL}/releases/latest`}
-                                            className="font-medium text-accent-primary transition-colors hover:text-accent-primary/80"
-                                        >
-                                            Download the latest installer
-                                        </ExternalLink>
-                                    </p>
-                                </div>
-                            )}
+                            <RequiredActions
+                                update={update}
+                                minVersion={minVersion}
+                                checking={checking}
+                                onRetry={onRetry}
+                                installing={installing}
+                                progress={progress}
+                                install={install}
+                            />
                         </div>
                     </CardPage>
                 </AlertDialog.FullscreenContent>

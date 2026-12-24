@@ -186,6 +186,7 @@ export function NotePhonePanel({
     const [templates, setTemplates] = useState(false);
     const s = useNoteToolbarState(editor);
     const run = (id: NoteCommandId) => editor && runNoteCommand(editor, id);
+    const formatTab = kind === "format" ? tab : null;
 
     return (
         <div
@@ -220,7 +221,7 @@ export function NotePhonePanel({
                 </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2 pt-1">
-                {kind === "format" && tab === "text" && (
+                {formatTab === "text" && (
                     <>
                         {(["paragraph", "heading-1", "heading-2", "heading-3"] as const).map((id) => (
                             <PanelRow
@@ -259,7 +260,7 @@ export function NotePhonePanel({
                         />
                     </>
                 )}
-                {kind === "format" && tab === "paragraph" && (
+                {formatTab === "paragraph" && (
                     <>
                         <PanelRow icon={List} label="Bullets" pressed={s.bullet} onClick={() => run("bullet-list")} />
                         <PanelRow

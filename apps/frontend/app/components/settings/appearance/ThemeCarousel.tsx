@@ -10,11 +10,15 @@ interface ThemePresetCardProps {
     onSelect: () => void;
 }
 
-function ThemePresetCard({ preset, selected, onSelect }: ThemePresetCardProps) {
+function baseColors(preset: ThemePreset) {
     const palette = ACCENT_PALETTES.find((p) => p.id === preset.palette);
-    const colors = preset.baseMode === "daylight" ? palette?.daylight : palette?.twilight;
-    const bg = preset.baseMode === "daylight" ? "#f8fafc" : "#0f1d32";
-    const surfaceBg = preset.baseMode === "daylight" ? "#ffffff" : "#1a2744";
+    return preset.baseMode === "daylight"
+        ? { colors: palette?.daylight, bg: "#f8fafc", surfaceBg: "#ffffff" }
+        : { colors: palette?.twilight, bg: "#0f1d32", surfaceBg: "#1a2744" };
+}
+
+function ThemePresetCard({ preset, selected, onSelect }: ThemePresetCardProps) {
+    const { colors, bg, surfaceBg } = baseColors(preset);
 
     return (
         <button

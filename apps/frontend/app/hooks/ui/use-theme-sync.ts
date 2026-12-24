@@ -38,9 +38,9 @@ function customBackgroundTokens(
     };
 }
 
-export function useThemeSync() {
-    const { data: settings } = useSettings();
-    const { layoutScale, scaleFactor } = useDesktopLayoutScale();
+type Settings = NonNullable<ReturnType<typeof useSettings>["data"]>;
+
+function lookOf(appearance: Settings["appearance"] | undefined) {
     const {
         theme = "twilight",
         motion = "system",
@@ -49,12 +49,43 @@ export function useThemeSync() {
         palette = "lantern",
         themePreset = "default",
         loadingSeason = "auto",
+    } = appearance ?? {};
+    return { theme, motion, accentIntensity, density, palette, themePreset, loadingSeason };
+}
+
+function backgroundOf(appearance: Settings["appearance"] | undefined) {
+    const {
         backgroundMode = "theme",
         backgroundColor = null,
         backgroundGradient = null,
         backgroundImage = null,
-    } = settings?.appearance ?? {};
-    const { timeDisplay = "12h", dateStyle = "mdy", weekStart = "Monday" } = settings?.dateTime ?? {};
+    } = appearance ?? {};
+    return { backgroundMode, backgroundColor, backgroundGradient, backgroundImage };
+}
+
+function dateFormatOf(dateTime: Settings["dateTime"] | undefined) {
+    const { timeDisplay = "12h", dateStyle = "mdy", weekStart = "Monday" } = dateTime ?? {};
+    return { timeDisplay, dateStyle, weekStart };
+}
+
+function useRootLook({ motion, accentIntensity, density, palette, themePreset }: ReturnType<typeof lookOf>) {
+    useRootAttribute("data-motion", motion === "system" ? null : motion);
+    useRootAttribute("data-accent", accentIntensity === "balanced" ? null : accentIntensity);
+    useRootAttribute("data-density", density === "comfortable" ? null : density);
+    useRootAttribute("data-palette", palette === "lantern" ? null : palette);
+    useRootAttribute(
+        "data-theme-preset",
+        themePreset === "default" || themePreset === "daylight-default" ? null : themePreset,
+    );
+}
+
+export function useThemeSync() {
+    const { data: settings } = useSettings();
+    const { layoutScale, scaleFactor } = useDesktopLayoutScale();
+    const look = lookOf(settings?.appearance);
+    const { theme, motion, palette, themePreset, loadingSeason } = look;
+    const { backgroundMode, backgroundColor, backgroundGradient, backgroundImage } = backgroundOf(settings?.appearance);
+    const { timeDisplay, dateStyle, weekStart } = dateFormatOf(settings?.dateTime);
 
     const photo = useMemo(() => {
         if (backgroundMode !== "image" || !backgroundImage) return null;
@@ -95,14 +126,7 @@ export function useThemeSync() {
         );
     }, [effectiveTheme]);
 
-    useRootAttribute("data-motion", motion === "system" ? null : motion);
-    useRootAttribute("data-accent", accentIntensity === "balanced" ? null : accentIntensity);
-    useRootAttribute("data-density", density === "comfortable" ? null : density);
-    useRootAttribute("data-palette", palette === "lantern" ? null : palette);
-    useRootAttribute(
-        "data-theme-preset",
-        themePreset === "default" || themePreset === "daylight-default" ? null : themePreset,
-    );
+    useRootLook(look);
 
     useEffect(() => {
         document.documentElement.setAttribute("data-loading-season", resolveLoadingSeason(loadingSeason));

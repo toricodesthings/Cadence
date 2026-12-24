@@ -20,15 +20,50 @@ interface TookSave {
     mutate: (input: { value: DurationValue; anchored: boolean } | null) => void;
 }
 
-function TookField({
-    view,
-    save,
-    label = "Took",
-}: {
-    view: { lowMinutes: number; highMinutes: number } | null | undefined;
-    save: TookSave;
-    label?: string;
-}) {
+type TookView = { lowMinutes: number; highMinutes: number } | null | undefined;
+
+function TookEditor({ view, save, onDone }: { view: TookView; save: TookSave; onDone: () => void }) {
+    return (
+        <div className="flex flex-col items-end gap-1.5">
+            <DurationChoices
+                reference={null}
+                suggested={view && view.lowMinutes === view.highMinutes ? view.lowMinutes : undefined}
+                skipLabel="Cancel"
+                onSkip={onDone}
+                onPick={(value, anchored) => {
+                    save.mutate({ value, anchored });
+                    onDone();
+                }}
+            />
+            {view ? (
+                <button
+                    type="button"
+                    onClick={() => {
+                        const before = {
+                            value:
+                                view.lowMinutes === view.highMinutes
+                                    ? { kind: "point" as const, minutes: view.lowMinutes }
+                                    : {
+                                          kind: "range" as const,
+                                          lowMinutes: view.lowMinutes,
+                                          highMinutes: view.highMinutes,
+                                      },
+                            anchored: "anchored" in view ? Boolean(view.anchored) : false,
+                        };
+                        save.mutate(null);
+                        onDone();
+                        toastUndo("Took cleared", () => save.mutate(before));
+                    }}
+                    className={VALUE_BTN}
+                >
+                    Clear
+                </button>
+            ) : null}
+        </div>
+    );
+}
+
+function TookField({ view, save, label = "Took" }: { view: TookView; save: TookSave; label?: string }) {
     const [editing, setEditing] = useState(false);
     const text = view ? formatValue(view) : null;
     const failed = save.isError;
@@ -36,42 +71,7 @@ function TookField({
     return (
         <FieldRow icon={Hourglass} label={label}>
             {editing ? (
-                <div className="flex flex-col items-end gap-1.5">
-                    <DurationChoices
-                        reference={null}
-                        suggested={view && view.lowMinutes === view.highMinutes ? view.lowMinutes : undefined}
-                        skipLabel="Cancel"
-                        onSkip={() => setEditing(false)}
-                        onPick={(value, anchored) => {
-                            save.mutate({ value, anchored });
-                            setEditing(false);
-                        }}
-                    />
-                    {view ? (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const before = {
-                                    value:
-                                        view.lowMinutes === view.highMinutes
-                                            ? { kind: "point" as const, minutes: view.lowMinutes }
-                                            : {
-                                                  kind: "range" as const,
-                                                  lowMinutes: view.lowMinutes,
-                                                  highMinutes: view.highMinutes,
-                                              },
-                                    anchored: "anchored" in view ? Boolean(view.anchored) : false,
-                                };
-                                save.mutate(null);
-                                setEditing(false);
-                                toastUndo("Took cleared", () => save.mutate(before));
-                            }}
-                            className={VALUE_BTN}
-                        >
-                            Clear
-                        </button>
-                    ) : null}
-                </div>
+                <TookEditor view={view} save={save} onDone={() => setEditing(false)} />
             ) : save.isPending ? (
                 <span role="status" className="px-2.5 text-[13px] text-twilight-text-muted">
                     Saving…

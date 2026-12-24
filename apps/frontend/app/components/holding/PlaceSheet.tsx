@@ -221,6 +221,55 @@ export function usePlaceThought() {
 const CHIP = "touch-target inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium";
 const CHIP_IDLE = "surface-control text-twilight-text-soft";
 
+function sizedNoteOf(minutes: number, unsized: number) {
+    if (minutes <= 0) return "";
+    return ` · about ${formatDayMinutes(minutes)}${unsized ? ` · ${unsized} not sized` : ""}`;
+}
+
+function placeFooter({
+    task,
+    selected,
+    place,
+    close,
+    navigate,
+}: {
+    task: Task | null;
+    selected: LocalDate;
+    place: (task: Task, day: LocalDate) => unknown;
+    close: () => void;
+    navigate: ReturnType<typeof useNavigate>;
+}) {
+    return (
+        <div className="border-t border-twilight-border px-4 pb-4 pt-3">
+            {task ? (
+                <Button
+                    type="button"
+                    className="min-h-12 w-full"
+                    onClick={() => {
+                        void Promise.resolve(place(task, selected))
+                            .then(close)
+                            .catch(() => {});
+                    }}
+                >
+                    Place on {dayLabel(selected)}
+                </Button>
+            ) : (
+                <Button
+                    type="button"
+                    variant="secondary"
+                    className="min-h-12 w-full"
+                    onClick={() => {
+                        close();
+                        navigate(`/schedule?date=${selected}`);
+                    }}
+                >
+                    Open in Schedule
+                </Button>
+            )}
+        </div>
+    );
+}
+
 export function PlaceSheet({
     open,
     task,
@@ -246,8 +295,7 @@ export function PlaceSheet({
     const offers = usePlanningOffers(open ? dayTasks : []);
     const guessOf = useDurationGuesser();
     const { minutes, unsized } = dayMinutes(dayTasks, guessOf);
-    const sizedNote =
-        minutes > 0 ? ` · about ${formatDayMinutes(minutes)}${unsized ? ` · ${unsized} not sized` : ""}` : "";
+    const sizedNote = sizedNoteOf(minutes, unsized);
 
     const close = () => {
         onClose();
@@ -368,35 +416,7 @@ export function PlaceSheet({
         </div>
     );
 
-    const footer = (
-        <div className="border-t border-twilight-border px-4 pb-4 pt-3">
-            {task ? (
-                <Button
-                    type="button"
-                    className="min-h-12 w-full"
-                    onClick={() => {
-                        void Promise.resolve(place(task, selected))
-                            .then(close)
-                            .catch(() => {});
-                    }}
-                >
-                    Place on {dayLabel(selected)}
-                </Button>
-            ) : (
-                <Button
-                    type="button"
-                    variant="secondary"
-                    className="min-h-12 w-full"
-                    onClick={() => {
-                        close();
-                        navigate(`/schedule?date=${selected}`);
-                    }}
-                >
-                    Open in Schedule
-                </Button>
-            )}
-        </div>
-    );
+    const footer = placeFooter({ task, selected, place, close, navigate });
 
     return (
         <UtilitySheet

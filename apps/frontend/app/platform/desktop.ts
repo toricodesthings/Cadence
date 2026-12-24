@@ -256,6 +256,54 @@ let pendingDesktopSignIn: {
     cleanup: () => void;
 } | null = null;
 
+async function requestDesktopTokens(issuer: string, code: string, verifier: string, redirectUri: string) {
+    const tokenRes = await desktopRuntime.platformFetch(`${issuer}/oauth2/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+            grant_type: "authorization_code",
+            client_id: MISTWOOD_DESKTOP_CLIENT_ID,
+            code,
+            code_verifier: verifier,
+            redirect_uri: redirectUri,
+            resource: MISTWOOD_RESOURCE,
+        }).toString(),
+        signal: AbortSignal.timeout(TOKEN_EXCHANGE_TIMEOUT_MS),
+    });
+
+    const tokenBody = (await tokenRes.json().catch(() => ({}))) as {
+        access_token?: string;
+        refresh_token?: string;
+    };
+    if (!tokenRes.ok || !tokenBody.access_token) {
+        throw new Error("Token exchange failed.");
+    }
+
+    return { accessToken: tokenBody.access_token, refreshToken: tokenBody.refresh_token };
+}
+
+async function saveDesktopSignIn(tokens: Awaited<ReturnType<typeof requestDesktopTokens>>): Promise<void> {
+    const info = await fetchDesktopUserinfo(tokens.accessToken);
+    const sub = info?.sub ?? jwtSubject(tokens.accessToken);
+    if (!sub) {
+        throw new Error("Missing subject in token.");
+    }
+
+    await writeDesktopAuthSession({
+        jwt: tokens.accessToken,
+        refreshToken: tokens.refreshToken ?? null,
+        data: {
+            session: { token: tokens.accessToken },
+            user: {
+                id: sub,
+                email: info?.email ?? null,
+                image: info?.picture ?? null,
+            },
+        },
+        persistedAt: Date.now(),
+    });
+}
+
 async function startDesktopMistwoodSignIn(): Promise<void> {
     if (!hasTauriRuntime()) {
         throw new Error("Desktop sign-in requires the Tauri runtime.");
@@ -333,47 +381,7 @@ async function startDesktopMistwoodSignIn(): Promise<void> {
         throw new Error("Invalid desktop OAuth callback.");
     }
 
-    const tokenRes = await desktopRuntime.platformFetch(`${issuer}/oauth2/token`, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-            grant_type: "authorization_code",
-            client_id: MISTWOOD_DESKTOP_CLIENT_ID,
-            code,
-            code_verifier: verifier,
-            redirect_uri: redirectUri,
-            resource: MISTWOOD_RESOURCE,
-        }).toString(),
-        signal: AbortSignal.timeout(TOKEN_EXCHANGE_TIMEOUT_MS),
-    });
-
-    const tokenBody = (await tokenRes.json().catch(() => ({}))) as {
-        access_token?: string;
-        refresh_token?: string;
-    };
-    if (!tokenRes.ok || !tokenBody.access_token) {
-        throw new Error("Token exchange failed.");
-    }
-
-    const info = await fetchDesktopUserinfo(tokenBody.access_token);
-    const sub = info?.sub ?? jwtSubject(tokenBody.access_token);
-    if (!sub) {
-        throw new Error("Missing subject in token.");
-    }
-
-    await writeDesktopAuthSession({
-        jwt: tokenBody.access_token,
-        refreshToken: tokenBody.refresh_token ?? null,
-        data: {
-            session: { token: tokenBody.access_token },
-            user: {
-                id: sub,
-                email: info?.email ?? null,
-                image: info?.picture ?? null,
-            },
-        },
-        persistedAt: Date.now(),
-    });
+    await saveDesktopSignIn(await requestDesktopTokens(issuer, code, verifier, redirectUri));
 }
 
 export const desktopRuntime = {

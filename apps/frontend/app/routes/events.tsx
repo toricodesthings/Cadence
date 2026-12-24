@@ -211,6 +211,70 @@ function eventsViewOf(savedSort: unknown, savedView: unknown) {
     return { sortMode, view };
 }
 
+type EventPeople = ReturnType<typeof useEventPeople>["data"];
+
+function leaveDescription(people: EventPeople) {
+    const owner = people?.find((p) => p.role === "owner")?.name ?? "its owner";
+    return `It leaves your calendar. To add it back, you'll need a new link from ${owner}.`;
+}
+
+function deleteDescription(event: MaybeSharedEvent | null, people: EventPeople) {
+    const member = people?.find((p) => p.role !== "owner");
+    if (event && (event.members?.length ?? 0) === 1 && member?.name) {
+        return `${member.name} won't see it anymore either.`;
+    }
+    return "Everyone it's shared with won't see it anymore either.";
+}
+
+function ConfirmEventRemoval({
+    deleting,
+    leaving,
+    people,
+    onClose,
+    onConfirmDelete,
+    onConfirmLeave,
+}: {
+    deleting: MaybeSharedEvent | null;
+    leaving: MaybeSharedEvent | null;
+    people: EventPeople;
+    onClose: () => void;
+    onConfirmDelete: (event: MaybeSharedEvent) => void;
+    onConfirmLeave: (event: MaybeSharedEvent) => void;
+}) {
+    return (
+        <ConfirmDanger
+            trigger={null}
+            open={Boolean(deleting || leaving)}
+            onOpenChange={(open) => {
+                if (open) return;
+                onClose();
+            }}
+            title={leaving ? "Remove from your events?" : "Delete for everyone?"}
+            description={leaving ? leaveDescription(people) : deleteDescription(deleting, people)}
+            confirmLabel={leaving ? "Remove" : "Delete"}
+            onConfirm={() => {
+                if (leaving) onConfirmLeave(leaving);
+                else if (deleting) onConfirmDelete(deleting);
+                onClose();
+            }}
+        />
+    );
+}
+
+function EventsHeaderActions({
+    compact,
+    hasEvents,
+    onAdd,
+    ...menu
+}: { compact: boolean; hasEvents: boolean; onAdd: () => void } & EventsMenuProps) {
+    return (
+        <div className="flex items-center gap-2">
+            {compact ? null : <AddEventButton onAdd={onAdd} />}
+            {hasEvents ? <EventsMenu {...menu} /> : null}
+        </div>
+    );
+}
+
 export default function EventsRoute() {
     const navigate = useNavigate();
     const shell = useShellMode();
@@ -329,17 +393,15 @@ export default function EventsRoute() {
             compactHeaderRightInline
             hideContextualOrb={shell.isCompact}
             headerRight={
-                <div className="flex items-center gap-2">
-                    {shell.isCompact ? null : <AddEventButton onAdd={openCreate} />}
-                    {events.length > 0 ? (
-                        <EventsMenu
-                            view={view}
-                            onViewChange={setSavedView}
-                            sort={sortMode}
-                            onSortChange={setSavedSort}
-                        />
-                    ) : null}
-                </div>
+                <EventsHeaderActions
+                    compact={shell.isCompact}
+                    hasEvents={events.length > 0}
+                    onAdd={openCreate}
+                    view={view}
+                    onViewChange={setSavedView}
+                    sort={sortMode}
+                    onSortChange={setSavedSort}
+                />
             }
             shellHeader={{
                 title: "Events",
@@ -396,33 +458,16 @@ export default function EventsRoute() {
                 />
             ) : null}
 
-            <ConfirmDanger
-                trigger={null}
-                open={Boolean(confirmDeleteEvent || confirmLeaveEvent)}
-                onOpenChange={(open) => {
-                    if (open) return;
+            <ConfirmEventRemoval
+                deleting={confirmDeleteEvent}
+                leaving={confirmLeaveEvent}
+                people={confirmPeople}
+                onClose={() => {
                     setConfirmDeleteEvent(null);
                     setConfirmLeaveEvent(null);
                 }}
-                title={confirmLeaveEvent ? "Remove from your events?" : "Delete for everyone?"}
-                description={(() => {
-                    if (confirmLeaveEvent) {
-                        const owner = confirmPeople?.find((p) => p.role === "owner")?.name ?? "its owner";
-                        return `It leaves your calendar. To add it back, you'll need a new link from ${owner}.`;
-                    }
-                    const member = confirmPeople?.find((p) => p.role !== "owner");
-                    if (confirmDeleteEvent && (confirmDeleteEvent.members?.length ?? 0) === 1 && member?.name) {
-                        return `${member.name} won't see it anymore either.`;
-                    }
-                    return "Everyone it's shared with won't see it anymore either.";
-                })()}
-                confirmLabel={confirmLeaveEvent ? "Remove" : "Delete"}
-                onConfirm={() => {
-                    if (confirmLeaveEvent) commitRemoveFromMyEvents(confirmLeaveEvent);
-                    else if (confirmDeleteEvent) commitDeleteEvent(confirmDeleteEvent);
-                    setConfirmDeleteEvent(null);
-                    setConfirmLeaveEvent(null);
-                }}
+                onConfirmDelete={commitDeleteEvent}
+                onConfirmLeave={commitRemoveFromMyEvents}
             />
         </MainLayout>
     );

@@ -84,6 +84,65 @@ const VARIANTS: Record<
     },
 };
 
+const SIZES = {
+    default: {
+        padding: "px-8 py-24",
+        frame: "mb-6 h-16 w-16 rounded-3xl bg-twilight-surface ring-1 ring-twilight-border",
+        icon: 26,
+        title: "text-base",
+        line: "max-w-[280px] text-sm",
+    },
+    compact: {
+        padding: "h-full min-h-48 px-8 py-10",
+        frame: "mb-4 h-12 w-12 rounded-2xl bg-twilight-surface ring-1 ring-twilight-border",
+        icon: 20,
+        title: "text-sm",
+        line: "max-w-[280px] text-sm",
+    },
+    inline: {
+        padding: "px-4 py-6",
+        frame: "mb-3 h-10 w-10 rounded-2xl surface-item ring-1 ring-twilight-border/60",
+        icon: 18,
+        title: "text-sm font-medium",
+        line: "max-w-[240px] text-xs",
+    },
+};
+
+function renderCopy(title: string, line: string | null | undefined, style: (typeof SIZES)["default"]) {
+    return (
+        <>
+            <p className={`text-center ${style.title} text-twilight-text-soft ${line ? "mb-1.5" : ""}`}>{title}</p>
+            {line ? (
+                <p className={`text-center leading-relaxed text-twilight-text-muted/90 ${style.line}`}>{line}</p>
+            ) : null}
+        </>
+    );
+}
+
+function renderCta({
+    cta,
+    size,
+    onAction,
+    navigate,
+}: {
+    cta: { label: string; to?: string } | undefined;
+    size: keyof typeof SIZES;
+    onAction: (() => void) | undefined;
+    navigate: (to: string) => unknown;
+}) {
+    if (!cta || size !== "default") return null;
+    return (
+        <button
+            type="button"
+            onClick={() => (onAction ? onAction() : cta.to && navigate(cta.to))}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-accent-primary/10 px-4 py-2 text-sm font-medium text-accent-primary hover:bg-accent-primary/20 transition-colors ring-1 ring-accent-primary/20 cursor-pointer"
+        >
+            <Plus size={14} />
+            {cta.label}
+        </button>
+    );
+}
+
 export function EmptyState({
     variant = "default",
     onAction,
@@ -100,46 +159,15 @@ export function EmptyState({
     const Icon = icon ?? config.icon;
     const line = description === undefined ? config.description : description;
 
-    const small = size !== "default";
-    const frame = {
-        default: "mb-6 h-16 w-16 rounded-3xl bg-twilight-surface ring-1 ring-twilight-border",
-        compact: "mb-4 h-12 w-12 rounded-2xl bg-twilight-surface ring-1 ring-twilight-border",
-        inline: "mb-3 h-10 w-10 rounded-2xl surface-item ring-1 ring-twilight-border/60",
-    }[size];
+    const style = SIZES[size];
 
     return (
-        <div
-            className={`flex flex-col items-center justify-center ${{ default: "px-8 py-24", compact: "h-full min-h-48 px-8 py-10", inline: "px-4 py-6" }[size]}`}
-        >
-            <div className={`flex items-center justify-center ${frame}`}>
-                <Icon
-                    size={{ default: 26, compact: 20, inline: 18 }[size]}
-                    aria-hidden="true"
-                    className="text-twilight-text-muted"
-                />
+        <div className={`flex flex-col items-center justify-center ${style.padding}`}>
+            <div className={`flex items-center justify-center ${style.frame}`}>
+                <Icon size={style.icon} aria-hidden="true" className="text-twilight-text-muted" />
             </div>
-            <p
-                className={`text-center ${size === "inline" ? "text-sm font-medium" : small ? "text-sm" : "text-base"} text-twilight-text-soft ${line ? "mb-1.5" : ""}`}
-            >
-                {title ?? config.title}
-            </p>
-            {line ? (
-                <p
-                    className={`text-center leading-relaxed text-twilight-text-muted/90 ${size === "inline" ? "max-w-[240px] text-xs" : "max-w-[280px] text-sm"}`}
-                >
-                    {line}
-                </p>
-            ) : null}
-            {config.cta && !small && (
-                <button
-                    type="button"
-                    onClick={() => (onAction ? onAction() : config.cta?.to && navigate(config.cta.to))}
-                    className="mt-6 inline-flex items-center gap-2 rounded-xl bg-accent-primary/10 px-4 py-2 text-sm font-medium text-accent-primary hover:bg-accent-primary/20 transition-colors ring-1 ring-accent-primary/20 cursor-pointer"
-                >
-                    <Plus size={14} />
-                    {config.cta.label}
-                </button>
-            )}
+            {renderCopy(title ?? config.title, line, style)}
+            {renderCta({ cta: config.cta, size, onAction, navigate })}
         </div>
     );
 }

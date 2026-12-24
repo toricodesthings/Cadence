@@ -44,6 +44,297 @@ function dayFields(day: ParsedDay | undefined) {
     };
 }
 
+function enabledDefinition(
+    settings: ReturnType<typeof useSettings>["data"],
+    activeDefinition: ReturnType<typeof useFocusViewStore.getState>["activeDefinition"],
+) {
+    return settings?.tasks.intelligence?.focusViewsEnabled === false ? null : activeDefinition;
+}
+
+function activeRowId(available: { id: string }[], focusedId: string | null) {
+    return available.some((item) => item.id === focusedId) ? focusedId : available[0]?.id;
+}
+
+function selectionToolbar({
+    count,
+    lightest,
+    busy,
+    bulk,
+    clear,
+}: {
+    count: number;
+    lightest: LocalDate;
+    busy: boolean;
+    bulk: (date?: LocalDate, discard?: boolean) => void;
+    clear: () => void;
+}) {
+    return (
+        count > 0 && (
+            <div
+                role="toolbar"
+                aria-label="Selected thoughts and tasks"
+                data-capture-selection
+                className="layer-floating-bar mobile-floating-action fixed bottom-8 left-1/2 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-twilight-border bg-twilight-surface p-2 shadow-2xl animate-in fade-in slide-in-from-bottom-5 duration-300"
+            >
+                <span className="flex h-9 items-center rounded-full bg-accent-primary/20 px-3 text-xs font-semibold tabular-nums text-accent-primary">
+                    {count} selected
+                </span>
+                <div className="order-last basis-full sm:order-none sm:basis-auto">
+                    <CaptureDayChips lightest={lightest} onPlace={(day) => bulk(toDay(day))} disabled={busy} />
+                </div>
+                <Button
+                    disabled={busy}
+                    variant="ghost"
+                    size="sm"
+                    className="ml-auto text-feedback-error/80 hover:bg-feedback-error/10 hover:text-feedback-error sm:ml-0"
+                    onClick={() => bulk(undefined, true)}
+                >
+                    <Trash2 size={14} aria-hidden />
+                    Discard
+                </Button>
+                <Tip label="Clear selection" side="top">
+                    <Button variant="ghost" size="icon" aria-label="Clear selection" onClick={clear}>
+                        <X size={16} aria-hidden />
+                    </Button>
+                </Tip>
+            </div>
+        )
+    );
+}
+
+function thoughtsHeaderAction({
+    thoughtCount,
+    sortableCount,
+    busy,
+    sortAll,
+    openAssistant,
+}: {
+    thoughtCount: number;
+    sortableCount: number;
+    busy: boolean;
+    sortAll: () => void;
+    openAssistant: (message: string) => void;
+}) {
+    const sortAction = thoughtCount >= 5 && (
+        <Button
+            variant="subtle"
+            size="sm"
+            className="shrink-0 px-2.5"
+            onClick={() =>
+                openAssistant(
+                    "Sort these thoughts in Capture with me. Suggest groups and task details for my approval. Leave kept notes alone unless I ask.",
+                )
+            }
+        >
+            Sort these with Cadence
+        </Button>
+    );
+    return (
+        (sortableCount > 0 || sortAction) && (
+            <div className="flex flex-wrap items-center gap-2">
+                {sortableCount > 0 && (
+                    <Button
+                        variant="subtle"
+                        size="sm"
+                        className="shrink-0 px-2.5"
+                        disabled={busy}
+                        onClick={() => sortAll()}
+                    >
+                        Sort all
+                    </Button>
+                )}
+                {sortAction}
+            </div>
+        )
+    );
+}
+
+function shortcutHints(isTouch: boolean, rowCount: number) {
+    return (
+        !isTouch &&
+        rowCount > 0 && (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-twilight-text-muted">
+                {SHORTCUTS.map(([key, label]) => (
+                    <span key={key} className="inline-flex items-center gap-1.5">
+                        <kbd className={KBD}>{key}</kbd>
+                        {label}
+                    </span>
+                ))}
+            </p>
+        )
+    );
+}
+
+function extraFolds(olderFold: ReactNode, notes: InboxItem[], rows: (items: InboxItem[]) => ReactNode) {
+    return (
+        <>
+            {olderFold}
+            {notes.length > 0 && (
+                <Fold title="Notes" icon={StickyNote} count={notes.length}>
+                    {rows(notes)}
+                </Fold>
+            )}
+        </>
+    );
+}
+
+function emptyFeed(board: boolean) {
+    return board ? (
+        <PageContent width="full" verticalPadding="none" className="flex min-h-0 flex-1 flex-col pb-6 pt-2">
+            <EmptyState variant="capture-board" />
+        </PageContent>
+    ) : (
+        <div className="flex min-w-0 flex-col gap-6 pb-24">
+            <EmptyState variant="capture" />
+        </div>
+    );
+}
+
+type FeedLayout = {
+    ordered: { thoughts: InboxItem[]; tasks: unknown[] };
+    rows: (items: InboxItem[]) => ReactNode;
+    taskRows: ReactNode;
+    empty: (icon: typeof Inbox, title: string) => ReactNode;
+    toolbar: ReactNode;
+    thoughtsAction: ReactNode;
+    shortcuts: ReactNode;
+};
+
+function boardLayout({
+    ordered,
+    rows,
+    taskRows,
+    empty,
+    toolbar,
+    thoughtsAction,
+    shortcuts,
+    olderFold,
+    notes,
+}: FeedLayout & { olderFold: ReactNode; notes: InboxItem[] }) {
+    return (
+        <div className="flex h-full min-h-0 flex-col">
+            {toolbar}
+            <div className="min-h-0 flex-1">
+                <BucketedCollectionView
+                    view="kanban"
+                    fill
+                    sections={[
+                        {
+                            key: "new",
+                            title: "New",
+                            icon: Inbox,
+                            accentClass: "text-twilight-text-soft",
+                            count: ordered.thoughts.length,
+                            headerAction: thoughtsAction || undefined,
+                            listContent: null,
+                            boardContent: (
+                                <CaptureColumnDrop column="new" className="min-h-full space-y-2">
+                                    {rows(ordered.thoughts)}
+                                    {!ordered.thoughts.length &&
+                                        empty(Inbox, "Nothing new. Add a thought whenever you need.")}
+                                    {olderFold}
+                                </CaptureColumnDrop>
+                            ),
+                        },
+                        {
+                            key: "no-day",
+                            title: "No day yet",
+                            icon: CalendarClock,
+                            accentClass: "text-twilight-text-soft",
+                            count: ordered.tasks.length,
+                            listContent: null,
+                            boardContent: (
+                                <CaptureColumnDrop column="no-day" className="min-h-full space-y-2">
+                                    {taskRows}
+                                    {!ordered.tasks.length && empty(CalendarClock, "No tasks waiting for a day.")}
+                                </CaptureColumnDrop>
+                            ),
+                        },
+                        ...(notes.length
+                            ? [
+                                  {
+                                      key: "notes",
+                                      title: "Notes",
+                                      icon: StickyNote,
+                                      accentClass: "text-twilight-text-soft",
+                                      count: notes.length,
+                                      listContent: null,
+                                      boardContent: <div className="space-y-2">{rows(notes)}</div>,
+                                  },
+                              ]
+                            : []),
+                    ]}
+                />
+            </div>
+            {shortcuts && <div className="shrink-0 px-4 pb-4 sm:px-6 lg:px-8">{shortcuts}</div>}
+        </div>
+    );
+}
+
+function listLayout({
+    ordered,
+    rows,
+    taskRows,
+    empty,
+    toolbar,
+    thoughtsAction,
+    shortcuts,
+    greet,
+    newFold,
+    dayFold,
+    extraFolds,
+}: FeedLayout & {
+    greet: boolean;
+    newFold: ReturnType<typeof useSectionFold>;
+    dayFold: ReturnType<typeof useSectionFold>;
+    extraFolds: ReactNode;
+}) {
+    return (
+        <div className="flex min-w-0 flex-col gap-6 pb-24">
+            {toolbar}
+            {greet && ordered.thoughts.length > 0 && <CaptureWindow variant="band" />}
+            <CaptureColumnDrop column="new">
+                <section aria-label="New" className="flex flex-col gap-3">
+                    <BucketedSectionHeader
+                        title="New"
+                        icon={Inbox}
+                        accentClass="text-twilight-text-soft"
+                        count={ordered.thoughts.length}
+                        headerAction={thoughtsAction || undefined}
+                        fold={newFold}
+                    />
+                    <Reveal open={newFold.open} id={newFold.id}>
+                        <div className="space-y-2">{rows(ordered.thoughts)}</div>
+                        {!ordered.thoughts.length &&
+                            (greet ? (
+                                <CaptureWindow variant="empty" />
+                            ) : (
+                                empty(Inbox, "Nothing new. Add a thought whenever you need.")
+                            ))}
+                    </Reveal>
+                </section>
+            </CaptureColumnDrop>
+            <CaptureColumnDrop column="no-day">
+                <section aria-label="No day yet" className="flex flex-col gap-3">
+                    <BucketedSectionHeader
+                        title="No day yet"
+                        icon={CalendarClock}
+                        accentClass="text-twilight-text-soft"
+                        count={ordered.tasks.length}
+                        fold={dayFold}
+                    />
+                    <Reveal open={dayFold.open} id={dayFold.id}>
+                        <div className="space-y-2">{taskRows}</div>
+                        {!ordered.tasks.length && empty(CalendarClock, "No tasks waiting for a day.")}
+                    </Reveal>
+                </section>
+            </CaptureColumnDrop>
+            {extraFolds}
+            {shortcuts}
+        </div>
+    );
+}
+
 export function HoldingFeed({
     onSelectTask,
     onClarifyInboxItem,
@@ -69,7 +360,7 @@ export function HoldingFeed({
     const updateTask = useUpdateTask();
     const placeTask = usePlaceTask();
     const openAssistant = useAssistantStore((s) => s.requestMessage);
-    const definition = settings?.tasks.intelligence?.focusViewsEnabled === false ? null : activeDefinition;
+    const definition = enabledDefinition(settings, activeDefinition);
     const parse = useParseModule(captureOrder === "priority" || Boolean(definition));
     const ordered = useMemo(() => {
         const rank = (item: InboxItem) => {
@@ -196,7 +487,7 @@ export function HoldingFeed({
         });
     };
     const available = [...ordered.thoughts, ...ordered.tasks, ...ordered.older, ...feed.notes];
-    const activeId = available.some((item) => item.id === focusedId) ? focusedId : available[0]?.id;
+    const activeId = activeRowId(available, focusedId);
     const board = view === "kanban";
     const newFold = useSectionFold("new");
     const dayFold = useSectionFold("no-day");
@@ -215,66 +506,20 @@ export function HoldingFeed({
                 stacked={board}
             />
         ));
-    const toolbar = selected.size > 0 && (
-        <div
-            role="toolbar"
-            aria-label="Selected thoughts and tasks"
-            data-capture-selection
-            className="layer-floating-bar mobile-floating-action fixed bottom-8 left-1/2 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border border-twilight-border bg-twilight-surface p-2 shadow-2xl animate-in fade-in slide-in-from-bottom-5 duration-300"
-        >
-            <span className="flex h-9 items-center rounded-full bg-accent-primary/20 px-3 text-xs font-semibold tabular-nums text-accent-primary">
-                {selected.size} selected
-            </span>
-            <div className="order-last basis-full sm:order-none sm:basis-auto">
-                <CaptureDayChips lightest={lightest} onPlace={(day) => bulk(toDay(day))} disabled={busy} />
-            </div>
-            <Button
-                disabled={busy}
-                variant="ghost"
-                size="sm"
-                className="ml-auto text-feedback-error/80 hover:bg-feedback-error/10 hover:text-feedback-error sm:ml-0"
-                onClick={() => bulk(undefined, true)}
-            >
-                <Trash2 size={14} aria-hidden />
-                Discard
-            </Button>
-            <Tip label="Clear selection" side="top">
-                <Button variant="ghost" size="icon" aria-label="Clear selection" onClick={() => setSelected(new Set())}>
-                    <X size={16} aria-hidden />
-                </Button>
-            </Tip>
-        </div>
-    );
-    const sortAction = feed.thoughts.length >= 5 && (
-        <Button
-            variant="subtle"
-            size="sm"
-            className="shrink-0 px-2.5"
-            onClick={() =>
-                openAssistant(
-                    "Sort these thoughts in Capture with me. Suggest groups and task details for my approval. Leave kept notes alone unless I ask.",
-                )
-            }
-        >
-            Sort these with Cadence
-        </Button>
-    );
-    const thoughtsAction = (sortable.length > 0 || sortAction) && (
-        <div className="flex flex-wrap items-center gap-2">
-            {sortable.length > 0 && (
-                <Button
-                    variant="subtle"
-                    size="sm"
-                    className="shrink-0 px-2.5"
-                    disabled={busy}
-                    onClick={() => sortAll()}
-                >
-                    Sort all
-                </Button>
-            )}
-            {sortAction}
-        </div>
-    );
+    const toolbar = selectionToolbar({
+        count: selected.size,
+        lightest,
+        busy,
+        bulk,
+        clear: () => setSelected(new Set()),
+    });
+    const thoughtsAction = thoughtsHeaderAction({
+        thoughtCount: feed.thoughts.length,
+        sortableCount: sortable.length,
+        busy,
+        sortAll,
+        openAssistant,
+    });
     const taskRows = (
         <>
             {ordered.tasks.map((task) => (
@@ -296,145 +541,16 @@ export function HoldingFeed({
     const empty = (icon: typeof Inbox, title: string) => (
         <EmptyState compact icon={icon} title={title} description={null} />
     );
-    const shortcuts = !isTouch && available.length > 0 && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-twilight-text-muted">
-            {SHORTCUTS.map(([key, label]) => (
-                <span key={key} className="inline-flex items-center gap-1.5">
-                    <kbd className={KBD}>{key}</kbd>
-                    {label}
-                </span>
-            ))}
-        </p>
-    );
+    const shortcuts = shortcutHints(isTouch, available.length);
     const olderFold = ordered.older.length > 0 && (
         <Fold title="Older" icon={History} count={ordered.older.length}>
             {rows(ordered.older)}
         </Fold>
     );
-    const extraFolds = (
-        <>
-            {olderFold}
-            {feed.notes.length > 0 && (
-                <Fold title="Notes" icon={StickyNote} count={feed.notes.length}>
-                    {rows(feed.notes)}
-                </Fold>
-            )}
-        </>
-    );
-    if (feed.isEmpty) {
-        return board ? (
-            <PageContent width="full" verticalPadding="none" className="flex min-h-0 flex-1 flex-col pb-6 pt-2">
-                <EmptyState variant="capture-board" />
-            </PageContent>
-        ) : (
-            <div className="flex min-w-0 flex-col gap-6 pb-24">
-                <EmptyState variant="capture" />
-            </div>
-        );
-    }
-    if (board)
-        return (
-            <div className="flex h-full min-h-0 flex-col">
-                {toolbar}
-                <div className="min-h-0 flex-1">
-                    <BucketedCollectionView
-                        view="kanban"
-                        fill
-                        sections={[
-                            {
-                                key: "new",
-                                title: "New",
-                                icon: Inbox,
-                                accentClass: "text-twilight-text-soft",
-                                count: ordered.thoughts.length,
-                                headerAction: thoughtsAction || undefined,
-                                listContent: null,
-                                boardContent: (
-                                    <CaptureColumnDrop column="new" className="min-h-full space-y-2">
-                                        {rows(ordered.thoughts)}
-                                        {!ordered.thoughts.length &&
-                                            empty(Inbox, "Nothing new. Add a thought whenever you need.")}
-                                        {olderFold}
-                                    </CaptureColumnDrop>
-                                ),
-                            },
-                            {
-                                key: "no-day",
-                                title: "No day yet",
-                                icon: CalendarClock,
-                                accentClass: "text-twilight-text-soft",
-                                count: ordered.tasks.length,
-                                listContent: null,
-                                boardContent: (
-                                    <CaptureColumnDrop column="no-day" className="min-h-full space-y-2">
-                                        {taskRows}
-                                        {!ordered.tasks.length && empty(CalendarClock, "No tasks waiting for a day.")}
-                                    </CaptureColumnDrop>
-                                ),
-                            },
-                            ...(feed.notes.length
-                                ? [
-                                      {
-                                          key: "notes",
-                                          title: "Notes",
-                                          icon: StickyNote,
-                                          accentClass: "text-twilight-text-soft",
-                                          count: feed.notes.length,
-                                          listContent: null,
-                                          boardContent: <div className="space-y-2">{rows(feed.notes)}</div>,
-                                      },
-                                  ]
-                                : []),
-                        ]}
-                    />
-                </div>
-                {shortcuts && <div className="shrink-0 px-4 pb-4 sm:px-6 lg:px-8">{shortcuts}</div>}
-            </div>
-        );
-    return (
-        <div className="flex min-w-0 flex-col gap-6 pb-24">
-            {toolbar}
-            {greet && ordered.thoughts.length > 0 && <CaptureWindow variant="band" />}
-            <CaptureColumnDrop column="new">
-                <section aria-label="New" className="flex flex-col gap-3">
-                    <BucketedSectionHeader
-                        title="New"
-                        icon={Inbox}
-                        accentClass="text-twilight-text-soft"
-                        count={ordered.thoughts.length}
-                        headerAction={thoughtsAction || undefined}
-                        fold={newFold}
-                    />
-                    <Reveal open={newFold.open} id={newFold.id}>
-                        <div className="space-y-2">{rows(ordered.thoughts)}</div>
-                        {!ordered.thoughts.length &&
-                            (greet ? (
-                                <CaptureWindow variant="empty" />
-                            ) : (
-                                empty(Inbox, "Nothing new. Add a thought whenever you need.")
-                            ))}
-                    </Reveal>
-                </section>
-            </CaptureColumnDrop>
-            <CaptureColumnDrop column="no-day">
-                <section aria-label="No day yet" className="flex flex-col gap-3">
-                    <BucketedSectionHeader
-                        title="No day yet"
-                        icon={CalendarClock}
-                        accentClass="text-twilight-text-soft"
-                        count={ordered.tasks.length}
-                        fold={dayFold}
-                    />
-                    <Reveal open={dayFold.open} id={dayFold.id}>
-                        <div className="space-y-2">{taskRows}</div>
-                        {!ordered.tasks.length && empty(CalendarClock, "No tasks waiting for a day.")}
-                    </Reveal>
-                </section>
-            </CaptureColumnDrop>
-            {extraFolds}
-            {shortcuts}
-        </div>
-    );
+    if (feed.isEmpty) return emptyFeed(board);
+    const layout = { ordered, rows, taskRows, empty, toolbar, thoughtsAction, shortcuts };
+    if (board) return boardLayout({ ...layout, olderFold, notes: feed.notes });
+    return listLayout({ ...layout, greet, newFold, dayFold, extraFolds: extraFolds(olderFold, feed.notes, rows) });
 }
 
 const SHORTCUTS = [

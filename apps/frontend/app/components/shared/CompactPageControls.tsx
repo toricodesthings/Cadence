@@ -9,6 +9,10 @@ interface CompactPageControlsProps {
     className?: string;
 }
 
+function controlSlot(control: ReactNode, className: string) {
+    return control ? <div className={className}>{control}</div> : null;
+}
+
 export function CompactPageControls({
     primaryControl,
     secondaryControl,
@@ -33,11 +37,11 @@ export function CompactPageControls({
                 .join(" ")
                 .trim()}
         >
-            {primaryControl ? <div className="min-w-0 flex-1 [&>*]:w-full">{primaryControl}</div> : null}
+            {controlSlot(primaryControl, "min-w-0 flex-1 [&>*]:w-full")}
 
-            {secondaryControl ? <div className="shrink-0 [&>*]:max-w-full">{secondaryControl}</div> : null}
+            {controlSlot(secondaryControl, "shrink-0 [&>*]:max-w-full")}
 
-            {controlsTrigger ? <div className="shrink-0 [&>*]:max-w-full">{controlsTrigger}</div> : null}
+            {controlSlot(controlsTrigger, "shrink-0 [&>*]:max-w-full")}
         </div>
     );
 }

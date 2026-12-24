@@ -63,23 +63,18 @@ function SharedMarkContent({
         ? `Shared · ${listName} · ${personName} is doing it`
         : `Shared · ${listName} · added by ${personName}`;
 
-    const avatar = interactive ? (
-        <PersonAvatar projectId={projectId} userId={subjectId} size={size} tip={tip} />
-    ) : (
-        <AvatarFace person={person} size={size} />
-    );
-
-    if (inList) {
-        return interactive ? (
-            <PersonAvatar projectId={projectId} userId={subjectId} size={size} tip={tip} className={className} />
+    const avatar = (avatarClass?: string) =>
+        interactive ? (
+            <PersonAvatar projectId={projectId} userId={subjectId} size={size} tip={tip} className={avatarClass} />
         ) : (
-            <AvatarFace person={person} size={size} className={className} />
+            <AvatarFace person={person} size={size} className={avatarClass} />
         );
-    }
+
+    if (inList) return avatar(className);
 
     return (
         <SharedUsersMark tip={tip} className={className} data-no-dnd="true">
-            {avatar}
+            {avatar()}
         </SharedUsersMark>
     );
 }

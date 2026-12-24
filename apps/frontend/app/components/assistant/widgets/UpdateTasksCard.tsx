@@ -125,8 +125,9 @@ function UpdatePills({ patch, firstTaskId }: { patch: TaskPatch; firstTaskId: st
 export function UpdateTasksCard({ ctx }: { ctx: ToolRenderContext<"update_tasks"> }) {
     const lookupTitle = useTaskTitleLookup();
     const { off, onToggle, removed } = useUnticked(ctx);
-    const taskIds: string[] = ctx.part?.input?.taskIds ?? [];
-    const patch = ctx.part?.input?.patch ?? {};
+    const input = ctx.part?.input;
+    const taskIds: string[] = input?.taskIds ?? [];
+    const patch = input?.patch ?? {};
     const count = taskIds.length;
     const title = count === 1 ? lookupTitle(taskIds[0]) : `${count} tasks`;
     const notes = useNoteProposal(count === 1 ? taskIds[0] : undefined, patch);

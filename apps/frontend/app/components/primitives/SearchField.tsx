@@ -36,6 +36,10 @@ export interface SearchFieldProps extends Omit<
     className?: string;
 }
 
+function canClear(clearable: boolean, value: string, disabled: boolean | undefined, loading: boolean) {
+    return clearable && value.length > 0 && !disabled && !loading;
+}
+
 export function SearchField({
     value,
     onValueChange,
@@ -53,7 +57,7 @@ export function SearchField({
     const inputRef = useRef<HTMLInputElement>(null);
     useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
     const dims = SIZE[size];
-    const showClear = clearable && value.length > 0 && !disabled && !loading;
+    const showClear = canClear(clearable, value, disabled, loading);
 
     return (
         <div

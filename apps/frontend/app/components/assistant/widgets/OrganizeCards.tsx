@@ -1,6 +1,7 @@
 import { Filter, FolderPen, Tag as TagIcon } from "lucide-react";
 import { TagPill } from "./ProposalCard";
-import { changeRows, emojiRow, renamedRow, simpleCard } from "./ApprovalCard";
+import { changeRows, emojiRow, renamedRow, simpleCard, type ToolRenderContext } from "./ApprovalCard";
+import type { Tag } from "@cadence/contracts/tag";
 import { useTagsLookup } from "./card-lookups";
 import { useEditableProjects } from "../../../hooks/projects/use-own-projects";
 import { useFocusViews } from "../../../hooks/core/use-focus-views";
@@ -35,17 +36,21 @@ export const UpdateProjectCard = simpleCard<"update_project">((ctx) => {
     };
 });
 
-export const DeleteProjectCard = simpleCard<"delete_project">((ctx) => {
-    const input = ctx.part?.input ?? {};
-    const output = ctx.part?.output;
-    const name: string = input.name ?? output?.deleted ?? "this list";
-    const done = [
+function deletedListText(name: string, output: ToolRenderContext<"delete_project">["part"]["output"]): string {
+    return [
         `Deleted “${name}”.`,
         output?.tasksTrashed ? `${output.tasksTrashed} open tasks moved to Trash.` : null,
         output?.tasksUnlisted ? `${output.tasksUnlisted} tasks kept with no list.` : null,
     ]
         .filter(Boolean)
         .join(" ");
+}
+
+export const DeleteProjectCard = simpleCard<"delete_project">((ctx) => {
+    const input = ctx.part?.input ?? {};
+    const output = ctx.part?.output;
+    const name: string = input.name ?? output?.deleted ?? "this list";
+    const done = deletedListText(name, output);
     return {
         danger: true,
         eyebrow: "DELETE LIST",
@@ -67,12 +72,24 @@ type TagPatch = { name?: string; color?: string };
 
 const TAG_ROWS = [renamedRow((name) => `#${name}`), ({ color }: TagPatch) => (color ? `Colour: ${color}` : null)];
 
+function changedTagName(patch: TagPatch, current: string | undefined, saved: string | undefined): string {
+    return patch.name ?? current ?? saved ?? "this tag";
+}
+
+function tagPreview(current: Tag | undefined, name: string, color: string | undefined) {
+    return current ? (
+        <div className="flex">
+            <TagPill tag={{ ...current, name, color: color ?? current.color }} />
+        </div>
+    ) : null;
+}
+
 export const UpdateTagCard = simpleCard<"update_tag">((ctx) => {
     const lookupTags = useTagsLookup();
     const input = ctx.part?.input ?? {};
     const [current] = lookupTags(input.tagId ? [input.tagId] : []);
     const patch: TagPatch = input.patch ?? {};
-    const name = patch.name ?? current?.name ?? ctx.part?.output?.name ?? "this tag";
+    const name = changedTagName(patch, current?.name, ctx.part?.output?.name);
     return {
         eyebrow: "CHANGE TAG",
         glyph: TagIcon,
@@ -80,11 +97,7 @@ export const UpdateTagCard = simpleCard<"update_tag">((ctx) => {
         done: `Updated #${name}.`,
         title: `#${name}`,
         subtitle: changeRows(patch, current?.name, TAG_ROWS),
-        children: current ? (
-            <div className="flex">
-                <TagPill tag={{ ...current, name, color: patch.color ?? current.color }} />
-            </div>
-        ) : null,
+        children: tagPreview(current, name, patch.color),
     };
 });
 
@@ -128,6 +141,10 @@ const labelOf = (options: readonly { value: number; label: string }[], value: nu
     options.find((o) => o.value === value)?.label ?? value;
 
 function valueFilterParts(filters: ViewFilters) {
+    return [...limitFilterParts(filters), ...viewFilterParts(filters)];
+}
+
+function limitFilterParts(filters: ViewFilters) {
     return [
         filters.needsDate ? "No date" : null,
         filters.needsProject ? "No list" : null,
@@ -135,6 +152,11 @@ function valueFilterParts(filters: ViewFilters) {
         filters.effortMin ? `${labelOf(EFFORT_OPTIONS, filters.effortMin)} effort or more` : null,
         filters.effortMax ? `${labelOf(EFFORT_OPTIONS, filters.effortMax)} effort or less` : null,
         filters.durationMaxMinutes ? `${filters.durationMaxMinutes} min or less` : null,
+    ];
+}
+
+function viewFilterParts(filters: ViewFilters) {
+    return [
         filters.dueWindow ? (DUE_COPY[filters.dueWindow] ?? filters.dueWindow) : null,
         filters.waitingOnly ? "Waiting only" : null,
         filters.missingStructureOnly ? "Missing a date or list" : null,

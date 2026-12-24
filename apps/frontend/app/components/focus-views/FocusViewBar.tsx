@@ -248,6 +248,12 @@ type FocusTriggerProps = {
     setOpen: (open: boolean) => void;
 };
 
+function triggerClass(compact: boolean, orderLabel: string | null, active: boolean): string {
+    return compact
+        ? `mobile-icon-button relative ${orderLabel ? "!w-auto gap-1 px-2" : ""} ${active || orderLabel ? "bg-accent-primary/15 text-accent-primary" : ""}`
+        : `${HEADER_LABEL_BUTTON} ${active ? "surface-control-accent border-accent-primary/25 text-accent-primary" : ""}`;
+}
+
 function FocusTrigger({ compact, label, orderLabel, active, open, setOpen }: FocusTriggerProps) {
     const name = label === "Focus" ? "Focus" : `Focus: ${label}`;
     return (
@@ -258,11 +264,7 @@ function FocusTrigger({ compact, label, orderLabel, active, open, setOpen }: Foc
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 onClick={() => setOpen(true)}
-                className={
-                    compact
-                        ? `mobile-icon-button relative ${orderLabel ? "!w-auto gap-1 px-2" : ""} ${active || orderLabel ? "bg-accent-primary/15 text-accent-primary" : ""}`
-                        : `${HEADER_LABEL_BUTTON} ${active ? "surface-control-accent border-accent-primary/25 text-accent-primary" : ""}`
-                }
+                className={triggerClass(compact, orderLabel, active)}
             >
                 <Zap size={compact ? 20 : 16} aria-hidden="true" />
                 {compact ? orderLabel && <span className="text-xs">{orderLabel}</span> : label}
@@ -309,13 +311,54 @@ function FocusSurface({ open, setOpen, children }: FocusSurfaceProps) {
 
 type Editing = { title: string; submitLabel: string; look: FocusViewLook; submit: (look: FocusViewLook) => void };
 
+function focusViewsOn(settings: ReturnType<typeof useSettings>["data"]): boolean {
+    const intelligence = settings?.tasks?.intelligence;
+    return intelligence?.nlpEnabled !== false && intelligence?.focusViewsEnabled !== false;
+}
+
+function OrderSection({
+    open,
+    onToggle,
+    value,
+    onChange,
+}: {
+    open: boolean;
+    onToggle: () => void;
+    value: CaptureOrder;
+    onChange: (order: CaptureOrder) => void;
+}) {
+    return (
+        <FoldSection
+            id="focus-order"
+            title="Order"
+            icon={ArrowUpDown}
+            summary={open ? undefined : ORDER_LABELS[value]}
+            open={open}
+            onToggle={onToggle}
+        >
+            <CaptureOrderPicker value={value} onChange={onChange} />
+        </FoldSection>
+    );
+}
+
+function EditorSlot({ editing, onClose }: { editing: Editing | null; onClose: () => void }) {
+    return (
+        <FocusViewEditor
+            initial={editing?.look ?? null}
+            title={editing?.title ?? ""}
+            submitLabel={editing?.submitLabel ?? "Save"}
+            onSubmit={(look) => editing?.submit(look)}
+            onClose={onClose}
+        />
+    );
+}
+
 export function FocusViewBar({ capture = false }: { capture?: boolean }) {
     const shell = useShellMode();
     const { data: userSettings } = useSettings();
     useFocusViews();
     const { data: projects = [] } = useProjects();
-    const intelligence = userSettings?.tasks?.intelligence;
-    const enabled = intelligence?.nlpEnabled !== false && intelligence?.focusViewsEnabled !== false;
+    const enabled = focusViewsOn(userSettings);
     const createFocusView = useCreateFocusView();
     const updateFocusView = useUpdateFocusView();
     const deleteFocusView = useDeleteFocusView();
@@ -481,31 +524,18 @@ export function FocusViewBar({ capture = false }: { capture?: boolean }) {
             </FoldSection>
 
             {capture && (
-                <FoldSection
-                    id="focus-order"
-                    title="Order"
-                    icon={ArrowUpDown}
-                    summary={orderOpen ? undefined : ORDER_LABELS[captureOrder]}
+                <OrderSection
                     open={orderOpen}
                     onToggle={() => setOrderOpen(!orderOpen)}
-                >
-                    <CaptureOrderPicker
-                        value={captureOrder}
-                        onChange={(order) => {
-                            setCaptureOrder(order);
-                            setOpen(false);
-                        }}
-                    />
-                </FoldSection>
+                    value={captureOrder}
+                    onChange={(order) => {
+                        setCaptureOrder(order);
+                        setOpen(false);
+                    }}
+                />
             )}
 
-            <FocusViewEditor
-                initial={editing?.look ?? null}
-                title={editing?.title ?? ""}
-                submitLabel={editing?.submitLabel ?? "Save"}
-                onSubmit={(look) => editing?.submit(look)}
-                onClose={() => setEditing(null)}
-            />
+            <EditorSlot editing={editing} onClose={() => setEditing(null)} />
         </div>
     );
 

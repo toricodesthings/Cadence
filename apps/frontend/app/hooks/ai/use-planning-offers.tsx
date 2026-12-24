@@ -29,6 +29,14 @@ export const useShownOffer = (taskId: string): ShownOffer | null => {
     return offer?.taskId === taskId ? offer : null;
 };
 
+function pickOffer(ordered: readonly Task[], eligible: { steps: string[]; later: string[] } | undefined) {
+    const task = eligible
+        ? ordered.find((t) => eligible.steps.includes(t.id) || eligible.later.includes(t.id))
+        : undefined;
+    const kind: PlanningOffer | null = task && eligible ? (eligible.steps.includes(task.id) ? "steps" : "later") : null;
+    return { task, kind };
+}
+
 export function usePlanningOffers(ordered: readonly Task[]) {
     const client = useApiClient();
     const queryClient = useQueryClient();
@@ -57,10 +65,7 @@ export function usePlanningOffers(ordered: readonly Task[]) {
     );
 
     const eligible = full ? data : undefined;
-    const task = eligible
-        ? ordered.find((t) => eligible.steps.includes(t.id) || eligible.later.includes(t.id))
-        : undefined;
-    const kind: PlanningOffer | null = task && eligible ? (eligible.steps.includes(task.id) ? "steps" : "later") : null;
+    const { task, kind } = pickOffer(ordered, eligible);
 
     const accept = useCallback(() => {
         if (!task || !kind) return;

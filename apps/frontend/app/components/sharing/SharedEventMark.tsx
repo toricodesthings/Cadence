@@ -6,14 +6,16 @@ import { SharedUsersMark } from "./SharedUsersMark";
 import { AvatarFace } from "./AvatarFace";
 import { ProfileFace } from "./PersonAvatar";
 
+function sharedByLabel(people: ListPerson[] | undefined) {
+    const owner = people?.find((p) => p.role === "owner");
+    return `Shared by ${owner?.name ?? "someone"}`;
+}
+
 export function eventShareLabel(
     event: Partial<Pick<SharedEvent, "access" | "members">>,
     people: ListPerson[] | undefined,
 ): string {
-    if ((event.access ?? "owner") !== "owner") {
-        const owner = people?.find((p) => p.role === "owner");
-        return `Shared by ${owner?.name ?? "someone"}`;
-    }
+    if ((event.access ?? "owner") !== "owner") return sharedByLabel(people);
     const members = event.members ?? [];
     if (members.length === 0) return "Share…";
     if (members.length === 1) {

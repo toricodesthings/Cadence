@@ -20,6 +20,11 @@ export function whenToManual(when: WhenFields): Pick<DraftFields, "dueDate" | "s
     return { dueDate: null, scheduledStart: start, scheduledEnd: blockEnd(when.date, start, when.end) };
 }
 
+function typedEnd(nlp: TypedNlp, start: string, fields: WhenFields) {
+    if (nlp.scheduledEnd) return toTimeValue(nlp.scheduledEnd);
+    return addMinutesToTime(start, nlp.durationMinutes ?? minutesBetweenTimes(fields.start, fields.end));
+}
+
 export function useTypedWhen(initial: WhenFields, follow = true) {
     const [fields, setFields] = useState(initial);
     const [touched, setTouched] = useState(false);
@@ -39,9 +44,7 @@ export function useTypedWhen(initial: WhenFields, follow = true) {
                     date: dayOfInstant(parsedStart),
                     allDay: false,
                     start,
-                    end: nlp.scheduledEnd
-                        ? toTimeValue(nlp.scheduledEnd)
-                        : addMinutesToTime(start, nlp.durationMinutes ?? minutesBetweenTimes(fields.start, fields.end)),
+                    end: typedEnd(nlp, start, fields),
                 };
             } else if (parsedDate) {
                 when = { ...fields, date: parsedDate };

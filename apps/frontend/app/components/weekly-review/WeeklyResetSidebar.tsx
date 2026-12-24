@@ -16,6 +16,14 @@ export type StepNavProps = {
     onStep: (step: number) => void;
 };
 
+function stepDotTone(isActive: boolean, isPast: boolean) {
+    if (isActive)
+        return "border-accent-primary bg-accent-primary/15 text-accent-primary shadow-[0_0_14px_color-mix(in_srgb,var(--accent-primary)_35%,transparent)]";
+    return isPast
+        ? "border-accent-primary/50 bg-accent-primary/12 text-accent-primary"
+        : "border-twilight-border bg-twilight-deep text-twilight-text-muted";
+}
+
 export function WeeklyResetSidebar({
     currentStep,
     counts,
@@ -64,13 +72,7 @@ export function WeeklyResetSidebar({
                                 }`}
                             >
                                 <span
-                                    className={`relative z-10 flex size-[34px] shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,box-shadow,color] duration-500 ${
-                                        isActive
-                                            ? "border-accent-primary bg-accent-primary/15 text-accent-primary shadow-[0_0_14px_color-mix(in_srgb,var(--accent-primary)_35%,transparent)]"
-                                            : isPast
-                                              ? "border-accent-primary/50 bg-accent-primary/12 text-accent-primary"
-                                              : "border-twilight-border bg-twilight-deep text-twilight-text-muted"
-                                    }`}
+                                    className={`relative z-10 flex size-[34px] shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,box-shadow,color] duration-500 ${stepDotTone(isActive, isPast)}`}
                                 >
                                     <Icon size={16} strokeWidth={isActive ? 2.4 : 2} aria-hidden="true" />
                                 </span>

@@ -6,6 +6,25 @@ import { useProjects } from "../projects/use-projects";
 import { isOwnList } from "./use-list-access";
 import { listPeopleQuery } from "./use-list-people";
 
+type Project = NonNullable<ReturnType<typeof useProjects>["data"]>[number];
+
+function rememberAccess(accessMap: Map<string, string>, project: Project) {
+    const wasAccess = accessMap.get(project.id);
+    const nowOwn = isOwnList(project);
+    accessMap.set(project.id, nowOwn ? "owner" : (project.access ?? "view"));
+    return { wasAccess, nowOwn };
+}
+
+function rememberMembers(known: Map<string, Set<string>>, project: Project) {
+    const members = (project.members ?? []).map((member) => member.userId);
+    const before = known.get(project.id);
+    known.set(project.id, new Set([...(before ?? []), ...members]));
+    return { members, before };
+}
+
+const becameOwner = (first: boolean, wasAccess: string | undefined) =>
+    !first && Boolean(wasAccess) && wasAccess !== "owner";
+
 export function useJoinAnnouncements() {
     const { data: projects } = useProjects();
     const queryClient = useQueryClient();
@@ -20,17 +39,13 @@ export function useJoinAnnouncements() {
         const accessMap = (prevAccess.current ??= new Map());
 
         for (const project of projects) {
-            const wasAccess = accessMap.get(project.id);
-            const nowOwn = isOwnList(project);
-            accessMap.set(project.id, nowOwn ? "owner" : (project.access ?? "view"));
+            const { wasAccess, nowOwn } = rememberAccess(accessMap, project);
 
             if (!nowOwn) continue;
 
-            const members = (project.members ?? []).map((member) => member.userId);
-            const before = known.get(project.id);
-            known.set(project.id, new Set([...(before ?? []), ...members]));
+            const { members, before } = rememberMembers(known, project);
 
-            if (!first && wasAccess && wasAccess !== "owner") {
+            if (becameOwner(first, wasAccess)) {
                 void queryClient.fetchQuery(listPeopleQuery(client, project)).then(
                     (people) => {
                         const giver = people.find((p) => p.role !== "owner")?.name ?? "Someone";

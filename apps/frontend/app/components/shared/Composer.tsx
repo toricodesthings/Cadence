@@ -64,10 +64,54 @@ export type ComposerDraft = Pick<
     reset: () => void;
 };
 
+function switcherBand(switcher: ReactNode, band: ReactNode) {
+    return (
+        (switcher || band) && (
+            <>
+                {switcher}
+                {band ? <div className={switcher ? "mt-3" : ""}>{band}</div> : null}
+            </>
+        )
+    );
+}
+
+function composerHeader({
+    inline,
+    icon: Icon,
+    title,
+    subtitle,
+}: {
+    inline: boolean;
+    icon: ComposerIcon | undefined;
+    title: string;
+    subtitle: ReactNode;
+}) {
+    const Title = inline ? "h2" : DialogTitle;
+    const Description = inline ? "p" : DialogDescription;
+    return (
+        <div
+            className={`${BAND} flex items-start justify-between gap-4 border-b border-wash/[0.06] px-5 pb-4 pt-5 text-left sm:px-6 sm:pb-5 sm:pt-6`}
+        >
+            <div className="min-w-0 space-y-1.5">
+                <Title className="flex items-center gap-2.5 font-display text-xl tracking-tight text-twilight-text">
+                    {Icon ? <Icon size={20} className="dialog-glow-icon shrink-0" aria-hidden /> : null}
+                    {title}
+                </Title>
+                <Description className="text-sm text-twilight-text-soft">{subtitle}</Description>
+            </div>
+            {inline ? null : <DialogCloseButton className="-mt-2" />}
+        </div>
+    );
+}
+
+function sheetCenter(switcher: ReactNode) {
+    return switcher ? <div className="[&_svg]:hidden">{switcher}</div> : undefined;
+}
+
 export function Composer({
     open,
     title,
-    icon: Icon,
+    icon,
     tone = "primary",
     subtitle,
     band,
@@ -88,14 +132,7 @@ export function Composer({
 
     const bandOf = (content: ReactNode) =>
         content ? <div className={`${BAND} border-b border-wash/[0.06] px-5 py-4 sm:px-6`}>{content}</div> : null;
-    const bandNode = bandOf(
-        (switcher || band) && (
-            <>
-                {switcher}
-                {band ? <div className={switcher ? "mt-3" : ""}>{band}</div> : null}
-            </>
-        ),
-    );
+    const bandNode = bandOf(switcherBand(switcher, band));
     const sheetBand = bandOf(band);
     const body = (
         <div className="min-h-0 flex-auto overflow-y-auto [scrollbar-gutter:stable_both-edges] px-5 py-4 sm:px-6 sm:py-5">
@@ -117,22 +154,9 @@ export function Composer({
     ) : undefined;
 
     const toneStyle = { "--glow-tone": TONE_VAR[tone] } as React.CSSProperties;
-    const Title = inline ? "h2" : DialogTitle;
-    const Description = inline ? "p" : DialogDescription;
     const frame = (
         <>
-            <div
-                className={`${BAND} flex items-start justify-between gap-4 border-b border-wash/[0.06] px-5 pb-4 pt-5 text-left sm:px-6 sm:pb-5 sm:pt-6`}
-            >
-                <div className="min-w-0 space-y-1.5">
-                    <Title className="flex items-center gap-2.5 font-display text-xl tracking-tight text-twilight-text">
-                        {Icon ? <Icon size={20} className="dialog-glow-icon shrink-0" aria-hidden /> : null}
-                        {title}
-                    </Title>
-                    <Description className="text-sm text-twilight-text-soft">{subtitle}</Description>
-                </div>
-                {inline ? null : <DialogCloseButton className="-mt-2" />}
-            </div>
+            {composerHeader({ inline, icon, title, subtitle })}
             {bandNode}
             {body}
             {footerNode}
@@ -155,7 +179,7 @@ export function Composer({
                     subtitle={subtitle}
                     open={open}
                     onClose={requestClose}
-                    center={switcher ? <div className="[&_svg]:hidden">{switcher}</div> : undefined}
+                    center={sheetCenter(switcher)}
                     band={sheetBand}
                     footer={sheetFooter}
                     confirm={{ label: submit.submitLabel, onConfirm: submit.onSubmit, disabled: submit.disabled }}

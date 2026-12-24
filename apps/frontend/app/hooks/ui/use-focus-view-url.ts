@@ -7,6 +7,18 @@ import { writeParam } from "./use-url-state";
 
 const ORDERS: readonly CaptureOrder[] = ["newest", "oldest", "priority"];
 
+function orderFromUrl(capture: boolean, params: URLSearchParams): CaptureOrder | null {
+    return capture ? (ORDERS.find((o) => o === params.get("order")) ?? null) : null;
+}
+
+function unsavedCustomKey(
+    presetId: string | null,
+    savedViewId: string | null,
+    definition: ReturnType<typeof useFocusViewStore.getState>["customDefinition"],
+) {
+    return !presetId && !savedViewId && definition ? JSON.stringify(definitionToParams(definition)) : "";
+}
+
 export function useFocusViewUrl(capture: boolean) {
     const [params, setParams] = useSearchParams();
     const {
@@ -20,15 +32,12 @@ export function useFocusViewUrl(capture: boolean) {
         customDefinition,
         setCustomDefinition,
     } = useFocusViewStore();
-    const urlOrder = capture ? (ORDERS.find((o) => o === params.get("order")) ?? null) : null;
+    const urlOrder = orderFromUrl(capture, params);
     const preset = FOCUS_VIEW_PRESETS.find((p) => p.id === params.get("focus")) ?? null;
     const urlSaved = params.get("saved");
     const urlCustom = preset || urlSaved ? null : definitionFromParams(params);
     const urlCustomKey = urlCustom ? JSON.stringify(urlCustom) : "";
-    const customKey =
-        !activePresetId && !activeSavedViewId && customDefinition
-            ? JSON.stringify(definitionToParams(customDefinition))
-            : "";
+    const customKey = unsavedCustomKey(activePresetId, activeSavedViewId, customDefinition);
     const adopting = useRef(Boolean(urlOrder || preset || urlSaved || urlCustom));
 
     const presetId = preset?.id;

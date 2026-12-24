@@ -1,5 +1,6 @@
 import { ActivityBadge } from "../primitives/ActivityBadge";
 import { useRef, useState } from "react";
+import type { AppNotification } from "../../lib/notifications/notification-model";
 import { Bell, Expand } from "lucide-react";
 import { useNotificationCenter } from "../../hooks/notifications/use-notification-center";
 import { useOpenNotification } from "../../hooks/notifications/use-open-notification";
@@ -8,6 +9,55 @@ import * as Popover from "../primitives/Popover";
 import { Tip } from "../primitives/Tooltip";
 import { NotificationRow } from "./NotificationRow";
 import { HEADER_ICON_BUTTON } from "../layout/PageHeader";
+
+function RecentNotifications({
+    recent,
+    unreadCount,
+    onOpen,
+    onDismiss,
+}: {
+    recent: AppNotification[];
+    unreadCount: number;
+    onOpen: (notification: AppNotification) => void;
+    onDismiss: (id: string) => void;
+}) {
+    return (
+        <>
+            <div className="flex items-center justify-between gap-2 px-2 py-2">
+                <h2 className="text-sm font-semibold text-twilight-text">Notifications</h2>
+                {recent.length > 0 && (
+                    <span className="text-xs tabular-nums text-twilight-text-muted">
+                        {unreadCount ? `${unreadCount} unread` : "All caught up"}
+                    </span>
+                )}
+            </div>
+            <div
+                className={`max-h-[min(18rem,60dvh)] overflow-y-auto overscroll-contain ${recent.length === 0 || recent.length === 3 ? "h-[min(18rem,60dvh)]" : ""}`}
+            >
+                {recent.length ? (
+                    <ul className="space-y-1">
+                        {recent.map((notification) => (
+                            <NotificationRow
+                                key={notification.id}
+                                notification={notification}
+                                compact
+                                onOpen={() => onOpen(notification)}
+                                onDismiss={() => onDismiss(notification.id)}
+                            />
+                        ))}
+                    </ul>
+                ) : (
+                    <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+                        <span className="flex size-14 items-center justify-center rounded-full bg-twilight-elevated/60 text-twilight-text-muted">
+                            <Bell size={24} strokeWidth={1.5} aria-hidden="true" />
+                        </span>
+                        <p className="mt-4 font-display text-lg font-medium text-twilight-text-soft">All caught up.</p>
+                    </div>
+                )}
+            </div>
+        </>
+    );
+}
 
 export function NotificationPreview({
     side = "right",
@@ -57,43 +107,15 @@ export function NotificationPreview({
                     expanding.current = false;
                 }}
             >
-                <div className="flex items-center justify-between gap-2 px-2 py-2">
-                    <h2 className="text-sm font-semibold text-twilight-text">Notifications</h2>
-                    {recent.length > 0 && (
-                        <span className="text-xs tabular-nums text-twilight-text-muted">
-                            {unreadCount ? `${unreadCount} unread` : "All caught up"}
-                        </span>
-                    )}
-                </div>
-                <div
-                    className={`max-h-[min(18rem,60dvh)] overflow-y-auto overscroll-contain ${recent.length === 0 || recent.length === 3 ? "h-[min(18rem,60dvh)]" : ""}`}
-                >
-                    {recent.length ? (
-                        <ul className="space-y-1">
-                            {recent.map((notification) => (
-                                <NotificationRow
-                                    key={notification.id}
-                                    notification={notification}
-                                    compact
-                                    onOpen={() => handleOpen(notification)}
-                                    onDismiss={() => {
-                                        trigger.current?.focus();
-                                        dismiss(notification.id);
-                                    }}
-                                />
-                            ))}
-                        </ul>
-                    ) : (
-                        <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                            <span className="flex size-14 items-center justify-center rounded-full bg-twilight-elevated/60 text-twilight-text-muted">
-                                <Bell size={24} strokeWidth={1.5} aria-hidden="true" />
-                            </span>
-                            <p className="mt-4 font-display text-lg font-medium text-twilight-text-soft">
-                                All caught up.
-                            </p>
-                        </div>
-                    )}
-                </div>
+                <RecentNotifications
+                    recent={recent}
+                    unreadCount={unreadCount}
+                    onOpen={handleOpen}
+                    onDismiss={(id) => {
+                        trigger.current?.focus();
+                        dismiss(id);
+                    }}
+                />
                 <button
                     type="button"
                     onClick={() => {

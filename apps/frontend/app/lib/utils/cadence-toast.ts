@@ -37,12 +37,18 @@ function isUndoAction(action: ExternalToast["action"]) {
     return typeof action === "object" && action !== null && "label" in action && action.label === "Undo";
 }
 
-function withCadenceToastOptions(options?: ExternalToast, fallbackDuration = CADENCE_TOAST_DURATION): ExternalToast {
+function toastDuration(options: ExternalToast | undefined, fallbackDuration: number) {
     const undoable = isUndoAction(options?.action);
-    const duration =
-        options?.duration ?? (undoable ? Math.max(fallbackDuration, CADENCE_UNDO_DURATION) : fallbackDuration);
-    const shouldShowCloseButton =
-        options?.closeButton ?? (Boolean(options?.description) && !options?.action && !options?.cancel);
+    return options?.duration ?? (undoable ? Math.max(fallbackDuration, CADENCE_UNDO_DURATION) : fallbackDuration);
+}
+
+function showsCloseButton(options?: ExternalToast) {
+    return options?.closeButton ?? (Boolean(options?.description) && !options?.action && !options?.cancel);
+}
+
+function withCadenceToastOptions(options?: ExternalToast, fallbackDuration = CADENCE_TOAST_DURATION): ExternalToast {
+    const duration = toastDuration(options, fallbackDuration);
+    const shouldShowCloseButton = showsCloseButton(options);
 
     return {
         ...options,

@@ -63,6 +63,31 @@ export function EventList({ events, sort, today, stacked, selectedEventId, ...ac
     );
 }
 
+function countdownTone(isToday: boolean, soon: boolean): string {
+    if (isToday) {
+        return "bg-[color-mix(in_srgb,var(--event-tone)_28%,transparent)] text-[var(--event-ink)] ring-1 ring-[var(--event-tone)]/50";
+    }
+    return soon
+        ? "bg-[color-mix(in_srgb,var(--event-tone)_16%,transparent)] text-[var(--event-ink)]"
+        : "text-twilight-text-soft";
+}
+
+function rowTone(selected: boolean, isToday: boolean): string {
+    if (selected) return "bg-[color-mix(in_srgb,var(--event-tone)_9%,transparent)]";
+    return isToday
+        ? "bg-[color-mix(in_srgb,var(--event-tone)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--event-tone)_8%,transparent)]"
+        : "hover:bg-wash/[0.025]";
+}
+
+function IdentityNote({ stacked, item }: { stacked: boolean; item: PersonalEventViewModel }) {
+    if (!(stacked || item.milestoneLabel)) return null;
+    return (
+        <span className="block truncate text-xs text-twilight-text-muted">
+            {[stacked ? item.monthDayLabel : null, item.milestoneLabel].filter(Boolean).join(" · ")}
+        </span>
+    );
+}
+
 function EventRow({
     item,
     stacked,
@@ -78,13 +103,7 @@ function EventRow({
     const soon = item.daysUntil <= 7;
     const countdown = (
         <span
-            className={`inline-flex h-7 items-center rounded-full px-2.5 text-xs font-semibold tabular-nums ${
-                isToday
-                    ? "bg-[color-mix(in_srgb,var(--event-tone)_28%,transparent)] text-[var(--event-ink)] ring-1 ring-[var(--event-tone)]/50"
-                    : soon
-                      ? "bg-[color-mix(in_srgb,var(--event-tone)_16%,transparent)] text-[var(--event-ink)]"
-                      : "text-twilight-text-soft"
-            }`}
+            className={`inline-flex h-7 items-center rounded-full px-2.5 text-xs font-semibold tabular-nums ${countdownTone(isToday, soon)}`}
         >
             {item.countdownLabel}
         </span>
@@ -124,21 +143,11 @@ function EventRow({
                     </span>
                     <SharedEventMark event={event} />
                 </span>
-                {stacked || item.milestoneLabel ? (
-                    <span className="block truncate text-xs text-twilight-text-muted">
-                        {[stacked ? item.monthDayLabel : null, item.milestoneLabel].filter(Boolean).join(" · ")}
-                    </span>
-                ) : null}
+                <IdentityNote stacked={stacked} item={item} />
             </span>
         </button>
     );
-    const rowClass = `group rounded-2xl px-3 py-1.5 transition-colors ${
-        selected
-            ? "bg-[color-mix(in_srgb,var(--event-tone)_9%,transparent)]"
-            : isToday
-              ? "bg-[color-mix(in_srgb,var(--event-tone)_5%,transparent)] hover:bg-[color-mix(in_srgb,var(--event-tone)_8%,transparent)]"
-              : "hover:bg-wash/[0.025]"
-    }`;
+    const rowClass = `group rounded-2xl px-3 py-1.5 transition-colors ${rowTone(selected, isToday)}`;
 
     if (stacked) {
         return (

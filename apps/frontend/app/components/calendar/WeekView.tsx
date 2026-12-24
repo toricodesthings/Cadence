@@ -22,6 +22,100 @@ export interface WeekViewProps extends TimelineProps {
     startHour?: number;
 }
 
+function HolidayMark({ holidays }: { holidays: HolidayRecord[] | undefined }) {
+    if (!holidays?.length) return null;
+    return (
+        <Tip label={holidays.map((holiday) => holiday.name).join(", ")} side="top">
+            <button
+                type="button"
+                className="inline-flex h-4 w-4 items-center justify-center rounded-full text-solstice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-solstice/60 cursor-pointer"
+                aria-label={`Holiday: ${holidays.map((holiday) => holiday.name).join(", ")}`}
+            >
+                <span className="h-2 w-2 rounded-full bg-solstice" />
+            </button>
+        </Tip>
+    );
+}
+
+function EventMark({ events }: { events: PersonalEvent[] | undefined }) {
+    if (!events?.length) return null;
+    return (
+        <Tip label={events.map((e) => `${e.emoji ?? "🎉"} ${e.label}`).join(", ")} side="top">
+            <button
+                type="button"
+                className="inline-flex min-w-4 items-center justify-center rounded-full text-accent-nav-schedule focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-nav-schedule/60 cursor-pointer"
+                aria-label={`Event: ${events.map((e) => e.label).join(", ")}`}
+            >
+                {events.length > 1 ? (
+                    <span className="inline-flex min-w-4 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/12 px-1 text-[9px] font-semibold text-accent-nav-schedule">
+                        {events.length}
+                    </span>
+                ) : (
+                    <span className="h-2 w-2 rounded-full bg-accent-nav-schedule" />
+                )}
+            </button>
+        </Tip>
+    );
+}
+
+function WeekDayHeader({
+    ds,
+    isToday,
+    holidays,
+    isBirthday,
+    events,
+}: {
+    ds: LocalDate;
+    isToday: boolean;
+    holidays: HolidayRecord[] | undefined;
+    isBirthday: boolean;
+    events: PersonalEvent[] | undefined;
+}) {
+    const dayLabel = weekdayName(ds, "short");
+
+    return (
+        <div className={`flex-1 min-w-0 border-l border-twilight-border/20 ${isToday ? "calendar-today-column" : ""}`}>
+            <div
+                className={`px-2 py-3 text-center [@media(max-height:760px)]:py-1.5 ${isToday ? "text-accent-primary" : "text-twilight-text-muted"}`}
+            >
+                <div className="flex flex-col items-center [@media(max-height:760px)]:flex-row [@media(max-height:760px)]:justify-center [@media(max-height:760px)]:gap-1.5">
+                    <div className="text-[11px] uppercase tracking-widest font-medium text-twilight-text-muted">
+                        {dayLabel}
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-center gap-1.5 [@media(max-height:760px)]:mt-0">
+                        <div
+                            className={`
+                        font-display font-semibold leading-none
+                        flex h-8 w-8 items-center justify-center text-lg
+                        ${
+                            isToday
+                                ? "rounded-full bg-accent-primary/20 text-accent-primary ring-1 ring-accent-primary"
+                                : ""
+                        }
+                    `}
+                        >
+                            {dayOfMonth(ds)}
+                        </div>
+                        <HolidayMark holidays={holidays} />
+                        {isBirthday && (
+                            <Tip label="🎂 Your Birthday" side="top">
+                                <button
+                                    type="button"
+                                    className="inline-flex h-4 w-4 items-center justify-center rounded-full text-violet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet/60 cursor-pointer"
+                                    aria-label="Your birthday"
+                                >
+                                    <span className="h-2 w-2 rounded-full bg-violet" />
+                                </button>
+                            </Tip>
+                        )}
+                        <EventMark events={events} />
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export function WeekView({
     weekDates,
     tasksByDate,
@@ -55,89 +149,16 @@ export function WeekView({
             <div className="surface-card m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:m-3">
                 <div className="shrink-0 flex">
                     <div className="w-14 shrink-0" />
-                    {weekDates.map((ds) => {
-                        const isToday = ds === todayStr;
-                        const dayLabel = weekdayName(ds, "short");
-
-                        return (
-                            <div
-                                key={ds}
-                                className={`flex-1 min-w-0 border-l border-twilight-border/20 ${isToday ? "calendar-today-column" : ""}`}
-                            >
-                                <div
-                                    className={`px-2 py-3 text-center [@media(max-height:760px)]:py-1.5 ${isToday ? "text-accent-primary" : "text-twilight-text-muted"}`}
-                                >
-                                    <div className="flex flex-col items-center [@media(max-height:760px)]:flex-row [@media(max-height:760px)]:justify-center [@media(max-height:760px)]:gap-1.5">
-                                        <div className="text-[11px] uppercase tracking-widest font-medium text-twilight-text-muted">
-                                            {dayLabel}
-                                        </div>
-                                        <div className="mt-0.5 flex items-center justify-center gap-1.5 [@media(max-height:760px)]:mt-0">
-                                            <div
-                                                className={`
-                                        font-display font-semibold leading-none
-                                        flex h-8 w-8 items-center justify-center text-lg
-                                        ${
-                                            isToday
-                                                ? "rounded-full bg-accent-primary/20 text-accent-primary ring-1 ring-accent-primary"
-                                                : ""
-                                        }
-                                    `}
-                                            >
-                                                {dayOfMonth(ds)}
-                                            </div>
-                                            {(holidaysByDate[ds]?.length ?? 0) > 0 && (
-                                                <Tip
-                                                    label={holidaysByDate[ds].map((holiday) => holiday.name).join(", ")}
-                                                    side="top"
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-solstice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-solstice/60 cursor-pointer"
-                                                        aria-label={`Holiday: ${holidaysByDate[ds].map((holiday) => holiday.name).join(", ")}`}
-                                                    >
-                                                        <span className="h-2 w-2 rounded-full bg-solstice" />
-                                                    </button>
-                                                </Tip>
-                                            )}
-                                            {birthdayDate === ds && (
-                                                <Tip label="🎂 Your Birthday" side="top">
-                                                    <button
-                                                        type="button"
-                                                        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-violet focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet/60 cursor-pointer"
-                                                        aria-label="Your birthday"
-                                                    >
-                                                        <span className="h-2 w-2 rounded-full bg-violet" />
-                                                    </button>
-                                                </Tip>
-                                            )}
-                                            {(personalEventsByDate[ds]?.length ?? 0) > 0 && (
-                                                <Tip
-                                                    label={personalEventsByDate[ds]
-                                                        .map((e) => `${e.emoji ?? "🎉"} ${e.label}`)
-                                                        .join(", ")}
-                                                    side="top"
-                                                >
-                                                    <button
-                                                        type="button"
-                                                        className="inline-flex min-w-4 items-center justify-center rounded-full text-accent-nav-schedule focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-nav-schedule/60 cursor-pointer"
-                                                        aria-label={`Event: ${personalEventsByDate[ds].map((e) => e.label).join(", ")}`}
-                                                    >
-                                                        {personalEventsByDate[ds].length > 1 ? (
-                                                            <span className="inline-flex min-w-4 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/12 px-1 text-[9px] font-semibold text-accent-nav-schedule">
-                                                                {personalEventsByDate[ds].length}
-                                                            </span>
-                                                        ) : (
-                                                            <span className="h-2 w-2 rounded-full bg-accent-nav-schedule" />
-                                                        )}
-                                                    </button>
-                                                </Tip>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
+                    {weekDates.map((ds) => (
+                        <WeekDayHeader
+                            key={ds}
+                            ds={ds}
+                            isToday={ds === todayStr}
+                            holidays={holidaysByDate[ds]}
+                            isBirthday={birthdayDate === ds}
+                            events={personalEventsByDate[ds]}
+                        />
+                    ))}
                 </div>
 
                 <div className="shrink-0 flex border-b border-twilight-border/30">

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
+import { motion, useMotionValue, useTransform, type MotionValue, type PanInfo } from "framer-motion";
 import { useDraggable } from "@dnd-kit/core";
 import { Check, CalendarDays, ArrowRight, Clock } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
@@ -40,22 +40,202 @@ function timeRange(task: Task) {
     return task.scheduledEnd ? `${start} – ${formatTime(task.scheduledEnd)}` : start;
 }
 
+function rowAbilities(task: Task) {
+    const kind = scheduleKind(task);
+    const done = task.state === "COMPLETE";
+    return {
+        kind,
+        done,
+        movable: kind === "task" && !isRecurringTask(task) && !isRecurringTaskInstance(task),
+        canSwipeRight: kind !== "fixed" && !done,
+    };
+}
+
+function RowBody({
+    task,
+    kind,
+    done,
+    routineEmoji,
+    onOpen,
+    onComplete,
+}: {
+    task: Task;
+    kind: ReturnType<typeof scheduleKind>;
+    done: boolean;
+    routineEmoji?: string | null;
+    onOpen: () => void;
+    onComplete: ScheduleRowHandlers["onComplete"];
+}) {
+    const meta = timeRange(task);
+    if (kind === "routine") {
+        return (
+            <RoutineAgendaRow
+                title={task.title}
+                emoji={routineEmoji}
+                timeLabel={meta}
+                done={done}
+                onOpen={onOpen}
+                onComplete={() => onComplete(task)}
+            />
+        );
+    }
+    return (
+        <AgendaRow
+            leading={
+                kind === "fixed" ? (
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center" aria-hidden="true">
+                        <span className="h-8 w-1 rounded-full bg-moonlit/70" />
+                    </span>
+                ) : (
+                    <TaskCheckbox task={task} />
+                )
+            }
+            onOpen={onOpen}
+            ariaLabel={`Open ${kind === "fixed" ? "fixed block" : "task"} ${task.title}${meta ? `, ${meta}` : ""}`}
+            className={`items-center py-1.5 ${kind === "fixed" ? "hover:bg-moonlit/[0.05]" : "hover:bg-wash/[0.04]"}`}
+            trailing={<SharedMark task={task} size={16} className="pr-1" />}
+        >
+            <span className="block truncate text-[15px] leading-snug text-twilight-text">
+                {task.title}
+                <PendingMark id={task.id} />
+            </span>
+            {meta ? (
+                <span
+                    className={`block text-[12px] tabular-nums ${kind === "fixed" ? "text-moonlit" : "text-twilight-text-soft"}`}
+                >
+                    {meta}
+                </span>
+            ) : null}
+        </AgendaRow>
+    );
+}
+
+function SwipeTray({
+    trayRef,
+    opacity,
+    task,
+    actionsOpen,
+    setActionsOpen,
+    laterToday,
+    onLater,
+    onPickDay,
+}: {
+    trayRef: React.RefObject<HTMLDivElement | null>;
+    opacity: MotionValue<number>;
+    task: Task;
+    actionsOpen: boolean;
+    setActionsOpen: (open: boolean) => void;
+    laterToday: ScheduleRowProps["laterToday"];
+    onLater: ScheduleRowHandlers["onLater"];
+    onPickDay: ScheduleRowHandlers["onPickDay"];
+}) {
+    const anchor = taskDays(task)[0];
+    const laterLabel = !anchor || anchor <= today() ? "Tomorrow" : "Next day";
+    return (
+        <motion.div
+            ref={trayRef}
+            style={{ opacity }}
+            className="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-2"
+            aria-hidden={!actionsOpen}
+        >
+            <button
+                type="button"
+                tabIndex={actionsOpen ? 0 : -1}
+                onClick={() => {
+                    setActionsOpen(false);
+                    onLater(task);
+                }}
+                className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+            >
+                <ArrowRight size={14} aria-hidden="true" />
+                {laterLabel}
+            </button>
+            <button
+                type="button"
+                tabIndex={actionsOpen ? 0 : -1}
+                onClick={() => {
+                    setActionsOpen(false);
+                    onPickDay(task);
+                }}
+                className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+            >
+                <CalendarDays size={14} aria-hidden="true" />
+                Pick day
+            </button>
+            {laterToday ? (
+                <button
+                    type="button"
+                    tabIndex={actionsOpen ? 0 : -1}
+                    aria-label={`Later today at ${laterToday.time}`}
+                    onClick={() => {
+                        setActionsOpen(false);
+                        laterToday.place();
+                    }}
+                    className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent-primary/15 px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                >
+                    <Clock size={14} aria-hidden="true" />
+                    {laterToday.time}
+                </button>
+            ) : null}
+        </motion.div>
+    );
+}
+
+function SwipeSurface({
+    swipeable,
+    movable,
+    canSwipeRight,
+    reducedMotion,
+    actionsOpen,
+    actionsWidth,
+    x,
+    onDragStart,
+    onDragEnd,
+    children,
+}: {
+    swipeable: boolean;
+    movable: boolean;
+    canSwipeRight: boolean;
+    reducedMotion?: boolean;
+    actionsOpen: boolean;
+    actionsWidth: number;
+    x: MotionValue<number>;
+    onDragStart: () => void;
+    onDragEnd: (event: unknown, info: PanInfo) => void;
+    children: React.ReactNode;
+}) {
+    return (
+        <motion.div
+            drag={swipeable ? "x" : false}
+            dragDirectionLock
+            dragConstraints={{ left: movable ? -actionsWidth : 0, right: 0 }}
+            dragElastic={reducedMotion ? 0 : { left: 0.08, right: canSwipeRight ? 0.6 : 0 }}
+            dragMomentum={false}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            animate={{ x: actionsOpen ? -actionsWidth : 0 }}
+            transition={reducedMotion ? { duration: 0 } : SPRINGS.GLIDE}
+            style={{ x }}
+            className="relative rounded-[26px]"
+        >
+            {children}
+        </motion.div>
+    );
+}
+
 export function ScheduleRow({
     task,
     routineEmoji,
-    past = false,
-    laterToday = null,
-    dragActive = false,
-    reducedMotion = false,
+    past,
+    laterToday,
+    dragActive,
+    reducedMotion,
     onOpen,
     onComplete,
     onLater,
     onPickDay,
 }: ScheduleRowProps) {
-    const kind = scheduleKind(task);
-    const done = task.state === "COMPLETE";
-    const movable = kind === "task" && !isRecurringTask(task) && !isRecurringTaskInstance(task);
-    const canSwipeRight = kind !== "fixed" && !done;
+    const { kind, done, movable, canSwipeRight } = rowAbilities(task);
     const [actionsOpen, setActionsOpen] = useState(false);
     const swiped = useRef(false);
     const x = useMotionValue(0);
@@ -100,53 +280,6 @@ export function ScheduleRow({
         else onOpen(task);
     };
 
-    const meta = timeRange(task);
-    const anchor = taskDays(task)[0];
-    const laterLabel = !anchor || anchor <= today() ? "Tomorrow" : "Next day";
-    let row;
-    if (kind === "routine") {
-        row = (
-            <RoutineAgendaRow
-                title={task.title}
-                emoji={routineEmoji}
-                timeLabel={meta}
-                done={done}
-                onOpen={open}
-                onComplete={() => onComplete(task)}
-            />
-        );
-    } else {
-        row = (
-            <AgendaRow
-                leading={
-                    kind === "fixed" ? (
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center" aria-hidden="true">
-                            <span className="h-8 w-1 rounded-full bg-moonlit/70" />
-                        </span>
-                    ) : (
-                        <TaskCheckbox task={task} />
-                    )
-                }
-                onOpen={open}
-                ariaLabel={`Open ${kind === "fixed" ? "fixed block" : "task"} ${task.title}${meta ? `, ${meta}` : ""}`}
-                className={`items-center py-1.5 ${kind === "fixed" ? "hover:bg-moonlit/[0.05]" : "hover:bg-wash/[0.04]"}`}
-                trailing={<SharedMark task={task} size={16} className="pr-1" />}
-            >
-                <span className="block truncate text-[15px] leading-snug text-twilight-text">
-                    {task.title}
-                    <PendingMark id={task.id} />
-                </span>
-                {meta ? (
-                    <span
-                        className={`block text-[12px] tabular-nums ${kind === "fixed" ? "text-moonlit" : "text-twilight-text-soft"}`}
-                    >
-                        {meta}
-                    </span>
-                ) : null}
-            </AgendaRow>
-        );
-    }
-
     const swipeable = (canSwipeRight || movable) && !dragActive;
 
     return (
@@ -166,70 +299,39 @@ export function ScheduleRow({
                 </motion.div>
             ) : null}
             {movable ? (
-                <motion.div
-                    ref={tray}
-                    style={{ opacity: actionsOpacity }}
-                    className="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-2"
-                    aria-hidden={!actionsOpen}
-                >
-                    <button
-                        type="button"
-                        tabIndex={actionsOpen ? 0 : -1}
-                        onClick={() => {
-                            setActionsOpen(false);
-                            onLater(task);
-                        }}
-                        className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                    >
-                        <ArrowRight size={14} aria-hidden="true" />
-                        {laterLabel}
-                    </button>
-                    <button
-                        type="button"
-                        tabIndex={actionsOpen ? 0 : -1}
-                        onClick={() => {
-                            setActionsOpen(false);
-                            onPickDay(task);
-                        }}
-                        className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-wash/[0.07] px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                    >
-                        <CalendarDays size={14} aria-hidden="true" />
-                        Pick day
-                    </button>
-                    {laterToday ? (
-                        <button
-                            type="button"
-                            tabIndex={actionsOpen ? 0 : -1}
-                            aria-label={`Later today at ${laterToday.time}`}
-                            onClick={() => {
-                                setActionsOpen(false);
-                                laterToday.place();
-                            }}
-                            className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl bg-accent-primary/15 px-3 text-[13px] font-medium text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                        >
-                            <Clock size={14} aria-hidden="true" />
-                            {laterToday.time}
-                        </button>
-                    ) : null}
-                </motion.div>
+                <SwipeTray
+                    trayRef={tray}
+                    opacity={actionsOpacity}
+                    task={task}
+                    actionsOpen={actionsOpen}
+                    setActionsOpen={setActionsOpen}
+                    laterToday={laterToday}
+                    onLater={onLater}
+                    onPickDay={onPickDay}
+                />
             ) : null}
-            <motion.div
-                drag={swipeable ? "x" : false}
-                dragDirectionLock
-                dragConstraints={{ left: movable ? -actionsWidth : 0, right: 0 }}
-                dragElastic={reducedMotion ? 0 : { left: 0.08, right: canSwipeRight ? 0.6 : 0 }}
-                dragMomentum={false}
+            <SwipeSurface
+                swipeable={swipeable}
+                movable={movable}
+                canSwipeRight={canSwipeRight}
+                reducedMotion={reducedMotion}
+                actionsOpen={actionsOpen}
+                actionsWidth={actionsWidth}
+                x={x}
                 onDragStart={() => {
                     swiped.current = true;
                 }}
                 onDragEnd={handleDragEnd}
-                animate={{ x: actionsOpen ? -actionsWidth : 0 }}
-                transition={reducedMotion ? { duration: 0 } : SPRINGS.GLIDE}
-                style={{ x }}
-                className="relative rounded-[26px]"
             >
-                {row}
-            </motion.div>
+                <RowBody
+                    task={task}
+                    kind={kind}
+                    done={done}
+                    routineEmoji={routineEmoji}
+                    onOpen={open}
+                    onComplete={onComplete}
+                />
+            </SwipeSurface>
         </div>
     );
 }

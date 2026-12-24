@@ -29,6 +29,17 @@ function saveFired(userId: string, fired: Set<string>) {
     } catch {}
 }
 
+function alertPreferences(
+    notifications: NonNullable<ReturnType<typeof useSettings>["data"]>["notifications"] | undefined,
+) {
+    return {
+        quietHoursEnabled: notifications?.quietHoursEnabled ?? false,
+        quietHoursStart: notifications?.quietHoursStart ?? null,
+        quietHoursEnd: notifications?.quietHoursEnd ?? null,
+        pausedUntil: notifications?.pausedUntil ?? null,
+    };
+}
+
 export function useBrowserNotifications(notifications: AppNotification[]) {
     useDeviceDeliverySync();
     const { status } = useDeviceDelivery();
@@ -36,10 +47,9 @@ export function useBrowserNotifications(notifications: AppNotification[]) {
     const userId = useAuthState().session?.user.id;
     const firedRef = useRef<{ userId: string; keys: Set<string> } | null>(null);
 
-    const quietHoursEnabled = settings?.notifications?.quietHoursEnabled ?? false;
-    const quietHoursStart = settings?.notifications?.quietHoursStart ?? null;
-    const quietHoursEnd = settings?.notifications?.quietHoursEnd ?? null;
-    const pausedUntil = settings?.notifications?.pausedUntil ?? null;
+    const { quietHoursEnabled, quietHoursStart, quietHoursEnd, pausedUntil } = alertPreferences(
+        settings?.notifications,
+    );
 
     useEffect(() => {
         if (status !== "local" || !userId) return;

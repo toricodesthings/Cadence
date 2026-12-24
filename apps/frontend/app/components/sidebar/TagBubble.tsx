@@ -22,8 +22,12 @@ interface TagBubbleProps {
     };
 }
 
+function tagTint(color: Tag["color"]) {
+    return !color || color === "default" ? "rgba(255,255,255,0.06)" : `${color}15`;
+}
+
 export function TagBubble({ tag, isActive, onClick, reorder }: TagBubbleProps) {
-    const tint = !tag.color || tag.color === "default" ? "rgba(255,255,255,0.06)" : `${tag.color}15`;
+    const tint = tagTint(tag.color);
     const textColor = resolveTagColor(tag.color, "var(--color-twilight-text-soft)");
 
     const { isCompact } = useShellMode();

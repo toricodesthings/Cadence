@@ -1,5 +1,14 @@
 import { useEffect, useState } from "react";
-import { Sun, X, Clock, Calendar as CalendarIcon, CalendarRange, ArrowRight, Sunrise } from "lucide-react";
+import {
+    Sun,
+    X,
+    Clock,
+    Calendar as CalendarIcon,
+    CalendarRange,
+    ArrowRight,
+    Sunrise,
+    type LucideIcon,
+} from "lucide-react";
 import { Tip, TimePicker } from "../primitives";
 import { MonthCalendar } from "../shared/DatePicker";
 import { RecurrencePicker } from "./RecurrencePicker";
@@ -51,6 +60,43 @@ function plusOneHour(time: string): string {
 const initialDay = (dueDate: LocalDate | null, scheduledStart: Instant | null): LocalDate =>
     scheduledStart ? dayOfInstant(scheduledStart) : (dueDate ?? today());
 
+function draftOf({
+    dueDate,
+    endDate,
+    scheduledStart,
+    scheduledEnd,
+    moment,
+}: Pick<QuickScheduleSurfaceProps, "dueDate" | "scheduledStart" | "scheduledEnd"> & {
+    endDate: LocalDate | null;
+    moment: boolean;
+}) {
+    return {
+        day: initialDay(dueDate, scheduledStart),
+        showTime: moment || Boolean(scheduledStart),
+        endTime: scheduledStart && scheduledEnd ? toTimeValue(scheduledEnd) : null,
+        mode: (endDate ? "duration" : "deadline") as PickerMode,
+    };
+}
+
+function markedDays(mode: PickerMode, selected: LocalDate, rangeEnd: LocalDate | null, viewDay: LocalDate) {
+    const marked = new Set<number>();
+    if (mode === "duration" && selected && rangeEnd) {
+        const viewMonth = viewDay.slice(0, 7);
+        for (const day of daysIn(selected, rangeEnd))
+            if (day.startsWith(viewMonth)) marked.add(Number(day.slice(8, 10)));
+    }
+    return marked;
+}
+
+function rangeHint(mode: PickerMode, step: "start" | "end") {
+    if (mode !== "duration") return null;
+    return (
+        <p className="-mt-1.5 px-3 pb-2 text-center text-[10px] text-twilight-text-muted/90">
+            {step === "start" ? "Pick a start date" : "Pick an end date"}
+        </p>
+    );
+}
+
 export function QuickScheduleSurface({
     dueDate,
     endDate = null,
@@ -63,26 +109,25 @@ export function QuickScheduleSurface({
     variant = "schedule",
 }: QuickScheduleSurfaceProps) {
     const moment = variant === "moment";
-    const [viewDay, setViewDay] = useState<LocalDate>(initialDay(dueDate, scheduledStart));
-    const [selectedDate, setSelectedDate] = useState<LocalDate>(initialDay(dueDate, scheduledStart));
+    const draft = draftOf({ dueDate, endDate, scheduledStart, scheduledEnd, moment });
+    const [viewDay, setViewDay] = useState<LocalDate>(draft.day);
+    const [selectedDate, setSelectedDate] = useState<LocalDate>(draft.day);
     const [rangeEndDate, setRangeEndDate] = useState<LocalDate | null>(endDate);
-    const [showTime, setShowTime] = useState(moment || Boolean(scheduledStart));
-    const [endTimeValue, setEndTimeValue] = useState<WallTime | null>(
-        scheduledStart && scheduledEnd ? toTimeValue(scheduledEnd) : null,
-    );
-    const [mode, setMode] = useState<PickerMode>(endDate ? "duration" : "deadline");
+    const [showTime, setShowTime] = useState(draft.showTime);
+    const [endTimeValue, setEndTimeValue] = useState<WallTime | null>(draft.endTime);
+    const [mode, setMode] = useState<PickerMode>(draft.mode);
     const [rangeClickStep, setRangeClickStep] = useState<"start" | "end">("start");
 
     useEffect(() => {
         if (!isOpen) return;
 
-        const day = initialDay(dueDate, scheduledStart);
-        setViewDay(day);
-        setSelectedDate(day);
+        const next = draftOf({ dueDate, endDate, scheduledStart, scheduledEnd, moment });
+        setViewDay(next.day);
+        setSelectedDate(next.day);
         setRangeEndDate(endDate);
-        setShowTime(moment || Boolean(scheduledStart));
-        setEndTimeValue(scheduledStart && scheduledEnd ? toTimeValue(scheduledEnd) : null);
-        setMode(endDate ? "duration" : "deadline");
+        setShowTime(next.showTime);
+        setEndTimeValue(next.endTime);
+        setMode(next.mode);
         setRangeClickStep("start");
     }, [dueDate, endDate, isOpen, moment, scheduledEnd, scheduledStart]);
 
@@ -198,67 +243,36 @@ export function QuickScheduleSurface({
     };
 
     const activePreset = getActivePreset();
-    const datesWithRange = new Set<number>();
-    if (mode === "duration" && selectedDate && rangeEndDate) {
-        const viewMonth = viewDay.slice(0, 7);
-        for (const day of daysIn(selectedDate, rangeEndDate))
-            if (day.startsWith(viewMonth)) datesWithRange.add(Number(day.slice(8, 10)));
-    }
+    const datesWithRange = markedDays(mode, selectedDate, rangeEndDate, viewDay);
+
+    const pickDeadlineMode = () => {
+        setMode("deadline");
+        setRangeEndDate(null);
+        setRangeClickStep("start");
+    };
+
+    const pickDurationMode = () => {
+        setMode("duration");
+        setRangeClickStep("start");
+        if (showTime || scheduledStart) {
+            setShowTime(false);
+            setEndTimeValue(null);
+            onChange(spanUpdates(selectedDate, rangeEndDate));
+        }
+    };
+
+    const toggleTime = () => {
+        const next = !showTime;
+        setShowTime(next);
+        if (!next) {
+            setEndTimeValue(null);
+            onChange(dayUpdates(selectedDate, false, startTimeValue, null));
+        }
+    };
 
     return (
         <div className="overflow-hidden">
-            {!moment && (
-                <div
-                    className="flex flex-wrap items-center gap-1 border-b border-twilight-border/40 px-3 py-2"
-                    role="tablist"
-                    aria-label="Picker mode"
-                >
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={mode === "deadline"}
-                        onClick={() => {
-                            setMode("deadline");
-                            setRangeEndDate(null);
-                            setRangeClickStep("start");
-                        }}
-                        className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
-                            mode === "deadline"
-                                ? "bg-accent-primary/12 text-accent-primary"
-                                : "text-twilight-text-muted hover:bg-wash/[0.04] hover:text-twilight-text-soft"
-                        }`}
-                    >
-                        <span className="inline-flex items-center gap-1.5">
-                            <CalendarIcon size={13} aria-hidden="true" />
-                            Deadline
-                        </span>
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={mode === "duration"}
-                        onClick={() => {
-                            setMode("duration");
-                            setRangeClickStep("start");
-                            if (showTime || scheduledStart) {
-                                setShowTime(false);
-                                setEndTimeValue(null);
-                                onChange(spanUpdates(selectedDate, rangeEndDate));
-                            }
-                        }}
-                        className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
-                            mode === "duration"
-                                ? "bg-accent-primary/12 text-accent-primary"
-                                : "text-twilight-text-muted hover:bg-wash/[0.04] hover:text-twilight-text-soft"
-                        }`}
-                    >
-                        <span className="inline-flex items-center gap-1.5">
-                            <CalendarRange size={13} aria-hidden="true" />
-                            Duration
-                        </span>
-                    </button>
-                </div>
-            )}
+            {!moment && <ModeTabs mode={mode} onDeadline={pickDeadlineMode} onDuration={pickDurationMode} />}
 
             <div
                 className="flex items-center justify-center gap-1 px-3 pb-1 pt-3"
@@ -295,79 +309,22 @@ export function QuickScheduleSurface({
                 onSelectDate={handleSelectDate}
                 marked={datesWithRange}
             />
-            {mode === "duration" ? (
-                <p className="-mt-1.5 px-3 pb-2 text-center text-[10px] text-twilight-text-muted/90">
-                    {rangeClickStep === "start" ? "Pick a start date" : "Pick an end date"}
-                </p>
-            ) : null}
+            {rangeHint(mode, rangeClickStep)}
 
             <div className="space-y-2 border-t border-twilight-border/40 px-3 pb-3 pt-2">
                 {moment ? (
                     <TimePicker value={startTimeValue} onChange={handleStartTimeChange} label="Reminder time" />
                 ) : mode === "deadline" ? (
-                    <div className="space-y-2">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const next = !showTime;
-                                setShowTime(next);
-                                if (!next) {
-                                    setEndTimeValue(null);
-                                    onChange(dayUpdates(selectedDate, false, startTimeValue, null));
-                                }
-                            }}
-                            aria-label={showTime ? "Remove time" : "Add time"}
-                            aria-pressed={showTime}
-                            className={`inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider ${
-                                showTime
-                                    ? "text-accent-primary"
-                                    : "text-twilight-text-muted/90 hover:text-twilight-text-muted"
-                            }`}
-                        >
-                            <Clock size={11} aria-hidden="true" />
-                            {showTime ? "Time set" : "Add time"}
-                        </button>
-
-                        {showTime ? (
-                            <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5">
-                                    <TimePicker
-                                        value={startTimeValue}
-                                        onChange={handleStartTimeChange}
-                                        label="Start time"
-                                    />
-                                    <span className="shrink-0 text-xs text-twilight-text-muted">→</span>
-                                    {endTimeValue ? (
-                                        <TimePicker
-                                            value={endTimeValue}
-                                            onChange={handleEndTimeChange}
-                                            label="End time"
-                                        />
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            onClick={handleAddEnd}
-                                            className="inline-flex min-h-9 cursor-pointer items-center rounded-xl border border-dashed border-twilight-border px-2.5 text-xs text-twilight-text-muted transition-colors hover:bg-wash/[0.04] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                                        >
-                                            Add end
-                                        </button>
-                                    )}
-                                </div>
-                                {endTimeValue ? (
-                                    <Tip label="Remove end time" side="top">
-                                        <button
-                                            type="button"
-                                            onClick={handleRemoveEnd}
-                                            aria-label="Remove end time"
-                                            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted transition-colors hover:bg-feedback-error/10 hover:text-feedback-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                                        >
-                                            <X size={13} aria-hidden="true" />
-                                        </button>
-                                    </Tip>
-                                ) : null}
-                            </div>
-                        ) : null}
-                    </div>
+                    <DeadlineTime
+                        showTime={showTime}
+                        startTime={startTimeValue}
+                        endTime={endTimeValue}
+                        onToggle={toggleTime}
+                        onStartChange={handleStartTimeChange}
+                        onEndChange={handleEndTimeChange}
+                        onAddEnd={handleAddEnd}
+                        onRemoveEnd={handleRemoveEnd}
+                    />
                 ) : null}
 
                 {!moment && (
@@ -393,6 +350,117 @@ export function QuickScheduleSurface({
                     Clear
                 </button>
             </div>
+        </div>
+    );
+}
+
+function ModeTabs({
+    mode,
+    onDeadline,
+    onDuration,
+}: {
+    mode: PickerMode;
+    onDeadline: () => void;
+    onDuration: () => void;
+}) {
+    return (
+        <div
+            className="flex flex-wrap items-center gap-1 border-b border-twilight-border/40 px-3 py-2"
+            role="tablist"
+            aria-label="Picker mode"
+        >
+            {modeTab(mode === "deadline", onDeadline, CalendarIcon, "Deadline")}
+            {modeTab(mode === "duration", onDuration, CalendarRange, "Duration")}
+        </div>
+    );
+}
+
+function modeTab(selected: boolean, onClick: () => void, Icon: LucideIcon, label: string) {
+    return (
+        <button
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={onClick}
+            className={`flex-1 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                selected
+                    ? "bg-accent-primary/12 text-accent-primary"
+                    : "text-twilight-text-muted hover:bg-wash/[0.04] hover:text-twilight-text-soft"
+            }`}
+        >
+            <span className="inline-flex items-center gap-1.5">
+                <Icon size={13} aria-hidden="true" />
+                {label}
+            </span>
+        </button>
+    );
+}
+
+function DeadlineTime({
+    showTime,
+    startTime,
+    endTime,
+    onToggle,
+    onStartChange,
+    onEndChange,
+    onAddEnd,
+    onRemoveEnd,
+}: {
+    showTime: boolean;
+    startTime: WallTime;
+    endTime: WallTime | null;
+    onToggle: () => void;
+    onStartChange: (time: WallTime) => void;
+    onEndChange: (time: WallTime) => void;
+    onAddEnd: () => void;
+    onRemoveEnd: () => void;
+}) {
+    return (
+        <div className="space-y-2">
+            <button
+                type="button"
+                onClick={onToggle}
+                aria-label={showTime ? "Remove time" : "Add time"}
+                aria-pressed={showTime}
+                className={`inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-wider ${
+                    showTime ? "text-accent-primary" : "text-twilight-text-muted/90 hover:text-twilight-text-muted"
+                }`}
+            >
+                <Clock size={11} aria-hidden="true" />
+                {showTime ? "Time set" : "Add time"}
+            </button>
+
+            {showTime ? (
+                <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                        <TimePicker value={startTime} onChange={onStartChange} label="Start time" />
+                        <span className="shrink-0 text-xs text-twilight-text-muted">→</span>
+                        {endTime ? (
+                            <TimePicker value={endTime} onChange={onEndChange} label="End time" />
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={onAddEnd}
+                                className="inline-flex min-h-9 cursor-pointer items-center rounded-xl border border-dashed border-twilight-border px-2.5 text-xs text-twilight-text-muted transition-colors hover:bg-wash/[0.04] hover:text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            >
+                                Add end
+                            </button>
+                        )}
+                    </div>
+                    {endTime ? (
+                        <Tip label="Remove end time" side="top">
+                            <button
+                                type="button"
+                                onClick={onRemoveEnd}
+                                aria-label="Remove end time"
+                                className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-twilight-text-muted transition-colors hover:bg-feedback-error/10 hover:text-feedback-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                            >
+                                <X size={13} aria-hidden="true" />
+                            </button>
+                        </Tip>
+                    ) : null}
+                </div>
+            ) : null}
         </div>
     );
 }

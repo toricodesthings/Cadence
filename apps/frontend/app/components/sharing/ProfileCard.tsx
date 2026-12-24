@@ -80,6 +80,45 @@ function useInCommon(userId: string, skip: boolean) {
     return { lists, events: sharedEvents, routines };
 }
 
+function ProfileName({ person, userId, former }: { person: ListPerson | undefined; userId: string; former: boolean }) {
+    return (
+        <>
+            <p className="flex flex-wrap items-baseline gap-x-2 font-display text-lg font-semibold text-twilight-text">
+                <span className="break-words">{former ? "A former member" : (person?.name ?? "Cadence user")}</span>
+                {!former && <span className="text-sm font-normal text-twilight-text-soft">{tagOf(userId)}</span>}
+            </p>
+            {person?.pronouns ? <p className="text-sm text-twilight-text-soft">{person.pronouns}</p> : null}
+        </>
+    );
+}
+
+function RoleChip({ role }: { role: ListRole }) {
+    const RoleIcon = ROLE_ICON[role];
+    return (
+        <span
+            className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${role === "view" ? "surface-control text-twilight-text-soft" : "border border-accent-primary/35 bg-accent-primary/10 font-medium text-accent-primary"}`}
+        >
+            <RoleIcon size={12} aria-hidden="true" />
+            {ROLE_LABEL[role]}
+        </span>
+    );
+}
+
+function StatusChips({ role, isOnline }: { role: ListRole | undefined; isOnline: boolean }) {
+    if (!role && !isOnline) return null;
+    return (
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            {role ? <RoleChip role={role} /> : null}
+            {isOnline ? (
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-feedback-success/15 px-2.5 py-1 text-xs font-medium text-feedback-success">
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-feedback-success" />
+                    Here now
+                </span>
+            ) : null}
+        </div>
+    );
+}
+
 export function ProfileCard({
     person,
     userId,
@@ -95,12 +134,10 @@ export function ProfileCard({
     former?: boolean;
     showRole?: boolean;
 }) {
-    const RoleIcon = person ? ROLE_ICON[person.role] : null;
     const onlineIds = useListOnlineIds(projectId);
     const isOnline = !former && (online ?? onlineIds.has(userId));
     const inCommon = useInCommon(userId, former);
     const anyInCommon = inCommon.lists.length + inCommon.events.length + inCommon.routines.length > 0;
-    const showRoleChip = showRole && person && RoleIcon;
 
     return (
         <div className="profile-card-bg">
@@ -116,29 +153,8 @@ export function ProfileCard({
                 </div>
             </ProfileBanner>
             <div className="flex flex-col px-4 pb-4 pt-10">
-                <p className="flex flex-wrap items-baseline gap-x-2 font-display text-lg font-semibold text-twilight-text">
-                    <span className="break-words">{former ? "A former member" : (person?.name ?? "Cadence user")}</span>
-                    {!former && <span className="text-sm font-normal text-twilight-text-soft">{tagOf(userId)}</span>}
-                </p>
-                {person?.pronouns ? <p className="text-sm text-twilight-text-soft">{person.pronouns}</p> : null}
-                {showRoleChip || isOnline ? (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                        {showRoleChip ? (
-                            <span
-                                className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${person.role === "view" ? "surface-control text-twilight-text-soft" : "border border-accent-primary/35 bg-accent-primary/10 font-medium text-accent-primary"}`}
-                            >
-                                <RoleIcon size={12} aria-hidden="true" />
-                                {ROLE_LABEL[person.role]}
-                            </span>
-                        ) : null}
-                        {isOnline ? (
-                            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-feedback-success/15 px-2.5 py-1 text-xs font-medium text-feedback-success">
-                                <span aria-hidden="true" className="size-1.5 rounded-full bg-feedback-success" />
-                                Here now
-                            </span>
-                        ) : null}
-                    </div>
-                ) : null}
+                <ProfileName person={person} userId={userId} former={former} />
+                <StatusChips role={showRole ? person?.role : undefined} isOnline={isOnline} />
                 {anyInCommon ? (
                     <section className="mt-3.5 border-t border-twilight-border/60 pt-3" aria-label="Shared between you">
                         <h3 className="mb-2.5 text-[11px] font-semibold text-twilight-text">Shared between you</h3>

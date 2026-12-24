@@ -57,6 +57,15 @@ export function setCrashReportsEnabled(enabled: boolean) {
     }
 }
 
+function errorIdentity(value: { name?: unknown; code?: unknown }): Pick<ClientError, "name" | "code"> {
+    return {
+        name: (CLIENT_ERROR_NAMES as readonly unknown[]).includes(value.name)
+            ? (value.name as ClientError["name"])
+            : "Other",
+        ...((ERROR_CODES as readonly unknown[]).includes(value.code) ? { code: value.code as ErrorCode } : {}),
+    };
+}
+
 export function trackClientError(error: unknown, kind: ClientError["kind"]) {
     if (!crashReportsEnabled || errorCount >= TRACK_BATCH_MAX || typeof window === "undefined") return;
     const value = error && typeof error === "object" ? (error as { name?: unknown; code?: unknown }) : {};
@@ -65,10 +74,7 @@ export function trackClientError(error: unknown, kind: ClientError["kind"]) {
     errorCount++;
     pendingErrors.push({
         kind,
-        name: (CLIENT_ERROR_NAMES as readonly unknown[]).includes(value.name)
-            ? (value.name as ClientError["name"])
-            : "Other",
-        ...((ERROR_CODES as readonly unknown[]).includes(value.code) ? { code: value.code as ErrorCode } : {}),
+        ...errorIdentity(value),
         route: startupRoute(window.location.pathname),
         platform: IS_DESKTOP_RUNTIME ? "desktop" : "web",
         version: CADENCE_VERSION,
@@ -99,11 +105,15 @@ export function trackUsageEvent(event: UsageEvent, metadata?: UsageEventMetadata
     scheduleFlush();
 }
 
+const hasPending = () => Boolean(pendingEvents.length || pendingPerformance.length || pendingErrors.length);
+
+const sendAny = (items: unknown[], send: () => Promise<unknown>) => (items.length ? [send()] : []);
+
 async function flushEvents() {
     if (flushTimer) clearTimeout(flushTimer);
     flushTimer = null;
     if (delivery) return;
-    if (!pendingEvents.length && !pendingPerformance.length && !pendingErrors.length) return;
+    if (!hasPending()) return;
 
     const batch = pendingEvents.splice(0, TRACK_BATCH_MAX);
     const samples = pendingPerformance.splice(0, TRACK_BATCH_MAX);
@@ -113,36 +123,29 @@ async function flushEvents() {
 
     try {
         await Promise.allSettled([
-            ...(batch.length
-                ? [
-                      apiClient.api.events.batch.$post(
-                          { json: { events: batch } },
-                          { init: { signal: controller.signal, keepalive: true } },
-                      ),
-                  ]
-                : []),
-            ...(samples.length
-                ? [
-                      apiClient.api.events.performance.$post(
-                          { json: { samples } },
-                          { init: { signal: controller.signal, keepalive: true } },
-                      ),
-                  ]
-                : []),
-            ...(errors.length
-                ? [
-                      apiClient.api.events.errors.$post(
-                          { json: { errors } },
-                          { init: { signal: controller.signal, keepalive: true } },
-                      ),
-                  ]
-                : []),
+            ...sendAny(batch, () =>
+                apiClient.api.events.batch.$post(
+                    { json: { events: batch } },
+                    { init: { signal: controller.signal, keepalive: true } },
+                ),
+            ),
+            ...sendAny(samples, () =>
+                apiClient.api.events.performance.$post(
+                    { json: { samples } },
+                    { init: { signal: controller.signal, keepalive: true } },
+                ),
+            ),
+            ...sendAny(errors, () =>
+                apiClient.api.events.errors.$post(
+                    { json: { errors } },
+                    { init: { signal: controller.signal, keepalive: true } },
+                ),
+            ),
         ]);
     } catch {
     } finally {
         if (delivery === controller) delivery = null;
-        if (delivery === null && (pendingEvents.length || pendingPerformance.length || pendingErrors.length))
-            scheduleFlush();
+        if (delivery === null && hasPending()) scheduleFlush();
     }
 }
 

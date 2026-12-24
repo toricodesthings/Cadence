@@ -113,6 +113,13 @@ export function HabitContextMenu({
 
 const ITEM = "text-[13px]";
 
+function shareLabel(members: Habit["members"], people: ReturnType<typeof useRoutinePeople>["data"]) {
+    const memberCount = members?.length ?? 0;
+    if (memberCount === 0) return "Share…";
+    if (memberCount > 1) return `Shared with ${memberCount} people`;
+    return `Shared with ${people?.find((p) => p.role !== "owner")?.name ?? "1 person"}`;
+}
+
 function HabitMenuItems({
     habit,
     actions,
@@ -147,14 +154,7 @@ function HabitMenuItems({
         );
     }
 
-    const memberCount = habit.members?.length ?? 0;
-    const firstMember = people?.find((p) => p.role !== "owner");
-    const shareLabel =
-        memberCount === 0
-            ? "Share…"
-            : memberCount === 1
-              ? `Shared with ${firstMember?.name ?? "1 person"}`
-              : `Shared with ${memberCount} people`;
+    const label = shareLabel(habit.members, people);
 
     return (
         <>
@@ -178,7 +178,7 @@ function HabitMenuItems({
                     <Menu.Separator />
                     <Menu.Item className={ITEM} onSelect={onShare}>
                         <Users size={12} aria-hidden="true" />
-                        {shareLabel}
+                        {label}
                     </Menu.Item>
                     <Menu.Item className={ITEM} onSelect={actions.toggleArchive}>
                         {habit.archived ? (

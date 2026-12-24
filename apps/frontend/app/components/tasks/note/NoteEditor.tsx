@@ -35,6 +35,8 @@ function detectSlash(editor: Editor): Slash | null {
     return match ? { from: $from.start(), to: $from.pos, query: match[1] } : null;
 }
 
+const presentIf = (on: unknown) => (on ? "" : undefined);
+
 export interface NoteEditorProps {
     session: NoteSession;
     collab?: CollabNoteHandle | null;
@@ -384,8 +386,8 @@ export function NoteEditor({
         <div
             ref={wrapperRef}
             data-note-surface={variant}
-            data-escape-owner={slash ? "" : undefined}
-            data-hint={commandHint && empty ? "" : undefined}
+            data-escape-owner={presentIf(slash)}
+            data-hint={presentIf(commandHint && empty)}
             className={cn("note-editor relative", className)}
         >
             <EditorContent editor={editor} />

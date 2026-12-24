@@ -115,6 +115,13 @@ export function RoutineStepChecklist({
 
 type CheckMark = StepStatus[string];
 
+function markClass(done: boolean, skipped: boolean) {
+    if (done)
+        return "bg-[color-mix(in_srgb,var(--routine-tone,var(--color-moonlit))_80%,transparent)] text-[var(--primary-foreground)]";
+    if (skipped) return "border border-dashed border-twilight-border/70 text-twilight-text-muted";
+    return "border-[1.5px] border-[color-mix(in_srgb,var(--routine-tone,var(--color-moonlit))_45%,transparent)] group-hover:border-[color-mix(in_srgb,var(--routine-tone,var(--color-moonlit))_80%,transparent)]";
+}
+
 export function RoutineCheckList({
     label,
     items,
@@ -157,13 +164,7 @@ export function RoutineCheckList({
                                 className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl pl-2.5 pr-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--routine-tone,var(--color-moonlit))]"
                             >
                                 <span
-                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
-                                        done
-                                            ? "bg-[color-mix(in_srgb,var(--routine-tone,var(--color-moonlit))_80%,transparent)] text-[var(--primary-foreground)]"
-                                            : skipped
-                                              ? "border border-dashed border-twilight-border/70 text-twilight-text-muted"
-                                              : "border-[1.5px] border-[color-mix(in_srgb,var(--routine-tone,var(--color-moonlit))_45%,transparent)] group-hover:border-[color-mix(in_srgb,var(--routine-tone,var(--color-moonlit))_80%,transparent)]"
-                                    }`}
+                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${markClass(done, skipped)}`}
                                 >
                                     {done ? (
                                         <Check size={13} strokeWidth={3} aria-hidden="true" />

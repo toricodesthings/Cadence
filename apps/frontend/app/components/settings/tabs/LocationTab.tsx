@@ -3,7 +3,7 @@ import { formatShortDateTime } from "../../../lib/utils/date-format";
 import { useToday } from "../../../lib/utils/user-zone";
 import { ExternalLink } from "../../shared/ExternalLink";
 import { CADENCE_PRIVACY_URL } from "../../../lib/constants/app-info";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { Compass, EyeOff, LocateFixed, MapPin, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import type { CityResult } from "@cadence/contracts/proxy";
 import type { LocationMode } from "@cadence/contracts/settings";
@@ -241,31 +241,39 @@ function LocationCard({
     );
 }
 
+function preciseNotice({ permissionState, isLocating, preciseFailed, place }: UserLocation) {
+    if (isLocating) return { message: "Finding your position...", action: null };
+    if (permissionState === "unsupported")
+        return {
+            message: "This browser can't share a precise position, so Cadence is using your approximate location.",
+            action: null,
+        };
+    if (permissionState === "denied")
+        return {
+            message: IS_DESKTOP_RUNTIME
+                ? "Location access is blocked for Cadence on this computer, so Cadence is using your approximate location."
+                : "Your browser blocks location for Cadence, so Cadence is using your approximate location. To allow it, open the site settings from the icon next to the address bar.",
+            action: null,
+        };
+    if (permissionState === "prompt" && !place)
+        return {
+            message:
+                "Precise location isn't allowed on this device yet. Until it is, Cadence uses your approximate location.",
+            action: "Allow on this device",
+        };
+    if (preciseFailed && !place)
+        return {
+            message: "Your device couldn't find its position just now, so Cadence is using your approximate location.",
+            action: "Try again",
+        };
+    return null;
+}
+
 function PreciseStatus({ location }: { location: UserLocation }) {
     if (location.mode !== "precise") return null;
-    const { permissionState, isLocating, preciseFailed, place } = location;
-
-    let message: string | null = null;
-    let action: string | null = null;
-
-    if (isLocating) {
-        message = "Finding your position...";
-    } else if (permissionState === "unsupported") {
-        message = "This browser can't share a precise position, so Cadence is using your approximate location.";
-    } else if (permissionState === "denied") {
-        message = IS_DESKTOP_RUNTIME
-            ? "Location access is blocked for Cadence on this computer, so Cadence is using your approximate location."
-            : "Your browser blocks location for Cadence, so Cadence is using your approximate location. To allow it, open the site settings from the icon next to the address bar.";
-    } else if (permissionState === "prompt" && !place) {
-        message =
-            "Precise location isn't allowed on this device yet. Until it is, Cadence uses your approximate location.";
-        action = "Allow on this device";
-    } else if (preciseFailed && !place) {
-        message = "Your device couldn't find its position just now, so Cadence is using your approximate location.";
-        action = "Try again";
-    }
-
-    if (!message) return null;
+    const notice = preciseNotice(location);
+    if (!notice) return null;
+    const { message, action } = notice;
 
     return (
         <div className="mt-3 flex flex-col gap-2 text-xs leading-relaxed text-twilight-text-soft sm:flex-row sm:items-center sm:justify-between">
@@ -288,6 +296,54 @@ function PreciseStatus({ location }: { location: UserLocation }) {
 
 const NONE = "__none__";
 const FIELD_LABEL = "mb-1.5 text-xs font-medium text-twilight-text-soft";
+
+function regionPlaceholder(countryCode: string | null, loading: boolean) {
+    if (!countryCode) return "Choose a country first";
+    return loading ? "Loading regions..." : "Country-wide holidays only";
+}
+
+function openCitySearch(search: string | null, savedCity: UserLocation["savedCity"], changing: boolean) {
+    return !savedCity || changing ? search : null;
+}
+
+function CityResults({
+    query,
+    search,
+    onChoose,
+}: {
+    query: Pick<UseQueryResult<CityResult[]>, "isFetching" | "isError" | "data">;
+    search: string;
+    onChoose: (city: CityResult) => Promise<void>;
+}) {
+    return (
+        <div className="mt-2 text-sm">
+            {query.isFetching ? (
+                <p className="px-3 py-2 text-twilight-text-soft">Searching...</p>
+            ) : query.isError ? (
+                <p className="px-3 py-2 text-twilight-text-soft">Couldn&apos;t search cities right now.</p>
+            ) : query.data && query.data.length > 0 ? (
+                <ul className="flex flex-col gap-1" aria-label="City results">
+                    {query.data.map((city) => (
+                        <li key={`${city.name}-${city.latitude}-${city.longitude}`}>
+                            <button
+                                type="button"
+                                onClick={() => void onChoose(city)}
+                                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-twilight-text transition-colors hover:bg-wash/[0.05]"
+                            >
+                                <span>{city.name}</span>
+                                <span className="text-xs text-twilight-text-muted">
+                                    {[city.region, city.country].filter(Boolean).join(", ")}
+                                </span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p className="px-3 py-2 text-twilight-text-soft">No matches for &ldquo;{search}&rdquo;.</p>
+            )}
+        </div>
+    );
+}
 
 function ManualLocationEditor({ location, locale, year }: { location: UserLocation; locale: string; year: number }) {
     const client = useApiClient();
@@ -351,6 +407,8 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
         }
     };
 
+    const shownSearch = openCitySearch(search, location.savedCity, changing);
+
     return (
         <div className="grid gap-4 p-4">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -383,13 +441,7 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
                         pinned={noRegion}
                         ariaLabel="Region or state"
                         searchLabel="Search regions"
-                        placeholder={
-                            !countryCode
-                                ? "Choose a country first"
-                                : subdivisionsQuery.isLoading
-                                  ? "Loading regions..."
-                                  : "Country-wide holidays only"
-                        }
+                        placeholder={regionPlaceholder(countryCode, subdivisionsQuery.isLoading)}
                         disabled={!countryCode}
                     />
                 </div>
@@ -450,33 +502,8 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
                     </form>
                 )}
 
-                {search !== null && (!location.savedCity || changing) ? (
-                    <div className="mt-2 text-sm">
-                        {citiesQuery.isFetching ? (
-                            <p className="px-3 py-2 text-twilight-text-soft">Searching...</p>
-                        ) : citiesQuery.isError ? (
-                            <p className="px-3 py-2 text-twilight-text-soft">Couldn&apos;t search cities right now.</p>
-                        ) : citiesQuery.data && citiesQuery.data.length > 0 ? (
-                            <ul className="flex flex-col gap-1" aria-label="City results">
-                                {citiesQuery.data.map((city) => (
-                                    <li key={`${city.name}-${city.latitude}-${city.longitude}`}>
-                                        <button
-                                            type="button"
-                                            onClick={() => void chooseCity(city)}
-                                            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-twilight-text transition-colors hover:bg-wash/[0.05]"
-                                        >
-                                            <span>{city.name}</span>
-                                            <span className="text-xs text-twilight-text-muted">
-                                                {[city.region, city.country].filter(Boolean).join(", ")}
-                                            </span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="px-3 py-2 text-twilight-text-soft">No matches for &ldquo;{search}&rdquo;.</p>
-                        )}
-                    </div>
+                {shownSearch !== null ? (
+                    <CityResults query={citiesQuery} search={shownSearch} onChoose={chooseCity} />
                 ) : null}
             </div>
         </div>

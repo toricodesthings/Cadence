@@ -62,6 +62,93 @@ function isMetaBinding(binding: string): boolean {
     return parts.includes("mod") || parts.includes("ctrl") || parts.includes("alt");
 }
 
+type MetaBinding = [string, (() => void) | undefined];
+
+const LAYOUT_SCALE = [
+    ["increase", "onLayoutScaleIncrease"],
+    ["decrease", "onLayoutScaleDecrease"],
+    ["reset", "onLayoutScaleReset"],
+] as const;
+
+const GO_ROUTES: Record<string, string> = {
+    t: "/today",
+    s: "/schedule",
+    i: "/",
+    h: "/routines",
+    u: "/upcoming",
+    w: "/weekly-review",
+};
+
+const PLAIN_KEYS = new Map<string, keyof ShortcutOptions>([
+    ["?", "onShortcutReference"],
+    ["ArrowRight", "onNextStep"],
+    ["ArrowLeft", "onPrevStep"],
+    ["Escape", "onExitResume"],
+]);
+
+const PLAIN_LETTERS = new Map<string, keyof ShortcutOptions>([
+    ["j", "onNextSection"],
+    ["k", "onPrevSection"],
+    ["n", "onNextStep"],
+    ["b", "onPrevStep"],
+]);
+
+function isTypingTarget(target: HTMLElement) {
+    return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable;
+}
+
+function runPalette(e: KeyboardEvent, opts: ShortcutOptions, enabled: boolean, binding: string) {
+    const target = e.target as HTMLElement;
+    if (!enabled || !matchesBinding(e, binding) || target.closest?.("[data-note-editor]")) return false;
+    e.preventDefault();
+    trackUsageEvent("shortcut.used", { input_method: "keyboard", outcome: "command_palette" });
+    opts.onCommandPalette?.();
+    return true;
+}
+
+function runLayoutScale(e: KeyboardEvent, opts: ShortcutOptions) {
+    const match = LAYOUT_SCALE.find(([direction]) => matchesLayoutScaleShortcut(e, direction));
+    if (!match) return false;
+    e.preventDefault();
+    opts[match[1]]?.();
+    return true;
+}
+
+function runBinding(e: KeyboardEvent, bindings: MetaBinding[], meta: boolean) {
+    for (const [binding, handler] of bindings) {
+        if (!handler || isMetaBinding(binding) !== meta) continue;
+        if (matchesBinding(e, binding)) {
+            e.preventDefault();
+            handler();
+            return true;
+        }
+    }
+    return false;
+}
+
+function runGoTo(e: KeyboardEvent, navigate: ReturnType<typeof useNavigate>) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const key = e.key.toLowerCase();
+    if (GO_ROUTES[key]) {
+        e.preventDefault();
+        trackUsageEvent("shortcut.used", { input_method: "keyboard", outcome: `go_${key}` });
+        navigate(GO_ROUTES[key]);
+    }
+}
+
+function startsGoTo(e: KeyboardEvent) {
+    return e.key.toLowerCase() === "g" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+}
+
+function runPlainKey(e: KeyboardEvent, opts: ShortcutOptions) {
+    const action = PLAIN_KEYS.get(e.key) ?? PLAIN_LETTERS.get(e.key.toLowerCase());
+    if (action && opts[action]) {
+        e.preventDefault();
+        opts[action]();
+    }
+}
+
 export function useKeyboardShortcuts(options: ShortcutOptions = {}) {
     const navigate = useNavigate();
     const { data: settings } = useSettings();
@@ -77,44 +164,14 @@ export function useKeyboardShortcuts(options: ShortcutOptions = {}) {
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             const opts = optionsRef.current;
-            const target = e.target as HTMLElement;
-            const inInput =
-                target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable;
+            const inInput = isTypingTarget(e.target as HTMLElement);
 
             if (e.isComposing) return;
-
-            if (
-                shortcutsEnabled &&
-                matchesBinding(e, bindings.commandPalette) &&
-                !target.closest?.("[data-note-editor]")
-            ) {
-                e.preventDefault();
-                trackUsageEvent("shortcut.used", { input_method: "keyboard", outcome: "command_palette" });
-                opts.onCommandPalette?.();
-                return;
-            }
-
-            if (matchesLayoutScaleShortcut(e, "increase")) {
-                e.preventDefault();
-                opts.onLayoutScaleIncrease?.();
-                return;
-            }
-
-            if (matchesLayoutScaleShortcut(e, "decrease")) {
-                e.preventDefault();
-                opts.onLayoutScaleDecrease?.();
-                return;
-            }
-
-            if (matchesLayoutScaleShortcut(e, "reset")) {
-                e.preventDefault();
-                opts.onLayoutScaleReset?.();
-                return;
-            }
-
+            if (runPalette(e, opts, shortcutsEnabled, bindings.commandPalette)) return;
+            if (runLayoutScale(e, opts)) return;
             if (!shortcutsEnabled) return;
 
-            const metaBindings: [string, (() => void) | undefined][] = [
+            const metaBindings: MetaBinding[] = [
                 [bindings.focusSearch, opts.onFocusSearch],
                 [bindings.toggleView, opts.onToggleView],
                 [bindings.newTask, opts.onQuickAdd],
@@ -122,40 +179,17 @@ export function useKeyboardShortcuts(options: ShortcutOptions = {}) {
                 [bindings.archiveTask, opts.onArchiveTask],
             ];
 
-            for (const [binding, handler] of metaBindings) {
-                if (!handler || !isMetaBinding(binding)) continue;
-                if (matchesBinding(e, binding)) {
-                    e.preventDefault();
-                    handler();
-                    return;
-                }
-            }
-
+            if (runBinding(e, metaBindings, true)) return;
             if (inInput) return;
 
             if (goPending.current) {
                 goPending.current = false;
                 clearTimeout(goTimeout.current);
-                if (e.metaKey || e.ctrlKey || e.altKey) return;
-
-                const key = e.key.toLowerCase();
-                const routes: Record<string, string> = {
-                    t: "/today",
-                    s: "/schedule",
-                    i: "/",
-                    h: "/routines",
-                    u: "/upcoming",
-                    w: "/weekly-review",
-                };
-                if (routes[key]) {
-                    e.preventDefault();
-                    trackUsageEvent("shortcut.used", { input_method: "keyboard", outcome: `go_${key}` });
-                    navigate(routes[key]);
-                }
+                runGoTo(e, navigate);
                 return;
             }
 
-            if (e.key.toLowerCase() === "g" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+            if (startsGoTo(e)) {
                 e.preventDefault();
                 goPending.current = true;
                 goTimeout.current = setTimeout(() => {
@@ -164,49 +198,8 @@ export function useKeyboardShortcuts(options: ShortcutOptions = {}) {
                 return;
             }
 
-            for (const [binding, handler] of metaBindings) {
-                if (!handler || isMetaBinding(binding)) continue;
-                if (matchesBinding(e, binding)) {
-                    e.preventDefault();
-                    handler();
-                    return;
-                }
-            }
-
-            const key = e.key.toLowerCase();
-
-            if (e.key === "?" && opts.onShortcutReference) {
-                e.preventDefault();
-                opts.onShortcutReference();
-                return;
-            }
-
-            if (key === "j" && opts.onNextSection) {
-                e.preventDefault();
-                opts.onNextSection();
-                return;
-            }
-            if (key === "k" && opts.onPrevSection) {
-                e.preventDefault();
-                opts.onPrevSection();
-                return;
-            }
-
-            if ((e.key === "ArrowRight" || key === "n") && opts.onNextStep) {
-                e.preventDefault();
-                opts.onNextStep();
-                return;
-            }
-            if ((e.key === "ArrowLeft" || key === "b") && opts.onPrevStep) {
-                e.preventDefault();
-                opts.onPrevStep();
-                return;
-            }
-            if (e.key === "Escape" && opts.onExitResume) {
-                e.preventDefault();
-                opts.onExitResume();
-                return;
-            }
+            if (runBinding(e, metaBindings, false)) return;
+            runPlainKey(e, opts);
         };
 
         window.addEventListener("keydown", handleKeyDown);

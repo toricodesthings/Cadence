@@ -11,14 +11,15 @@ import { isPassiveTimetableTask } from "../task/task-scheduling";
 
 export { temporalOf };
 
+function hiddenByClutter(task: Task, clutter: UserSettings["calendar"]["clutter"]) {
+    if (task.isHabit) return clutter.showHabitAnchors === false;
+    if (isPassiveTimetableTask(task) && clutter.showFixed === false) return true;
+    if (task.scheduledStart) return clutter.showTimedTasks === false;
+    return clutter.showAllDay === false;
+}
+
 export function applyCalendarClutterFilters(tasks: Task[], clutter: UserSettings["calendar"]["clutter"]) {
-    return tasks.filter((task) => {
-        if (task.isHabit && clutter.showHabitAnchors === false) return false;
-        if (!task.isHabit && isPassiveTimetableTask(task) && clutter.showFixed === false) return false;
-        if (!task.isHabit && !task.scheduledStart && clutter.showAllDay === false) return false;
-        if (!task.isHabit && task.scheduledStart && clutter.showTimedTasks === false) return false;
-        return true;
-    });
+    return tasks.filter((task) => !hiddenByClutter(task, clutter));
 }
 
 export const recordByDay = (tasks: Task[]): Record<LocalDate, Task[]> => Object.fromEntries(groupByDate(tasks));

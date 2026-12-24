@@ -8,6 +8,12 @@ import { outcomeOf, type ToolRenderContext } from "./ApprovalCard";
 
 const VERBS: Record<string, string> = { forgot: "Forgot", updated: "Updated", kept: "Already remembered" };
 
+const isUndoable = (action: string | undefined) => action === "saved" || action === "forgot";
+
+function knownFact(page: ReturnType<typeof useMemoryPage>, id: string) {
+    return page.data && !page.isFetching ? page.data.facts.some((f) => f.id === id) : undefined;
+}
+
 function receiptState(
     action: string | undefined,
     known: boolean | undefined,
@@ -17,7 +23,7 @@ function receiptState(
     const forgot = action === "forgot";
     const gone = !undone && known === false && !forgot;
     const back = !undone && known === true && forgot;
-    const canUndo = !stale && !undone && !gone && !back && known !== undefined && (action === "saved" || forgot);
+    const canUndo = !stale && !undone && !gone && !back && known !== undefined && isUndoable(action);
     return { label: receiptLabel(action, { undone, gone, back }), canUndo };
 }
 
@@ -46,7 +52,7 @@ export function RememberReceipt({ ctx }: { ctx: ToolRenderContext<"remember"> })
     }, [id, queryClient]);
 
     if (!output || output.ok !== true || !output.id || !output.text) return null;
-    const known = page.data && !page.isFetching ? page.data.facts.some((f) => f.id === output.id) : undefined;
+    const known = knownFact(page, output.id);
     const { label, canUndo } = receiptState(output.action, known, undone, stale);
 
     const undo = () => {

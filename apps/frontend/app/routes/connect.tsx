@@ -27,6 +27,10 @@ function connectStage(
     return approved ? "done" : "ask";
 }
 
+function chosenScopes(scopes: Set<McpScope> | null, data: ReturnType<typeof useConnectRequest>["data"]) {
+    return scopes ?? new Set(data?.scopes ?? []);
+}
+
 export default function ConnectRoute() {
     useDocumentTitle("Connect an assistant · Cadence");
     const { search, pathname } = useLocation();
@@ -45,7 +49,7 @@ export default function ConnectRoute() {
     const answer = useAnswerConnectRequest(request ?? "");
     const [scopes, setScopes] = useState<Set<McpScope> | null>(null);
     const [approved, setApproved] = useState(false);
-    const chosen = scopes ?? new Set(view.data?.scopes ?? []);
+    const chosen = chosenScopes(scopes, view.data);
     const leaving = answer.isPending || answer.isSuccess;
 
     const respond = (approve: boolean) =>

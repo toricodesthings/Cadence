@@ -4,6 +4,10 @@ import { useTags } from "../../hooks/tags/use-tags";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { Tip } from "../primitives/Tooltip";
 
+function tagColor(color: string | null | undefined) {
+    return color && color !== "default" ? color : undefined;
+}
+
 export function ActiveFilterBar({ placement }: { placement: "header" | "body" }) {
     const { activeTagId, setActiveTag } = useTagFilterStore();
     const { data: tags = [] } = useTags();
@@ -13,7 +17,7 @@ export function ActiveFilterBar({ placement }: { placement: "header" | "body" })
 
     const tag = tags.find((t) => t.id === activeTagId);
     const label = tag?.name ?? "Filter";
-    const color = tag?.color && tag.color !== "default" ? tag.color : undefined;
+    const color = tagColor(tag?.color);
     const tint = color ?? "var(--color-twilight-text-soft)";
 
     return (

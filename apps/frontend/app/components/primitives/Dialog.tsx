@@ -57,6 +57,15 @@ const DialogCloseButton = ({ className, ...props }: React.ComponentProps<typeof 
     </DialogPrimitive.Close>
 );
 
+function useDialogSheet(phoneSheet: boolean) {
+    const { isPhone, isTouch } = useShellMode();
+    return phoneSheet && isPhone && isTouch;
+}
+
+function keyboardStyle(keyboard: number, aboveKeyboard: ReturnType<typeof useKeyboardInset>["aboveKeyboard"]) {
+    return aboveKeyboard ? { bottom: keyboard, maxHeight: aboveKeyboard ?? undefined, paddingBottom: "1rem" } : {};
+}
+
 const DialogContent = ({
     className,
     children,
@@ -67,8 +76,7 @@ const DialogContent = ({
     hideCloseButton?: boolean;
     phoneSheet?: boolean;
 }) => {
-    const { isPhone, isTouch } = useShellMode();
-    const sheet = phoneSheet && isPhone && isTouch;
+    const sheet = useDialogSheet(phoneSheet);
     const close = React.useRef<HTMLButtonElement>(null);
     const [sheetEl, setSheetEl] = React.useState<HTMLElement | null>(null);
     const { y, backdropOpacity } = useSheetGesture({
@@ -113,15 +121,7 @@ const DialogContent = ({
                 {...props}
             >
                 {sheet ? (
-                    <motion.div
-                        ref={setSheetEl}
-                        style={{
-                            y,
-                            ...(aboveKeyboard
-                                ? { bottom: keyboard, maxHeight: aboveKeyboard ?? undefined, paddingBottom: "1rem" }
-                                : {}),
-                        }}
-                    >
+                    <motion.div ref={setSheetEl} style={{ y, ...keyboardStyle(keyboard, aboveKeyboard) }}>
                         {content}
                     </motion.div>
                 ) : (

@@ -84,26 +84,146 @@ function CatchUp({ progress, learned, doneAt }: NonNullable<MemoryPage["catchUp"
     );
 }
 
-export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: (text: string) => void }) {
-    const { data, isLoading } = useMemoryPage();
-    const setMode = useSetMemoryMode();
-    const forget = useForgetMemory();
-    const restore = useRestoreMemory();
-    const clear = useClearMemory();
-    const older = useOlderMemory();
+function FactList({
+    loading,
+    total,
+    shown,
+    off,
+    openId,
+    onToggle,
+    onForget,
+}: {
+    loading: boolean;
+    total: number;
+    shown: MemoryFact[];
+    off: boolean;
+    openId: string | null;
+    onToggle: (id: string | null) => void;
+    onForget: (fact: MemoryFact) => void;
+}) {
+    if (loading) return null;
+    if (total === 0) {
+        return (
+            <p className="py-8 text-center text-sm text-twilight-text-soft">
+                {off
+                    ? "Memory is off. Nothing is being learned."
+                    : "Nothing yet. Just talk to me and I’ll pick things up."}
+            </p>
+        );
+    }
+    return GROUPS.map((group) => {
+        const items = shown.filter((f) => group.kinds.includes(f.kind));
+        if (items.length === 0) return null;
+        return (
+            <section key={group.title} aria-label={group.title} className="flex flex-col gap-1.5">
+                <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-twilight-text-muted">
+                    {group.title}
+                </h3>
+                <ul className="flex flex-col gap-1.5">
+                    {items.map((fact) => {
+                        const open = openId === fact.id;
+                        return (
+                            <li key={fact.id} className="surface-item rounded-2xl">
+                                <button
+                                    type="button"
+                                    aria-expanded={open}
+                                    onClick={() => onToggle(open ? null : fact.id)}
+                                    className="flex min-h-11 w-full cursor-pointer items-start gap-2 rounded-2xl px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
+                                >
+                                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                        <span className="text-sm leading-snug text-twilight-text">{fact.content}</span>
+                                        <span className="text-[11px] text-twilight-text-muted">{since(fact)}</span>
+                                    </span>
+                                    <ChevronRight
+                                        size={15}
+                                        aria-hidden
+                                        className={cn(
+                                            "mt-1 shrink-0 text-twilight-text-muted transition-transform",
+                                            open && "rotate-90",
+                                        )}
+                                    />
+                                </button>
+                                {open ? (
+                                    <div className="flex items-center justify-end gap-2 px-3 pb-2.5">
+                                        <Button variant="ghost" size="sm" onClick={() => onForget(fact)}>
+                                            Forget
+                                        </Button>
+                                    </div>
+                                ) : null}
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
+        );
+    });
+}
+
+function ForgottenList({ items }: { items: MemoryPage["forgotten"] }) {
+    if (items.length === 0) return null;
+    return (
+        <section aria-label="Things you asked me to forget" className="flex flex-col gap-1.5">
+            <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-twilight-text-muted">
+                Things you asked me to forget
+            </h3>
+            <ul className="flex flex-wrap gap-1.5">
+                {items.map((item) => (
+                    <li
+                        key={item.id}
+                        className="rounded-full border border-twilight-border px-2.5 py-1 text-xs text-twilight-text-soft"
+                    >
+                        {item.label}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+function ClearEverything({ total, onClear }: { total: number; onClear: (turnOff: boolean) => void }) {
+    if (total === 0) return null;
+    return (
+        <AlertDialog.Root>
+            <AlertDialog.Trigger asChild>
+                <button
+                    type="button"
+                    className="mx-auto min-h-11 cursor-pointer px-3 text-[13px] text-twilight-text-muted underline-offset-4 hover:text-twilight-text hover:underline"
+                >
+                    Clear everything
+                </button>
+            </AlertDialog.Trigger>
+            <AlertDialog.Content>
+                <AlertDialog.Header>
+                    <AlertDialog.Title>Clear everything I know?</AlertDialog.Title>
+                    <AlertDialog.Description>
+                        Every remembered item is deleted for good, along with what you asked me to forget. Your chats
+                        stay.
+                    </AlertDialog.Description>
+                </AlertDialog.Header>
+                <AlertDialog.Footer>
+                    <AlertDialog.Cancel asChild>
+                        <Button variant="ghost" size="md">
+                            Cancel
+                        </Button>
+                    </AlertDialog.Cancel>
+                    <AlertDialog.Action asChild>
+                        <Button variant="ghost" size="md" onClick={() => onClear(false)}>
+                            Clear
+                        </Button>
+                    </AlertDialog.Action>
+                    <AlertDialog.Action asChild>
+                        <Button variant="danger" size="md" onClick={() => onClear(true)}>
+                            Clear and turn off
+                        </Button>
+                    </AlertDialog.Action>
+                </AlertDialog.Footer>
+            </AlertDialog.Content>
+        </AlertDialog.Root>
+    );
+}
+
+function useFactPages(data: MemoryPage | undefined, older: ReturnType<typeof useOlderMemory>) {
     const [more, setMore] = useState<{ facts: MemoryFact[]; nextCursor: string | null } | null>(null);
-    const [openId, setOpenId] = useState<string | null>(null);
-    const [query, setQuery] = useState("");
-    const [draft, setDraft] = useState("");
-    const backRef = useRef<HTMLButtonElement>(null);
-
-    useEffect(() => {
-        const timer = window.setTimeout(() => {
-            if (!document.activeElement || document.activeElement === document.body) backRef.current?.focus();
-        }, 350);
-        return () => window.clearTimeout(timer);
-    }, []);
-
     const forgottenHere = useRef(new Set<string>());
     const facts = useMemo(() => {
         const first = data?.facts ?? [];
@@ -118,7 +238,63 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
                       setMore({ facts: [...(more?.facts ?? []), ...page.facts], nextCursor: page.nextCursor }),
               })
         : undefined;
+    return { facts, forgottenHere, showOlder };
+}
+
+function InactiveNote({ show, onTurnOn }: { show: unknown; onTurnOn: () => void }) {
+    if (!show) return null;
+    return (
+        <p className="rounded-2xl border border-twilight-border bg-twilight-surface/40 p-3 text-[13px] leading-relaxed text-twilight-text-soft">
+            Memory is off, so none of this is used. It’s kept until you clear it.{" "}
+            <button
+                type="button"
+                onClick={onTurnOn}
+                className="cursor-pointer font-medium text-accent-primary hover:underline"
+            >
+                Turn on
+            </button>
+        </p>
+    );
+}
+
+function FactSearch({ total, query, onQuery }: { total: number; query: string; onQuery: (query: string) => void }) {
+    if (total <= SEARCH_AFTER) return null;
+    return (
+        <label className="flex min-h-11 items-center gap-2 rounded-full border border-twilight-border bg-twilight-surface/40 px-3 text-sm text-twilight-text">
+            <Search size={15} aria-hidden className="shrink-0 text-twilight-text-muted" />
+            <input
+                value={query}
+                onChange={(e) => onQuery(e.target.value)}
+                placeholder="Search what I know"
+                aria-label="Search what I know"
+                className="min-w-0 flex-1 bg-transparent placeholder:text-twilight-text-muted"
+            />
+        </label>
+    );
+}
+
+export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: (text: string) => void }) {
+    const { data, isLoading } = useMemoryPage();
+    const setMode = useSetMemoryMode();
+    const forget = useForgetMemory();
+    const restore = useRestoreMemory();
+    const clear = useClearMemory();
+    const older = useOlderMemory();
+    const [openId, setOpenId] = useState<string | null>(null);
+    const [query, setQuery] = useState("");
+    const [draft, setDraft] = useState("");
+    const backRef = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => {
+            if (!document.activeElement || document.activeElement === document.body) backRef.current?.focus();
+        }, 350);
+        return () => window.clearTimeout(timer);
+    }, []);
+
+    const { facts, forgottenHere, showOlder } = useFactPages(data, older);
     const chosen = data?.mode ?? "basic";
+    const forgotten = data?.forgotten ?? [];
     const shown = useMemo(() => {
         const needle = query.trim().toLowerCase();
         return needle ? facts.filter((f) => f.content.toLowerCase().includes(needle)) : facts;
@@ -184,153 +360,28 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
 
                     {data?.catchUp ? <CatchUp {...data.catchUp} /> : null}
 
-                    {data?.inactive && facts.length > 0 ? (
-                        <p className="rounded-2xl border border-twilight-border bg-twilight-surface/40 p-3 text-[13px] leading-relaxed text-twilight-text-soft">
-                            Memory is off, so none of this is used. It’s kept until you clear it.{" "}
-                            <button
-                                type="button"
-                                onClick={() => setMode.mutate("basic")}
-                                className="cursor-pointer font-medium text-accent-primary hover:underline"
-                            >
-                                Turn on
-                            </button>
-                        </p>
-                    ) : null}
+                    <InactiveNote show={data?.inactive && facts.length > 0} onTurnOn={() => setMode.mutate("basic")} />
 
-                    {facts.length > SEARCH_AFTER ? (
-                        <label className="flex min-h-11 items-center gap-2 rounded-full border border-twilight-border bg-twilight-surface/40 px-3 text-sm text-twilight-text">
-                            <Search size={15} aria-hidden className="shrink-0 text-twilight-text-muted" />
-                            <input
-                                value={query}
-                                onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search what I know"
-                                aria-label="Search what I know"
-                                className="min-w-0 flex-1 bg-transparent placeholder:text-twilight-text-muted"
-                            />
-                        </label>
-                    ) : null}
+                    <FactSearch total={facts.length} query={query} onQuery={setQuery} />
 
-                    {isLoading ? null : facts.length === 0 ? (
-                        <p className="py-8 text-center text-sm text-twilight-text-soft">
-                            {chosen === "off"
-                                ? "Memory is off. Nothing is being learned."
-                                : "Nothing yet. Just talk to me and I’ll pick things up."}
-                        </p>
-                    ) : (
-                        GROUPS.map((group) => {
-                            const items = shown.filter((f) => group.kinds.includes(f.kind));
-                            if (items.length === 0) return null;
-                            return (
-                                <section key={group.title} aria-label={group.title} className="flex flex-col gap-1.5">
-                                    <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-twilight-text-muted">
-                                        {group.title}
-                                    </h3>
-                                    <ul className="flex flex-col gap-1.5">
-                                        {items.map((fact) => {
-                                            const open = openId === fact.id;
-                                            return (
-                                                <li key={fact.id} className="surface-item rounded-2xl">
-                                                    <button
-                                                        type="button"
-                                                        aria-expanded={open}
-                                                        onClick={() => setOpenId(open ? null : fact.id)}
-                                                        className="flex min-h-11 w-full cursor-pointer items-start gap-2 rounded-2xl px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50"
-                                                    >
-                                                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                                            <span className="text-sm leading-snug text-twilight-text">
-                                                                {fact.content}
-                                                            </span>
-                                                            <span className="text-[11px] text-twilight-text-muted">
-                                                                {since(fact)}
-                                                            </span>
-                                                        </span>
-                                                        <ChevronRight
-                                                            size={15}
-                                                            aria-hidden
-                                                            className={cn(
-                                                                "mt-1 shrink-0 text-twilight-text-muted transition-transform",
-                                                                open && "rotate-90",
-                                                            )}
-                                                        />
-                                                    </button>
-                                                    {open ? (
-                                                        <div className="flex items-center justify-end gap-2 px-3 pb-2.5">
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                onClick={() => onForget(fact)}
-                                                            >
-                                                                Forget
-                                                            </Button>
-                                                        </div>
-                                                    ) : null}
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                </section>
-                            );
-                        })
-                    )}
+                    <FactList
+                        loading={isLoading}
+                        total={facts.length}
+                        shown={shown}
+                        off={chosen === "off"}
+                        openId={openId}
+                        onToggle={setOpenId}
+                        onForget={onForget}
+                    />
 
                     <ShowOlder loadMore={showOlder} isFetching={older.isPending} />
 
-                    {(data?.forgotten.length ?? 0) > 0 ? (
-                        <section aria-label="Things you asked me to forget" className="flex flex-col gap-1.5">
-                            <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-twilight-text-muted">
-                                Things you asked me to forget
-                            </h3>
-                            <ul className="flex flex-wrap gap-1.5">
-                                {data!.forgotten.map((item) => (
-                                    <li
-                                        key={item.id}
-                                        className="rounded-full border border-twilight-border px-2.5 py-1 text-xs text-twilight-text-soft"
-                                    >
-                                        {item.label}
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    ) : null}
+                    <ForgottenList items={forgotten} />
 
-                    {facts.length > 0 || (data?.forgotten.length ?? 0) > 0 ? (
-                        <AlertDialog.Root>
-                            <AlertDialog.Trigger asChild>
-                                <button
-                                    type="button"
-                                    className="mx-auto min-h-11 cursor-pointer px-3 text-[13px] text-twilight-text-muted underline-offset-4 hover:text-twilight-text hover:underline"
-                                >
-                                    Clear everything
-                                </button>
-                            </AlertDialog.Trigger>
-                            <AlertDialog.Content>
-                                <AlertDialog.Header>
-                                    <AlertDialog.Title>Clear everything I know?</AlertDialog.Title>
-                                    <AlertDialog.Description>
-                                        Every remembered item is deleted for good, along with what you asked me to
-                                        forget. Your chats stay.
-                                    </AlertDialog.Description>
-                                </AlertDialog.Header>
-                                <AlertDialog.Footer>
-                                    <AlertDialog.Cancel asChild>
-                                        <Button variant="ghost" size="md">
-                                            Cancel
-                                        </Button>
-                                    </AlertDialog.Cancel>
-                                    <AlertDialog.Action asChild>
-                                        <Button variant="ghost" size="md" onClick={() => clear.mutate(false)}>
-                                            Clear
-                                        </Button>
-                                    </AlertDialog.Action>
-                                    <AlertDialog.Action asChild>
-                                        <Button variant="danger" size="md" onClick={() => clear.mutate(true)}>
-                                            Clear and turn off
-                                        </Button>
-                                    </AlertDialog.Action>
-                                </AlertDialog.Footer>
-                            </AlertDialog.Content>
-                        </AlertDialog.Root>
-                    ) : null}
+                    <ClearEverything
+                        total={facts.length + forgotten.length}
+                        onClear={(turnOff) => clear.mutate(turnOff)}
+                    />
                 </div>
             </ScrollArea.Pane>
 

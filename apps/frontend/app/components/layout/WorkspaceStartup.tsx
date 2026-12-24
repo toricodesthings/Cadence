@@ -115,6 +115,59 @@ function startupMessage(state: StartupState, slow: boolean) {
     return slow ? "Your workspace is taking longer than usual to load." : null;
 }
 
+type CacheClassRef = { current: CacheClass };
+
+function classifyCacheOnce(cacheClass: CacheClassRef, restoring: boolean, client: QueryClient) {
+    if (!restoring && cacheClass.current === "unknown") cacheClass.current = cacheClassOf(client);
+}
+
+function noteProvisionalStart(
+    status: ReturnType<typeof useAuthState>["status"],
+    reported: boolean,
+    cacheClass: CacheClassRef,
+) {
+    if (status === "provisional" && !reported) cacheClass.current = "provisional";
+}
+
+function reportRevealOnce(reported: { current: boolean }, context: () => ReturnType<typeof sampleContext>) {
+    reported.current = true;
+    let delivered = false;
+    const cancel = measureReveal((result) => {
+        const samples = collectStartupSamples(context());
+        markAssetsOutcome(samples, result);
+        trackPerformance(samples);
+        delivered = true;
+    });
+    return () => {
+        cancel();
+        if (!delivered) reported.current = false;
+    };
+}
+
+function useRevealed(pending: boolean) {
+    const [revealed, setRevealed] = useState(false);
+    useEffect(() => {
+        if (pending) return setRevealed(false);
+        let frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(() => setRevealed(true));
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [pending]);
+    return revealed;
+}
+
+function useTelemetryConsent(settings: ReturnType<typeof useSettings>["data"]) {
+    const hasSettings = Boolean(settings);
+    const usageDiagnostics = settings?.privacy?.usageDiagnostics;
+    const crashReports = settings?.privacy?.crashReports;
+
+    useEffect(() => {
+        setDiagnosticsEnabled(hasSettings && usageDiagnostics !== false);
+        setCrashReportsEnabled(hasSettings && crashReports !== false);
+    }, [hasSettings, usageDiagnostics, crashReports]);
+    return { hasSettings, usageDiagnostics };
+}
+
 type StartupLoadingProps = { state: StartupState; progress: number; slow: boolean; retry: () => void };
 
 function StartupLoading({ state, progress, slow, retry }: StartupLoadingProps) {
@@ -155,29 +208,15 @@ export function WorkspaceStartup({ children }: { children: ReactNode }) {
         authReady && isAuthenticated && isWorkspacePath(pathname),
         pathname,
     );
-    const [revealed, setRevealed] = useState(false);
-    useEffect(() => {
-        if (pending) return setRevealed(false);
-        let frame = requestAnimationFrame(() => {
-            frame = requestAnimationFrame(() => setRevealed(true));
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [pending]);
+    const revealed = useRevealed(pending);
     const hidden = pending || !revealed;
-    const hasSettings = Boolean(settings);
-    const usageDiagnostics = settings?.privacy?.usageDiagnostics;
-    const crashReports = settings?.privacy?.crashReports;
     const statusRef = useRef(status);
     statusRef.current = status;
-
-    useEffect(() => {
-        setDiagnosticsEnabled(hasSettings && usageDiagnostics !== false);
-        setCrashReportsEnabled(hasSettings && crashReports !== false);
-    }, [hasSettings, usageDiagnostics, crashReports]);
+    const { hasSettings, usageDiagnostics } = useTelemetryConsent(settings);
 
     useEffect(() => {
         if (!authReady || !isAuthenticated || !isWorkspacePath(pathname)) return;
-        if (!restoring && cacheClass.current === "unknown") cacheClass.current = cacheClassOf(client);
+        classifyCacheOnce(cacheClass, restoring, client);
         if (pending) {
             startupMark("required_data.start");
             if (usageDiagnostics)
@@ -190,20 +229,9 @@ export function WorkspaceStartup({ children }: { children: ReactNode }) {
         }
         if (hidden) return;
         startupMark("reveal.ready");
-        if (statusRef.current === "provisional" && !reported.current) cacheClass.current = "provisional";
+        noteProvisionalStart(statusRef.current, reported.current, cacheClass);
         if (!hasSettings || usageDiagnostics === false || reported.current) return;
-        reported.current = true;
-        let delivered = false;
-        const cancel = measureReveal((result) => {
-            const samples = collectStartupSamples(sampleContext(entryRoute.current, cacheClass.current));
-            markAssetsOutcome(samples, result);
-            trackPerformance(samples);
-            delivered = true;
-        });
-        return () => {
-            cancel();
-            if (!delivered) reported.current = false;
-        };
+        return reportRevealOnce(reported, () => sampleContext(entryRoute.current, cacheClass.current));
     }, [
         authReady,
         isAuthenticated,

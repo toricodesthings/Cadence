@@ -154,6 +154,12 @@ function hasDecisionCommit(output: unknown): boolean {
     return typeof output === "object" && output !== null && "decision" in output && output.decision === "commit";
 }
 
+function retiredProposalApplied(part: AssistantToolPart, toolName: string | undefined): boolean | undefined {
+    if (toolName?.startsWith("propose_")) return hasDecisionCommit(part.output);
+    if (toolName && RETIRED_CAPTURE_WRITES.has(toolName)) return outcomeOf(part, true) === "done";
+    return undefined;
+}
+
 export function ToolPart({
     part,
     answer,
@@ -167,9 +173,8 @@ export function ToolPart({
 }) {
     const toolName = safeToolName(part);
     const descriptor = getToolDescriptor(toolName);
-    if (toolName?.startsWith("propose_")) return <RetiredProposal applied={hasDecisionCommit(part.output)} />;
-    if (toolName && RETIRED_CAPTURE_WRITES.has(toolName))
-        return <RetiredProposal applied={outcomeOf(part, true) === "done"} />;
+    const applied = retiredProposalApplied(part, toolName);
+    if (applied !== undefined) return <RetiredProposal applied={applied} />;
     const typedPart = part as ToolPartOf<never>;
     const retired = toolName ? RETIRED_WRITES[toolName] : undefined;
     if (retired) return <>{retired({ part: typedPart, toolName: toolName!, answer, stale })}</>;
@@ -233,33 +238,42 @@ export type MessageSegment =
     | { kind: "reads"; calls: ToolCall[]; pending: boolean }
     | { kind: "card"; part: AssistantToolPart };
 
+function appendText(segments: MessageSegment[], text: string): void {
+    const last = segments.at(-1);
+    if (last?.kind === "text") last.text += `\n\n${text}`;
+    else segments.push({ kind: "text", text });
+}
+
+function isCardPart(part: AssistantToolPart, name: string | undefined): boolean {
+    if (!isReadToolPart(part)) return true;
+    return !!(name && getToolDescriptor(name)?.render && part.state === "output-available");
+}
+
+function appendTool(segments: MessageSegment[], part: AssistantToolPart): void {
+    const name = safeToolName(part);
+    if (isCardPart(part, name)) {
+        segments.push({ kind: "card", part });
+        return;
+    }
+    const label = (name && getToolDescriptor(name)?.label) || "Looked something up";
+    const pending = isInFlight(part);
+    const call: ToolCall = { label, tool: name, input: part.input, pending, failed: isFailed(part) };
+    const last = segments.at(-1);
+    if (last?.kind === "reads") {
+        last.calls.push(call);
+        last.pending ||= pending;
+    } else {
+        segments.push({ kind: "reads", calls: [call], pending });
+    }
+}
+
 export function buildSegments(parts: UIMessage["parts"]): MessageSegment[] {
     const segments: MessageSegment[] = [];
     for (const part of parts) {
-        const last = segments.at(-1);
         if (part.type === "text") {
-            if (!part.text) continue;
-            if (last?.kind === "text") last.text += `\n\n${part.text}`;
-            else segments.push({ kind: "text", text: part.text });
+            if (part.text) appendText(segments, part.text);
         } else if (isAssistantToolPart(part)) {
-            if (!isReadToolPart(part)) {
-                segments.push({ kind: "card", part });
-                continue;
-            }
-            const name = safeToolName(part);
-            if (name && getToolDescriptor(name)?.render && part.state === "output-available") {
-                segments.push({ kind: "card", part });
-                continue;
-            }
-            const label = (name && getToolDescriptor(name)?.label) || "Looked something up";
-            const pending = isInFlight(part);
-            const call: ToolCall = { label, tool: name, input: part.input, pending, failed: isFailed(part) };
-            if (last?.kind === "reads") {
-                last.calls.push(call);
-                last.pending ||= pending;
-            } else {
-                segments.push({ kind: "reads", calls: [call], pending });
-            }
+            appendTool(segments, part);
         }
     }
     return segments;

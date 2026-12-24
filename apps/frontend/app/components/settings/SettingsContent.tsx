@@ -1,3 +1,4 @@
+import { createElement, type ComponentType } from "react";
 import {
     UserRound,
     Bell,
@@ -229,31 +230,21 @@ export const SETTINGS_CATEGORIES = [
     },
 ];
 
+const TAB_VIEWS = new Map<string, ComponentType>([
+    ["about", AboutTab],
+    ["account", AccountTab],
+    ["notifications", NotificationsTab],
+    ["datetime", DateTimeTab],
+    ["assistant", AssistantTab],
+    ["appearance", AppearanceTab],
+    ["shortcuts", ShortcutsTab],
+    ["tasks", TasksTab],
+    ["integrations", IntegrationsTab],
+    ["location", LocationTab],
+    ["privacy", DataPrivacyTab],
+]);
+
 export function SettingsContent({ activeTab }: { activeTab: string }) {
-    switch (activeTab) {
-        case "about":
-            return <AboutTab />;
-        case "account":
-            return <AccountTab />;
-        case "notifications":
-            return <NotificationsTab />;
-        case "datetime":
-            return <DateTimeTab />;
-        case "assistant":
-            return <AssistantTab />;
-        case "appearance":
-            return <AppearanceTab />;
-        case "shortcuts":
-            return <ShortcutsTab />;
-        case "tasks":
-            return <TasksTab />;
-        case "integrations":
-            return <IntegrationsTab />;
-        case "location":
-            return <LocationTab />;
-        case "privacy":
-            return <DataPrivacyTab />;
-        default:
-            return <AccountTab />;
-    }
+    const tab = TAB_VIEWS.get(activeTab) ?? AccountTab;
+    return createElement(tab);
 }

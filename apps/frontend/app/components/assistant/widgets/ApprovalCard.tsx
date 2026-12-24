@@ -32,12 +32,20 @@ function isFailedOutput(output: unknown): boolean {
     return typeof output === "object" && output !== null && "ok" in output && output.ok === false;
 }
 
+function deniedOutcome(approval: SettlingPart["approval"]): Outcome {
+    return approval?.reason === "Not answered" ? "unanswered" : "declined";
+}
+
+function waitingOutcome(state: string | undefined, stale: boolean): Outcome | null {
+    return stale && WAITING_STATES.has(state ?? "") ? "unanswered" : null;
+}
+
 export function outcomeOf(part: SettlingPart | undefined, stale = false): Outcome | null {
     const state = part?.state;
     if (state === "output-available") return isFailedOutput(part?.output) ? "failed" : "done";
     if (state === "output-error") return "failed";
-    if (state === "output-denied") return part?.approval?.reason === "Not answered" ? "unanswered" : "declined";
-    return stale && WAITING_STATES.has(state ?? "") ? "unanswered" : null;
+    if (state === "output-denied") return deniedOutcome(part?.approval);
+    return waitingOutcome(state, stale);
 }
 
 export function removedReason(removed: string[]): string | undefined {

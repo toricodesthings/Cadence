@@ -86,21 +86,16 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
     "tasks.defaultPriority": { low: "On", none: "Off" },
 };
 
-export function formatSettingValue(path: string, value: unknown): string {
-    const named = VALUE_LABELS[path]?.[String(value)];
-    if (named) return named;
-    if (value === null || value === undefined) return path === "notifications.pausedUntil" ? "Not paused" : "None";
-    if (typeof value === "boolean") return value ? "On" : "Off";
-    if (Array.isArray(value))
-        return value.length ? value.map((n) => (n === 0 ? "On the day" : `${n}d`)).join(", ") : "None";
-    if (typeof value === "number")
-        return path.endsWith("Minutes")
-            ? value === 0
-                ? "At the time"
-                : `${value} min`
-            : value === 0
-              ? "None"
-              : `${value} day${value === 1 ? "" : "s"}`;
+function formatDays(days: unknown[]): string {
+    return days.length ? days.map((n) => (n === 0 ? "On the day" : `${n}d`)).join(", ") : "None";
+}
+
+function formatCount(path: string, value: number): string {
+    if (path.endsWith("Minutes")) return value === 0 ? "At the time" : `${value} min`;
+    return value === 0 ? "None" : `${value} day${value === 1 ? "" : "s"}`;
+}
+
+function formatText(path: string, value: unknown): string {
     if (path === "notifications.pausedUntil" && typeof value === "string") {
         const date = new Date(value);
         return Number.isNaN(date.getTime())
@@ -111,6 +106,16 @@ export function formatSettingValue(path: string, value: unknown): string {
         return String(value);
     const text = String(value);
     return /^\d{2}:\d{2}$/.test(text) ? text : text.charAt(0).toUpperCase() + text.slice(1).replace(/_/g, " ");
+}
+
+export function formatSettingValue(path: string, value: unknown): string {
+    const named = VALUE_LABELS[path]?.[String(value)];
+    if (named) return named;
+    if (value === null || value === undefined) return path === "notifications.pausedUntil" ? "Not paused" : "None";
+    if (typeof value === "boolean") return value ? "On" : "Off";
+    if (Array.isArray(value)) return formatDays(value);
+    if (typeof value === "number") return formatCount(path, value);
+    return formatText(path, value);
 }
 
 export function leafPaths(patch: unknown, prefix = ""): { path: string; value: unknown }[] {

@@ -135,6 +135,11 @@ async function currentSubscription(): Promise<PushSubscription | null> {
     return (await registration?.pushManager.getSubscription().catch(() => null)) ?? null;
 }
 
+function usesKey(subscription: PushSubscription, key: ReturnType<typeof bytesOf>) {
+    const current = subscription.options.applicationServerKey;
+    return Boolean(current) && new Uint8Array(current!).join() === key.join();
+}
+
 async function subscribeHere(client: ApiClient): Promise<PushSubscription | "unavailable" | "blocked"> {
     if (!canPush() || Notification.permission !== "granted") return "unavailable";
     const { publicKey } = await unwrapResponse(await client.api.push.config.$get());
@@ -143,10 +148,7 @@ async function subscribeHere(client: ApiClient): Promise<PushSubscription | "una
     if (!registration) return "unavailable";
     const key = bytesOf(publicKey);
     let subscription = await registration.pushManager.getSubscription();
-    const sameKey =
-        subscription?.options.applicationServerKey &&
-        new Uint8Array(subscription.options.applicationServerKey).join() === key.join();
-    if (subscription && !sameKey) {
+    if (subscription && !usesKey(subscription, key)) {
         await subscription.unsubscribe();
         subscription = null;
     }

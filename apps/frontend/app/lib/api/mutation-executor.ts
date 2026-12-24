@@ -23,161 +23,140 @@ function without<T extends object>(payload: T, key: string): T {
     return rest as T;
 }
 
-export function toRequests(op: MutationOp): WalRequest[] {
-    const url = (u: URL) => u.href;
-    switch (op.type) {
-        case "create_task":
-            return [{ method: "POST", url: url(api.tasks.$url()), json: op.payload, key: op.payload.id }];
-        case "update_task":
-            return [
-                {
-                    method: "PATCH",
-                    url: url(api.tasks[":id"].$url({ param: { id: op.id } })),
-                    json: without(op.payload, "expectedUpdatedAt"),
-                },
-            ];
-        case "delete_task":
-            return [{ method: "DELETE", url: url(api.tasks[":id"].$url({ param: { id: op.id } })) }];
-        case "reorder_task":
-            return [
-                {
-                    method: "PATCH",
-                    url: url(api.tasks[":id"].reorder.$url({ param: { id: op.id } })),
-                    json: op.payload,
-                },
-            ];
-        case "duplicate_task":
-            return [{ method: "POST", url: url(api.tasks[":id"].duplicate.$url({ param: { id: op.id } })) }];
-        case "batch_state":
-            return [{ method: "PATCH", url: url(api.tasks.batch.state.$url()), json: op.payload }];
-        case "batch_reschedule":
-            return [{ method: "POST", url: url(api.tasks.batch.reschedule.$url()), json: op.payload }];
-        case "batch_delete":
-            return chunk(op.payload.taskIds, 50).map((taskIds) => ({
+type RequestBuilders = { [K in MutationOp["type"]]: (op: Extract<MutationOp, { type: K }>) => WalRequest[] };
+
+const url = (u: URL) => u.href;
+
+const REQUESTS: RequestBuilders = {
+    create_task: (op) => [{ method: "POST", url: url(api.tasks.$url()), json: op.payload, key: op.payload.id }],
+    update_task: (op) => [
+        {
+            method: "PATCH",
+            url: url(api.tasks[":id"].$url({ param: { id: op.id } })),
+            json: without(op.payload, "expectedUpdatedAt"),
+        },
+    ],
+    delete_task: (op) => [{ method: "DELETE", url: url(api.tasks[":id"].$url({ param: { id: op.id } })) }],
+    reorder_task: (op) => [
+        {
+            method: "PATCH",
+            url: url(api.tasks[":id"].reorder.$url({ param: { id: op.id } })),
+            json: op.payload,
+        },
+    ],
+    duplicate_task: (op) => [{ method: "POST", url: url(api.tasks[":id"].duplicate.$url({ param: { id: op.id } })) }],
+    batch_state: (op) => [{ method: "PATCH", url: url(api.tasks.batch.state.$url()), json: op.payload }],
+    batch_reschedule: (op) => [{ method: "POST", url: url(api.tasks.batch.reschedule.$url()), json: op.payload }],
+    batch_delete: (op) =>
+        chunk(op.payload.taskIds, 50).map((taskIds) => ({
+            method: "POST",
+            url: url(api.tasks.batch.delete.$url()),
+            json: { taskIds },
+        })),
+    create_inbox: (op) => [{ method: "POST", url: url(api.inbox.$url()), json: op.payload, key: op.payload.id }],
+    update_inbox: (op) => [
+        { method: "PATCH", url: url(api.inbox[":id"].$url({ param: { id: op.id } })), json: op.payload },
+    ],
+    delete_inbox: (op) => [{ method: "DELETE", url: url(api.inbox[":id"].$url({ param: { id: op.id } })) }],
+    process_inbox_to_task: (op) => {
+        const { inboxItemId, rawText, title, ...rest } = op.payload;
+        return [
+            {
                 method: "POST",
-                url: url(api.tasks.batch.delete.$url()),
-                json: { taskIds },
-            }));
-        case "create_inbox":
-            return [{ method: "POST", url: url(api.inbox.$url()), json: op.payload, key: op.payload.id }];
-        case "update_inbox":
-            return [{ method: "PATCH", url: url(api.inbox[":id"].$url({ param: { id: op.id } })), json: op.payload }];
-        case "delete_inbox":
-            return [{ method: "DELETE", url: url(api.inbox[":id"].$url({ param: { id: op.id } })) }];
-        case "process_inbox_to_task": {
-            const { inboxItemId, rawText, title, ...rest } = op.payload;
-            return [
-                {
-                    method: "POST",
-                    url: url(api.inbox[":id"].process.$url({ param: { id: inboxItemId } })),
-                    json: { ...rest, title: title?.trim() || rawText },
-                },
-            ];
-        }
-        case "create_inbox_section":
-            return [{ method: "POST", url: url(api.inbox.sections.$url()), json: op.payload }];
-        case "update_inbox_section":
-            return [
-                {
-                    method: "PATCH",
-                    url: url(api.inbox.sections[":id"].$url({ param: { id: op.id } })),
-                    json: op.payload,
-                },
-            ];
-        case "delete_inbox_section":
-            return [{ method: "DELETE", url: url(api.inbox.sections[":id"].$url({ param: { id: op.id } })) }];
-        case "create_habit":
-            return [{ method: "POST", url: url(api.habits.$url()), json: op.payload, key: op.payload.id }];
-        case "update_habit":
-            return [
-                {
-                    method: "PATCH",
-                    url: url(api.habits[":id"].$url({ param: { id: op.id } })),
-                    json: without(op.payload, "expectedUpdatedAt"),
-                },
-            ];
-        case "delete_habit":
-            return [{ method: "DELETE", url: url(api.habits[":id"].$url({ param: { id: op.id } })) }];
-        case "resolve_habit":
-            return [
-                {
-                    method: "POST",
-                    url: url(api.habits[":id"].resolve.$url({ param: { id: op.id } })),
-                    json: op.payload,
-                },
-            ];
-        case "unprocess_inbox":
-            return [{ method: "POST", url: url(api.inbox[":id"].unprocess.$url({ param: { id: op.id } })) }];
-        case "upsert_note": {
-            const { branch: _b, baseBody: _t, opId, ...json } = op.payload;
-            return [
-                {
-                    method: "PATCH",
-                    url: url(api.tasks[":taskId"].note.$url({ param: { taskId: op.taskId } })),
-                    json,
-                    key: opId,
-                },
-            ];
-        }
-        case "add_task_tag":
-            return [
-                {
-                    method: "POST",
-                    url: url(api.tasks[":id"].tags.$url({ param: { id: op.id } })),
-                    json: { tagId: op.tagId },
-                },
-            ];
-        case "remove_task_tag":
-            return [
-                {
-                    method: "DELETE",
-                    url: url(api.tasks[":id"].tags[":tagId"].$url({ param: { id: op.id, tagId: op.tagId } })),
-                },
-            ];
-        case "create_subtask":
-            return [
-                {
-                    method: "POST",
-                    url: url(api.tasks[":taskId"].subtasks.$url({ param: { taskId: op.taskId } })),
-                    json: op.payload,
-                    key: op.payload.id,
-                },
-            ];
-        case "update_subtask":
-            return [
-                { method: "PATCH", url: url(api.subtasks[":id"].$url({ param: { id: op.id } })), json: op.payload },
-            ];
-        case "delete_subtask":
-            return [{ method: "DELETE", url: url(api.subtasks[":id"].$url({ param: { id: op.id } })) }];
-        case "reorder_subtask":
-            return [
-                {
-                    method: "PATCH",
-                    url: url(api.subtasks[":id"].reorder.$url({ param: { id: op.id } })),
-                    json: op.payload,
-                },
-            ];
-        case "create_project":
-            return [{ method: "POST", url: url(api.projects.$url()), json: op.payload, key: op.payload.id }];
-        case "update_project":
-            return [
-                { method: "PATCH", url: url(api.projects[":id"].$url({ param: { id: op.id } })), json: op.payload },
-            ];
-        case "create_tag":
-            return [{ method: "POST", url: url(api.tags.$url()), json: op.payload, key: op.payload.id }];
-        case "update_tag":
-            return [{ method: "PATCH", url: url(api.tags[":id"].$url({ param: { id: op.id } })), json: op.payload }];
-        case "create_section":
-            return [{ method: "POST", url: url(api.sections.$url()), json: op.payload, key: op.payload.id }];
-        case "update_section":
-            return [
-                { method: "PATCH", url: url(api.sections[":id"].$url({ param: { id: op.id } })), json: op.payload },
-            ];
-        default: {
-            const _exhaustive: never = op;
-            throw new Error(`Unknown mutation operation: ${(_exhaustive as MutationOp).type}`);
-        }
-    }
+                url: url(api.inbox[":id"].process.$url({ param: { id: inboxItemId } })),
+                json: { ...rest, title: title?.trim() || rawText },
+            },
+        ];
+    },
+    create_inbox_section: (op) => [{ method: "POST", url: url(api.inbox.sections.$url()), json: op.payload }],
+    update_inbox_section: (op) => [
+        {
+            method: "PATCH",
+            url: url(api.inbox.sections[":id"].$url({ param: { id: op.id } })),
+            json: op.payload,
+        },
+    ],
+    delete_inbox_section: (op) => [
+        { method: "DELETE", url: url(api.inbox.sections[":id"].$url({ param: { id: op.id } })) },
+    ],
+    create_habit: (op) => [{ method: "POST", url: url(api.habits.$url()), json: op.payload, key: op.payload.id }],
+    update_habit: (op) => [
+        {
+            method: "PATCH",
+            url: url(api.habits[":id"].$url({ param: { id: op.id } })),
+            json: without(op.payload, "expectedUpdatedAt"),
+        },
+    ],
+    delete_habit: (op) => [{ method: "DELETE", url: url(api.habits[":id"].$url({ param: { id: op.id } })) }],
+    resolve_habit: (op) => [
+        {
+            method: "POST",
+            url: url(api.habits[":id"].resolve.$url({ param: { id: op.id } })),
+            json: op.payload,
+        },
+    ],
+    unprocess_inbox: (op) => [{ method: "POST", url: url(api.inbox[":id"].unprocess.$url({ param: { id: op.id } })) }],
+    upsert_note: (op) => {
+        const { branch: _b, baseBody: _t, opId, ...json } = op.payload;
+        return [
+            {
+                method: "PATCH",
+                url: url(api.tasks[":taskId"].note.$url({ param: { taskId: op.taskId } })),
+                json,
+                key: opId,
+            },
+        ];
+    },
+    add_task_tag: (op) => [
+        {
+            method: "POST",
+            url: url(api.tasks[":id"].tags.$url({ param: { id: op.id } })),
+            json: { tagId: op.tagId },
+        },
+    ],
+    remove_task_tag: (op) => [
+        {
+            method: "DELETE",
+            url: url(api.tasks[":id"].tags[":tagId"].$url({ param: { id: op.id, tagId: op.tagId } })),
+        },
+    ],
+    create_subtask: (op) => [
+        {
+            method: "POST",
+            url: url(api.tasks[":taskId"].subtasks.$url({ param: { taskId: op.taskId } })),
+            json: op.payload,
+            key: op.payload.id,
+        },
+    ],
+    update_subtask: (op) => [
+        { method: "PATCH", url: url(api.subtasks[":id"].$url({ param: { id: op.id } })), json: op.payload },
+    ],
+    delete_subtask: (op) => [{ method: "DELETE", url: url(api.subtasks[":id"].$url({ param: { id: op.id } })) }],
+    reorder_subtask: (op) => [
+        {
+            method: "PATCH",
+            url: url(api.subtasks[":id"].reorder.$url({ param: { id: op.id } })),
+            json: op.payload,
+        },
+    ],
+    create_project: (op) => [{ method: "POST", url: url(api.projects.$url()), json: op.payload, key: op.payload.id }],
+    update_project: (op) => [
+        { method: "PATCH", url: url(api.projects[":id"].$url({ param: { id: op.id } })), json: op.payload },
+    ],
+    create_tag: (op) => [{ method: "POST", url: url(api.tags.$url()), json: op.payload, key: op.payload.id }],
+    update_tag: (op) => [
+        { method: "PATCH", url: url(api.tags[":id"].$url({ param: { id: op.id } })), json: op.payload },
+    ],
+    create_section: (op) => [{ method: "POST", url: url(api.sections.$url()), json: op.payload, key: op.payload.id }],
+    update_section: (op) => [
+        { method: "PATCH", url: url(api.sections[":id"].$url({ param: { id: op.id } })), json: op.payload },
+    ],
+};
+
+export function toRequests(op: MutationOp): WalRequest[] {
+    const build = REQUESTS[op.type] as ((op: MutationOp) => WalRequest[]) | undefined;
+    if (!build) throw new Error(`Unknown mutation operation: ${op.type}`);
+    return build(op);
 }
 
 async function send(entry: WalEntry): Promise<void> {

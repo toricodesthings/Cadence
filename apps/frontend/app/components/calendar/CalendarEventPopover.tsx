@@ -275,6 +275,24 @@ function useBlockRepeat(day: LocalDate, typedRule: string | null) {
     return { mode, setMode, weekdays, setWeekdays, endDate, setEndDate, hasEndDate, setHasEndDate, recurrenceRule };
 }
 
+function isBlockDirty({
+    title,
+    notes,
+    mode,
+    hasEndDate,
+    priority,
+    effort,
+}: {
+    title: string;
+    notes: string;
+    mode: ComposerMode;
+    hasEndDate: boolean;
+    priority: TaskPriority;
+    effort: unknown;
+}): boolean {
+    return Boolean(title.trim() || notes.trim() || mode === "weekly" || hasEndDate || priority > 0 || effort !== null);
+}
+
 function useTaskBlockComposer(info: CalendarEventInfo, active: boolean, onClose: () => void) {
     const titleRef = useRef<HTMLInputElement>(null);
     const { mutate: createTask, isPending } = useCreateTask();
@@ -292,9 +310,7 @@ function useTaskBlockComposer(info: CalendarEventInfo, active: boolean, onClose:
     const effortChoice = useComposerEffort({ title: submitTitle, projectId: null, literal, open: active });
     const { effort } = effortChoice;
 
-    const isDirty = Boolean(
-        title.trim() || notes.trim() || mode === "weekly" || repeat.hasEndDate || priority > 0 || effort !== null,
-    );
+    const isDirty = isBlockDirty({ title, notes, mode, hasEndDate: repeat.hasEndDate, priority, effort });
 
     const summary = useMemo(() => {
         if (!recurrenceRule) return null;

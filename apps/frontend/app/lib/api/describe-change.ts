@@ -19,88 +19,61 @@ const appChange = (payload: Record<string, unknown>): string | null => {
 };
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
-export function describeChange(op: MutationOp, titleOf: (id: string) => string | undefined): string {
-    const task = (id: string) => quote(titleOf(id)) || "a task";
-    switch (op.type) {
-        case "create_task":
-            return `Add ${quote(op.payload.title)}`;
-        case "update_task": {
-            const { state, scheduledStart, dueDate } = op.payload;
-            const app = appChange(op.payload);
-            if (app) return `${app} on ${task(op.id)}`;
-            if (state === "COMPLETE") return `Complete ${task(op.id)}`;
-            if (state === "ARCHIVED") return `Move ${task(op.id)} to Trash`;
-            if (state === "ACTIVE") return `Restore ${task(op.id)}`;
-            if (scheduledStart !== undefined || dueDate !== undefined) return `Reschedule ${task(op.id)}`;
-            return `Edit ${task(op.id)}`;
-        }
-        case "delete_task":
-            return `Delete ${task(op.id)}`;
-        case "reorder_task":
-            return `Move ${task(op.id)}`;
-        case "duplicate_task":
-            return `Copy ${task(op.id)}`;
-        case "batch_state":
-            return `Update ${plural(op.payload.taskIds.length, "task")}`;
-        case "batch_reschedule":
-            return `Reschedule ${plural(op.payload.taskIds.length, "task")}`;
-        case "batch_delete":
-            return `Delete ${plural(op.payload.taskIds.length, "task")}`;
-        case "create_inbox":
-            return `Capture ${quote(op.payload.rawText)}`;
-        case "update_inbox":
-            return "Edit a capture";
-        case "delete_inbox":
-            return "Delete a capture";
-        case "process_inbox_to_task":
-            return `Make ${quote(op.payload.title || op.payload.rawText)} a task`;
-        case "unprocess_inbox":
-            return "Move a task back to Capture";
-        case "create_inbox_section":
-            return `Add section ${quote(op.payload.name)}`;
-        case "update_inbox_section":
-            return "Edit a Capture section";
-        case "delete_inbox_section":
-            return "Delete a Capture section";
-        case "create_habit":
-            return `Add routine ${quote(String(op.payload.title ?? ""))}`;
-        case "update_habit":
-            return appChange(op.payload)
-                ? `${appChange(op.payload)} on ${quote(titleOf(op.id)) || "a routine"}`
-                : `Edit ${quote(titleOf(op.id)) || "a routine"}`;
-        case "delete_habit":
-            return `Delete ${quote(titleOf(op.id)) || "a routine"}`;
-        case "resolve_habit":
-            return `Log ${quote(titleOf(op.id)) || "a routine"} for ${formatShortDate(op.payload.targetDate)}${op.payload.time ? ` at ${formatWallTime(op.payload.time)}` : ""}`;
-        case "upsert_note":
-            return `Edit the note on ${task(op.taskId)}`;
-        case "add_task_tag":
-            return `Tag ${task(op.id)}`;
-        case "remove_task_tag":
-            return `Untag ${task(op.id)}`;
-        case "create_subtask":
-            return `Add step ${quote(op.payload.title)}`;
-        case "update_subtask":
-            return op.payload.isComplete === undefined ? "Rename a step" : "Tick a step";
-        case "delete_subtask":
-            return "Delete a step";
-        case "reorder_subtask":
-            return "Reorder steps";
-        case "create_project":
-            return `Add list ${quote(op.payload.name)}`;
-        case "update_project":
-            return "Edit a list";
-        case "create_tag":
-            return `Add tag ${quote(op.payload.name)}`;
-        case "update_tag":
-            return "Edit a tag";
-        case "create_section":
-            return `Add section ${quote(op.payload.name)}`;
-        case "update_section":
-            return "Edit a section";
-        default: {
-            const _exhaustive: never = op;
-            return String((_exhaustive as MutationOp).type);
-        }
-    }
+type TitleOf = (id: string) => string | undefined;
+type Describers = { [K in MutationOp["type"]]: (op: Extract<MutationOp, { type: K }>, titleOf: TitleOf) => string };
+
+const task = (titleOf: TitleOf, id: string) => quote(titleOf(id)) || "a task";
+
+const DESCRIBERS: Describers = {
+    create_task: (op) => `Add ${quote(op.payload.title)}`,
+    update_task: (op, titleOf) => {
+        const { state, scheduledStart, dueDate } = op.payload;
+        const app = appChange(op.payload);
+        if (app) return `${app} on ${task(titleOf, op.id)}`;
+        if (state === "COMPLETE") return `Complete ${task(titleOf, op.id)}`;
+        if (state === "ARCHIVED") return `Move ${task(titleOf, op.id)} to Trash`;
+        if (state === "ACTIVE") return `Restore ${task(titleOf, op.id)}`;
+        if (scheduledStart !== undefined || dueDate !== undefined) return `Reschedule ${task(titleOf, op.id)}`;
+        return `Edit ${task(titleOf, op.id)}`;
+    },
+    delete_task: (op, titleOf) => `Delete ${task(titleOf, op.id)}`,
+    reorder_task: (op, titleOf) => `Move ${task(titleOf, op.id)}`,
+    duplicate_task: (op, titleOf) => `Copy ${task(titleOf, op.id)}`,
+    batch_state: (op) => `Update ${plural(op.payload.taskIds.length, "task")}`,
+    batch_reschedule: (op) => `Reschedule ${plural(op.payload.taskIds.length, "task")}`,
+    batch_delete: (op) => `Delete ${plural(op.payload.taskIds.length, "task")}`,
+    create_inbox: (op) => `Capture ${quote(op.payload.rawText)}`,
+    update_inbox: () => "Edit a capture",
+    delete_inbox: () => "Delete a capture",
+    process_inbox_to_task: (op) => `Make ${quote(op.payload.title || op.payload.rawText)} a task`,
+    unprocess_inbox: () => "Move a task back to Capture",
+    create_inbox_section: (op) => `Add section ${quote(op.payload.name)}`,
+    update_inbox_section: () => "Edit a Capture section",
+    delete_inbox_section: () => "Delete a Capture section",
+    create_habit: (op) => `Add routine ${quote(String(op.payload.title ?? ""))}`,
+    update_habit: (op, titleOf) =>
+        appChange(op.payload)
+            ? `${appChange(op.payload)} on ${quote(titleOf(op.id)) || "a routine"}`
+            : `Edit ${quote(titleOf(op.id)) || "a routine"}`,
+    delete_habit: (op, titleOf) => `Delete ${quote(titleOf(op.id)) || "a routine"}`,
+    resolve_habit: (op, titleOf) =>
+        `Log ${quote(titleOf(op.id)) || "a routine"} for ${formatShortDate(op.payload.targetDate)}${op.payload.time ? ` at ${formatWallTime(op.payload.time)}` : ""}`,
+    upsert_note: (op, titleOf) => `Edit the note on ${task(titleOf, op.taskId)}`,
+    add_task_tag: (op, titleOf) => `Tag ${task(titleOf, op.id)}`,
+    remove_task_tag: (op, titleOf) => `Untag ${task(titleOf, op.id)}`,
+    create_subtask: (op) => `Add step ${quote(op.payload.title)}`,
+    update_subtask: (op) => (op.payload.isComplete === undefined ? "Rename a step" : "Tick a step"),
+    delete_subtask: () => "Delete a step",
+    reorder_subtask: () => "Reorder steps",
+    create_project: (op) => `Add list ${quote(op.payload.name)}`,
+    update_project: () => "Edit a list",
+    create_tag: (op) => `Add tag ${quote(op.payload.name)}`,
+    update_tag: () => "Edit a tag",
+    create_section: (op) => `Add section ${quote(op.payload.name)}`,
+    update_section: () => "Edit a section",
+};
+
+export function describeChange(op: MutationOp, titleOf: TitleOf): string {
+    const describe = DESCRIBERS[op.type] as ((op: MutationOp, titleOf: TitleOf) => string) | undefined;
+    return describe ? describe(op, titleOf) : String(op.type);
 }

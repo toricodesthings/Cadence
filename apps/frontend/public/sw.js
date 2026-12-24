@@ -119,12 +119,16 @@ self.addEventListener("activate", (event) => {
     );
 });
 
-self.addEventListener("push", (event) => {
+function pushData(event) {
     let data = {};
     try {
         data = event.data ? event.data.json() : {};
     } catch {}
-    if (!data || typeof data !== "object") data = {};
+    return data && typeof data === "object" ? data : {};
+}
+
+self.addEventListener("push", (event) => {
+    const data = pushData(event);
     const message = data.notification && typeof data.notification === "object" ? data.notification : data;
     event.waitUntil(
         Promise.all([
@@ -293,6 +297,61 @@ async function fetchSessionToken() {
     return navigator.locks?.request ? navigator.locks.request("cadence-auth-refresh", run) : run();
 }
 
+function nextPending(entries) {
+    if (entries.some((e) => e.status === "failed")) return undefined;
+    return entries.find((e) => e.status === "pending");
+}
+
+async function prepareEntry(userId, entry) {
+    if (!entry.requests) throw new Error("Queued by an older version");
+
+    if (entry.op.type === "upsert_note" && !entry.attempted) {
+        await changeQueue(userId, (all) => all.map((e) => (e.id === entry.id ? { ...e, attempted: true } : e)));
+    }
+    if (!entry.requests.every((r) => isOwnApi(r.url))) throw new Error("Not this app's API");
+}
+
+function sendRequest(entry, request, index, token) {
+    const key = request.key ?? entry.id;
+    return fetch(request.url, {
+        method: request.method,
+        headers: {
+            Authorization: `Bearer ${token}`,
+            "Idempotency-Key": index ? `${key}:${index}` : key,
+            "X-Queued-At": new Date(entry.createdAt).toISOString(),
+            ...(request.json !== undefined && { "Content-Type": "application/json" }),
+        },
+        body: request.json === undefined ? undefined : JSON.stringify(request.json),
+    });
+}
+
+async function markFailed(userId, entry, res) {
+    const body = await res.json().catch(() => null);
+    await changeQueue(userId, (all) =>
+        all.map((e) =>
+            e.id === entry.id
+                ? {
+                      ...e,
+                      status: "failed",
+                      error: body?.error?.message ?? `Request failed with status ${res.status}`,
+                  }
+                : e,
+        ),
+    );
+}
+
+async function sendEntry(userId, entry, token) {
+    for (const [index, request] of entry.requests.entries()) {
+        const res = await sendRequest(entry, request, index, token);
+        if (res.ok || (res.status === 404 && !entry.op.type.startsWith("create_"))) continue;
+        if (res.status === 401 || res.status === 429 || res.status >= 500)
+            throw new Error(`Retry later (${res.status})`);
+        if (res.status !== 409) await markFailed(userId, entry, res);
+        return false;
+    }
+    return true;
+}
+
 async function replayQueue(userId) {
     const token = await fetchSessionToken();
     if (!token) throw new Error("No session");
@@ -300,45 +359,10 @@ async function replayQueue(userId) {
 
     for (;;) {
         const entries = (await idb("readonly", (s) => s.get(WAL_PREFIX + userId))) ?? [];
-        if (entries.some((e) => e.status === "failed")) return;
-        const entry = entries.find((e) => e.status === "pending");
+        const entry = nextPending(entries);
         if (!entry) return;
-        if (!entry.requests) throw new Error("Queued by an older version");
-
-        if (entry.op.type === "upsert_note" && !entry.attempted) {
-            await changeQueue(userId, (all) => all.map((e) => (e.id === entry.id ? { ...e, attempted: true } : e)));
-        }
-        if (!entry.requests.every((r) => isOwnApi(r.url))) throw new Error("Not this app's API");
-        for (const [index, request] of entry.requests.entries()) {
-            const key = request.key ?? entry.id;
-            const res = await fetch(request.url, {
-                method: request.method,
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Idempotency-Key": index ? `${key}:${index}` : key,
-                    "X-Queued-At": new Date(entry.createdAt).toISOString(),
-                    ...(request.json !== undefined && { "Content-Type": "application/json" }),
-                },
-                body: request.json === undefined ? undefined : JSON.stringify(request.json),
-            });
-            if (res.ok || (res.status === 404 && !entry.op.type.startsWith("create_"))) continue;
-            if (res.status === 401 || res.status === 429 || res.status >= 500)
-                throw new Error(`Retry later (${res.status})`);
-            if (res.status === 409) return;
-            const body = await res.json().catch(() => null);
-            await changeQueue(userId, (all) =>
-                all.map((e) =>
-                    e.id === entry.id
-                        ? {
-                              ...e,
-                              status: "failed",
-                              error: body?.error?.message ?? `Request failed with status ${res.status}`,
-                          }
-                        : e,
-                ),
-            );
-            return;
-        }
+        await prepareEntry(userId, entry);
+        if (!(await sendEntry(userId, entry, token))) return;
         await changeQueue(userId, (all) => all.filter((e) => e.id !== entry.id));
     }
 }

@@ -16,6 +16,18 @@ interface NavLinkProps {
     hoverColor?: string;
 }
 
+function trailingCount(count: React.ReactNode, appearance: "plain" | "badge") {
+    return (
+        count !== undefined &&
+        count !== 0 &&
+        (appearance === "plain" ? <PlainNavCount count={count} /> : <ActivityBadge count={count} />)
+    );
+}
+
+function linkName(label: string, count: React.ReactNode, countLabel: string) {
+    return typeof count === "number" ? `${label}, ${count} ${countLabel}` : label;
+}
+
 export function NavLink({
     icon: Icon,
     label,
@@ -36,7 +48,7 @@ export function NavLink({
             to={href}
             prefetch="intent"
             aria-current={active ? "page" : undefined}
-            aria-label={typeof count === "number" ? `${label}, ${count} ${countLabel}` : label}
+            aria-label={linkName(label, count, countLabel)}
             className={`
                 group flex items-center gap-3 px-3 py-2.5 rounded-xl text-[15px]
                 transition-colors duration-200 cursor-pointer
@@ -56,9 +68,7 @@ export function NavLink({
                 {showDot && <ActivityBadge className="absolute -right-0.5 -top-0.5" />}
             </span>
             <span className="flex-1 truncate">{label}</span>
-            {count !== undefined &&
-                count !== 0 &&
-                (countAppearance === "plain" ? <PlainNavCount count={count} /> : <ActivityBadge count={count} />)}
+            {trailingCount(count, countAppearance)}
         </Link>
     );
 }

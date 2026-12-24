@@ -109,6 +109,199 @@ const PROFILE_SUPPORT_LINKS: Array<{
     { to: "/help-feedback", icon: LifeBuoy, label: "Help & Feedback" },
 ];
 
+type AuthState = ReturnType<typeof useAuthState>;
+
+function ProfilePicture({
+    user,
+    alt,
+    initialSize,
+    displayName,
+    failedImage,
+    onFail,
+}: {
+    user: NonNullable<AuthState["session"]>["user"];
+    alt: string;
+    initialSize: string;
+    displayName: string;
+    failedImage: string | null;
+    onFail: (image: string | null) => void;
+}) {
+    return user.image && failedImage !== user.image ? (
+        <img
+            src={user.image}
+            alt={alt}
+            referrerPolicy="no-referrer"
+            onError={() => onFail(user.image ?? null)}
+            className="w-full h-full object-cover"
+        />
+    ) : (
+        <span className={`text-accent-primary ${initialSize} font-semibold font-display`}>
+            {(displayName || user.email || "U")[0].toUpperCase()}
+        </span>
+    );
+}
+
+function ProfileMenu({
+    authReady,
+    session,
+    savedName,
+    onSignOut,
+}: {
+    authReady: boolean;
+    session: AuthState["session"];
+    savedName: string | undefined;
+    onSignOut: ReturnType<typeof useSignOut>["signOut"];
+}) {
+    const navigate = useNavigate();
+    const [failedImage, setFailedImage] = useState<string | null>(null);
+
+    if (!authReady)
+        return (
+            <div className="w-8 h-8 rounded-full border-2 border-accent-primary border-t-transparent animate-spin opacity-50" />
+        );
+    if (!session)
+        return (
+            <Tip label="Sign in" side="right">
+                <Link
+                    to="/auth/sign-in"
+                    aria-label="Sign in"
+                    className="w-9 h-9 rounded-xl flex items-center justify-center text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim transition-colors cursor-pointer "
+                >
+                    <LogOut size={18} aria-hidden="true" />
+                </Link>
+            </Tip>
+        );
+    const displayName = savedName?.trim() || session.user.name || "";
+    return (
+        <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+                <button
+                    aria-label="Profile menu"
+                    className="touch-target w-11 h-11 rounded-full bg-accent-primary/10 ring-1 ring-twilight-border overflow-hidden cursor-pointer hover:ring-accent-primary/30 transition-colors flex items-center justify-center"
+                >
+                    <ProfilePicture
+                        user={session.user}
+                        alt=""
+                        initialSize="text-xs"
+                        displayName={displayName}
+                        failedImage={failedImage}
+                        onFail={setFailedImage}
+                    />
+                </button>
+            </DropdownMenu.Trigger>
+
+            <DropdownMenu.Content
+                side="right"
+                sideOffset={12}
+                align="end"
+                className="w-[300px] bg-twilight-surface/95 backdrop-blur-xl border border-twilight-border rounded-2xl shadow-2xl p-2 z-50 text-twilight-text data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in data-[state=closed]:fade-out data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-left-2 data-[state=closed]:slide-out-to-left-2 duration-300"
+            >
+                <div className="flex flex-col items-center justify-center p-4 pb-3">
+                    <div className="w-20 h-20 rounded-full bg-accent-primary/10 ring-1 ring-twilight-border mb-3 overflow-hidden flex items-center justify-center">
+                        <ProfilePicture
+                            user={session.user}
+                            alt="Profile"
+                            initialSize="text-3xl"
+                            displayName={displayName}
+                            failedImage={failedImage}
+                            onFail={setFailedImage}
+                        />
+                    </div>
+                    <h3 className="text-base font-medium text-twilight-text mb-0.5">{displayName || "Adventurer"}</h3>
+                    <p className="text-sm text-twilight-text-muted">{session.user.email}</p>
+                </div>
+
+                <DropdownMenu.Separator className="bg-twilight-border-light" />
+
+                <div className="p-1">
+                    <DropdownMenu.Item
+                        className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-wash/5 cursor-pointer transition-colors"
+                        onSelect={() => navigate("?settings=account")}
+                    >
+                        <Settings
+                            size={16}
+                            className="text-twilight-text-muted group-data-[highlighted]:text-accent-primary"
+                            aria-hidden="true"
+                        />
+                        <span>Preferences</span>
+                    </DropdownMenu.Item>
+                    {PROFILE_SUPPORT_LINKS.map(({ to, href, settingsTab, icon: Icon, label }) => (
+                        <DropdownMenu.Item
+                            key={to ?? href ?? settingsTab}
+                            className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-wash/5 cursor-pointer transition-colors"
+                            onSelect={() => {
+                                if (href) void openExternalUrl(href);
+                                else navigate(settingsTab ? `?settings=${settingsTab}` : to!);
+                            }}
+                        >
+                            <Icon
+                                size={16}
+                                className="text-twilight-text-muted group-data-[highlighted]:text-accent-primary"
+                                aria-hidden="true"
+                            />
+                            <span>{label}</span>
+                        </DropdownMenu.Item>
+                    ))}
+                </div>
+
+                <DropdownMenu.Separator className="bg-twilight-border-light" />
+
+                <div className="p-1">
+                    <DropdownMenu.Item
+                        onSelect={() => {
+                            void onSignOut().catch((error: unknown) => {
+                                toast.error(error instanceof Error ? error.message : "Couldn’t sign out right now.");
+                            });
+                        }}
+                        variant="danger"
+                        className="flex items-center gap-3"
+                    >
+                        <LogOut size={16} aria-hidden="true" />
+                        <span>Sign out</span>
+                    </DropdownMenu.Item>
+                </div>
+            </DropdownMenu.Content>
+        </DropdownMenu.Root>
+    );
+}
+
+function assistantButton({
+    onClick,
+    replyUnread,
+    panelOpen,
+}: {
+    onClick: () => void;
+    replyUnread: boolean;
+    panelOpen: boolean;
+}) {
+    return (
+        <Tip label="Ask Assistant" side="right">
+            <button
+                onClick={onClick}
+                aria-label={replyUnread ? "Toggle AI Assistant Panel, new reply" : "Toggle AI Assistant Panel"}
+                aria-pressed={panelOpen}
+                className={`btn-icon press relative cursor-pointer rounded-2xl border transition-[background-color,border-color,color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
+                    panelOpen
+                        ? "accent-fill border-transparent text-[var(--primary-foreground)]"
+                        : "border-accent-primary/20 bg-accent-primary/10 text-accent-primary hover:border-accent-primary/35 hover:bg-accent-primary/15"
+                }`}
+            >
+                <AssistantSigil size={22} notice={replyUnread && !panelOpen} />
+            </button>
+        </Tip>
+    );
+}
+
+function navCount(to: string, captureCount: number, routineDueCount: number) {
+    if (to === "/") return captureCount;
+    return to === "/routines" ? routineDueCount : 0;
+}
+
+function navAriaLabel(to: string, label: string, count: number) {
+    if (to === "/routines" && count > 0) return `${label}, ${count} due today`;
+    return to === "/" ? `${label}, ${count} items` : label;
+}
+
 export function IconRail({
     onSearchOpen,
     onQuickAddOpen,
@@ -124,9 +317,7 @@ export function IconRail({
     const location = useLocation();
     const navigate = useNavigate();
     const { session, authReady } = useAuthState();
-    const [failedImage, setFailedImage] = useState<string | null>(null);
     const { data: userSettings } = useSettings();
-    const displayName = userSettings?.profile?.name?.trim() || session?.user.name || "";
     const { signOut, dialog: signOutDialog } = useSignOut();
     const { data: adminCapabilities } = useAdminCapabilities();
     const canUseDeveloperTools = adminCapabilities?.canUseDeveloperTools ?? false;
@@ -153,7 +344,7 @@ export function IconRail({
                     ({ to, icon: Icon, label, activeColor, activeBg, hoverColor, hoverBg, notificationFn }) => {
                         const isActive = location.pathname === to;
                         const showDot = to !== "/routines" && notificationFn?.();
-                        const count = to === "/" ? captureCount : to === "/routines" ? routineDueCount : 0;
+                        const count = navCount(to, captureCount, routineDueCount);
                         return (
                             <Fragment key={to}>
                                 {to === "/weekly-review" && (
@@ -162,37 +353,18 @@ export function IconRail({
                                             className="w-[60%] h-px bg-twilight-border rounded-full my-0.5"
                                             aria-hidden="true"
                                         />
-                                        <Tip label="Ask Assistant" side="right">
-                                            <button
-                                                onClick={onAssistantOpen ?? toggleAssistantPanel}
-                                                aria-label={
-                                                    replyUnread
-                                                        ? "Toggle AI Assistant Panel, new reply"
-                                                        : "Toggle AI Assistant Panel"
-                                                }
-                                                aria-pressed={assistantPanelOpen}
-                                                className={`btn-icon press relative cursor-pointer rounded-2xl border transition-[background-color,border-color,color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
-                                                    assistantPanelOpen
-                                                        ? "accent-fill border-transparent text-[var(--primary-foreground)]"
-                                                        : "border-accent-primary/20 bg-accent-primary/10 text-accent-primary hover:border-accent-primary/35 hover:bg-accent-primary/15"
-                                                }`}
-                                            >
-                                                <AssistantSigil size={22} notice={replyUnread && !assistantPanelOpen} />
-                                            </button>
-                                        </Tip>
+                                        {assistantButton({
+                                            onClick: onAssistantOpen ?? toggleAssistantPanel,
+                                            replyUnread,
+                                            panelOpen: assistantPanelOpen,
+                                        })}
                                     </>
                                 )}
                                 <Tip label={label} side="right">
                                     <Link
                                         to={to}
                                         prefetch="intent"
-                                        aria-label={
-                                            to === "/routines" && count > 0
-                                                ? `${label}, ${count} due today`
-                                                : to === "/"
-                                                  ? `${label}, ${count} items`
-                                                  : label
-                                        }
+                                        aria-label={navAriaLabel(to, label, count)}
                                         aria-current={isActive ? "page" : undefined}
                                         className={`
                                     btn-icon relative rounded-2xl transition-colors focus-visible:ring-2 focus-visible:ring-accent-primary/50
@@ -257,123 +429,12 @@ export function IconRail({
             {canUseDeveloperTools ? <DeveloperTools /> : null}
 
             <div className="w-[40%] h-px bg-twilight-border my-1 rounded-full opacity-50" aria-hidden="true" />
-            {!authReady ? (
-                <div className="w-8 h-8 rounded-full border-2 border-accent-primary border-t-transparent animate-spin opacity-50" />
-            ) : session ? (
-                <DropdownMenu.Root>
-                    <DropdownMenu.Trigger asChild>
-                        <button
-                            aria-label="Profile menu"
-                            className="touch-target w-11 h-11 rounded-full bg-accent-primary/10 ring-1 ring-twilight-border overflow-hidden cursor-pointer hover:ring-accent-primary/30 transition-colors flex items-center justify-center"
-                        >
-                            {session.user.image && failedImage !== session.user.image ? (
-                                <img
-                                    src={session.user.image}
-                                    alt=""
-                                    referrerPolicy="no-referrer"
-                                    onError={() => setFailedImage(session.user.image ?? null)}
-                                    className="w-full h-full object-cover"
-                                />
-                            ) : (
-                                <span className="text-accent-primary text-xs font-semibold font-display">
-                                    {(displayName || session.user.email || "U")[0].toUpperCase()}
-                                </span>
-                            )}
-                        </button>
-                    </DropdownMenu.Trigger>
-
-                    <DropdownMenu.Content
-                        side="right"
-                        sideOffset={12}
-                        align="end"
-                        className="w-[300px] bg-twilight-surface/95 backdrop-blur-xl border border-twilight-border rounded-2xl shadow-2xl p-2 z-50 text-twilight-text data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in data-[state=closed]:fade-out data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-left-2 data-[state=closed]:slide-out-to-left-2 duration-300"
-                    >
-                        <div className="flex flex-col items-center justify-center p-4 pb-3">
-                            <div className="w-20 h-20 rounded-full bg-accent-primary/10 ring-1 ring-twilight-border mb-3 overflow-hidden flex items-center justify-center">
-                                {session.user.image && failedImage !== session.user.image ? (
-                                    <img
-                                        src={session.user.image}
-                                        alt="Profile"
-                                        referrerPolicy="no-referrer"
-                                        onError={() => setFailedImage(session.user.image ?? null)}
-                                        className="w-full h-full object-cover"
-                                    />
-                                ) : (
-                                    <span className="text-accent-primary text-3xl font-semibold font-display">
-                                        {(displayName || session.user.email || "U")[0].toUpperCase()}
-                                    </span>
-                                )}
-                            </div>
-                            <h3 className="text-base font-medium text-twilight-text mb-0.5">
-                                {displayName || "Adventurer"}
-                            </h3>
-                            <p className="text-sm text-twilight-text-muted">{session.user.email}</p>
-                        </div>
-
-                        <DropdownMenu.Separator className="bg-twilight-border-light" />
-
-                        <div className="p-1">
-                            <DropdownMenu.Item
-                                className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-wash/5 cursor-pointer transition-colors"
-                                onSelect={() => navigate("?settings=account")}
-                            >
-                                <Settings
-                                    size={16}
-                                    className="text-twilight-text-muted group-data-[highlighted]:text-accent-primary"
-                                    aria-hidden="true"
-                                />
-                                <span>Preferences</span>
-                            </DropdownMenu.Item>
-                            {PROFILE_SUPPORT_LINKS.map(({ to, href, settingsTab, icon: Icon, label }) => (
-                                <DropdownMenu.Item
-                                    key={to ?? href ?? settingsTab}
-                                    className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-wash/5 cursor-pointer transition-colors"
-                                    onSelect={() => {
-                                        if (href) void openExternalUrl(href);
-                                        else navigate(settingsTab ? `?settings=${settingsTab}` : to!);
-                                    }}
-                                >
-                                    <Icon
-                                        size={16}
-                                        className="text-twilight-text-muted group-data-[highlighted]:text-accent-primary"
-                                        aria-hidden="true"
-                                    />
-                                    <span>{label}</span>
-                                </DropdownMenu.Item>
-                            ))}
-                        </div>
-
-                        <DropdownMenu.Separator className="bg-twilight-border-light" />
-
-                        <div className="p-1">
-                            <DropdownMenu.Item
-                                onSelect={() => {
-                                    void signOut().catch((error: unknown) => {
-                                        toast.error(
-                                            error instanceof Error ? error.message : "Couldn’t sign out right now.",
-                                        );
-                                    });
-                                }}
-                                variant="danger"
-                                className="flex items-center gap-3"
-                            >
-                                <LogOut size={16} aria-hidden="true" />
-                                <span>Sign out</span>
-                            </DropdownMenu.Item>
-                        </div>
-                    </DropdownMenu.Content>
-                </DropdownMenu.Root>
-            ) : (
-                <Tip label="Sign in" side="right">
-                    <Link
-                        to="/auth/sign-in"
-                        aria-label="Sign in"
-                        className="w-9 h-9 rounded-xl flex items-center justify-center text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim transition-colors cursor-pointer "
-                    >
-                        <LogOut size={18} aria-hidden="true" />
-                    </Link>
-                </Tip>
-            )}
+            <ProfileMenu
+                authReady={authReady}
+                session={session}
+                savedName={userSettings?.profile?.name}
+                onSignOut={signOut}
+            />
             {signOutDialog}
         </div>
     );

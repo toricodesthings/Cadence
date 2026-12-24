@@ -12,6 +12,10 @@ const ACTION_COPY: Record<CaptureAction, string> = {
 };
 const ACTION_GLYPH = { note: StickyNote, discard: Archive, done: CheckCircle2, new: RotateCcw, edit: Pencil };
 
+function captureActionLabel(only: CaptureAction | "edit" | undefined, total: number, kept: number): string {
+    return only && only !== "edit" ? `${ACTION_COPY[only]}${total > 1 ? ` ${kept}` : ""}` : "Apply";
+}
+
 export function UpdateCapturesCard({ ctx }: { ctx: ToolRenderContext<"update_captures"> }) {
     const lookup = useCaptureLookup();
     const { off, onToggle, removed } = useUnticked(ctx);
@@ -35,9 +39,7 @@ export function UpdateCapturesCard({ ctx }: { ctx: ToolRenderContext<"update_cap
             eyebrow={rows.length > 1 ? `CAPTURE · ${rows.length}` : "CAPTURE"}
             eyebrowGlyph={only ? ACTION_GLYPH[only] : Inbox}
             ariaLabel={`Capture changes: ${rows.join("; ")}`}
-            primaryLabel={
-                only && only !== "edit" ? `${ACTION_COPY[only]}${rows.length > 1 ? ` ${kept}` : ""}` : "Apply"
-            }
+            primaryLabel={captureActionLabel(only, rows.length, kept)}
             primaryGlyph={Check}
             removed={removed(rows)}
             doneText={rows.length > 1 ? `Updated ${rows.length} captures.` : "Updated the capture."}

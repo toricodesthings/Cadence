@@ -139,6 +139,61 @@ function FitTimeline({
     );
 }
 
+const dayNameOf = (day: LocalDate, today: LocalDate, zone: string) =>
+    day === today ? "today" : formatInZone(atLocal(day, "12:00", zone), zone, { weekday: "long" });
+
+function NothingPlaced({ needsSizes, dayName }: { needsSizes: boolean; dayName: string }) {
+    return (
+        <p className="text-sm text-twilight-text-soft">
+            {needsSizes ? "Choose how long these take to place them." : `Nothing fits ${dayName}'s gaps.`}
+        </p>
+    );
+}
+
+function DidntFit({ titles, dayName }: { titles: string[]; dayName: string }) {
+    if (!titles.length) return null;
+    return (
+        <p className="text-sm text-twilight-text-muted">
+            {titles.length} didn’t fit · they stay on {dayName}
+            <span className="sr-only">: {titles.join(", ")}</span>
+        </p>
+    );
+}
+
+function NotSized({
+    ids,
+    titleOf,
+    known,
+    onLeaveOut,
+    onSize,
+}: {
+    ids: string[];
+    titleOf: (id: string) => string;
+    known: FitDay["byId"];
+    onLeaveOut: (id: string) => void;
+    onSize: (id: string, minutes: number) => void;
+}) {
+    if (!ids.length) return null;
+    return (
+        <div className="flex flex-col gap-2">
+            <p className="text-sm text-twilight-text-muted">{ids.length} not sized</p>
+            {ids.map((id) => (
+                <div key={id} className="flex flex-col gap-1.5">
+                    <span className="truncate text-sm text-twilight-text">{titleOf(id)}</span>
+                    <DurationChoices
+                        reference={null}
+                        pointsOnly
+                        disabled={!known.has(id)}
+                        skipLabel="Leave out"
+                        onSkip={() => onLeaveOut(id)}
+                        onPick={(value) => value.kind === "point" && onSize(id, value.minutes)}
+                    />
+                </div>
+            ))}
+        </div>
+    );
+}
+
 export function FitDayPreview({
     day,
     fit,
@@ -191,7 +246,7 @@ export function FitDayPreview({
 
     const placed = [...draft.placed].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
     const n = placed.length;
-    const dayName = day === today ? "today" : formatInZone(atLocal(day, "12:00", zone), zone, { weekday: "long" });
+    const dayName = dayNameOf(day, today, zone);
 
     const move = (next: FitPlacement) =>
         setDraft({ ...draft, placed: draft.placed.map((p) => (p.taskId === next.taskId ? next : p)) });
@@ -278,38 +333,18 @@ export function FitDayPreview({
                     </ul>
                 </>
             ) : (
-                <p className="text-sm text-twilight-text-soft">
-                    {draft.notSized.length
-                        ? "Choose how long these take to place them."
-                        : `Nothing fits ${dayName}'s gaps.`}
-                </p>
+                <NothingPlaced needsSizes={draft.notSized.length > 0} dayName={dayName} />
             )}
 
-            {draft.didntFit.length ? (
-                <p className="text-sm text-twilight-text-muted">
-                    {draft.didntFit.length} didn’t fit · they stay on {dayName}
-                    <span className="sr-only">: {draft.didntFit.map(titleOf).join(", ")}</span>
-                </p>
-            ) : null}
+            <DidntFit titles={draft.didntFit.map(titleOf)} dayName={dayName} />
 
-            {draft.notSized.length ? (
-                <div className="flex flex-col gap-2">
-                    <p className="text-sm text-twilight-text-muted">{draft.notSized.length} not sized</p>
-                    {draft.notSized.map((id) => (
-                        <div key={id} className="flex flex-col gap-1.5">
-                            <span className="truncate text-sm text-twilight-text">{titleOf(id)}</span>
-                            <DurationChoices
-                                reference={null}
-                                pointsOnly
-                                disabled={!fit.byId.has(id)}
-                                skipLabel="Leave out"
-                                onSkip={() => leaveOut(id)}
-                                onPick={(value) => value.kind === "point" && void size(id, value.minutes)}
-                            />
-                        </div>
-                    ))}
-                </div>
-            ) : null}
+            <NotSized
+                ids={draft.notSized}
+                titleOf={titleOf}
+                known={fit.byId}
+                onLeaveOut={leaveOut}
+                onSize={(id, minutes) => void size(id, minutes)}
+            />
 
             <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                 {!online ? <span className="mr-auto text-xs text-twilight-text-muted">Needs a connection</span> : null}

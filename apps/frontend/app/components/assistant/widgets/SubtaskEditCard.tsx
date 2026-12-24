@@ -39,6 +39,8 @@ function checklistRows(input: SubtaskEdit, nameOf: (id: string) => string): Chec
 
 const onlyAdds = (input: SubtaskEdit) => !input.update?.length && !input.remove?.length && !input.order?.length;
 
+const needsCurrentSteps = (input: SubtaskEdit) => Boolean(input.update?.length || input.order?.length);
+
 const REMOVE_LOOK = {
     tone: "danger" as const,
     primaryGlyph: Trash2,
@@ -55,7 +57,7 @@ export function SubtaskEditCard({ ctx }: { ctx: ToolRenderContext<"edit_subtasks
     const input: SubtaskEdit = ctx.part?.input ?? {};
     const taskId = input.taskId ?? "";
     const lookupTitle = useTaskTitleLookup();
-    const { data: current } = useSubtasks(input.update?.length || input.order?.length ? taskId : "");
+    const { data: current } = useSubtasks(needsCurrentSteps(input) ? taskId : "");
     const { off, onToggle, removed } = useUnticked(ctx);
     const parent = taskId ? lookupTitle(taskId) : "this task";
     const nameOf = (id: string) => current?.find((s) => s.id === id)?.title ?? "a step";

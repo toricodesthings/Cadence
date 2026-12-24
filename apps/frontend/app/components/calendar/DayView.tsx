@@ -93,6 +93,47 @@ function AllDayChips({
     );
 }
 
+function allDayPreview(preview: DayViewProps["activeDropPreview"], dateStr: string) {
+    return preview?.kind === "allday" && preview.dateStr === dateStr ? preview : null;
+}
+
+function DayMarks({
+    holidays,
+    isBirthday,
+    personalEvents,
+}: {
+    holidays: HolidayRecord[];
+    isBirthday: boolean;
+    personalEvents: (PersonalEvent | SharedEvent)[];
+}) {
+    return (
+        <>
+            {holidays.length > 0 && (
+                <div className="mb-1 inline-flex max-w-fit items-center gap-2 rounded-full border border-solstice/20 bg-solstice/12 px-3 py-1 text-xs font-medium text-solstice">
+                    <Flag size={12} strokeWidth={2.2} aria-hidden="true" />
+                    {holidays.map((holiday) => holiday.name).join(", ")}
+                </div>
+            )}
+            {isBirthday && (
+                <div className="mb-1 inline-flex max-w-fit items-center gap-2 rounded-full border border-violet/20 bg-violet/12 px-3 py-1 text-xs font-medium text-violet">
+                    🎂 Your Birthday
+                </div>
+            )}
+            {personalEvents.map((evt) => (
+                <div
+                    key={evt.id}
+                    className="mb-1 inline-flex max-w-fit items-center gap-2 rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/12 px-3 py-1 text-xs font-medium text-accent-nav-schedule"
+                >
+                    <span>
+                        {evt.emoji ?? "🎉"} {evt.label}
+                    </span>
+                    {"access" in evt ? <SharedEventMark event={evt} /> : null}
+                </div>
+            ))}
+        </>
+    );
+}
+
 export function DayView({
     currentDate,
     tasks,
@@ -117,6 +158,7 @@ export function DayView({
             timed: tasks.filter((t) => !!t.scheduledStart),
         };
     }, [tasks]);
+    const lanePreview = allDayPreview(activeDropPreview, currentDate);
     const [hoveredSeries, setHoveredSeries] = useState<string | null>(null);
     const hover = useMemo(() => ({ series: hoveredSeries, setSeries: setHoveredSeries }), [hoveredSeries]);
 
@@ -129,37 +171,10 @@ export function DayView({
                             All day
                         </span>
                     </div>
-                    <AllDayDropLane
-                        dateStr={currentDate}
-                        className="flex-1 px-4 py-2"
-                        isActive={activeDropPreview?.kind === "allday" && activeDropPreview.dateStr === currentDate}
-                    >
+                    <AllDayDropLane dateStr={currentDate} className="flex-1 px-4 py-2" isActive={lanePreview !== null}>
                         <div className={`flex flex-col gap-1 ${allDay.length === 0 ? "min-h-11" : ""}`}>
-                            {holidays.length > 0 && (
-                                <div className="mb-1 inline-flex max-w-fit items-center gap-2 rounded-full border border-solstice/20 bg-solstice/12 px-3 py-1 text-xs font-medium text-solstice">
-                                    <Flag size={12} strokeWidth={2.2} aria-hidden="true" />
-                                    {holidays.map((holiday) => holiday.name).join(", ")}
-                                </div>
-                            )}
-                            {isBirthday && (
-                                <div className="mb-1 inline-flex max-w-fit items-center gap-2 rounded-full border border-violet/20 bg-violet/12 px-3 py-1 text-xs font-medium text-violet">
-                                    🎂 Your Birthday
-                                </div>
-                            )}
-                            {personalEvents.map((evt) => (
-                                <div
-                                    key={evt.id}
-                                    className="mb-1 inline-flex max-w-fit items-center gap-2 rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/12 px-3 py-1 text-xs font-medium text-accent-nav-schedule"
-                                >
-                                    <span>
-                                        {evt.emoji ?? "🎉"} {evt.label}
-                                    </span>
-                                    {"access" in evt ? <SharedEventMark event={evt} /> : null}
-                                </div>
-                            ))}
-                            {activeDropPreview?.kind === "allday" && activeDropPreview.dateStr === currentDate ? (
-                                <AllDayDropPreview preview={activeDropPreview} />
-                            ) : null}
+                            <DayMarks holidays={holidays} isBirthday={isBirthday} personalEvents={personalEvents} />
+                            {lanePreview ? <AllDayDropPreview preview={lanePreview} /> : null}
                             <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
                                 <AllDayChips
                                     tasks={allDay}

@@ -6,11 +6,18 @@ import { useSettings } from "../core/use-settings";
 const EMPTY: CollabSnapshot = { status: "connecting", peers: [] };
 const NOOP_SUB = () => () => {};
 
+function memberName(
+    settings: ReturnType<typeof useSettings>["data"],
+    session: ReturnType<typeof useAuthState>["session"],
+) {
+    return settings?.profile?.name?.trim() || session?.user.name?.trim() || "Member";
+}
+
 export function useCollabNote(taskId: string | null | undefined, enabled: boolean, present = true) {
     const { authReady, isAuthenticated, session } = useAuthState();
     const { data: settings } = useSettings();
     const userId = session?.user.id ?? "";
-    const userName = settings?.profile?.name?.trim() || session?.user.name?.trim() || "Member";
+    const userName = memberName(settings, session);
     const active = Boolean(enabled && taskId && authReady && isAuthenticated && typeof WebSocket !== "undefined");
 
     const user = useMemo(

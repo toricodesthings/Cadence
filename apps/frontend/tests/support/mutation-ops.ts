@@ -1,0 +1,55 @@
+import type { MutationOp } from "../../app/lib/api/offline-wal";
+
+const p = { id: "new", title: "T", name: "N", rawText: "R", taskIds: ["a", "b"], targetDate: "2026-03-09" };
+const withId = [
+    "update_task",
+    "delete_task",
+    "reorder_task",
+    "duplicate_task",
+    "update_inbox",
+    "delete_inbox",
+    "unprocess_inbox",
+    "update_inbox_section",
+    "delete_inbox_section",
+    "update_habit",
+    "delete_habit",
+    "resolve_habit",
+    "add_task_tag",
+    "remove_task_tag",
+    "update_subtask",
+    "delete_subtask",
+    "reorder_subtask",
+    "update_project",
+    "update_tag",
+    "update_section",
+];
+const bare = [
+    "create_task",
+    "batch_state",
+    "batch_reschedule",
+    "batch_delete",
+    "create_inbox",
+    "create_inbox_section",
+    "create_habit",
+    "create_project",
+    "create_tag",
+    "create_section",
+];
+
+export const SAMPLE_OPS = [
+    ...withId.map((type) => ({ type, id: "i", tagId: "g", payload: p })),
+    ...bare.map((type) => ({ type, payload: p })),
+    { type: "create_subtask", taskId: "k", payload: p },
+    { type: "upsert_note", taskId: "k", payload: { body: "b", branch: "x", baseBody: "y", opId: "o" } },
+    { type: "process_inbox_to_task", payload: { inboxItemId: "in", rawText: "R", title: "  ", priority: 1 } },
+    { type: "process_inbox_to_task", payload: { inboxItemId: "in", rawText: "R", title: " T " } },
+    { type: "update_task", id: "i", payload: { state: "COMPLETE" } },
+    { type: "update_task", id: "i", payload: { state: "ARCHIVED" } },
+    { type: "update_task", id: "i", payload: { state: "ACTIVE" } },
+    { type: "update_task", id: "i", payload: { dueDate: null } },
+    { type: "update_task", id: "i", payload: { linkedUrl: "https://example.com", expectedUpdatedAt: "x" } },
+    { type: "update_habit", id: "i", payload: { linkedAppId: "google-calendar" } },
+    { type: "resolve_habit", id: "i", payload: { targetDate: "2026-03-09", time: "08:00" } },
+    { type: "update_subtask", id: "i", payload: { isComplete: false } },
+    { type: "batch_delete", payload: { taskIds: ["a"] } },
+] as unknown as MutationOp[];

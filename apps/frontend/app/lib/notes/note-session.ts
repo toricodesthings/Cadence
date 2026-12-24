@@ -39,13 +39,18 @@ export interface NoteSessionState {
     online: boolean;
 }
 
+function queuedStatus(online: boolean, device: boolean): NoteStatus {
+    if (!device) return "save-failed";
+    return online ? "device-syncing" : "device-offline";
+}
+
 export function noteStatus(s: NoteSessionState): NoteStatus {
     if (!s.loaded) return "loading";
     if (s.conflict) return "review";
     if (s.gen === s.ackedGen) return "saved";
     const device = s.durableGen === s.gen && !s.journalFailed;
     if (s.problem) return device ? "sync-failed" : "save-failed";
-    if (s.queued) return device ? (s.online ? "device-syncing" : "device-offline") : "save-failed";
+    if (s.queued) return queuedStatus(s.online, device);
     if (!s.online && device) return "device-offline";
     return "saving";
 }
@@ -72,6 +77,16 @@ export interface SessionDeps {
 export type FlushResult = "saved" | "held" | "failed";
 type Listener = () => void;
 type ExternalListener = (body: string) => void;
+
+function canSave(s: NoteSessionState) {
+    if (!s.loaded || s.gen === s.ackedGen || s.conflict) return false;
+    if (s.body.length > NOTE_MAX_CHARS) return false;
+    return !(s.problem === "deleted" || s.problem === "invalid" || s.problem === "auth");
+}
+
+function refusedProblem(error: ApiErrorResponse): NoteProblem {
+    return error.isRetryable || error.status >= 500 || error.isRateLimited ? "server" : "invalid";
+}
 
 export class NoteSession {
     readonly branch: string;
@@ -177,6 +192,15 @@ export class NoteSession {
             return this.set({ loadFailed: true });
         }
 
+        this.hydrate(note);
+        await this.recoverEarlierDrafts();
+        this.unsubscribeWal = this.deps.subscribeWal(() => void this.onWalChange());
+        this.set({});
+        void this.onWalChange();
+        if (this.state.gen !== this.state.ackedGen) this.scheduleSave();
+    }
+
+    private hydrate(note: TaskNote | null) {
         const body = note?.body ?? this.deps.legacySeed?.() ?? "";
         this.state = {
             ...this.state,
@@ -186,11 +210,6 @@ export class NoteSession {
             baseBody: note?.body ?? "",
             baseVersion: note?.version ?? 0,
         };
-        await this.recoverEarlierDrafts();
-        this.unsubscribeWal = this.deps.subscribeWal(() => void this.onWalChange());
-        this.set({});
-        void this.onWalChange();
-        if (this.state.gen !== this.state.ackedGen) this.scheduleSave();
     }
 
     private async recoverEarlierDrafts() {
@@ -328,9 +347,7 @@ export class NoteSession {
     private async saveLoop() {
         for (;;) {
             const s = this.state;
-            if (!s.loaded || s.gen === s.ackedGen || s.conflict) return;
-            if (s.body.length > NOTE_MAX_CHARS) return;
-            if (s.problem === "deleted" || s.problem === "invalid" || s.problem === "auth") return;
+            if (!canSave(s)) return;
             if (this.waitsForQueue()) return this.set({ queued: true });
 
             const snapshot = { body: s.body, gen: s.gen };
@@ -383,10 +400,7 @@ export class NoteSession {
             if (error.isAuthError) return this.fail("auth");
             if (error.status === 404) return this.fail("deleted");
             if (error.status === 400 || error.status === 422) return this.fail("invalid");
-            return this.retryLater(
-                error.retryAfterSeconds,
-                error.isRetryable || error.status >= 500 || error.isRateLimited ? "server" : "invalid",
-            );
+            return this.retryLater(error.retryAfterSeconds, refusedProblem(error));
         }
         return this.retryLater(undefined, isNetworkFailure(error) ? "network" : "server");
     }
@@ -465,37 +479,40 @@ export class NoteSession {
             .filter((e) => e.op.type === "upsert_note" && e.op.taskId === this.deps.ownerId);
         const ours = mine.find((e) => e.op.type === "upsert_note" && e.op.payload.branch === this.branch);
         const s = this.state;
-        if (ours?.status === "failed" && ours.conflict && !s.conflict) {
-            let remote: TaskNote | null = null;
-            try {
-                remote = await this.deps.fetchNote();
-            } catch {
-                return;
-            }
-            this.set({ conflict: { remote: remote?.body ?? "", remoteVersion: remote?.version ?? 0 }, queued: true });
+        const failed = ours?.status === "failed";
+        if (failed && !ours.conflict) return this.set({ queued: true, problem: "network" });
+        if (failed && !s.conflict) return this.showQueuedConflict();
+        if (!ours && s.queued) return this.settleDelivered();
+        if (ours) this.set({ queued: true, online: this.deps.isOnline() });
+    }
+
+    private async showQueuedConflict() {
+        let remote: TaskNote | null = null;
+        try {
+            remote = await this.deps.fetchNote();
+        } catch {
             return;
         }
-        if (ours?.status === "failed" && !ours.conflict) return this.set({ queued: true, problem: "network" });
-        if (!ours && s.queued) {
-            let remote: TaskNote | null;
-            try {
-                remote = await this.deps.fetchNote();
-            } catch {
-                return;
-            }
-            this.set({ queued: false });
-            if (!remote) return void this.fail("deleted");
-            const delivered = this.queuedSnapshot;
-            this.queuedSnapshot = null;
-            if (delivered && remote.version > this.state.baseVersion) {
-                if (remote.body === delivered.body) this.acknowledge(remote, delivered.gen);
-                else this.set({ baseBody: delivered.body });
-            }
-            this.receiveRemote(remote);
-            if (this.state.gen !== this.state.ackedGen) this.scheduleSave();
-        } else if (ours) {
-            this.set({ queued: true, online: this.deps.isOnline() });
+        this.set({ conflict: { remote: remote?.body ?? "", remoteVersion: remote?.version ?? 0 }, queued: true });
+    }
+
+    private async settleDelivered() {
+        let remote: TaskNote | null;
+        try {
+            remote = await this.deps.fetchNote();
+        } catch {
+            return;
         }
+        this.set({ queued: false });
+        if (!remote) return void this.fail("deleted");
+        const delivered = this.queuedSnapshot;
+        this.queuedSnapshot = null;
+        if (delivered && remote.version > this.state.baseVersion) {
+            if (remote.body === delivered.body) this.acknowledge(remote, delivered.gen);
+            else this.set({ baseBody: delivered.body });
+        }
+        this.receiveRemote(remote);
+        if (this.state.gen !== this.state.ackedGen) this.scheduleSave();
     }
 
     receiveRemote(note: TaskNote | null) {
@@ -503,20 +520,22 @@ export class NoteSession {
         const s = this.state;
         if (!s.loaded || !note || note.version <= s.baseVersion) return;
         if (s.sending) return;
-        if (s.gen === s.ackedGen) {
-            this.set({
-                body: note.body,
-                baseBody: note.body,
-                baseVersion: note.version,
-                gen: s.gen + 1,
-                ackedGen: s.gen + 1,
-                durableGen: s.gen + 1,
-            });
-            if (note.body !== s.body) this.tellViews(note.body);
-            return;
-        }
+        if (s.gen === s.ackedGen) return this.adoptRemote(note, s);
         if (s.queued) return;
         if (this.settleAgainst(note)) this.scheduleSave();
+    }
+
+    private adoptRemote(note: TaskNote, previous: NoteSessionState) {
+        const gen = previous.gen + 1;
+        this.set({
+            body: note.body,
+            baseBody: note.body,
+            baseVersion: note.version,
+            gen,
+            ackedGen: gen,
+            durableGen: gen,
+        });
+        if (note.body !== previous.body) this.tellViews(note.body);
     }
 
     setOnline(online: boolean) {

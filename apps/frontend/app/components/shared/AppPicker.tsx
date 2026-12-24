@@ -62,6 +62,10 @@ export function WebsiteTile() {
     );
 }
 
+function websiteLabel(url: ReturnType<typeof parseWebsite>) {
+    return url ? resolveWebsite(url)?.label : null;
+}
+
 function WebsiteOption({
     current,
     onSave,
@@ -79,7 +83,8 @@ function WebsiteOption({
         field.current.setSelectionRange(field.current.value.length, field.current.value.length);
     }, [editing, current]);
     const url = parseWebsite(text);
-    const label = url ? resolveWebsite(url)?.label : null;
+    const label = websiteLabel(url);
+    const invalid = tried && !url;
 
     if (!editing) {
         return (
@@ -120,8 +125,8 @@ function WebsiteOption({
                     type="url"
                     inputMode="url"
                     aria-label="Website address"
-                    aria-invalid={tried && !url ? true : undefined}
-                    aria-describedby={tried && !url ? "website-error" : undefined}
+                    aria-invalid={invalid ? true : undefined}
+                    aria-describedby={invalid ? "website-error" : undefined}
                     autoComplete="url"
                     autoCapitalize="none"
                     autoCorrect="off"
@@ -147,12 +152,52 @@ function WebsiteOption({
                     </Button>
                 )}
             </div>
-            {tried && !url ? (
+            {invalid ? (
                 <p id="website-error" className="px-1 text-xs text-feedback-error">
                     Use a full https:// address, like https://example.com
                 </p>
             ) : null}
         </form>
+    );
+}
+
+function searchMatches(
+    results: AppEntry[],
+    row: (entry: AppEntry) => React.ReactNode,
+    query: string,
+    onClear: () => void,
+) {
+    if (results.length) return <ul className="flex flex-col gap-0.5">{results.map(row)}</ul>;
+    return (
+        <div className="flex flex-col items-start gap-1 px-1">
+            <p className="text-sm text-twilight-text-soft">No supported app matches “{query.trim()}”</p>
+            <Button variant="ghost" size="sm" onClick={onClear}>
+                Clear search
+            </Button>
+        </div>
+    );
+}
+
+function RemoveLink({ currentId, onRemove }: { currentId: string | null | undefined; onRemove: () => void }) {
+    const current = appEntry(currentId);
+    const website = current ? resolveAppLaunch(current)?.website : null;
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-twilight-border/25 pt-2">
+            {website && current ? (
+                <AppAnchor
+                    href={website}
+                    opens="website"
+                    className="cursor-pointer px-1 text-xs text-twilight-text-muted underline underline-offset-2 hover:text-twilight-text-soft"
+                >
+                    App didn’t open? Use the website
+                </AppAnchor>
+            ) : (
+                <span />
+            )}
+            <Button variant="ghost" size="sm" onClick={onRemove}>
+                {currentId ? "Remove app" : "Remove website"}
+            </Button>
+        </div>
     );
 }
 
@@ -203,9 +248,7 @@ export function AppChooser({
         return () => window.clearTimeout(timer);
     }, [results]);
 
-    const current = appEntry(currentId);
     const unavailable = Boolean(currentId) && !available.some((entry) => entry.id === currentId);
-    const website = current ? resolveAppLaunch(current)?.website : null;
     const markWebsite = available.some((entry) => resolveAppLaunch(entry)?.opens === "app");
     const row = (entry: AppEntry) => (
         <AppRow
@@ -237,16 +280,7 @@ export function AppChooser({
             {!available.length ? (
                 <p className="px-1 py-2 text-sm text-twilight-text-soft">No supported apps are available here yet</p>
             ) : results ? (
-                results.length ? (
-                    <ul className="flex flex-col gap-0.5">{results.map(row)}</ul>
-                ) : (
-                    <div className="flex flex-col items-start gap-1 px-1">
-                        <p className="text-sm text-twilight-text-soft">No supported app matches “{query.trim()}”</p>
-                        <Button variant="ghost" size="sm" onClick={() => setQuery("")}>
-                            Clear search
-                        </Button>
-                    </div>
-                )
+                searchMatches(results, row, query, () => setQuery(""))
             ) : (
                 <>
                     {unavailable ? (
@@ -267,24 +301,7 @@ export function AppChooser({
                 </>
             )}
 
-            {currentId || currentUrl ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-twilight-border/25 pt-2">
-                    {website && current ? (
-                        <AppAnchor
-                            href={website}
-                            opens="website"
-                            className="cursor-pointer px-1 text-xs text-twilight-text-muted underline underline-offset-2 hover:text-twilight-text-soft"
-                        >
-                            App didn’t open? Use the website
-                        </AppAnchor>
-                    ) : (
-                        <span />
-                    )}
-                    <Button variant="ghost" size="sm" onClick={onRemove}>
-                        {currentId ? "Remove app" : "Remove website"}
-                    </Button>
-                </div>
-            ) : null}
+            {currentId || currentUrl ? <RemoveLink currentId={currentId} onRemove={onRemove} /> : null}
         </div>
     );
 }

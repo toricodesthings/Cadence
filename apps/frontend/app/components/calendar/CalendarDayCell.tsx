@@ -35,6 +35,34 @@ type CompactDayCellProps = Pick<
     onSelect: (day: LocalDate) => void;
 };
 
+function compactTone(isSelected: boolean, isToday: boolean): string {
+    if (isToday) return "";
+    return isSelected ? "bg-wash/[0.08] text-twilight-text ring-1 ring-wash/10" : "text-twilight-text-muted";
+}
+
+function CompactMarks({
+    hasTask,
+    hasHoliday,
+    hasBirthday,
+    hasPersonalEvent,
+    personalEventCount,
+}: Pick<CompactDayCellProps, "hasTask" | "hasHoliday" | "hasBirthday" | "hasPersonalEvent"> & {
+    personalEventCount: number;
+}) {
+    return (
+        <span className="absolute bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-1">
+            {hasTask && <span className="h-1 w-1 rounded-full bg-accent-primary/60" />}
+            {hasHoliday && (
+                <span className="h-1.5 w-1.5 rounded-full bg-solstice shadow-[0_0_6px_rgba(217,106,59,0.45)]" />
+            )}
+            {hasBirthday && (
+                <span className="h-1.5 w-1.5 rounded-full bg-violet shadow-[0_0_6px_rgba(155,114,207,0.45)]" />
+            )}
+            {hasPersonalEvent ? <CompactEventMark count={personalEventCount} /> : null}
+        </span>
+    );
+}
+
 function CompactDayCell({
     day,
     isToday,
@@ -47,12 +75,7 @@ function CompactDayCell({
     onSelect,
 }: CompactDayCellProps) {
     const marked = (hasTask || hasHoliday || hasBirthday || hasPersonalEvent) && !isToday;
-    const tone =
-        isSelected && !isToday
-            ? "bg-wash/[0.08] text-twilight-text ring-1 ring-wash/10"
-            : !isToday
-              ? "text-twilight-text-muted"
-              : "";
+    const tone = compactTone(isSelected, isToday);
     return (
         <button
             onClick={() => onSelect(day)}
@@ -69,16 +92,13 @@ function CompactDayCell({
         >
             {dayOfMonth(day)}
             {marked && (
-                <span className="absolute bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-1">
-                    {hasTask && <span className="h-1 w-1 rounded-full bg-accent-primary/60" />}
-                    {hasHoliday && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-solstice shadow-[0_0_6px_rgba(217,106,59,0.45)]" />
-                    )}
-                    {hasBirthday && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-violet shadow-[0_0_6px_rgba(155,114,207,0.45)]" />
-                    )}
-                    {hasPersonalEvent ? <CompactEventMark count={personalEventCount} /> : null}
-                </span>
+                <CompactMarks
+                    hasTask={hasTask}
+                    hasHoliday={hasHoliday}
+                    hasBirthday={hasBirthday}
+                    hasPersonalEvent={hasPersonalEvent}
+                    personalEventCount={personalEventCount}
+                />
             )}
         </button>
     );
@@ -209,24 +229,54 @@ export function CalendarDayCell(props: CalendarDayCellProps) {
     return <FullDayCell {...props} day={day} />;
 }
 
+function dateToneClass(isToday: boolean, isSelected: boolean): string {
+    if (isToday) return "text-accent-primary font-semibold";
+    return isSelected ? "text-twilight-text" : "text-twilight-text-soft";
+}
+
+function cellState(isToday: boolean, isSelected: boolean) {
+    if (isToday) return "today";
+    return isSelected ? "selected" : undefined;
+}
+
+function cellStateClasses({
+    day,
+    isOver,
+    isToday,
+    isSelected,
+    isPast,
+}: {
+    day: LocalDate;
+    isOver: boolean;
+    isToday: boolean;
+    isSelected: boolean;
+    isPast: boolean;
+}): string {
+    const dayOfWeek = weekdayOf(day);
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    return [
+        isOver ? "!border-moonlit/40 !bg-[color-mix(in_srgb,var(--color-moonlit)_14%,transparent)]" : "",
+        isWeekend && !isToday && !isSelected ? "opacity-[0.94]" : "",
+        isToday ? "ring-1 ring-accent-primary/40" : "",
+        isPast && !isToday ? "opacity-80 hover:opacity-100" : "",
+    ].join(" ");
+}
+
 function FullDayCell({
     day,
     isToday,
     isPast = false,
     isSelected,
-    hasHoliday = false,
-    hasBirthday = false,
-    hasPersonalEvent = false,
-    personalEventCount = 0,
+    hasHoliday,
+    hasBirthday,
+    hasPersonalEvent,
+    personalEventCount,
     onSelect,
     tasks = [],
     onSelectTask,
     onContextAdd,
 }: CalendarDayCellProps & { day: LocalDate }) {
     const dateStr = day;
-
-    const dayOfWeek = weekdayOf(day);
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
 
     const handleContextMenu = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -246,11 +296,7 @@ function FullDayCell({
     });
 
     const { items, fixed } = splitMonthDay(tasks);
-    const dateTone = isToday
-        ? "text-accent-primary font-semibold"
-        : isSelected
-          ? "text-twilight-text"
-          : "text-twilight-text-soft";
+    const dateTone = dateToneClass(isToday, isSelected);
 
     return (
         <div
@@ -258,14 +304,11 @@ function FullDayCell({
             data-day={dateStr}
             onContextMenu={handleContextMenu}
             data-lift
-            data-state={isToday ? "today" : isSelected ? "selected" : undefined}
+            data-state={cellState(isToday, isSelected)}
             className={`
                 surface-card relative flex h-full flex-col items-start rounded-2xl text-sm
                 transition-[background-color,border-color,box-shadow,opacity] duration-200 cursor-pointer overflow-hidden
-                ${isOver ? "!border-moonlit/40 !bg-[color-mix(in_srgb,var(--color-moonlit)_14%,transparent)]" : ""}
-                ${isWeekend && !isToday && !isSelected ? "opacity-[0.94]" : ""}
-                ${isToday ? "ring-1 ring-accent-primary/40" : ""}
-                ${isPast && !isToday ? "opacity-80 hover:opacity-100" : ""}
+                ${cellStateClasses({ day, isOver, isToday, isSelected, isPast })}
             `}
             style={{ minHeight: 120 }}
         >

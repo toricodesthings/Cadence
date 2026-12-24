@@ -23,6 +23,27 @@ import { useScheduleShortcuts } from "../hooks/calendar/use-schedule-shortcuts";
 
 export { RouteErrorBoundary as ErrorBoundary } from "../components/shared/RouteErrorBoundary";
 
+function scheduleDetail(
+    wide: boolean,
+    selection: ReturnType<typeof useScheduleSelection>,
+    habit: ReturnType<ReturnType<typeof useScheduleData>["habitById"]["get"]> | null,
+) {
+    if (!wide) return null;
+    if (selection.selectedTaskId) {
+        return <EditSidePanel kind="task" taskId={selection.selectedTaskId} onClose={selection.clearSelection} />;
+    }
+    if (!habit || !selection.selectedHabit) return null;
+    return (
+        <EditSidePanel
+            kind="habit"
+            habit={habit}
+            day={selection.selectedHabit.day}
+            onOpenInRoutines={() => selection.openInRoutines(habit.id)}
+            onClose={selection.clearSelection}
+        />
+    );
+}
+
 export default function Schedule() {
     const shell = useShellMode();
     const navigation = useScheduleNavigation(shell);
@@ -45,17 +66,7 @@ export default function Schedule() {
     const habit = selection.selectedHabit ? (data.habitById.get(selection.selectedHabit.id) ?? null) : null;
     const sidePanel = (
         <EditSidePanelRail ariaLabel="Resize schedule detail panel" defaultWidth={360} minWidth={300} maxWidth={520}>
-            {shell.isWide && selection.selectedTaskId ? (
-                <EditSidePanel kind="task" taskId={selection.selectedTaskId} onClose={selection.clearSelection} />
-            ) : shell.isWide && habit && selection.selectedHabit ? (
-                <EditSidePanel
-                    kind="habit"
-                    habit={habit}
-                    day={selection.selectedHabit.day}
-                    onOpenInRoutines={() => selection.openInRoutines(habit.id)}
-                    onClose={selection.clearSelection}
-                />
-            ) : null}
+            {scheduleDetail(shell.isWide, selection, habit)}
         </EditSidePanelRail>
     );
     return (

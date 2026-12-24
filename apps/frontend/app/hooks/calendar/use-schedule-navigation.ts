@@ -7,10 +7,17 @@ import { addMonthsToDay, addYearsToDay, parseYMD } from "../../lib/utils/calenda
 import { isCalendarViewModeValue } from "../../lib/utils/calendar/schedule-model";
 import { useDeviceValue } from "../ui/use-device-flag";
 
+function isAwayFromToday(viewMode: CalendarViewMode, currentDate: LocalDate, todayIso: LocalDate) {
+    const viewed = parseYMD(currentDate);
+    const now = parseYMD(todayIso);
+    if (viewMode === "year") return viewed.y !== now.y;
+    if (viewMode === "month") return viewed.y !== now.y || viewed.m !== now.m;
+    return currentDate !== todayIso;
+}
+
 export function useScheduleNavigation({ isPhone, isDesktop }: { isPhone: boolean; isDesktop: boolean }) {
     const [searchParams] = useSearchParams();
     const todayIso = useToday();
-    const { y: year, m: month } = parseYMD(todayIso);
     const deviceClass = isPhone ? "phone" : isDesktop ? "desktop" : "tablet";
     const defaultView: CalendarViewMode = isPhone ? "day" : isDesktop ? "month" : "week";
     const [stored, store] = useDeviceValue(`cadence-schedule-view-${deviceClass}`);
@@ -111,12 +118,7 @@ export function useScheduleNavigation({ isPhone, isDesktop }: { isPhone: boolean
     );
 
     const viewed = parseYMD(currentDate);
-    const isOffToday =
-        viewMode === "year"
-            ? viewed.y !== year
-            : viewMode === "month"
-              ? viewed.y !== year || viewed.m !== month
-              : currentDate !== todayIso;
+    const isOffToday = isAwayFromToday(viewMode, currentDate, todayIso);
     const selectStripDay = (day: LocalDate) => {
         setZoom(0);
         setDirection(day > currentDate ? 1 : -1);

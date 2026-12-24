@@ -113,15 +113,13 @@ export function TagNamePills({ names, mark }: { names?: string[]; mark?: "add" }
 }
 
 function draftPills(draft: TaskDraft): MaybePill[] {
+    return [...planPills(draft), ...extraPills(draft)];
+}
+
+function planPills(draft: TaskDraft): MaybePill[] {
     const when = formatDraftWhen(draft);
     const priority = draft.priority ? PRIORITY_OPTIONS.find((o) => o.value === draft.priority) : undefined;
     const effort = draft.effort != null ? EFFORT_OPTIONS.find((o) => o.value === draft.effort) : undefined;
-    const repeats = draft.recurrenceRule
-        ? (getTaskRecurrenceSummary({ recurrenceRule: draft.recurrenceRule, scheduledStart: null, scheduledEnd: null })
-              ?.cadenceLabel ?? "Repeats")
-        : null;
-    const reminder = formatWhen(draft.reminderAt);
-    const hidden = formatWhen(draft.hideUntil);
     return [
         when && { icon: Calendar, label: when },
         draft.durationEstimate && { icon: Hourglass, label: `${draft.durationEstimate}m block` },
@@ -130,6 +128,17 @@ function draftPills(draft: TaskDraft): MaybePill[] {
             label: <span className={PRIORITY_CONFIG[priority.value].color}>{priority.label} priority</span>,
         },
         effort && { icon: effort.icon, label: `${effort.label} effort` },
+    ];
+}
+
+function extraPills(draft: TaskDraft): MaybePill[] {
+    const repeats = draft.recurrenceRule
+        ? (getTaskRecurrenceSummary({ recurrenceRule: draft.recurrenceRule, scheduledStart: null, scheduledEnd: null })
+              ?.cadenceLabel ?? "Repeats")
+        : null;
+    const reminder = formatWhen(draft.reminderAt);
+    const hidden = formatWhen(draft.hideUntil);
+    return [
         repeats && { icon: Repeat, label: repeats },
         draft.fixed && { icon: Lock, label: "Fixed" },
         reminder && { icon: Bell, label: `Remind ${reminder}` },
@@ -281,6 +290,10 @@ function EffortGuessPills({ created }: { created: Created[] }) {
     );
 }
 
+function soloNote(note: string | undefined, terse: boolean) {
+    return !terse && note ? <DraftNote note={note} /> : undefined;
+}
+
 export function TaskBatchCard({ ctx }: { ctx: ToolRenderContext<"create_tasks"> }) {
     const persona = useAssistantPersona();
     const { off, onToggle, removed } = useUnticked(ctx);
@@ -307,10 +320,7 @@ export function TaskBatchCard({ ctx }: { ctx: ToolRenderContext<"create_tasks"> 
             >
                 {drafts.length === 1 ? (
                     <>
-                        <IdentityBlock
-                            title={title}
-                            subtitle={!persona.terse && first.note ? <DraftNote note={first.note} /> : undefined}
-                        />
+                        <IdentityBlock title={title} subtitle={soloNote(first.note, persona.terse)} />
                         <DraftDetails draft={first} />
                         <DraftSteps draft={first} />
                         <DraftQuotes draft={first} />

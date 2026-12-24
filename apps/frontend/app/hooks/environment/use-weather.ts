@@ -38,16 +38,20 @@ function describe(code: number, isDay: boolean): Described {
     if (code === 2) return { label: "partly cloudy", icon: isDay ? CloudSun : CloudMoon };
     if (code === 45 || code === 48) return { label: "fog", icon: CloudFog };
     if (code >= 95) return { label: "storm", icon: CloudLightning };
-    return precipitationOf(code) ?? { label: "cloudy", icon: Cloud };
+    const wet = precipitationOf(code);
+    return wet ? { label: wet.label, icon: wet.icon } : { label: "cloudy", icon: Cloud };
 }
 
-function precipitationOf(code: number): Described | null {
-    if (code >= 51 && code <= 57) return { label: "drizzle", icon: CloudDrizzle };
-    if (code === 66 || code === 67) return { label: "sleet", icon: CloudSnow };
-    if ((code >= 61 && code <= 65) || (code >= 80 && code <= 82)) return { label: "rain", icon: CloudRain };
-    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "snow", icon: CloudSnow };
-    return null;
-}
+const PRECIPITATION = [
+    { from: 51, to: 57, label: "drizzle", icon: CloudDrizzle, score: 18 },
+    { from: 66, to: 67, label: "sleet", icon: CloudSnow, score: 5 },
+    { from: 61, to: 65, label: "rain", icon: CloudRain, score: 12 },
+    { from: 80, to: 82, label: "rain", icon: CloudRain, score: 12 },
+    { from: 71, to: 77, label: "snow", icon: CloudSnow, score: 5 },
+    { from: 85, to: 86, label: "snow", icon: CloudSnow, score: 5 },
+];
+
+const precipitationOf = (code: number) => PRECIPITATION.find(({ from, to }) => code >= from && code <= to);
 
 const clampPercent = (n: number) => Math.max(0, Math.min(100, n));
 
@@ -70,10 +74,7 @@ function skyConditionScore(code: number, isDay: boolean): number {
     if (code === 2) return isDay ? 72 : 22;
     if (code === 45 || code === 48) return 26;
     if (code >= 95) return 8;
-    if (code >= 51 && code <= 57) return 18;
-    if ((code >= 61 && code <= 65) || (code >= 80 && code <= 82)) return 12;
-    if (code === 66 || code === 67 || (code >= 71 && code <= 77) || code === 85 || code === 86) return 5;
-    return 38;
+    return precipitationOf(code)?.score ?? 38;
 }
 
 export function skyWarmth(period: DayPeriod, weather?: Pick<WeatherData, "celsius" | "code" | "isDay"> | null): number {
@@ -89,11 +90,28 @@ const FAHRENHEIT = new Set(["US", "BS", "KY", "LR", "PW", "FM", "MH"]);
 const WEATHER_STALE_MS = 20 * 60 * 1000;
 const WEATHER_GC_MS = 60 * 60 * 1000;
 
+function weatherOn(settings: ReturnType<typeof useSettings>["data"], mode: ReturnType<typeof useUserLocation>["mode"]) {
+    return (settings?.weather?.enabled ?? true) && mode !== "off";
+}
+
+function weatherStatus(
+    enabled: boolean,
+    weather: WeatherData | null,
+    query: { isError: boolean; isPending: boolean },
+    isResolving: boolean,
+    hasCoordinates: boolean,
+): WeatherStatus {
+    if (!enabled) return "off";
+    if (weather) return "ready";
+    if (query.isError) return "error";
+    return isResolving || (hasCoordinates && query.isPending) ? "loading" : "unavailable";
+}
+
 export function useWeather() {
     const { data: settings } = useSettings();
     const client = useApiClient();
     const location = useUserLocation();
-    const enabled = (settings?.weather?.enabled ?? true) && location.mode !== "off";
+    const enabled = weatherOn(settings, location.mode);
     const coordinates = location.place?.coordinates ?? null;
 
     const query = useQuery({
@@ -126,12 +144,7 @@ export function useWeather() {
         };
     }, [query.data, location.place?.countryCode]);
 
-    let status: WeatherStatus;
-    if (!enabled) status = "off";
-    else if (weather) status = "ready";
-    else if (query.isError) status = "error";
-    else if (location.isResolving || (coordinates !== null && query.isPending)) status = "loading";
-    else status = "unavailable";
+    const status = weatherStatus(enabled, weather, query, location.isResolving, coordinates !== null);
 
     return { weather, status };
 }

@@ -32,6 +32,41 @@ function menuGroups(isPhone: boolean): MenuGroup[] {
     return groups.filter((group) => group.items.length > 0);
 }
 
+function shownName(saved: ReturnType<typeof useSettings>["data"], account: { name?: string | null } | undefined) {
+    return saved?.profile?.name?.trim() || account?.name || "";
+}
+
+function AccountRow({
+    user,
+    displayName,
+    picture,
+    onClick,
+}: {
+    user: NonNullable<ReturnType<typeof useAuthState>["session"]>["user"] | undefined;
+    displayName: string;
+    picture: ReturnType<typeof useMyPicture>;
+    onClick: () => void;
+}) {
+    return (
+        <div className={NAV_GROUP}>
+            <NavigationRow
+                leading={<AvatarFace person={user && { name: displayName || null, image: picture }} size={32} />}
+                onClick={onClick}
+            >
+                {user ? (
+                    <span className="flex min-w-0 items-baseline gap-1.5">
+                        <span className="truncate font-medium">{displayName || user.email}</span>
+                        <span className="shrink-0 text-xs tabular-nums text-twilight-text-soft">
+                            #{user.id.slice(0, 4)}
+                        </span>
+                    </span>
+                ) : null}
+                <span className="block truncate text-xs text-twilight-text-soft">Profile & Security</span>
+            </NavigationRow>
+        </div>
+    );
+}
+
 export function SettingsSheet() {
     const { settings: rawTab, openSettings, close } = useUtilityNavigation();
     const settings = settingsTab(rawTab);
@@ -40,7 +75,7 @@ export function SettingsSheet() {
     const shell = useShellMode();
     const user = session?.user;
     const picture = useMyPicture();
-    const displayName = userSettings?.profile?.name?.trim() || user?.name || "";
+    const displayName = shownName(userSettings, user);
     const lastTab = useRef(settings ?? "menu");
     useEffect(() => {
         if (settings) lastTab.current = settings;
@@ -69,24 +104,12 @@ export function SettingsSheet() {
                 </div>
             ) : (
                 <>
-                    <div className={NAV_GROUP}>
-                        <NavigationRow
-                            leading={
-                                <AvatarFace person={user && { name: displayName || null, image: picture }} size={32} />
-                            }
-                            onClick={() => navigateTo("account")}
-                        >
-                            {user ? (
-                                <span className="flex min-w-0 items-baseline gap-1.5">
-                                    <span className="truncate font-medium">{displayName || user.email}</span>
-                                    <span className="shrink-0 text-xs tabular-nums text-twilight-text-soft">
-                                        #{user.id.slice(0, 4)}
-                                    </span>
-                                </span>
-                            ) : null}
-                            <span className="block truncate text-xs text-twilight-text-soft">Profile & Security</span>
-                        </NavigationRow>
-                    </div>
+                    <AccountRow
+                        user={user}
+                        displayName={displayName}
+                        picture={picture}
+                        onClick={() => navigateTo("account")}
+                    />
                     {menuGroups(shell.isPhone).map((group) => (
                         <section key={group.label} className="space-y-1.5">
                             <h3 className={NAV_GROUP_LABEL}>{group.label}</h3>

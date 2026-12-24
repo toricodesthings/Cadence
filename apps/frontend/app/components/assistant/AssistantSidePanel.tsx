@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ResizableSidePanel } from "../shared/ResizableSidePanel";
 import { AssistantHeader } from "./AssistantHeader";
@@ -16,6 +16,53 @@ import { useStepOutOfAssistant } from "../../hooks/ai/use-step-out-of-assistant"
 import { useUtilityNavigation } from "../../hooks/ui/use-utility-navigation";
 import { describeAssistantLink } from "../../lib/ai/usage";
 import type { SlashCommand } from "../../lib/ai/slash-commands";
+
+function PanelOverlays({
+    historyOpen,
+    usageOpen,
+    memoryOpen,
+    activeConversationId,
+    onCloseHistory,
+    onNewChat,
+    onSelect,
+    onCloseUsage,
+    onOpenSettings,
+    onCloseMemory,
+    onAsk,
+}: {
+    historyOpen: boolean;
+    usageOpen: boolean;
+    memoryOpen: boolean;
+    activeConversationId: ComponentProps<typeof ConversationList>["activeConversationId"];
+    onCloseHistory: () => void;
+    onNewChat: ComponentProps<typeof ConversationList>["onNewChat"];
+    onSelect: ComponentProps<typeof ConversationList>["onSelect"];
+    onCloseUsage: () => void;
+    onOpenSettings: () => void;
+    onCloseMemory: () => void;
+    onAsk: (text: string) => void;
+}) {
+    return (
+        <>
+            <AnimatePresence>
+                {historyOpen ? (
+                    <ConversationList
+                        activeConversationId={activeConversationId}
+                        onClose={onCloseHistory}
+                        onNewChat={onNewChat}
+                        onSelect={onSelect}
+                    />
+                ) : null}
+            </AnimatePresence>
+            <AnimatePresence>
+                {usageOpen ? <UsageOverlay onClose={onCloseUsage} onOpenSettings={onOpenSettings} /> : null}
+            </AnimatePresence>
+            <AnimatePresence>
+                {memoryOpen ? <MemoryOverlay onClose={onCloseMemory} onAsk={onAsk} /> : null}
+            </AnimatePresence>
+        </>
+    );
+}
 
 export function AssistantSidePanel({
     width,
@@ -158,33 +205,25 @@ export function AssistantSidePanel({
                 <StarterPrompts submitText={submitText} />
             ) : null}
             <AssistantComposer {...composerProps} isMobile={isMobile} onCommand={runSlashCommand} />
-            <AnimatePresence>
-                {historyOpen ? (
-                    <ConversationList
-                        activeConversationId={activeConversationId}
-                        onClose={() => setHistoryOpen(false)}
-                        onNewChat={handleNewChat}
-                        onSelect={handleSelectConversation}
-                    />
-                ) : null}
-            </AnimatePresence>
-            <AnimatePresence>
-                {usageOpen ? <UsageOverlay onClose={closeUsage} onOpenSettings={openAssistantSettings} /> : null}
-            </AnimatePresence>
-            <AnimatePresence>
-                {memoryOpen ? (
-                    <MemoryOverlay
-                        onClose={() => {
-                            setMemoryOpen(false);
-                            textareaRef.current?.focus();
-                        }}
-                        onAsk={(text) => {
-                            setMemoryOpen(false);
-                            submitText(text);
-                        }}
-                    />
-                ) : null}
-            </AnimatePresence>
+            <PanelOverlays
+                historyOpen={historyOpen}
+                usageOpen={usageOpen}
+                memoryOpen={memoryOpen}
+                activeConversationId={activeConversationId}
+                onCloseHistory={() => setHistoryOpen(false)}
+                onNewChat={handleNewChat}
+                onSelect={handleSelectConversation}
+                onCloseUsage={closeUsage}
+                onOpenSettings={openAssistantSettings}
+                onCloseMemory={() => {
+                    setMemoryOpen(false);
+                    textareaRef.current?.focus();
+                }}
+                onAsk={(text) => {
+                    setMemoryOpen(false);
+                    submitText(text);
+                }}
+            />
         </div>
     );
 

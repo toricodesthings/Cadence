@@ -56,6 +56,13 @@ function followUpEdits(patch: InstructionPatch, waitlist: boolean | undefined) {
         ...(waitingReminder ? { waitingReminder } : {}),
     };
 }
+function captureParseSettings(settings: ReturnType<typeof useSettings>["data"]) {
+    return {
+        dateStyle: settings?.dateTime?.dateStyle ?? "mdy",
+        enabled: settings?.tasks?.intelligence?.nlpEnabled !== false,
+    };
+}
+
 export function useWeeklyReviewActions() {
     const [pendingActionKey, setPendingActionKey] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
@@ -133,13 +140,13 @@ export function useWeeklyReviewActions() {
             const parse = await loadParse().catch(() => null);
             const { patch = {}, day } = choice;
             const stale = toDay(item.createdAt) !== today();
+            const parsing = captureParseSettings(settings);
             const draft = computeNlp(parse, {
                 input: item.rawText,
                 projects,
                 tags,
                 sourceSurface: "inbox",
-                dateStyle: settings?.dateTime?.dateStyle ?? "mdy",
-                enabled: settings?.tasks?.intelligence?.nlpEnabled !== false,
+                ...parsing,
                 literal: stale,
                 manual: manualFromPatch(patch, day),
             });
@@ -158,7 +165,7 @@ export function useWeeklyReviewActions() {
                 durationEstimate: f.durationMinutes,
                 waitingOn: f.waitingOn,
                 recurrenceRule: f.recurrenceRule,
-                nlp: resolvedNlp(item.rawText, "inbox", settings?.dateTime?.dateStyle ?? "mdy", [], {}),
+                nlp: resolvedNlp(item.rawText, "inbox", parsing.dateStyle, [], {}),
             });
             const after = followUpEdits(patch, choice.waitlist);
             if (task && Object.keys(after).length) await updateTask.mutateAsync({ id: task.id, ...after });

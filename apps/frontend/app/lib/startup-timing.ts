@@ -122,6 +122,18 @@ export function startupFailureSample(
     };
 }
 
+function scriptTotals(reveal: number) {
+    const resources = (performance.getEntriesByType?.("resource") ?? []) as PerformanceResourceTiming[];
+    const js = resources.filter(
+        (r) => r.startTime <= reveal && (r.initiatorType === "script" || /\/assets\/[^?]+\.js(?:\?|$)/.test(r.name)),
+    );
+    return [
+        js.length,
+        Math.round(js.reduce((n, r) => n + r.encodedBodySize, 0)),
+        Math.round(js.reduce((n, r) => n + r.decodedBodySize, 0)),
+    ] as const;
+}
+
 export function collectStartupSamples(
     context: Pick<PerformanceSample, "route" | "platform" | "viewport" | "cache">,
 ): PerformanceSample[] {
@@ -154,21 +166,7 @@ export function collectStartupSamples(
         if (end !== undefined) add(phase, marks.get(`${phase}.start`) ?? 0, end);
     }
     const reveal = marks.get("reveal.ready");
-    if (reveal !== undefined) {
-        const resources = (performance.getEntriesByType?.("resource") ?? []) as PerformanceResourceTiming[];
-        const js = resources.filter(
-            (r) =>
-                r.startTime <= reveal && (r.initiatorType === "script" || /\/assets\/[^?]+\.js(?:\?|$)/.test(r.name)),
-        );
-        add(
-            "reveal",
-            0,
-            reveal,
-            js.length,
-            Math.round(js.reduce((n, r) => n + r.encodedBodySize, 0)),
-            Math.round(js.reduce((n, r) => n + r.decodedBodySize, 0)),
-        );
-    }
+    if (reveal !== undefined) add("reveal", 0, reveal, ...scriptTotals(reveal));
     for (const read of reads.filter((r) => r.duration_ms >= 0 && r.duration_ms <= 600_000))
         samples.push({
             ...context,

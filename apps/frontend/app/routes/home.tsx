@@ -32,6 +32,217 @@ import { useRouteFocus } from "../hooks/search/use-route-focus";
 import { useRouteViewMode } from "../hooks/ui/use-route-view-mode";
 import { SortMenu } from "../components/shared/SortMenu";
 
+type CaptureFeed = ReturnType<typeof useCaptureFeed>;
+type CaptureItem = CaptureFeed["inboxItems"][number] | CaptureFeed["notes"][number];
+type Selection = ReturnType<typeof useTaskDetailSelection>;
+type PlaceSelection = {
+    item: CaptureItem | null;
+    taskId: string | null;
+    setItemId: (id: string | null) => void;
+    setTaskId: (id: string | null) => void;
+    onSelectTask: (id: string) => void;
+};
+
+function placeRail({
+    item,
+    taskId,
+    onCloseCapture,
+    setItemId,
+    setTaskId,
+    onSelectTask,
+}: PlaceSelection & { onCloseCapture: () => void }) {
+    if (item) {
+        return (
+            <EditSidePanel
+                kind="capture"
+                item={item}
+                onClose={onCloseCapture}
+                onOpenFullEditor={(id) => {
+                    setItemId(null);
+                    setTaskId(id);
+                }}
+            />
+        );
+    }
+    if (taskId) return <EditSidePanel kind="task" taskId={taskId} onClose={() => setTaskId(null)} />;
+    return <HoldingPlannerPanel onSelectTask={(id) => onSelectTask(id)} />;
+}
+
+function railStateOf(assistantOpen: boolean, railView: string, hasPanelContent: unknown) {
+    const showsAssistant = assistantOpen && (railView === "assistant" || !hasPanelContent);
+    return { showsAssistant, open: Boolean(showsAssistant || hasPanelContent) };
+}
+
+function wideRailToggle(showsAssistant: boolean, open: boolean, onToggle: () => void) {
+    const label = showsAssistant ? "Hide Cadence" : open ? "Hide Place panel" : "Show Place panel";
+    return (
+        <Tip label={label} side="bottom">
+            <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                onClick={onToggle}
+                className="btn-icon rounded-2xl"
+                aria-label={label}
+            >
+                {open ? (
+                    <PanelRightClose size={18} aria-hidden="true" />
+                ) : (
+                    <PanelRightOpen size={18} aria-hidden="true" />
+                )}
+            </Button>
+        </Tip>
+    );
+}
+
+function placeButton(onOpen: () => void) {
+    return (
+        <Tip label="Place" side="bottom">
+            <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                onClick={onOpen}
+                className={HEADER_ICON_BUTTON}
+                aria-label="Place"
+            >
+                <CalendarDays size={16} aria-hidden="true" />
+            </Button>
+        </Tip>
+    );
+}
+
+function captureFeedBody(loading: boolean, board: boolean, feed: React.ComponentProps<typeof HoldingFeed>) {
+    if (!loading) return <HoldingFeed {...feed} />;
+    return board ? <BoardSkeleton /> : <TaskListSkeleton />;
+}
+
+function captureBody({
+    shell,
+    board,
+    allClear,
+    loading,
+    onSelectTask,
+    onClarify,
+}: {
+    shell: ReturnType<typeof useShellMode>;
+    board: boolean;
+    allClear: boolean;
+    loading: boolean;
+    onSelectTask: React.ComponentProps<typeof HoldingFeed>["onSelectTask"];
+    onClarify: React.ComponentProps<typeof HoldingFeed>["onClarifyInboxItem"];
+}) {
+    const feed = captureFeedBody(loading, board, {
+        onSelectTask,
+        onClarifyInboxItem: onClarify,
+        view: board ? "kanban" : "list",
+        greet: shell.isTouch && !board,
+    });
+    const greetingLine = !allClear && (
+        <CaptureGreeting className="mb-2 pl-4 transition-opacity duration-300 motion-reduce:transition-none group-has-data-active/capture:opacity-0" />
+    );
+
+    return board ? (
+        <>
+            <PageContent width="default">
+                {!shell.isCompact && <LocationNotice />}
+                <div className="group/capture">
+                    {shell.isTouch ? (
+                        !allClear && <CaptureWindow variant="band" />
+                    ) : (
+                        <>
+                            {greetingLine}
+                            <CaptureInput />
+                        </>
+                    )}
+                </div>
+            </PageContent>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">{feed}</div>
+        </>
+    ) : (
+        <ScrollAreaWrapper>
+            <PageContent width="default">
+                {!shell.isCompact && <LocationNotice />}
+                {!shell.isTouch && (
+                    <div className="group/capture mb-6 pt-1">
+                        {greetingLine}
+                        <CaptureInput />
+                    </div>
+                )}
+                {feed}
+            </PageContent>
+        </ScrollAreaWrapper>
+    );
+}
+
+function placeOverlay({
+    item,
+    taskId,
+    open,
+    onClose,
+    mode,
+    setMode,
+    setOpen,
+    setItemId,
+    setTaskId,
+    onSelectTask,
+}: PlaceSelection & {
+    open: boolean;
+    onClose: () => void;
+    mode: Selection["mobileDetailMode"];
+    setMode: Selection["setMobileDetailMode"];
+    setOpen: (open: boolean) => void;
+}) {
+    return (
+        <ResponsiveOverlayPanel
+            ariaLabel={item ? "Clarify capture" : taskId ? "Task details" : "Place"}
+            open={open}
+            onClose={onClose}
+            mode={taskId || item ? mode : "peek"}
+            fill
+        >
+            <>
+                {item ? (
+                    <EditSidePanel
+                        kind="capture"
+                        key={`clarify-mobile-${item.id}`}
+                        item={item}
+                        detailMode={mode}
+                        onDetailModeChange={setMode}
+                        onClose={() => {
+                            setItemId(null);
+                            setOpen(false);
+                        }}
+                        onOpenFullEditor={(taskId) => {
+                            setItemId(null);
+                            setTaskId(taskId);
+                            setMode("peek");
+                        }}
+                    />
+                ) : taskId ? (
+                    <EditSidePanel
+                        kind="task"
+                        key={`holding-mobile-edit-${taskId}`}
+                        taskId={taskId}
+                        detailMode={mode}
+                        onDetailModeChange={setMode}
+                        onClose={() => {
+                            setTaskId(null);
+                            setOpen(false);
+                        }}
+                    />
+                ) : (
+                    <HoldingPlannerPanel
+                        key="holding-mobile-planner"
+                        onSelectTask={(id) => onSelectTask(id)}
+                        onClose={() => setOpen(false)}
+                    />
+                )}
+            </>
+        </ResponsiveOverlayPanel>
+    );
+}
+
 export default function HomeRoute() {
     const shell = useShellMode();
     const { view, setView } = useRouteViewMode("capture");
@@ -89,23 +300,16 @@ export default function HomeRoute() {
             width={holdingPanelWidth}
             onWidthChange={setHoldingPanelWidth}
         >
-            {hasPanelContent ? (
-                selectedInboxItem ? (
-                    <EditSidePanel
-                        kind="capture"
-                        item={selectedInboxItem}
-                        onClose={clearSelection}
-                        onOpenFullEditor={(taskId) => {
-                            setSelectedInboxItemId(null);
-                            setSelectedTaskId(taskId);
-                        }}
-                    />
-                ) : selectedTaskId ? (
-                    <EditSidePanel kind="task" taskId={selectedTaskId} onClose={() => setSelectedTaskId(null)} />
-                ) : (
-                    <HoldingPlannerPanel onSelectTask={(id) => handleSelectTask(id)} />
-                )
-            ) : null}
+            {hasPanelContent
+                ? placeRail({
+                      item: selectedInboxItem,
+                      taskId: selectedTaskId,
+                      onCloseCapture: clearSelection,
+                      setItemId: setSelectedInboxItemId,
+                      setTaskId: setSelectedTaskId,
+                      onSelectTask: handleSelectTask,
+                  })
+                : null}
         </EditSidePanelRail>
     );
 
@@ -119,8 +323,11 @@ export default function HomeRoute() {
         }
     };
 
-    const railShowsAssistant = assistantPanelOpen && (railView === "assistant" || !hasPanelContent);
-    const railOpen = Boolean(railShowsAssistant || hasPanelContent);
+    const { showsAssistant: railShowsAssistant, open: railOpen } = railStateOf(
+        assistantPanelOpen,
+        railView,
+        hasPanelContent,
+    );
     const toggleRail = () => {
         if (railShowsAssistant) toggleAssistantPanel();
         else if (hasPanelContent) {
@@ -128,62 +335,12 @@ export default function HomeRoute() {
             if (holdingPanelOpen) toggleHoldingPanel();
         } else toggleHoldingPanel();
     };
-    const headerRight = shell.isWide ? (
-        <Tip
-            label={railShowsAssistant ? "Hide Cadence" : railOpen ? "Hide Place panel" : "Show Place panel"}
-            side="bottom"
-        >
-            <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                onClick={toggleRail}
-                className="btn-icon rounded-2xl"
-                aria-label={railShowsAssistant ? "Hide Cadence" : railOpen ? "Hide Place panel" : "Show Place panel"}
-            >
-                {railOpen ? (
-                    <PanelRightClose size={18} aria-hidden="true" />
-                ) : (
-                    <PanelRightOpen size={18} aria-hidden="true" />
-                )}
-            </Button>
-        </Tip>
-    ) : (
-        <Tip label="Place" side="bottom">
-            <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                onClick={() => {
-                    clearSelection();
-                    setMobilePanelOpen(true);
-                }}
-                className={HEADER_ICON_BUTTON}
-                aria-label="Place"
-            >
-                <CalendarDays size={16} aria-hidden="true" />
-            </Button>
-        </Tip>
-    );
-
-    const greetingLine = !allClear && (
-        <CaptureGreeting className="mb-2 pl-4 transition-opacity duration-300 motion-reduce:transition-none group-has-data-active/capture:opacity-0" />
-    );
-
-    const feed = tasksLoading ? (
-        board ? (
-            <BoardSkeleton />
-        ) : (
-            <TaskListSkeleton />
-        )
-    ) : (
-        <HoldingFeed
-            onSelectTask={handleSelectTask}
-            onClarifyInboxItem={handleClarifyInboxItem}
-            view={board ? "kanban" : "list"}
-            greet={shell.isTouch && !board}
-        />
-    );
+    const headerRight = shell.isWide
+        ? wideRailToggle(railShowsAssistant, railOpen, toggleRail)
+        : placeButton(() => {
+              clearSelection();
+              setMobilePanelOpen(true);
+          });
 
     return (
         <PlaceDndProvider>
@@ -210,37 +367,14 @@ export default function HomeRoute() {
                     accentColor: "var(--accent-nav-capture, var(--accent-primary))",
                 }}
             >
-                {board ? (
-                    <>
-                        <PageContent width="default">
-                            {!shell.isCompact && <LocationNotice />}
-                            <div className="group/capture">
-                                {shell.isTouch ? (
-                                    !allClear && <CaptureWindow variant="band" />
-                                ) : (
-                                    <>
-                                        {greetingLine}
-                                        <CaptureInput />
-                                    </>
-                                )}
-                            </div>
-                        </PageContent>
-                        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{feed}</div>
-                    </>
-                ) : (
-                    <ScrollAreaWrapper>
-                        <PageContent width="default">
-                            {!shell.isCompact && <LocationNotice />}
-                            {!shell.isTouch && (
-                                <div className="group/capture mb-6 pt-1">
-                                    {greetingLine}
-                                    <CaptureInput />
-                                </div>
-                            )}
-                            {feed}
-                        </PageContent>
-                    </ScrollAreaWrapper>
-                )}
+                {captureBody({
+                    shell,
+                    board,
+                    allClear,
+                    loading: tasksLoading,
+                    onSelectTask: handleSelectTask,
+                    onClarify: handleClarifyInboxItem,
+                })}
                 {shell.isTouch && (
                     <>
                         <ContextualAddOrb directCapture onOpen={() => setCaptureOpen(true)} />
@@ -254,57 +388,22 @@ export default function HomeRoute() {
                     </>
                 )}
 
-                {!shell.isWide && (
-                    <ResponsiveOverlayPanel
-                        ariaLabel={selectedInboxItem ? "Clarify capture" : selectedTaskId ? "Task details" : "Place"}
-                        open={mobilePanelOpen}
-                        onClose={() => {
+                {!shell.isWide &&
+                    placeOverlay({
+                        item: selectedInboxItem,
+                        taskId: selectedTaskId,
+                        open: mobilePanelOpen,
+                        onClose: () => {
                             setMobilePanelOpen(false);
                             clearSelection();
-                        }}
-                        mode={selectedTaskId || selectedInboxItem ? mobileDetailMode : "peek"}
-                        fill
-                    >
-                        <>
-                            {selectedInboxItem ? (
-                                <EditSidePanel
-                                    kind="capture"
-                                    key={`clarify-mobile-${selectedInboxItem.id}`}
-                                    item={selectedInboxItem}
-                                    detailMode={mobileDetailMode}
-                                    onDetailModeChange={setMobileDetailMode}
-                                    onClose={() => {
-                                        setSelectedInboxItemId(null);
-                                        setMobilePanelOpen(false);
-                                    }}
-                                    onOpenFullEditor={(taskId) => {
-                                        setSelectedInboxItemId(null);
-                                        setSelectedTaskId(taskId);
-                                        setMobileDetailMode("peek");
-                                    }}
-                                />
-                            ) : selectedTaskId ? (
-                                <EditSidePanel
-                                    kind="task"
-                                    key={`holding-mobile-edit-${selectedTaskId}`}
-                                    taskId={selectedTaskId}
-                                    detailMode={mobileDetailMode}
-                                    onDetailModeChange={setMobileDetailMode}
-                                    onClose={() => {
-                                        setSelectedTaskId(null);
-                                        setMobilePanelOpen(false);
-                                    }}
-                                />
-                            ) : (
-                                <HoldingPlannerPanel
-                                    key="holding-mobile-planner"
-                                    onSelectTask={(id) => handleSelectTask(id)}
-                                    onClose={() => setMobilePanelOpen(false)}
-                                />
-                            )}
-                        </>
-                    </ResponsiveOverlayPanel>
-                )}
+                        },
+                        mode: mobileDetailMode,
+                        setMode: setMobileDetailMode,
+                        setOpen: setMobilePanelOpen,
+                        setItemId: setSelectedInboxItemId,
+                        setTaskId: setSelectedTaskId,
+                        onSelectTask: handleSelectTask,
+                    })}
             </MainLayout>
         </PlaceDndProvider>
     );

@@ -42,6 +42,67 @@ function TagTaskSheet({
     return <TaskComposerSheet open={open} onClose={onClose} tasks={tasks} lockedTag={tag} />;
 }
 
+function tagBody({
+    isLoading,
+    tasks,
+    selectedTaskId,
+    onSelectTask,
+    accent,
+    tagName,
+}: {
+    isLoading: boolean;
+    tasks: Task[];
+    selectedTaskId: ReturnType<typeof useTaskDetailSelection>["selectedTaskId"];
+    onSelectTask: ReturnType<typeof useTaskDetailSelection>["handleSelectTask"];
+    accent: string;
+    tagName: string | undefined;
+}) {
+    if (isLoading) return <TaskListSkeleton />;
+    if (tasks.length > 0) {
+        return (
+            <TaskList tasks={tasks} selectedTaskId={selectedTaskId} onSelectTask={onSelectTask} reorderable={false} />
+        );
+    }
+    return (
+        <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
+            <div
+                className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-twilight-surface ring-1 ring-twilight-border"
+                style={{ color: accent }}
+            >
+                <TagIcon size={24} aria-hidden="true" />
+            </div>
+            <h3 className="mb-2 text-lg font-medium text-twilight-text">No active tasks tagged "{tagName}"</h3>
+            <p className="max-w-sm text-sm text-twilight-text-muted">
+                Add the tag from any task's editor, or tap + to add a task with it.
+            </p>
+        </div>
+    );
+}
+
+function compactTagAdd({
+    compact,
+    tag,
+    open,
+    onOpen,
+    onClose,
+    activeTasks,
+}: {
+    compact: boolean;
+    tag: { id: string; name: string } | undefined;
+    open: boolean;
+    onOpen: () => void;
+    onClose: () => void;
+    activeTasks: Task[] | undefined;
+}) {
+    if (!compact || !tag) return null;
+    return (
+        <>
+            <ContextualAddOrb directCapture directLabel="Add task" onOpen={onOpen} />
+            <TagTaskSheet open={open} onClose={onClose} tag={tag} tasks={activeTasks ?? []} />
+        </>
+    );
+}
+
 export default function TagView() {
     const { tagId = "" } = useParams();
     const navigate = useNavigate();
@@ -87,6 +148,8 @@ export default function TagView() {
         deleteTag.mutate({ id: tagId, name: tag?.name ?? "tag" });
         navigate("/");
     };
+
+    const title = tag?.name ?? "Tag";
 
     if (tags && !tag) {
         return (
@@ -178,9 +241,9 @@ export default function TagView() {
                         </>
                     ) : undefined
                 }
-                pageTitle={tag?.name ?? "Tag"}
+                pageTitle={title}
                 shellHeader={{
-                    title: tag?.name ?? "Tag",
+                    title,
                     icon: (
                         <span
                             className="h-3 w-3 rounded-full"
@@ -193,45 +256,25 @@ export default function TagView() {
             >
                 <ScrollAreaWrapper>
                     <PageContent width="default">
-                        {isLoading ? (
-                            <TaskListSkeleton />
-                        ) : tasks.length > 0 ? (
-                            <TaskList
-                                tasks={tasks}
-                                selectedTaskId={selectedTaskId}
-                                onSelectTask={handleSelectTask}
-                                reorderable={false}
-                            />
-                        ) : (
-                            <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
-                                <div
-                                    className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-twilight-surface ring-1 ring-twilight-border"
-                                    style={{ color: accent }}
-                                >
-                                    <TagIcon size={24} aria-hidden="true" />
-                                </div>
-                                <h3 className="mb-2 text-lg font-medium text-twilight-text">
-                                    No active tasks tagged "{tag?.name}"
-                                </h3>
-                                <p className="max-w-sm text-sm text-twilight-text-muted">
-                                    Add the tag from any task's editor, or tap + to add a task with it.
-                                </p>
-                            </div>
-                        )}
+                        {tagBody({
+                            isLoading,
+                            tasks,
+                            selectedTaskId,
+                            onSelectTask: handleSelectTask,
+                            accent,
+                            tagName: tag?.name,
+                        })}
                     </PageContent>
                 </ScrollAreaWrapper>
 
-                {shell.isCompact && tag && (
-                    <>
-                        <ContextualAddOrb directCapture directLabel="Add task" onOpen={() => setAddOpen(true)} />
-                        <TagTaskSheet
-                            open={addOpen}
-                            onClose={() => setAddOpen(false)}
-                            tag={tag}
-                            tasks={activeTasks ?? []}
-                        />
-                    </>
-                )}
+                {compactTagAdd({
+                    compact: shell.isCompact,
+                    tag,
+                    open: addOpen,
+                    onOpen: () => setAddOpen(true),
+                    onClose: () => setAddOpen(false),
+                    activeTasks,
+                })}
             </MainLayout>
 
             <PhoneTaskDetails selection={selection} ariaLabel="Tag task details" />

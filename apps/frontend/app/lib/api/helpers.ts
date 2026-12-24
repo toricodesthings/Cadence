@@ -7,26 +7,29 @@ export interface UnwrappableResponse {
     json(): Promise<unknown>;
 }
 
+const isRetryableStatus = (status: number) => status >= 500 || status === 429;
+
 export async function parseApiError(response: UnwrappableResponse): Promise<ApiErrorResponse> {
     const retryAfter = Number(response.headers?.get("retry-after"));
     const retryAfterSeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined;
     try {
         const body = (await response.json()) as ApiError;
+        const error: Partial<ApiError["error"]> = body.error ?? {};
         return new ApiErrorResponse({
             status: response.status,
-            code: body.error?.code ?? "UNKNOWN_ERROR",
-            message: body.error?.message ?? "An unexpected error occurred",
-            isRetryable: body.error?.isRetryable ?? (response.status >= 500 || response.status === 429),
-            requestId: body.error?.requestId,
+            code: error.code ?? "UNKNOWN_ERROR",
+            message: error.message ?? "An unexpected error occurred",
+            isRetryable: error.isRetryable ?? isRetryableStatus(response.status),
+            requestId: error.requestId,
             retryAfterSeconds,
-            issues: body.error?.issues,
+            issues: error.issues,
         });
     } catch {
         return new ApiErrorResponse({
             status: response.status,
             code: "UNPARSEABLE_ERROR",
             message: `Request failed with status ${response.status}`,
-            isRetryable: response.status >= 500 || response.status === 429,
+            isRetryable: isRetryableStatus(response.status),
             retryAfterSeconds,
         });
     }

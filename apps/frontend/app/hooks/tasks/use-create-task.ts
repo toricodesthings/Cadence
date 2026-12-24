@@ -16,29 +16,60 @@ import { getUserZone } from "../../lib/utils/user-zone";
 import { placeTagIdsFromCache } from "../../lib/utils/task/place-tags";
 import { useSettings } from "../core/use-settings";
 
+function optimisticDates(input: CreateTaskInput) {
+    const {
+        dueDate = null,
+        endDate = null,
+        scheduledStart = null,
+        scheduledEnd = null,
+        durationEstimate = null,
+        notBefore = null,
+    } = input;
+    return {
+        dueDate,
+        endDate,
+        scheduledStart,
+        scheduledEnd,
+        zone: scheduledStart ? (input.zone ?? getUserZone()) : null,
+        durationEstimate,
+        notBefore,
+    };
+}
+
+function optimisticDetails(input: CreateTaskInput) {
+    const {
+        priority = 0,
+        isPinned = false,
+        reminderAt = null,
+        reminderSilenced = false,
+        recurrenceRule = null,
+        effort = null,
+        waitingOn = null,
+        waitingReminder = null,
+    } = input;
+    return {
+        priority,
+        isPinned,
+        reminderAt,
+        reminderSilenced,
+        recurrenceRule,
+        effort,
+        waitingOn,
+        waitingReminder,
+    };
+}
+
 export function buildOptimisticTask(id: string, input: CreateTaskInput): Task {
     const {
         projectId = null,
         sectionId = null,
         tagIds = [],
         state = "ACTIVE",
-        dueDate = null,
-        endDate = null,
-        scheduledStart = null,
-        scheduledEnd = null,
-        durationEstimate = null,
-        priority = 0,
-        isPinned = false,
-        reminderAt = null,
-        reminderSilenced = false,
-        recurrenceRule = null,
         interactionMode = suggestInteractionMode(input),
-        effort = null,
-        waitingOn = null,
-        waitingReminder = null,
-        notBefore = null,
     } = input;
     return {
+        ...optimisticDates(input),
+        ...optimisticDetails(input),
         id,
         userId: "",
         projectId,
@@ -47,25 +78,50 @@ export function buildOptimisticTask(id: string, input: CreateTaskInput): Task {
         title: input.title,
         state,
         orderIndex: input.orderIndex,
-        dueDate,
-        endDate,
-        scheduledStart,
-        scheduledEnd,
-        zone: scheduledStart ? (input.zone ?? getUserZone()) : null,
-        durationEstimate,
-        priority,
-        isPinned,
-        reminderAt,
-        reminderSilenced,
-        recurrenceRule,
         interactionMode,
-        effort,
-        waitingOn,
-        waitingReminder,
-        notBefore,
         completedAt: null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
+    };
+}
+
+function placementBody(input: CreateTaskInput) {
+    return {
+        ...(input.projectId && { projectId: input.projectId }),
+        ...(input.tagIds?.length ? { tagIds: input.tagIds } : {}),
+        ...(input.sectionId !== undefined && { sectionId: input.sectionId }),
+    };
+}
+
+function datesBody(input: CreateTaskInput) {
+    return {
+        ...(input.scheduledStart && { scheduledStart: input.scheduledStart }),
+        ...(input.scheduledEnd && { scheduledEnd: input.scheduledEnd }),
+        ...(input.dueDate && { dueDate: input.dueDate }),
+        ...(input.endDate && { endDate: input.endDate }),
+    };
+}
+
+function behaviourBody(input: CreateTaskInput) {
+    return {
+        ...(input.priority !== undefined && { priority: input.priority }),
+        ...(input.isPinned !== undefined && { isPinned: input.isPinned }),
+        ...(input.reminderAt && { reminderAt: input.reminderAt }),
+        ...(input.reminderSilenced !== undefined && { reminderSilenced: input.reminderSilenced }),
+        ...(input.recurrenceRule && { recurrenceRule: input.recurrenceRule }),
+        ...(input.interactionMode && { interactionMode: input.interactionMode }),
+    };
+}
+
+function planningBody(input: CreateTaskInput) {
+    return {
+        ...(input.waitingOn !== undefined && { waitingOn: input.waitingOn }),
+        ...(input.waitingReminder !== undefined && { waitingReminder: input.waitingReminder }),
+        ...(input.effort !== undefined && { effort: input.effort }),
+        ...(input.effortOrigin && { effortOrigin: input.effortOrigin }),
+        ...(input.notBefore !== undefined && { notBefore: input.notBefore }),
+        ...(input.durationEstimate !== undefined && { durationEstimate: input.durationEstimate }),
+        ...(input.nlp && { nlp: input.nlp }),
     };
 }
 
@@ -94,26 +150,10 @@ export function useCreateTask() {
                             ...(input.note ? { note: input.note } : {}),
                             orderIndex: input.orderIndex,
                             state: input.state ?? "ACTIVE",
-                            ...(input.projectId && { projectId: input.projectId }),
-                            ...(input.tagIds?.length ? { tagIds: input.tagIds } : {}),
-                            ...(input.sectionId !== undefined && { sectionId: input.sectionId }),
-                            ...(input.scheduledStart && { scheduledStart: input.scheduledStart }),
-                            ...(input.scheduledEnd && { scheduledEnd: input.scheduledEnd }),
-                            ...(input.dueDate && { dueDate: input.dueDate }),
-                            ...(input.endDate && { endDate: input.endDate }),
-                            ...(input.priority !== undefined && { priority: input.priority }),
-                            ...(input.isPinned !== undefined && { isPinned: input.isPinned }),
-                            ...(input.reminderAt && { reminderAt: input.reminderAt }),
-                            ...(input.reminderSilenced !== undefined && { reminderSilenced: input.reminderSilenced }),
-                            ...(input.recurrenceRule && { recurrenceRule: input.recurrenceRule }),
-                            ...(input.interactionMode && { interactionMode: input.interactionMode }),
-                            ...(input.waitingOn !== undefined && { waitingOn: input.waitingOn }),
-                            ...(input.waitingReminder !== undefined && { waitingReminder: input.waitingReminder }),
-                            ...(input.effort !== undefined && { effort: input.effort }),
-                            ...(input.effortOrigin && { effortOrigin: input.effortOrigin }),
-                            ...(input.notBefore !== undefined && { notBefore: input.notBefore }),
-                            ...(input.durationEstimate !== undefined && { durationEstimate: input.durationEstimate }),
-                            ...(input.nlp && { nlp: input.nlp }),
+                            ...placementBody(input),
+                            ...datesBody(input),
+                            ...behaviourBody(input),
+                            ...planningBody(input),
                         },
                     },
                     {

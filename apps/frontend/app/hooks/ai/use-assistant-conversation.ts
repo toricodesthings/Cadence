@@ -69,6 +69,39 @@ function trackTurnTiming(
     return null;
 }
 
+const isBusy = (status: ChatStatus) => status === "submitted" || status === "streaming";
+
+function useResumeLastChat() {
+    return useSettings().data?.assistant?.resumeLastChat !== false;
+}
+
+function isRestoring(
+    shown: number,
+    isFreshThread: boolean,
+    historyLoading: boolean,
+    history: { messages: unknown[] } | undefined,
+) {
+    return shown === 0 && !isFreshThread && (historyLoading || (history?.messages.length ?? 0) > 0);
+}
+
+function refusalOf(online: boolean, text: string): string | null | undefined {
+    if (!online) return "You’re offline — I’ll be here when you’re back.";
+    const guard = checkMessageText(text);
+    return guard.ok ? undefined : (guard.reason ?? null);
+}
+
+function seedImageCache(queryClient: ReturnType<typeof useQueryClient>, images: readonly ReadyAttachment[]) {
+    for (const a of images) if (a.blob) queryClient.setQueryData(queryKeys.ai.image(a.imageId), a.blob);
+}
+
+const imageErrorOf = (error: StreamError | null, images: string[]) => (error && images.length > 0 ? error.code : null);
+
+type HistoryHead = { conversation?: { title?: string | null; activeStreamId?: string | null } | null };
+
+const titleOfHistory = (history: HistoryHead) => history.conversation?.title ?? null;
+
+const hasActiveStream = (history: HistoryHead) => Boolean(history.conversation?.activeStreamId);
+
 export function useAssistantConversation({
     online,
     onNotice,
@@ -92,7 +125,7 @@ export function useAssistantConversation({
     const assistantPanelOpen = embeddedOpen ?? panelOpen;
     const queryClient = useQueryClient();
     const client = useApiClient();
-    const resumeLastChat = useSettings().data?.assistant?.resumeLastChat !== false;
+    const resumeLastChat = useResumeLastChat();
     const [isFreshThread, setIsFreshThread] = useState(false);
     const [threadTitle, setThreadTitle] = useState<string | null>(null);
     useEffect(() => {
@@ -178,7 +211,7 @@ export function useAssistantConversation({
         resumeStream,
     } = useChat({ chat: liveChat(queryClient, activeConversationId ?? "none") });
 
-    const isStreaming = status === "submitted" || status === "streaming";
+    const isStreaming = isBusy(status);
 
     useEffect(() => {
         const last = messages.at(-1);
@@ -220,7 +253,7 @@ export function useAssistantConversation({
                 return;
             }
             if (convId !== conversationIdRef.current) return;
-            if (statusRef.current === "submitted" || statusRef.current === "streaming") return;
+            if (isBusy(statusRef.current)) return;
             loadedThreadRef.current = null;
             skipResumeOnNextLoadRef.current = true;
             queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversation(convId) });
@@ -277,14 +310,14 @@ export function useAssistantConversation({
             return;
         }
         if (history?.messages) {
-            if (statusRef.current === "submitted" || statusRef.current === "streaming") return;
+            if (isBusy(statusRef.current)) return;
             setMessages(history.messages as UIMessage[]);
-            setThreadTitle(history.conversation?.title ?? null);
+            setThreadTitle(titleOfHistory(history));
             if (historyFetching) return;
             loadedThreadRef.current = activeConversationId;
             const skipResume = skipResumeOnNextLoadRef.current;
             skipResumeOnNextLoadRef.current = false;
-            if (!skipResume && history.conversation?.activeStreamId) void resumeStream();
+            if (!skipResume && hasActiveStream(history)) void resumeStream();
         }
     }, [activeConversationId, history, historyFetching, isFreshThread, setMessages, resumeStream]);
 
@@ -387,36 +420,35 @@ export function useAssistantConversation({
         startFreshOnFirstOpen();
     }, []);
 
-    const restoring =
-        messages.length === 0 && !isFreshThread && (historyLoading || (history?.messages.length ?? 0) > 0);
+    const restoring = isRestoring(messages.length, isFreshThread, historyLoading, history);
 
-    const submitText = (raw: string, readyImages: readonly ReadyAttachment[], uploading: boolean): boolean => {
-        const text = raw.trim();
-        if ((!text && readyImages.length === 0) || isStreaming || uploading) return false;
-
-        if (!online) {
-            onNotice("You’re offline — I’ll be here when you’re back.");
-            return false;
-        }
-        const guard = checkMessageText(text);
-        if (!guard.ok) {
-            onNotice(guard.reason ?? null);
-            return false;
-        }
-
-        clientMessageIdRef.current = crypto.randomUUID();
-        onNotice(null);
-        const imageIds = [...new Set(readyImages.map((a) => a.imageId))];
-        for (const a of readyImages) if (a.blob) queryClient.setQueryData(queryKeys.ai.image(a.imageId), a.blob);
+    const titleFirstMessage = (text: string, hasImages: boolean) => {
         const convId = conversationIdRef.current;
         if (convId && isFreshThread && messages.length === 0) {
             applyTitle(
                 convId,
                 surface === "weekly_reset"
                     ? `Weekly Reset · ${formatShortDateLabel(today())}`
-                    : deriveFallbackTitle(text, imageIds.length > 0),
+                    : deriveFallbackTitle(text, hasImages),
             );
         }
+    };
+
+    const submitText = (raw: string, readyImages: readonly ReadyAttachment[], uploading: boolean): boolean => {
+        const text = raw.trim();
+        if ((!text && readyImages.length === 0) || isStreaming || uploading) return false;
+
+        const refusal = refusalOf(online, text);
+        if (refusal !== undefined) {
+            onNotice(refusal);
+            return false;
+        }
+
+        clientMessageIdRef.current = crypto.randomUUID();
+        onNotice(null);
+        const imageIds = [...new Set(readyImages.map((a) => a.imageId))];
+        seedImageCache(queryClient, readyImages);
+        titleFirstMessage(text, imageIds.length > 0);
         const files = [...new Map(readyImages.map((a) => [a.imageId, a])).values()].map((a) =>
             imageFilePart(a.imageId, a.mediaType),
         );
@@ -503,7 +535,7 @@ export function useAssistantConversation({
             ),
         );
     };
-    const imageError = streamError && lastUserImages.length > 0 ? streamError.code : null;
+    const imageError = imageErrorOf(streamError, lastUserImages);
 
     return {
         messages,

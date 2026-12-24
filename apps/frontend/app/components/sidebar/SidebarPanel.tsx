@@ -25,6 +25,75 @@ import { useSettings } from "../../hooks/core/use-settings";
 import { motion } from "framer-motion";
 import { SPRINGS } from "../../lib/constants/motion";
 
+function listsContent({
+    projects,
+    loading,
+    own,
+    shared,
+    renderList,
+}: {
+    projects: Project[] | undefined;
+    loading: boolean;
+    own: Project[];
+    shared: Project[];
+    renderList: (project: Project) => React.ReactNode;
+}) {
+    if (loading)
+        return (
+            <div className="px-3 py-2 flex flex-col gap-3" aria-label="Loading lists">
+                <Skeleton className="h-4 w-3/4 rounded-xl" />
+                <Skeleton className="h-4 w-1/2 rounded-xl" />
+                <Skeleton className="h-4 w-2/3 rounded-xl" />
+            </div>
+        );
+    if (!projects || projects.length === 0)
+        return (
+            <p className="px-3 py-3 text-[13px] text-twilight-text-muted/90 leading-relaxed">
+                No lists yet. Create one to organize your tasks.
+            </p>
+        );
+    return (
+        <div className="flex flex-col gap-0.5">
+            {own.map((project) => renderList(project))}
+            {shared.length > 0 && (
+                <>
+                    <p className="px-3 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-twilight-text-muted">
+                        Shared
+                    </p>
+                    {shared.map((project) => renderList(project))}
+                </>
+            )}
+        </div>
+    );
+}
+
+function secondaryNav(tasks: NonNullable<ReturnType<typeof useSettings>["data"]>["tasks"] | undefined) {
+    return (
+        <nav aria-label="Secondary navigation" className="flex flex-col gap-0.5">
+            {!tasks?.hideCompleted && (
+                <NavLink
+                    icon={CheckCircle2}
+                    label="Completed"
+                    href="/completed"
+                    activeColor="text-accent-primary"
+                    activeBg="bg-accent-primary/15"
+                    hoverColor="group-hover:text-accent-primary/70"
+                />
+            )}
+            {!tasks?.hideTrash && (
+                <NavLink
+                    icon={Trash2}
+                    label="Trash"
+                    href="/trash"
+                    activeColor="text-twilight-text-muted"
+                    activeBg="bg-wash/[0.06]"
+                    hoverColor="group-hover:text-twilight-text-soft"
+                />
+            )}
+        </nav>
+    );
+}
+
 export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
     const [listsOpen, setListsOpen] = useState(true);
     const { data: projects, isLoading: projectsLoading } = useProjects();
@@ -158,29 +227,7 @@ export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
                             <CreateProjectPopover />
                         </div>
                         <Reveal open={listsOpen} id="projects-list">
-                            {projectsLoading ? (
-                                <div className="px-3 py-2 flex flex-col gap-3" aria-label="Loading lists">
-                                    <Skeleton className="h-4 w-3/4 rounded-xl" />
-                                    <Skeleton className="h-4 w-1/2 rounded-xl" />
-                                    <Skeleton className="h-4 w-2/3 rounded-xl" />
-                                </div>
-                            ) : !projects || projects.length === 0 ? (
-                                <p className="px-3 py-3 text-[13px] text-twilight-text-muted/90 leading-relaxed">
-                                    No lists yet. Create one to organize your tasks.
-                                </p>
-                            ) : (
-                                <div className="flex flex-col gap-0.5">
-                                    {own.map((project) => renderList(project))}
-                                    {shared.length > 0 && (
-                                        <>
-                                            <p className="px-3 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-twilight-text-muted">
-                                                Shared
-                                            </p>
-                                            {shared.map((project) => renderList(project))}
-                                        </>
-                                    )}
-                                </div>
-                            )}
+                            {listsContent({ projects, loading: projectsLoading, own, shared, renderList })}
                         </Reveal>
                     </div>
 
@@ -269,28 +316,7 @@ export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
 
                     <div className="h-px bg-twilight-border my-5" aria-hidden="true" />
 
-                    <nav aria-label="Secondary navigation" className="flex flex-col gap-0.5">
-                        {!userSettings?.tasks?.hideCompleted && (
-                            <NavLink
-                                icon={CheckCircle2}
-                                label="Completed"
-                                href="/completed"
-                                activeColor="text-accent-primary"
-                                activeBg="bg-accent-primary/15"
-                                hoverColor="group-hover:text-accent-primary/70"
-                            />
-                        )}
-                        {!userSettings?.tasks?.hideTrash && (
-                            <NavLink
-                                icon={Trash2}
-                                label="Trash"
-                                href="/trash"
-                                activeColor="text-twilight-text-muted"
-                                activeBg="bg-wash/[0.06]"
-                                hoverColor="group-hover:text-twilight-text-soft"
-                            />
-                        )}
-                    </nav>
+                    {secondaryNav(userSettings?.tasks)}
                 </div>
             </ScrollAreaWrapper>
         </div>

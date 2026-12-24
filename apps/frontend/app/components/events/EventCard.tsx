@@ -25,6 +25,36 @@ export interface EventActions {
     onOpenInSchedule: (event: MaybeSharedEvent) => void;
 }
 
+function ReminderButton({ event, onToggle }: { event: MaybeSharedEvent; onToggle: EventActions["onToggleReminder"] }) {
+    return (
+        <Tip label={event.notify ? "Reminder on" : "Reminder off"} side="top">
+            <button
+                type="button"
+                onClick={() => onToggle(event)}
+                aria-label={`${event.notify ? "Turn off" : "Turn on"} reminder for ${event.label}`}
+                className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-transparent transition-colors ${event.notify ? "text-[var(--event-ink)]" : "text-twilight-text-muted"} hover:border-[color-mix(in_srgb,var(--event-tone)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--event-tone)_10%,transparent)] hover:text-[var(--event-ink)]`}
+            >
+                {event.notify ? <Bell size={16} aria-hidden="true" /> : <BellOff size={16} aria-hidden="true" />}
+            </button>
+        </Tip>
+    );
+}
+
+function RemoveButton({ isOwner, label, onClick }: { isOwner: boolean; label: string; onClick: () => void }) {
+    return (
+        <Tip label={isOwner ? "Delete" : "Remove from my events"} side="top">
+            <button
+                type="button"
+                onClick={onClick}
+                aria-label={isOwner ? `Delete ${label}` : `Remove ${label} from my events`}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-transparent text-twilight-text-muted transition-colors hover:border-feedback-error/20 hover:bg-feedback-error/10 hover:text-feedback-error"
+            >
+                {isOwner ? <Trash2 size={16} aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
+            </button>
+        </Tip>
+    );
+}
+
 export function EventCard({
     item,
     onRename,
@@ -94,40 +124,12 @@ export function EventCard({
                         </div>
 
                         <div className="relative z-10 flex items-center gap-1 shrink-0">
-                            <Tip label={item.event.notify ? "Reminder on" : "Reminder off"} side="top">
-                                <button
-                                    type="button"
-                                    onClick={() => onToggleReminder(item.event)}
-                                    aria-label={`${item.event.notify ? "Turn off" : "Turn on"} reminder for ${item.event.label}`}
-                                    className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-transparent transition-colors ${item.event.notify ? "text-[var(--event-ink)]" : "text-twilight-text-muted"} hover:border-[color-mix(in_srgb,var(--event-tone)_20%,transparent)] hover:bg-[color-mix(in_srgb,var(--event-tone)_10%,transparent)] hover:text-[var(--event-ink)]`}
-                                >
-                                    {item.event.notify ? (
-                                        <Bell size={16} aria-hidden="true" />
-                                    ) : (
-                                        <BellOff size={16} aria-hidden="true" />
-                                    )}
-                                </button>
-                            </Tip>
-                            <Tip label={isOwner ? "Delete" : "Remove from my events"} side="top">
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        (isOwner ? onDelete : (onRemoveFromMyEvents ?? onDelete))(item.event)
-                                    }
-                                    aria-label={
-                                        isOwner
-                                            ? `Delete ${item.event.label}`
-                                            : `Remove ${item.event.label} from my events`
-                                    }
-                                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-transparent text-twilight-text-muted transition-colors hover:border-feedback-error/20 hover:bg-feedback-error/10 hover:text-feedback-error"
-                                >
-                                    {isOwner ? (
-                                        <Trash2 size={16} aria-hidden="true" />
-                                    ) : (
-                                        <LogOut size={16} aria-hidden="true" />
-                                    )}
-                                </button>
-                            </Tip>
+                            <ReminderButton event={item.event} onToggle={onToggleReminder} />
+                            <RemoveButton
+                                isOwner={isOwner}
+                                label={item.event.label}
+                                onClick={() => (isOwner ? onDelete : (onRemoveFromMyEvents ?? onDelete))(item.event)}
+                            />
                         </div>
                     </div>
 

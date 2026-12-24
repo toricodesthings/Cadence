@@ -71,6 +71,7 @@ export function MobileTabBar() {
                     const index = TABS.indexOf(tab);
                     const active = index === activeIndex;
                     const lit = hoverIndex === null ? active : hoverIndex === index;
+                    const due = to === "/routines" && routineDueCount > 0;
                     return (
                         <Tip key={to} label={label} side="top">
                             <Link
@@ -78,11 +79,7 @@ export function MobileTabBar() {
                                 prefetch="intent"
                                 data-lens-item
                                 aria-current={active ? "page" : undefined}
-                                aria-label={
-                                    to === "/routines" && routineDueCount > 0
-                                        ? `${label}, ${routineDueCount} due today`
-                                        : label
-                                }
+                                aria-label={due ? `${label}, ${routineDueCount} due today` : label}
                                 className={`dock-link relative flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full transition-colors ${lit ? "text-accent-primary" : "text-twilight-text-soft hover:bg-twilight-surface"}`}
                             >
                                 <span className="relative">
@@ -92,7 +89,7 @@ export function MobileTabBar() {
                                         className="shrink-0"
                                         aria-hidden="true"
                                     />
-                                    {to === "/routines" && routineDueCount > 0 && (
+                                    {due && (
                                         <ActivityBadge count={routineDueCount} className="absolute -right-2 -top-2" />
                                     )}
                                 </span>

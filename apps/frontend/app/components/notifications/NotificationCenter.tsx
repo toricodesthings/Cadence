@@ -17,6 +17,33 @@ const PAGE_SIZE = 30;
 const SORT_LABELS = { newest: "Newest first", oldest: "Oldest first", priority: "Priority first" } as const;
 type SortOrder = keyof typeof SORT_LABELS;
 
+function NoNotifications({ query, caughtUp, onShowAll }: { query: string; caughtUp: boolean; onShowAll: () => void }) {
+    return (
+        <div className="flex min-h-56 flex-col items-center justify-center gap-4 px-5 py-10 text-center">
+            <div className="flex size-14 items-center justify-center rounded-2xl bg-accent-primary-dim text-accent-primary">
+                <Bell size={24} aria-hidden="true" />
+            </div>
+            <div>
+                <p className="font-display text-lg font-semibold text-twilight-text">
+                    {query ? "No matching notifications" : caughtUp ? "You’re all caught up" : "Nothing to catch up on"}
+                </p>
+                <p className="mt-2 max-w-xs text-sm leading-relaxed text-twilight-text-muted">
+                    {query
+                        ? "Try another word or clear your search."
+                        : caughtUp
+                          ? "Your read notifications are still in All."
+                          : "Your task and routine reminders will appear here."}
+                </p>
+            </div>
+            {(query || caughtUp) && (
+                <Button variant="secondary" onClick={onShowAll}>
+                    Show all notifications
+                </Button>
+            )}
+        </div>
+    );
+}
+
 export function NotificationCenter({
     grouped,
     hasUnread,
@@ -151,40 +178,16 @@ export function NotificationCenter({
                 className="notification-center-list min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-primary"
             >
                 {visible.length === 0 ? (
-                    <div className="flex min-h-56 flex-col items-center justify-center gap-4 px-5 py-10 text-center">
-                        <div className="flex size-14 items-center justify-center rounded-2xl bg-accent-primary-dim text-accent-primary">
-                            <Bell size={24} aria-hidden="true" />
-                        </div>
-                        <div>
-                            <p className="font-display text-lg font-semibold text-twilight-text">
-                                {query
-                                    ? "No matching notifications"
-                                    : unreadOnly && all.length > 0
-                                      ? "You’re all caught up"
-                                      : "Nothing to catch up on"}
-                            </p>
-                            <p className="mt-2 max-w-xs text-sm leading-relaxed text-twilight-text-muted">
-                                {query
-                                    ? "Try another word or clear your search."
-                                    : unreadOnly && all.length > 0
-                                      ? "Your read notifications are still in All."
-                                      : "Your task and routine reminders will appear here."}
-                            </p>
-                        </div>
-                        {(query || (unreadOnly && all.length > 0)) && (
-                            <Button
-                                variant="secondary"
-                                onClick={() => {
-                                    setSearch("");
-                                    setUnreadOnly(false);
-                                    resetList();
-                                    searchRef.current?.focus();
-                                }}
-                            >
-                                Show all notifications
-                            </Button>
-                        )}
-                    </div>
+                    <NoNotifications
+                        query={query}
+                        caughtUp={unreadOnly && all.length > 0}
+                        onShowAll={() => {
+                            setSearch("");
+                            setUnreadOnly(false);
+                            resetList();
+                            searchRef.current?.focus();
+                        }}
+                    />
                 ) : (
                     <>
                         <ul className="space-y-3">

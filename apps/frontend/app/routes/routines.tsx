@@ -189,7 +189,7 @@ type Shell = ReturnType<typeof useShellMode>;
 
 type RoutinesHeaderProps = {
     shell: Shell;
-    titles: ReturnType<typeof periodTitles>;
+    titles: Omit<ReturnType<typeof periodTitles>, "meta">;
     meta: string | undefined;
     isCurrentPeriod: boolean;
     displayMode: DisplayMode;
@@ -318,7 +318,119 @@ function periodTitles(displayMode: DisplayMode, weekDates: LocalDate[], currentD
     const inThisYear = headingDate.slice(0, 4) === todayIso.slice(0, 4);
     const weekTitle = inThisYear ? weekRange(weekDates) : `${weekRange(weekDates)}, ${headingDate.slice(0, 4)}`;
     const monthTitle = inThisYear ? formatMonthName(headingDate) : heading;
-    return { heading, periodWord: week ? "week" : "month", phoneTitle: week ? weekTitle : monthTitle };
+    const meta = week ? weekRange(weekDates) : undefined;
+    return { heading, periodWord: week ? "week" : "month", phoneTitle: week ? weekTitle : monthTitle, meta };
+}
+
+function routinesPeriod({
+    isLoading,
+    displayMode,
+    days,
+    today,
+    shell,
+    todayBand,
+    direction,
+    bloom,
+    periodStart,
+    shared,
+    year,
+    month,
+    weekStartsOn,
+}: {
+    isLoading: boolean;
+    displayMode: DisplayMode;
+    days: RoutineDay[];
+    today: LocalDate;
+    shell: ReturnType<typeof useShellMode>;
+    todayBand: boolean;
+    direction: number;
+    bloom: boolean;
+    periodStart: LocalDate;
+    shared: Omit<React.ComponentProps<typeof HabitsCanvas>, "days" | "stacked" | "showWeekCount">;
+    year: number;
+    month: number;
+    weekStartsOn: React.ComponentProps<typeof HabitsMonthView>["weekStartsOn"];
+}) {
+    if (isLoading) {
+        return displayMode === "week" ? (
+            <RoutinesWeekSkeleton
+                days={days}
+                today={today}
+                stacked={shell.isPhone}
+                showWeekCount={shell.isWide}
+                showTodayBand={todayBand}
+            />
+        ) : (
+            <RoutinesMonthSkeleton showTodayBand={todayBand} />
+        );
+    }
+    return (
+        <AnimatePresence initial={false} custom={{ direction, distance: bloom ? 28 : 0 }} mode="wait">
+            <motion.div
+                key={`${displayMode}-${periodStart}`}
+                custom={{ direction, distance: direction && bloom ? 28 : 0 }}
+                variants={slideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={bloom ? { x: SPRINGS.GLIDE, opacity: { duration: 0.18 } } : { duration: 0 }}
+                className="flex min-h-0 flex-1"
+            >
+                {displayMode === "week" ? (
+                    <HabitsCanvas {...shared} days={days} stacked={shell.isPhone} showWeekCount={shell.isWide} />
+                ) : (
+                    <HabitsMonthView
+                        {...shared}
+                        trimEarlyWeeks={shell.isPhone}
+                        year={year}
+                        month={month}
+                        weekStartsOn={weekStartsOn}
+                    />
+                )}
+            </motion.div>
+        </AnimatePresence>
+    );
+}
+
+function routineRailPanel(
+    wide: boolean,
+    habit: React.ComponentProps<typeof RoutineTodayBand>["habits"][number] | undefined,
+    onClose: () => void,
+) {
+    return wide && habit ? <EditSidePanel kind="habit" habit={habit} onClose={onClose} /> : null;
+}
+
+function routineOverlay({
+    wide,
+    habit,
+    mode,
+    onModeChange,
+    onClose,
+}: {
+    wide: boolean;
+    habit: React.ComponentProps<typeof RoutineTodayBand>["habits"][number] | undefined;
+    mode: "peek" | "focus";
+    onModeChange: (mode: "peek" | "focus") => void;
+    onClose: () => void;
+}) {
+    if (wide || !habit) return null;
+    return (
+        <ResponsiveOverlayPanel
+            ariaLabel={`Routine details for ${habit.title}`}
+            open
+            onClose={onClose}
+            mode={mode}
+            fill
+        >
+            <EditSidePanel
+                kind="habit"
+                habit={habit}
+                detailMode={mode}
+                onDetailModeChange={onModeChange}
+                onClose={onClose}
+            />
+        </ResponsiveOverlayPanel>
+    );
 }
 
 export default function Routines() {
@@ -426,7 +538,7 @@ export default function Routines() {
         },
     });
 
-    const { heading, periodWord, phoneTitle } = periodTitles(displayMode, weekDates, currentDate, todayIso);
+    const { heading, periodWord, phoneTitle, meta } = periodTitles(displayMode, weekDates, currentDate, todayIso);
 
     const setDisplay = (mode: DisplayMode) => {
         setDirection(0);
@@ -447,16 +559,16 @@ export default function Routines() {
         />
     );
 
-    const lead =
-        isCurrentPeriod && showsTodayBand(viewMode, displayMode, shell.isCompact) ? (
-            <RoutineTodayBand
-                habits={visibleHabits}
-                today={todayIso}
-                bloom={bloom}
-                columns={!shell.isCompact}
-                onOpen={handleSelectHabit}
-            />
-        ) : null;
+    const todayBand = isCurrentPeriod && showsTodayBand(viewMode, displayMode, shell.isCompact);
+    const lead = todayBand ? (
+        <RoutineTodayBand
+            habits={visibleHabits}
+            today={todayIso}
+            bloom={bloom}
+            columns={!shell.isCompact}
+            onOpen={handleSelectHabit}
+        />
+    ) : null;
     const empty = (
         <EmptyState
             variant={viewMode === "archived" ? "routines-archived" : "routines"}
@@ -483,9 +595,7 @@ export default function Routines() {
             hideContextualOrb
             sidePanel={
                 <EditSidePanelRail ariaLabel="Resize routine detail panel">
-                    {shell.isWide && selectedHabit ? (
-                        <EditSidePanel kind="habit" habit={selectedHabit} onClose={() => setSelectedHabitId(null)} />
-                    ) : null}
+                    {routineRailPanel(shell.isWide, selectedHabit, () => setSelectedHabitId(null))}
                 </EditSidePanelRail>
             }
             sidePanelActive={Boolean(selectedHabit)}
@@ -497,7 +607,7 @@ export default function Routines() {
                     <RoutinesHeader
                         shell={shell}
                         titles={{ heading, periodWord, phoneTitle }}
-                        meta={displayMode === "week" ? weekRange(weekDates) : undefined}
+                        meta={meta}
                         isCurrentPeriod={isCurrentPeriod}
                         displayMode={displayMode}
                         onDisplayMode={setDisplay}
@@ -508,83 +618,33 @@ export default function Routines() {
                     />
 
                     <div className="flex min-w-0 flex-1 flex-col overflow-hidden pt-4">
-                        {isLoading ? (
-                            displayMode === "week" ? (
-                                <RoutinesWeekSkeleton
-                                    days={days}
-                                    today={todayIso}
-                                    stacked={shell.isPhone}
-                                    showWeekCount={shell.isWide}
-                                    showTodayBand={
-                                        isCurrentPeriod && showsTodayBand(viewMode, displayMode, shell.isCompact)
-                                    }
-                                />
-                            ) : (
-                                <RoutinesMonthSkeleton
-                                    showTodayBand={
-                                        isCurrentPeriod && showsTodayBand(viewMode, displayMode, shell.isCompact)
-                                    }
-                                />
-                            )
-                        ) : (
-                            <AnimatePresence
-                                initial={false}
-                                custom={{ direction, distance: bloom ? 28 : 0 }}
-                                mode="wait"
-                            >
-                                <motion.div
-                                    key={`${displayMode}-${range.start}`}
-                                    custom={{ direction, distance: direction && bloom ? 28 : 0 }}
-                                    variants={slideVariants}
-                                    initial="enter"
-                                    animate="center"
-                                    exit="exit"
-                                    transition={
-                                        bloom ? { x: SPRINGS.GLIDE, opacity: { duration: 0.18 } } : { duration: 0 }
-                                    }
-                                    className="flex min-h-0 flex-1"
-                                >
-                                    {displayMode === "week" ? (
-                                        <HabitsCanvas
-                                            {...shared}
-                                            days={days}
-                                            stacked={shell.isPhone}
-                                            showWeekCount={shell.isWide}
-                                        />
-                                    ) : (
-                                        <HabitsMonthView
-                                            {...shared}
-                                            trimEarlyWeeks={shell.isPhone}
-                                            year={periodYear}
-                                            month={periodMonth}
-                                            weekStartsOn={weekStartsOn}
-                                        />
-                                    )}
-                                </motion.div>
-                            </AnimatePresence>
-                        )}
+                        {routinesPeriod({
+                            isLoading,
+                            displayMode,
+                            days,
+                            today: todayIso,
+                            shell,
+                            todayBand,
+                            direction,
+                            bloom,
+                            periodStart: range.start,
+                            shared,
+                            year: periodYear,
+                            month: periodMonth,
+                            weekStartsOn,
+                        })}
                     </div>
                 </div>
 
                 <CreateHabitDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
 
-                {!shell.isWide && selectedHabit ? (
-                    <ResponsiveOverlayPanel
-                        ariaLabel={`Routine details for ${selectedHabit.title}`}
-                        open
-                        onClose={() => setSelectedHabitId(null)}
-                        mode={mobileDetailMode}
-                        fill
-                    >
-                        <EditSidePanel
-                            kind="habit"
-                            habit={selectedHabit}
-                            detailMode={mobileDetailMode}
-                            onDetailModeChange={setMobileDetailMode}
-                            onClose={() => setSelectedHabitId(null)}
-                        />
-                    </ResponsiveOverlayPanel>
-                ) : null}
+                {routineOverlay({
+                    wide: shell.isWide,
+                    habit: selectedHabit,
+                    mode: mobileDetailMode,
+                    onModeChange: setMobileDetailMode,
+                    onClose: () => setSelectedHabitId(null),
+                })}
 
                 {shell.isLaptop ? (
                     <PeriodDock

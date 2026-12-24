@@ -233,11 +233,20 @@ export function getCountryLabel(countryCode: string | null | undefined, locale: 
     }
 }
 
+function subdivisionNames(subdivision: HolidaySubdivisionOption) {
+    const names = new Set<string>([normalizeText(subdivision.code), normalizeText(subdivision.label)]);
+
+    for (const alias of SUBDIVISION_ALIASES[subdivision.code] ?? []) {
+        names.add(normalizeText(alias));
+    }
+
+    return names;
+}
+
 export function findSubdivisionCode(subdivisions: HolidaySubdivisionOption[], hint: RegionHint | null) {
     const code = hint?.subdivisionCode?.trim().toUpperCase();
-    if (code && subdivisions.some((subdivision) => subdivision.code.toUpperCase() === code)) {
-        return subdivisions.find((subdivision) => subdivision.code.toUpperCase() === code)!.code;
-    }
+    const exact = code ? subdivisions.find((subdivision) => subdivision.code.toUpperCase() === code) : undefined;
+    if (exact) return exact.code;
 
     if (!hint?.subdivisionName) return null;
 
@@ -245,15 +254,7 @@ export function findSubdivisionCode(subdivisions: HolidaySubdivisionOption[], hi
     if (!target) return null;
 
     for (const subdivision of subdivisions) {
-        const candidates = new Set<string>([normalizeText(subdivision.code), normalizeText(subdivision.label)]);
-
-        for (const alias of SUBDIVISION_ALIASES[subdivision.code] ?? []) {
-            candidates.add(normalizeText(alias));
-        }
-
-        if (candidates.has(target)) {
-            return subdivision.code;
-        }
+        if (subdivisionNames(subdivision).has(target)) return subdivision.code;
     }
 
     return null;

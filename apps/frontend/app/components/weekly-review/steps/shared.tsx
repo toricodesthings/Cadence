@@ -127,6 +127,21 @@ function RenamableTitle({ title, onRename }: { title: string; onRename?: (title:
     );
 }
 
+function actionContent(act: ReviewAction, isPending: boolean, isPrimary: boolean) {
+    const Icon = act.icon;
+    return (
+        <>
+            {isPending ? (
+                <LoaderCircle size={15} className="sync-spin" aria-hidden="true" />
+            ) : (
+                <Icon size={isPrimary ? 15 : 17} aria-hidden="true" />
+            )}
+            {isPrimary && !isPending && <span>{act.shortLabel ?? act.label}</span>}
+            {act.guess && !isPending ? <Sparkles size={12} aria-hidden="true" className="opacity-80" /> : null}
+        </>
+    );
+}
+
 export function ReviewListItem({
     title,
     taskId,
@@ -191,7 +206,6 @@ export function ReviewListItem({
                     const isPending = pendingActionKey === key;
                     const isDanger = act.variant === "danger";
                     const isPrimary = act.variant === "cardPrimary";
-                    const Icon = act.icon;
                     const button = (
                         <button
                             type="button"
@@ -208,15 +222,7 @@ export function ReviewListItem({
                                     : `${quiet} ${isDanger ? "text-feedback-error hover:bg-feedback-error/10 hover:text-feedback-error" : ""}`
                             }
                         >
-                            {isPending ? (
-                                <LoaderCircle size={15} className="sync-spin" aria-hidden="true" />
-                            ) : (
-                                <Icon size={isPrimary ? 15 : 17} aria-hidden="true" />
-                            )}
-                            {isPrimary && !isPending && <span>{act.shortLabel ?? act.label}</span>}
-                            {act.guess && !isPending ? (
-                                <Sparkles size={12} aria-hidden="true" className="opacity-80" />
-                            ) : null}
+                            {actionContent(act, isPending, isPrimary)}
                         </button>
                     );
                     return (

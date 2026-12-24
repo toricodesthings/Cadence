@@ -200,6 +200,348 @@ function getTaskCues(task: Task, tags: Tag[], scheduleSummary: ScheduleSummary, 
     return { primaryCue, secondarySignals };
 }
 
+const isInListRoute = (inList: boolean | undefined) =>
+    inList ??
+    (typeof window !== "undefined" &&
+        (window.location.pathname.startsWith("/project/") || window.location.pathname.startsWith("/projects/")));
+
+function isPastDueOn(task: Task, summary: ScheduleSummary, isPassiveTimetable: boolean, today: string) {
+    return Boolean(
+        !isPassiveTimetable &&
+        summary.anchorDate &&
+        summary.anchorDate < today &&
+        task.state !== "COMPLETE" &&
+        task.state !== "ARCHIVED",
+    );
+}
+
+interface CardModelInput {
+    task: Task;
+    tags: Tag[];
+    subtasks: Subtask[];
+    isPhone: boolean;
+    today: string;
+    subtaskUi: ReturnType<typeof useInlineSubtasks>;
+}
+
+function cardModel({ task, tags, subtasks, isPhone, today, subtaskUi }: CardModelInput) {
+    const scheduleSummary = getTaskScheduleSummary(task);
+    const isPassiveTimetable = isPassiveTimetableTask(task);
+    const orderedSubtasks = [...subtasks].sort((a, b) => a.orderIndex - b.orderIndex);
+    const { primaryCue, secondarySignals } = getTaskCues(task, tags, scheduleSummary, isPassiveTimetable);
+    const visibleSignals = secondarySignals.slice(0, isPhone ? 2 : 3);
+    const hasCollapsedSupport = Boolean(primaryCue || visibleSignals.length > 0 || orderedSubtasks.length > 0);
+    const isCompactCard = !hasCollapsedSupport && !subtaskUi.open && !subtaskUi.adding;
+    return {
+        scheduleLabel: scheduleSummary.primaryLabel,
+        isPassiveTimetable,
+        isPastDue: isPastDueOn(task, scheduleSummary, isPassiveTimetable, today),
+        orderedSubtasks,
+        primaryCue,
+        visibleSignals,
+        isCompactCard,
+        subtasksShown: (subtaskUi.open && orderedSubtasks.length > 0) || subtaskUi.adding,
+        titleLine: `${COLLECTION_ROW_TITLE} flex h-lh shrink-0 items-center ${isCompactCard ? "" : "mt-0.5 self-start"}`,
+    };
+}
+
+type CardModel = ReturnType<typeof cardModel>;
+
+function cardLayoutClass(isBoardCard: boolean, isCompactCard: boolean) {
+    if (isBoardCard) return isCompactCard ? "items-center gap-2 px-3.5 py-3" : "items-start gap-2 px-3.5 py-3.5";
+    return isCompactCard
+        ? "items-center gap-2.5 px-4 py-3.5 sm:px-5 sm:py-3.5"
+        : "items-start gap-2.5 px-4 py-4 sm:px-5 sm:py-5";
+}
+
+interface CardClassInput {
+    task: Task;
+    isBoardCard: boolean;
+    model: CardModel;
+    isTaskSelected: boolean | undefined;
+    isDropTarget: boolean;
+    isDragging: boolean;
+}
+
+function cardClass({ task, isBoardCard, model, isTaskSelected, isDropTarget, isDragging }: CardClassInput) {
+    const { isCompactCard, isPassiveTimetable } = model;
+    return `
+                ${COLLECTION_ROW_SURFACE} flex cursor-pointer
+                ${cardLayoutClass(isBoardCard, isCompactCard)}
+                ${task.state === "WAITING" ? "border-moonlit/25" : ""}
+                ${isPassiveTimetable ? PASSIVE_TIMETABLE_CARD_CLASS : ""}
+                ${task.state === "COMPLETE" ? "opacity-45" : ""}
+                ${
+                    isTaskSelected
+                        ? `${COLLECTION_ROW_SELECTED} ring-1 ring-accent-primary/15`
+                        : `${COLLECTION_ROW_HOVER} ${isDropTarget || isPassiveTimetable ? "" : PRIORITY_BG_CLASS[task.priority]}`
+                }
+                ${isDropTarget ? "ring-1 ring-moonlit/30 border-moonlit/35 [--row-wash:color-mix(in_srgb,var(--color-moonlit)_3.5%,transparent)]" : ""}
+                ${isDragging ? "shadow-[0_18px_46px_rgba(0,0,0,0.32),0_0_24px_color-mix(in_srgb,var(--accent-primary)_8%,transparent)]" : ""}
+            `;
+}
+
+function PriorityBar({ priority, isPassiveTimetable }: { priority: Task["priority"]; isPassiveTimetable: boolean }) {
+    if (!isPassiveTimetable && !(priority > 0)) return null;
+    return (
+        <div
+            className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full ${isPassiveTimetable ? "bg-moonlit/90" : PRIORITY_BAR_CLASS[priority]}`}
+            aria-hidden="true"
+        />
+    );
+}
+
+function DragHandle({
+    dragHandleProps,
+    isBoardCard,
+    titleLine,
+}: {
+    dragHandleProps: TaskCardProps["dragHandleProps"];
+    isBoardCard: boolean;
+    titleLine: string;
+}) {
+    if (!dragHandleProps) return null;
+    return (
+        <div className={isBoardCard ? "relative z-10 -ml-1 -mr-1.5 flex" : `relative z-10 ${titleLine} -ml-2 -mr-1.5`}>
+            <div
+                ref={dragHandleProps.ref}
+                role={dragHandleProps.attributes?.role}
+                tabIndex={dragHandleProps.attributes?.tabIndex}
+                aria-roledescription={dragHandleProps.attributes?.["aria-roledescription"]}
+                aria-describedby={dragHandleProps.attributes?.["aria-describedby"]}
+                {...(dragHandleProps.listeners ?? {})}
+                data-no-open="true"
+                data-dnd-handle="true"
+                className={`flex shrink-0 cursor-grab touch-none items-center rounded-md text-twilight-text-muted/40 transition-[opacity,color] hover:text-twilight-text-soft active:cursor-grabbing ${
+                    isBoardCard ? "h-8" : "h-11 lg:h-8"
+                }`}
+                aria-label="Drag to reorder"
+            >
+                <GripVertical size={16} aria-hidden="true" />
+            </div>
+        </div>
+    );
+}
+
+function CheckColumn({ task, isBoardCard, model }: { task: Task; isBoardCard: boolean; model: CardModel }) {
+    const { subtasksShown, titleLine } = model;
+    return (
+        <div className={`relative z-10 flex shrink-0 flex-col items-center ${subtasksShown ? "self-stretch" : ""}`}>
+            {isBoardCard ? (
+                <TaskCheckbox task={task} compact />
+            ) : (
+                <div className={titleLine}>
+                    <TaskCheckbox task={task} />
+                </div>
+            )}
+            {subtasksShown && <span aria-hidden="true" className={`mt-1 flex-1 ${SUBTASK_RAIL}`} />}
+        </div>
+    );
+}
+
+function CueLine({
+    cue,
+    scheduleLabel,
+    isPastDue,
+}: { cue: PrimaryCue } & Pick<CardModel, "scheduleLabel" | "isPastDue">) {
+    return (
+        <div
+            className={`mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] font-medium ${isPastDue ? "text-twilight-text-soft" : cue.className}`}
+        >
+            <cue.icon size={12} aria-hidden="true" className="shrink-0" />
+            <span className="truncate">{cue.label}</span>
+            {scheduleLabel && isPastDue ? (
+                <span className="ml-1 shrink-0 text-[var(--color-priority-high)]">Past due</span>
+            ) : null}
+        </div>
+    );
+}
+
+function SignalChips({ signals, className }: { signals: CollapsedSignal[]; className: string }) {
+    return (
+        <div className={`${className} flex flex-wrap items-center gap-2`}>
+            {signals.map((signal) => (
+                <span
+                    key={signal.key}
+                    className={`inline-flex items-center gap-1.5 rounded-full border border-wash/[0.06] bg-wash/[0.03] px-3 py-1.5 text-[11px] font-medium ${signal.className}`}
+                    style={signal.style}
+                >
+                    {signal.accentDots?.length ? (
+                        <span className="flex items-center gap-1" aria-hidden="true">
+                            {signal.accentDots.map((color, index) => (
+                                <span
+                                    key={`${signal.key}-dot-${index}`}
+                                    className="h-1.5 w-1.5 rounded-full"
+                                    style={{ backgroundColor: color }}
+                                />
+                            ))}
+                        </span>
+                    ) : (
+                        <signal.icon size={12} aria-hidden="true" />
+                    )}
+                    <span className="truncate">{signal.label}</span>
+                </span>
+            ))}
+        </div>
+    );
+}
+
+function UrgentIcon({ priority }: { priority: Task["priority"] }) {
+    if (!(priority >= 3)) return null;
+    const PriorityIcon = PRIORITY_OPTIONS[priority].icon;
+    return (
+        <PriorityIcon
+            size={13}
+            className="mt-0.5 shrink-0"
+            style={{ color: priority === 4 ? "var(--color-priority-urgent)" : "var(--color-priority-high)" }}
+            aria-hidden="true"
+        />
+    );
+}
+
+interface CardTextProps {
+    task: Task;
+    isBoardCard: boolean;
+    isShared: boolean;
+    model: CardModel;
+    rationaleLabel?: string | null;
+}
+
+function CardText({ task, isBoardCard, isShared, model, rationaleLabel }: CardTextProps) {
+    const { isCompactCard, primaryCue, visibleSignals, scheduleLabel, isPastDue } = model;
+    return (
+        <div className={`flex items-start gap-2 ${isBoardCard && !isCompactCard ? "pt-[5px]" : ""}`}>
+            <UrgentIcon priority={task.priority} />
+
+            <div className="min-w-0 flex-1">
+                <span
+                    className={`block line-clamp-2 ${
+                        isBoardCard
+                            ? `${BOARD_TITLE_CLEAR[Number(isShared) + Number(task.isPinned)]} text-[15px] leading-[1.4]`
+                            : COLLECTION_ROW_TITLE
+                    } ${task.state === "COMPLETE" ? "line-through text-twilight-text-muted" : "text-twilight-text"}`}
+                >
+                    {task.title}
+                    <PendingMark id={task.id} />
+                </span>
+
+                {primaryCue ? <CueLine cue={primaryCue} scheduleLabel={scheduleLabel} isPastDue={isPastDue} /> : null}
+
+                {rationaleLabel ? (
+                    <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-twilight-text-soft">
+                        <Sparkles size={12} aria-hidden="true" className="shrink-0 text-accent-primary" />
+                        <span className="truncate">{rationaleLabel}</span>
+                    </p>
+                ) : null}
+
+                {visibleSignals.length > 0 ? (
+                    <SignalChips signals={visibleSignals} className={primaryCue ? "mt-2.5" : "mt-1.5"} />
+                ) : null}
+            </div>
+        </div>
+    );
+}
+
+type CardBodyProps = CardTextProps & {
+    isTaskSelected: boolean | undefined;
+    onOpen: (e: React.MouseEvent) => void;
+    canEdit: boolean;
+    subtaskUi: ReturnType<typeof useInlineSubtasks>;
+    subtaskPanelId: string;
+};
+
+function CardBody({ isTaskSelected, onOpen, canEdit, subtaskUi, subtaskPanelId, ...text }: CardBodyProps) {
+    const { task, isBoardCard, model } = text;
+    const { isCompactCard, orderedSubtasks } = model;
+    const priority = task.priority > 0 ? `, ${PRIORITY_CONFIG[task.priority].label} priority` : "";
+    return (
+        <div className={`min-w-0 flex-1 ${isCompactCard ? "flex min-h-[2.75rem] items-center" : ""}`}>
+            <div className="flex-1">
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onOpen(e);
+                    }}
+                    aria-label={`Open ${task.title}${priority}`}
+                    aria-pressed={isTaskSelected}
+                    className={`w-full rounded-2xl text-left cursor-pointer after:absolute after:inset-0 after:content-[''] ${isBoardCard ? "p-0" : "p-1 -m-1"}`}
+                >
+                    <CardText {...text} />
+                </button>
+
+                {orderedSubtasks.length > 0 ? (
+                    <div className="relative z-10 mt-1">
+                        <SubtaskChip
+                            subtasks={orderedSubtasks}
+                            open={subtaskUi.open}
+                            onToggle={subtaskUi.toggle}
+                            controls={subtaskPanelId}
+                        />
+                    </div>
+                ) : null}
+
+                <fieldset disabled={!canEdit} className="contents">
+                    <div className="relative z-10">
+                        <InlineSubtaskPanel
+                            id={subtaskPanelId}
+                            taskId={task.id}
+                            subtasks={orderedSubtasks}
+                            open={subtaskUi.open}
+                            adding={subtaskUi.adding}
+                            onAddingChange={subtaskUi.setAdding}
+                        />
+                    </div>
+                </fieldset>
+            </div>
+        </div>
+    );
+}
+
+interface CardActionsProps {
+    task: Task;
+    isBoardCard: boolean;
+    model: CardModel;
+    isShared: boolean;
+    inList: boolean;
+    menu: Omit<React.ComponentProps<typeof TaskContextMenu>, "task">;
+}
+
+function CardActions({ task, isBoardCard, model, isShared, inList, menu }: CardActionsProps) {
+    const { isCompactCard, titleLine } = model;
+    return (
+        <div
+            className={
+                isBoardCard
+                    ? `absolute right-1.5 z-10 flex items-center gap-2 pointer-coarse:right-2 ${isCompactCard ? "top-4" : "top-2 pointer-fine:top-3"}`
+                    : `relative z-10 ${titleLine} gap-2.5`
+            }
+        >
+            {task.isPinned ? (
+                <Pin size={12} aria-label="Pinned" className="shrink-0 rotate-45 text-accent-primary" />
+            ) : null}
+            {isShared && task.projectId ? (
+                <div data-no-open="true" data-no-dnd="true" className="flex shrink-0">
+                    <SharedMark task={task} inList={inList} size={16} />
+                </div>
+            ) : null}
+
+            <div
+                data-no-dnd="true"
+                className={`pointer-coarse:opacity-100 opacity-40 group-hover:opacity-100 focus-within:opacity-100 transition-opacity ${
+                    isBoardCard ? "" : "-mr-2.5 shrink-0 sm:-mr-3.5"
+                }`}
+            >
+                <TaskContextMenu
+                    task={task}
+                    {...menu}
+                    onAddSubtask={menu.holdingContext ? undefined : menu.onAddSubtask}
+                />
+            </div>
+        </div>
+    );
+}
+
 export function TaskCard({
     task,
     tags = [],
@@ -214,15 +556,8 @@ export function TaskCard({
     rationaleLabel,
     dragHandleProps,
 }: TaskCardProps) {
-    const isComplete = task.state === "COMPLETE";
-    const isInList =
-        inList ??
-        (typeof window !== "undefined" &&
-            (window.location.pathname.startsWith("/project/") || window.location.pathname.startsWith("/projects/")));
+    const isInList = isInListRoute(inList);
     const access = useTaskAccess(task);
-    const priorityConfig = PRIORITY_CONFIG[task.priority];
-    const showUrgentIcon = task.priority >= 3;
-    const PriorityIcon = PRIORITY_OPTIONS[task.priority].icon;
 
     const { toggleTask, selectedTaskIds } = useTaskSelectionStore();
     const shell = useShellMode();
@@ -231,28 +566,10 @@ export function TaskCard({
     const subtaskUi = useInlineSubtasks(task.id);
     const subtaskPanelId = useId();
 
-    const isGloballySelected = selectedTaskIds.has(task.id);
-    const isTaskSelected = isGloballySelected || isSelected;
+    const isTaskSelected = selectedTaskIds.has(task.id) || isSelected;
 
-    const scheduleSummary = getTaskScheduleSummary(task);
-    const scheduleLabel = scheduleSummary.primaryLabel;
-    const isPassiveTimetable = isPassiveTimetableTask(task);
-    const isPastDue = Boolean(
-        !isPassiveTimetable &&
-        scheduleSummary.anchorDate &&
-        scheduleSummary.anchorDate < todayDay &&
-        task.state !== "COMPLETE" &&
-        task.state !== "ARCHIVED",
-    );
-    const orderedSubtasks = [...subtasks].sort((a, b) => a.orderIndex - b.orderIndex);
-    const { primaryCue, secondarySignals } = getTaskCues(task, tags, scheduleSummary, isPassiveTimetable);
-
-    const visibleSignals = secondarySignals.slice(0, shell.isPhone ? 2 : 3);
-    const hasCollapsedSupport = Boolean(primaryCue || visibleSignals.length > 0 || orderedSubtasks.length > 0);
-    const isCompactCard = !hasCollapsedSupport && !subtaskUi.open && !subtaskUi.adding;
-    const subtasksShown = (subtaskUi.open && orderedSubtasks.length > 0) || subtaskUi.adding;
+    const model = cardModel({ task, tags, subtasks, isPhone: shell.isPhone, today: todayDay, subtaskUi });
     const isBoardCard = variant === "board";
-    const titleLine = `${COLLECTION_ROW_TITLE} flex h-lh shrink-0 items-center ${isCompactCard ? "" : "mt-0.5 self-start"}`;
 
     const [isRenaming, setIsRenaming] = useState(false);
 
@@ -273,228 +590,45 @@ export function TaskCard({
         <article
             data-focus-kind="task"
             data-focus-id={task.id}
-            data-task-card={isBoardCard ? "board" : "list"}
-            className={`
-                ${COLLECTION_ROW_SURFACE} flex cursor-pointer
-                ${
-                    isBoardCard
-                        ? isCompactCard
-                            ? "items-center gap-2 px-3.5 py-3"
-                            : "items-start gap-2 px-3.5 py-3.5"
-                        : isCompactCard
-                          ? "items-center gap-2.5 px-4 py-3.5 sm:px-5 sm:py-3.5"
-                          : "items-start gap-2.5 px-4 py-4 sm:px-5 sm:py-5"
-                }
-                ${task.state === "WAITING" ? "border-moonlit/25" : ""}
-                ${isPassiveTimetable ? PASSIVE_TIMETABLE_CARD_CLASS : ""}
-                ${isComplete ? "opacity-45" : ""}
-                ${
-                    isTaskSelected
-                        ? `${COLLECTION_ROW_SELECTED} ring-1 ring-accent-primary/15`
-                        : `${COLLECTION_ROW_HOVER} ${isDropTarget || isPassiveTimetable ? "" : PRIORITY_BG_CLASS[task.priority]}`
-                }
-                ${isDropTarget ? "ring-1 ring-moonlit/30 border-moonlit/35 [--row-wash:color-mix(in_srgb,var(--color-moonlit)_3.5%,transparent)]" : ""}
-                ${isDragging ? "shadow-[0_18px_46px_rgba(0,0,0,0.32),0_0_24px_color-mix(in_srgb,var(--accent-primary)_8%,transparent)]" : ""}
-            `}
+            data-task-card={variant}
+            className={cardClass({ task, isBoardCard, model, isTaskSelected, isDropTarget, isDragging })}
         >
-            {(isPassiveTimetable || task.priority > 0) && (
-                <div
-                    className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full ${isPassiveTimetable ? "bg-moonlit/90" : PRIORITY_BAR_CLASS[task.priority]}`}
-                    aria-hidden="true"
-                />
+            <PriorityBar priority={task.priority} isPassiveTimetable={model.isPassiveTimetable} />
+
+            {access.canEdit && (
+                <DragHandle dragHandleProps={dragHandleProps} isBoardCard={isBoardCard} titleLine={model.titleLine} />
             )}
 
-            {dragHandleProps && access.canEdit && (
-                <div
-                    className={
-                        isBoardCard ? "relative z-10 -ml-1 -mr-1.5 flex" : `relative z-10 ${titleLine} -ml-2 -mr-1.5`
-                    }
-                >
-                    <div
-                        ref={dragHandleProps.ref}
-                        role={dragHandleProps.attributes?.role}
-                        tabIndex={dragHandleProps.attributes?.tabIndex}
-                        aria-roledescription={dragHandleProps.attributes?.["aria-roledescription"]}
-                        aria-describedby={dragHandleProps.attributes?.["aria-describedby"]}
-                        {...(dragHandleProps.listeners ?? {})}
-                        data-no-open="true"
-                        data-dnd-handle="true"
-                        className={`flex shrink-0 cursor-grab touch-none items-center rounded-md text-twilight-text-muted/40 transition-[opacity,color] hover:text-twilight-text-soft active:cursor-grabbing ${
-                            isBoardCard ? "h-8" : "h-11 lg:h-8"
-                        }`}
-                        aria-label="Drag to reorder"
-                    >
-                        <GripVertical size={16} aria-hidden="true" />
-                    </div>
-                </div>
-            )}
-
-            <div className={`relative z-10 flex shrink-0 flex-col items-center ${subtasksShown ? "self-stretch" : ""}`}>
-                {isBoardCard ? (
-                    <TaskCheckbox task={task} compact />
-                ) : (
-                    <div className={titleLine}>
-                        <TaskCheckbox task={task} />
-                    </div>
-                )}
-                {subtasksShown && <span aria-hidden="true" className={`mt-1 flex-1 ${SUBTASK_RAIL}`} />}
-            </div>
+            <CheckColumn task={task} isBoardCard={isBoardCard} model={model} />
 
             {task.origin === "thought" && <ThoughtMark />}
 
-            <div className={`min-w-0 flex-1 ${isCompactCard ? "flex min-h-[2.75rem] items-center" : ""}`}>
-                <div className="flex-1">
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            handleSelect(e);
-                        }}
-                        aria-label={`Open ${task.title}${task.priority > 0 ? `, ${priorityConfig.label} priority` : ""}`}
-                        aria-pressed={isTaskSelected}
-                        className={`w-full rounded-2xl text-left cursor-pointer after:absolute after:inset-0 after:content-[''] ${isBoardCard ? "p-0" : "p-1 -m-1"}`}
-                    >
-                        <div className={`flex items-start gap-2 ${isBoardCard && !isCompactCard ? "pt-[5px]" : ""}`}>
-                            {showUrgentIcon ? (
-                                <PriorityIcon
-                                    size={13}
-                                    className="mt-0.5 shrink-0"
-                                    style={{
-                                        color:
-                                            task.priority === 4
-                                                ? "var(--color-priority-urgent)"
-                                                : "var(--color-priority-high)",
-                                    }}
-                                    aria-hidden="true"
-                                />
-                            ) : null}
+            <CardBody
+                task={task}
+                isBoardCard={isBoardCard}
+                isShared={access.isShared}
+                model={model}
+                rationaleLabel={rationaleLabel}
+                isTaskSelected={isTaskSelected}
+                onOpen={handleSelect}
+                canEdit={access.canEdit}
+                subtaskUi={subtaskUi}
+                subtaskPanelId={subtaskPanelId}
+            />
 
-                            <div className="min-w-0 flex-1">
-                                <span
-                                    className={`block line-clamp-2 ${
-                                        isBoardCard
-                                            ? `${BOARD_TITLE_CLEAR[Number(access.isShared) + Number(task.isPinned)]} text-[15px] leading-[1.4]`
-                                            : COLLECTION_ROW_TITLE
-                                    } ${isComplete ? "line-through text-twilight-text-muted" : "text-twilight-text"}`}
-                                >
-                                    {task.title}
-                                    <PendingMark id={task.id} />
-                                </span>
-
-                                {primaryCue ? (
-                                    <div
-                                        className={`mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] font-medium ${isPastDue ? "text-twilight-text-soft" : primaryCue.className}`}
-                                    >
-                                        <primaryCue.icon size={12} aria-hidden="true" className="shrink-0" />
-                                        <span className="truncate">{primaryCue.label}</span>
-                                        {scheduleLabel && isPastDue ? (
-                                            <span className="ml-1 shrink-0 text-[var(--color-priority-high)]">
-                                                Past due
-                                            </span>
-                                        ) : null}
-                                    </div>
-                                ) : null}
-
-                                {rationaleLabel ? (
-                                    <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[12px] font-medium text-twilight-text-soft">
-                                        <Sparkles
-                                            size={12}
-                                            aria-hidden="true"
-                                            className="shrink-0 text-accent-primary"
-                                        />
-                                        <span className="truncate">{rationaleLabel}</span>
-                                    </p>
-                                ) : null}
-
-                                {visibleSignals.length > 0 ? (
-                                    <div
-                                        className={`${primaryCue ? "mt-2.5" : "mt-1.5"} flex flex-wrap items-center gap-2`}
-                                    >
-                                        {visibleSignals.map((signal) => (
-                                            <span
-                                                key={signal.key}
-                                                className={`inline-flex items-center gap-1.5 rounded-full border border-wash/[0.06] bg-wash/[0.03] px-3 py-1.5 text-[11px] font-medium ${signal.className}`}
-                                                style={signal.style}
-                                            >
-                                                {signal.accentDots?.length ? (
-                                                    <span className="flex items-center gap-1" aria-hidden="true">
-                                                        {signal.accentDots.map((color, index) => (
-                                                            <span
-                                                                key={`${signal.key}-dot-${index}`}
-                                                                className="h-1.5 w-1.5 rounded-full"
-                                                                style={{ backgroundColor: color }}
-                                                            />
-                                                        ))}
-                                                    </span>
-                                                ) : (
-                                                    <signal.icon size={12} aria-hidden="true" />
-                                                )}
-                                                <span className="truncate">{signal.label}</span>
-                                            </span>
-                                        ))}
-                                    </div>
-                                ) : null}
-                            </div>
-                        </div>
-                    </button>
-
-                    {orderedSubtasks.length > 0 ? (
-                        <div className="relative z-10 mt-1">
-                            <SubtaskChip
-                                subtasks={orderedSubtasks}
-                                open={subtaskUi.open}
-                                onToggle={subtaskUi.toggle}
-                                controls={subtaskPanelId}
-                            />
-                        </div>
-                    ) : null}
-
-                    <fieldset disabled={!access.canEdit} className="contents">
-                        <div className="relative z-10">
-                            <InlineSubtaskPanel
-                                id={subtaskPanelId}
-                                taskId={task.id}
-                                subtasks={orderedSubtasks}
-                                open={subtaskUi.open}
-                                adding={subtaskUi.adding}
-                                onAddingChange={subtaskUi.setAdding}
-                            />
-                        </div>
-                    </fieldset>
-                </div>
-            </div>
-
-            <div
-                className={
-                    isBoardCard
-                        ? `absolute right-1.5 z-10 flex items-center gap-2 pointer-coarse:right-2 ${isCompactCard ? "top-4" : "top-2 pointer-fine:top-3"}`
-                        : `relative z-10 ${titleLine} gap-2.5`
-                }
-            >
-                {task.isPinned ? (
-                    <Pin size={12} aria-label="Pinned" className="shrink-0 rotate-45 text-accent-primary" />
-                ) : null}
-                {access.isShared && task.projectId ? (
-                    <div data-no-open="true" data-no-dnd="true" className="flex shrink-0">
-                        <SharedMark task={task} inList={isInList} size={16} />
-                    </div>
-                ) : null}
-
-                <div
-                    data-no-dnd="true"
-                    className={`pointer-coarse:opacity-100 opacity-40 group-hover:opacity-100 focus-within:opacity-100 transition-opacity ${
-                        isBoardCard ? "" : "-mr-2.5 shrink-0 sm:-mr-3.5"
-                    }`}
-                >
-                    <TaskContextMenu
-                        task={task}
-                        onAddSubtask={holdingContext ? undefined : subtaskUi.startAdding}
-                        onRename={handleRename}
-                        onOpen={() => onSelect?.(task.id)}
-                        holdingContext={holdingContext}
-                    />
-                </div>
-            </div>
+            <CardActions
+                task={task}
+                isBoardCard={isBoardCard}
+                model={model}
+                isShared={access.isShared}
+                inList={isInList}
+                menu={{
+                    onAddSubtask: subtaskUi.startAdding,
+                    onRename: handleRename,
+                    onOpen: () => onSelect?.(task.id),
+                    holdingContext,
+                }}
+            />
 
             <RenameTaskDialog
                 taskId={isRenaming ? task.id : null}

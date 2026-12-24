@@ -39,6 +39,17 @@ function cloneDefinition(definition: FocusViewDefinition): FocusViewDefinition {
     };
 }
 
+function hydratedActiveDefinition(
+    state: Pick<FocusViewState, "activeDefinition" | "activePresetId" | "activeSavedViewId">,
+    savedView: FocusViewState["savedViews"][number] | null,
+    presetView: FocusViewState["savedViews"][number] | null,
+) {
+    if (savedView) return cloneDefinition(savedView.definition);
+    if (presetView) return cloneDefinition(presetView.definition);
+    if (state.activePresetId) return state.activeDefinition;
+    return state.activeSavedViewId ? null : state.activeDefinition;
+}
+
 export const useFocusViewStore = create<FocusViewState>()(
     persist(
         (set) => ({
@@ -67,15 +78,7 @@ export const useFocusViewStore = create<FocusViewState>()(
                     return {
                         savedViews: hydratedViews,
                         activeSavedViewId: activeSavedView?.id ?? null,
-                        activeDefinition: activeSavedView
-                            ? cloneDefinition(activeSavedView.definition)
-                            : activePresetView
-                              ? cloneDefinition(activePresetView.definition)
-                              : state.activePresetId
-                                ? state.activeDefinition
-                                : state.activeSavedViewId
-                                  ? null
-                                  : state.activeDefinition,
+                        activeDefinition: hydratedActiveDefinition(state, activeSavedView, activePresetView),
                         customDefinition:
                             activeSavedView && activeSavedView.source !== "preset"
                                 ? cloneDefinition(activeSavedView.definition)

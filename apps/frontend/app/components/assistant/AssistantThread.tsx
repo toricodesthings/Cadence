@@ -128,6 +128,77 @@ function MessageSegment({
     );
 }
 
+function threadPosition(
+    message: AssistantConversation["messages"][number],
+    index: number,
+    { messages, isStreaming }: AssistantConversation,
+    lastUserIndex: number,
+    lastAssistantIndex: number,
+) {
+    const isUser = message.role === "user";
+    const isLastAssistant = index === lastAssistantIndex;
+    const isLatestUser = isUser && index === lastUserIndex;
+    const live = isLastAssistant && !isStreaming;
+    return {
+        grouped: index > 0 && messages[index - 1].role === message.role,
+        isLastAssistant,
+        isLatestUser,
+        latest: isLatestUser || isLastAssistant,
+        failed: isUser && messageStatus(message) === "failed",
+        live,
+        answerable: live && index === messages.length - 1,
+        canEdit: isUser && !isStreaming,
+    };
+}
+
+function StreamError({
+    error,
+    conversation,
+}: {
+    error: NonNullable<AssistantConversation["streamError"]>;
+    conversation: AssistantConversation;
+}) {
+    const { handleRetry, imageError, sendWithoutImages, shareImages } = conversation;
+    const imageFix = imageErrorFix(imageError);
+    return (
+        <ChatErrorBubble
+            error={error}
+            onRetry={error.isRetryable ? handleRetry : undefined}
+            onSendWithoutImages={imageFix === "drop" ? sendWithoutImages : undefined}
+            onShareImages={imageFix === "share" ? shareImages : undefined}
+        />
+    );
+}
+
+function AwaitingReply({
+    awaiting,
+    reduceMotion,
+    assistantName,
+}: {
+    awaiting: boolean;
+    reduceMotion: boolean | null;
+    assistantName: string;
+}) {
+    return (
+        <AnimatePresence>
+            {awaiting ? (
+                <motion.div
+                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                    animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                    className="flex items-start gap-2.5"
+                >
+                    <ChatAvatar />
+                    <div className="rounded-[20px] rounded-tl-md border border-wash/[0.06] bg-panel-raised/70 px-4 py-3.5">
+                        <TypingDots name={assistantName} />
+                    </div>
+                </motion.div>
+            ) : null}
+        </AnimatePresence>
+    );
+}
+
 function ThreadMessage({
     message,
     index,
@@ -147,18 +218,18 @@ function ThreadMessage({
     userImage?: string | null;
     userInitial: string;
 }) {
-    const { messages, isStreaming, handleRetry, handleEdit, regenerateLocal, answerApproval, replyToQuestion } =
-        conversation;
+    const { handleRetry, handleEdit, regenerateLocal, answerApproval, replyToQuestion } = conversation;
     const isUser = message.role === "user";
     const segments = buildSegments(message.parts ?? []);
     if (!isUser && segments.length === 0) return null;
     const text = segments.flatMap((seg) => (seg.kind === "text" ? [seg.text] : [])).join("\n\n");
-    const grouped = index > 0 && messages[index - 1].role === message.role;
-    const isLastAssistant = index === lastAssistantIndex;
-    const isLatestUser = isUser && index === lastUserIndex;
-    const failed = isUser && messageStatus(message) === "failed";
-    const live = isLastAssistant && !isStreaming;
-    const answerable = live && index === messages.length - 1;
+    const { grouped, isLastAssistant, isLatestUser, latest, failed, live, answerable, canEdit } = threadPosition(
+        message,
+        index,
+        conversation,
+        lastUserIndex,
+        lastAssistantIndex,
+    );
 
     const meta = failed ? (
         <span className="text-[11px] text-twilight-text-muted">
@@ -176,9 +247,9 @@ function ThreadMessage({
                 isUser={isUser}
                 text={text}
                 showAvatar={!grouped}
-                latest={isLatestUser || isLastAssistant}
+                latest={latest}
                 canRegenerate={live}
-                canEdit={isUser && !isStreaming}
+                canEdit={canEdit}
                 onRegenerate={() => regenerateLocal({ messageId: message.id })}
                 onSaveEdit={(next) => handleEdit(index, next)}
                 meta={meta}
@@ -224,9 +295,8 @@ export function AssistantThread({
     scrollToBottom: () => void;
     empty?: ReactNode;
 }) {
-    const { messages, status, handleRetry, streamError, imageError, sendWithoutImages, shareImages } = conversation;
+    const { messages, status, streamError } = conversation;
     const reduceMotion = useReducedMotion();
-    const imageFix = imageErrorFix(imageError);
     const { lastUserIndex, lastAssistantIndex, awaitingReply, receiptState } = useMemo(
         () => describeThread(messages, status),
         [messages, status],
@@ -261,31 +331,9 @@ export function AssistantThread({
                         ))}
                     </AnimatePresence>
 
-                    {streamError ? (
-                        <ChatErrorBubble
-                            error={streamError}
-                            onRetry={streamError.isRetryable ? handleRetry : undefined}
-                            onSendWithoutImages={imageFix === "drop" ? sendWithoutImages : undefined}
-                            onShareImages={imageFix === "share" ? shareImages : undefined}
-                        />
-                    ) : null}
+                    {streamError ? <StreamError error={streamError} conversation={conversation} /> : null}
 
-                    <AnimatePresence>
-                        {awaitingReply ? (
-                            <motion.div
-                                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-                                animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                                exit={{ opacity: 0 }}
-                                transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-                                className="flex items-start gap-2.5"
-                            >
-                                <ChatAvatar />
-                                <div className="rounded-[20px] rounded-tl-md border border-wash/[0.06] bg-panel-raised/70 px-4 py-3.5">
-                                    <TypingDots name={assistantName} />
-                                </div>
-                            </motion.div>
-                        ) : null}
-                    </AnimatePresence>
+                    <AwaitingReply awaiting={awaitingReply} reduceMotion={reduceMotion} assistantName={assistantName} />
                 </div>
             </ScrollArea.Pane>
 

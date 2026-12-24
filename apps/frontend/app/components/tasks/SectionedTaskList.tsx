@@ -36,6 +36,60 @@ interface SectionedTaskListProps {
     hideEmptySections?: boolean;
 }
 
+function useFoldedSections(projectId: string | null) {
+    const [foldedRaw, setFoldedRaw] = useDeviceValue("cadence-fold:list-sections");
+    const collapsedSections = useMemo(() => {
+        try {
+            return new Set<string>(foldedRaw ? (JSON.parse(foldedRaw) as string[]) : []);
+        } catch {
+            return new Set<string>();
+        }
+    }, [foldedRaw]);
+    const toggleCollapse = useCallback(
+        (sectionId: string) => {
+            const next = new Set(collapsedSections);
+            if (next.has(sectionId)) next.delete(sectionId);
+            else next.add(sectionId);
+            setFoldedRaw(next.size ? JSON.stringify([...next]) : null);
+        },
+        [collapsedSections, setFoldedRaw],
+    );
+    return { collapsedSections, toggleCollapse, ungroupedKey: `ungrouped:${projectId ?? "none"}` };
+}
+
+function useSectionAbilities(projectId: string | null, onManageSections: SectionedTaskListProps["onManageSections"]) {
+    const shell = useShellMode();
+    const access = useListAccess(projectId);
+    const inlineAdd = !shell.isCompact && access.canEdit;
+    const manageInSheet = shell.isCompact && access.canEdit && onManageSections;
+    const addSectionChip = manageInSheet ? (
+        <div className="mt-2">
+            <ManageSectionsButton wide onClick={() => onManageSections("")} />
+        </div>
+    ) : null;
+    const draggable = !manageInSheet && access.canEdit;
+    return { shell, access, inlineAdd, manageInSheet, addSectionChip, draggable };
+}
+
+function sectionStyles(compact: boolean) {
+    if (!compact) {
+        return {
+            sectionSurfaceClass: "",
+            titleClass: "text-[13px] font-display font-semibold uppercase tracking-[0.16em] text-twilight-text",
+            lineClass: "flex-1 h-px bg-gradient-to-r from-twilight-border/20 to-transparent",
+            sectionIcon: null,
+            inlineAddClass: "mt-2",
+        };
+    }
+    return {
+        sectionSurfaceClass: "mt-2",
+        titleClass: "text-[12px] font-semibold uppercase tracking-[0.18em] text-twilight-text",
+        lineClass: "h-px flex-1 bg-gradient-to-r from-wash/[0.08] via-twilight-border/20 to-transparent",
+        sectionIcon: <Columns3 size={14} aria-hidden="true" className="shrink-0 text-twilight-text-soft" />,
+        inlineAddClass: "mt-3",
+    };
+}
+
 export function SectionedTaskList({
     tasks,
     projectId = null,
@@ -48,39 +102,16 @@ export function SectionedTaskList({
     hideEmptySections = false,
 }: SectionedTaskListProps) {
     const { sections, createSection, updateSection, deleteSection, reorder } = useSectionEditing(projectId);
-    const shell = useShellMode();
-    const access = useListAccess(projectId);
+    const { shell, access, inlineAdd, manageInSheet, addSectionChip, draggable } = useSectionAbilities(
+        projectId,
+        onManageSections,
+    );
     const sensors = useSortSensors();
-    const inlineAdd = !shell.isCompact && access.canEdit;
-    const manageInSheet = shell.isCompact && access.canEdit && onManageSections;
-    const addSectionChip = manageInSheet ? (
-        <div className="mt-2">
-            <ManageSectionsButton wide onClick={() => onManageSections("")} />
-        </div>
-    ) : null;
 
-    const [foldedRaw, setFoldedRaw] = useDeviceValue("cadence-fold:list-sections");
-    const collapsedSections = useMemo(() => {
-        try {
-            return new Set<string>(foldedRaw ? (JSON.parse(foldedRaw) as string[]) : []);
-        } catch {
-            return new Set<string>();
-        }
-    }, [foldedRaw]);
+    const { collapsedSections, toggleCollapse, ungroupedKey } = useFoldedSections(projectId);
     const [editingSection, setEditingSection] = useState<string | null>(null);
 
-    const ungroupedKey = `ungrouped:${projectId ?? "none"}`;
     const ungroupedFolded = collapsedSections.has(ungroupedKey);
-
-    const toggleCollapse = useCallback(
-        (sectionId: string) => {
-            const next = new Set(collapsedSections);
-            if (next.has(sectionId)) next.delete(sectionId);
-            else next.add(sectionId);
-            setFoldedRaw(next.size ? JSON.stringify([...next]) : null);
-        },
-        [collapsedSections, setFoldedRaw],
-    );
 
     const { ungroupedTasks, sectionTaskMap } = useMemo(() => groupTasksBySection(tasks), [tasks]);
 
@@ -97,7 +128,6 @@ export function SectionedTaskList({
     };
 
     const hasCustomSections = sections.length > 0;
-    const draggable = !manageInSheet && access.canEdit;
     const onSectionDragEnd = ({ active, over }: DragEndEvent) => {
         if (!over || active.id === over.id) return;
         reorder.moveTo(
@@ -124,17 +154,8 @@ export function SectionedTaskList({
         );
     }
 
-    const sectionSurfaceClass = shell.isCompact ? "mt-2" : "";
-    const titleClass = shell.isCompact
-        ? "text-[12px] font-semibold uppercase tracking-[0.18em] text-twilight-text"
-        : "text-[13px] font-display font-semibold uppercase tracking-[0.16em] text-twilight-text";
-    const lineClass = shell.isCompact
-        ? "h-px flex-1 bg-gradient-to-r from-wash/[0.08] via-twilight-border/20 to-transparent"
-        : "flex-1 h-px bg-gradient-to-r from-twilight-border/20 to-transparent";
-    const sectionIcon = shell.isCompact ? (
-        <Columns3 size={14} aria-hidden="true" className="shrink-0 text-twilight-text-soft" />
-    ) : null;
-    const inlineAddClass = shell.isCompact ? "mt-3" : "mt-2";
+    const styles = sectionStyles(shell.isCompact);
+    const { sectionSurfaceClass, titleClass, lineClass, sectionIcon, inlineAddClass } = styles;
     const Block = draggable ? SortableSection : PlainSection;
     const wrapSections = (blocks: React.ReactNode) =>
         draggable ? (
@@ -149,54 +170,20 @@ export function SectionedTaskList({
 
     return (
         <div className={`flex flex-col gap-3 ${shell.isCompact ? "pb-2" : "gap-1"}`}>
-            {(ungroupedTasks.length > 0 || hasCustomSections) && (
-                <Reveal open={!(hideEmptySections && ungroupedTasks.length === 0)}>
-                    <div className={shell.isCompact ? sectionSurfaceClass : "mt-4"}>
-                        <div className="flex items-center gap-2 group">
-                            <Tip label={ungroupedFolded ? "Expand" : "Collapse"}>
-                                <button
-                                    type="button"
-                                    onClick={() => toggleCollapse(ungroupedKey)}
-                                    className="flex min-w-0 items-center gap-2 py-1.5 text-left cursor-pointer"
-                                    aria-expanded={!ungroupedFolded}
-                                >
-                                    <ChevronRight
-                                        size={14}
-                                        aria-hidden="true"
-                                        className={`shrink-0 text-twilight-text-soft transition-transform duration-200 motion-reduce:transition-none ${ungroupedFolded ? "" : "rotate-90"}`}
-                                    />
-                                    {sectionIcon}
-                                    <span className={titleClass}>Unsectioned</span>
-                                    <span className="text-[12px] text-twilight-text-soft/90 tabular-nums">
-                                        {ungroupedTasks.length}
-                                    </span>
-                                </button>
-                            </Tip>
-
-                            <div className={lineClass} />
-                        </div>
-                        <Reveal open={!ungroupedFolded}>
-                            <TaskList
-                                className="mt-4"
-                                tasks={ungroupedTasks}
-                                selectedTaskId={selectedTaskId}
-                                onSelectTask={onSelectTask}
-                                rationaleByTaskId={rationaleByTaskId}
-                            />
-                            {showUngroupedAddTask && inlineAdd ? (
-                                <div className={inlineAddClass}>
-                                    <AddTaskInput
-                                        projectId={projectId ?? undefined}
-                                        tasks={ungroupedTasks}
-                                        compact
-                                        placeholder="Add unsectioned task..."
-                                    />
-                                </div>
-                            ) : null}
-                        </Reveal>
-                    </div>
-                </Reveal>
-            )}
+            <UngroupedSection
+                hideWhenEmpty={hideEmptySections}
+                compact={shell.isCompact}
+                folded={ungroupedFolded}
+                onToggle={() => toggleCollapse(ungroupedKey)}
+                styles={styles}
+                tasks={ungroupedTasks}
+                projectId={projectId}
+                showAddTask={showUngroupedAddTask}
+                inlineAdd={inlineAdd}
+                selectedTaskId={selectedTaskId}
+                onSelectTask={onSelectTask}
+                rationaleByTaskId={rationaleByTaskId}
+            />
 
             {wrapSections(
                 sections.map((section, index) => {
@@ -299,6 +286,80 @@ export function SectionedTaskList({
 
             {footer}
         </div>
+    );
+}
+
+type UngroupedSectionProps = Pick<SectionedTaskListProps, "selectedTaskId" | "onSelectTask" | "rationaleByTaskId"> & {
+    hideWhenEmpty: boolean;
+    compact: boolean;
+    folded: boolean;
+    onToggle: () => void;
+    styles: ReturnType<typeof sectionStyles>;
+    tasks: Task[];
+    projectId: string | null;
+    showAddTask: boolean;
+    inlineAdd: boolean;
+};
+
+function UngroupedSection({
+    hideWhenEmpty,
+    compact,
+    folded,
+    onToggle,
+    styles,
+    tasks,
+    projectId,
+    showAddTask,
+    inlineAdd,
+    selectedTaskId,
+    onSelectTask,
+    rationaleByTaskId,
+}: UngroupedSectionProps) {
+    return (
+        <Reveal open={!(hideWhenEmpty && tasks.length === 0)}>
+            <div className={compact ? styles.sectionSurfaceClass : "mt-4"}>
+                <div className="flex items-center gap-2 group">
+                    <Tip label={folded ? "Expand" : "Collapse"}>
+                        <button
+                            type="button"
+                            onClick={onToggle}
+                            className="flex min-w-0 items-center gap-2 py-1.5 text-left cursor-pointer"
+                            aria-expanded={!folded}
+                        >
+                            <ChevronRight
+                                size={14}
+                                aria-hidden="true"
+                                className={`shrink-0 text-twilight-text-soft transition-transform duration-200 motion-reduce:transition-none ${folded ? "" : "rotate-90"}`}
+                            />
+                            {styles.sectionIcon}
+                            <span className={styles.titleClass}>Unsectioned</span>
+                            <span className="text-[12px] text-twilight-text-soft/90 tabular-nums">{tasks.length}</span>
+                        </button>
+                    </Tip>
+
+                    <div className={styles.lineClass} />
+                </div>
+                <Reveal open={!folded}>
+                    <TaskList
+                        className="mt-4"
+                        tasks={tasks}
+                        selectedTaskId={selectedTaskId}
+                        onSelectTask={onSelectTask}
+                        rationaleByTaskId={rationaleByTaskId}
+                    />
+                    {showAddTask && inlineAdd ? (
+                        <div className={styles.inlineAddClass}>
+                            <AddTaskInput
+                                projectId={projectId ?? undefined}
+                                tasks={tasks}
+                                compact
+                                placeholder="Add unsectioned task..."
+                            />
+                        </div>
+                    ) : null}
+                </Reveal>
+            </div>
+        </Reveal>
     );
 }
 

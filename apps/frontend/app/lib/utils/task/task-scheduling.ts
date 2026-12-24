@@ -78,6 +78,20 @@ function formatWeekdayLabel(byDay: string | null | undefined) {
     return `${labels.slice(0, -1).join(", ")} & ${labels.at(-1)}`;
 }
 
+function cadenceLabelOf(freq: string | undefined, interval: number, weekdayLabel: string | null) {
+    if (freq === "DAILY") return interval > 1 ? `Repeats every ${interval} days` : "Repeats daily";
+    if (freq === "MONTHLY") return "Repeats monthly";
+    if (freq !== "WEEKLY") return "Repeats";
+    const every = interval === 2 ? "every other week" : interval > 2 ? `every ${interval} weeks` : null;
+    if (every) return `Repeats ${every}${weekdayLabel ? ` on ${weekdayLabel}` : ""}`;
+    return weekdayLabel ? `Repeats ${weekdayLabel}` : "Repeats weekly";
+}
+
+function timeRangeLabel({ scheduledStart, scheduledEnd }: Pick<Task, "scheduledStart" | "scheduledEnd">) {
+    if (!scheduledStart) return null;
+    return `${formatTime(scheduledStart)}${scheduledEnd ? ` – ${formatTime(scheduledEnd)}` : ""}`;
+}
+
 export function getTaskRecurrenceSummary(
     task: Pick<Task, "recurrenceRule" | "scheduledStart" | "scheduledEnd">,
 ): TaskRecurrenceSummary | null {
@@ -88,22 +102,8 @@ export function getTaskRecurrenceSummary(
     const weekdayLabel = formatWeekdayLabel(parts.get("BYDAY"));
     const until = untilOf(task.recurrenceRule, getUserZone());
     const endLabel = until ? formatShortDate(until) : null;
-    const timeLabel = task.scheduledStart
-        ? `${formatTime(task.scheduledStart)}${task.scheduledEnd ? ` – ${formatTime(task.scheduledEnd)}` : ""}`
-        : null;
-
-    const interval = Number(parts.get("INTERVAL") ?? 1);
-    let cadenceLabel = "Repeats";
-    if (freq === "DAILY") cadenceLabel = interval > 1 ? `Repeats every ${interval} days` : "Repeats daily";
-    if (freq === "WEEKLY") {
-        const every = interval === 2 ? "every other week" : interval > 2 ? `every ${interval} weeks` : null;
-        cadenceLabel = every
-            ? `Repeats ${every}${weekdayLabel ? ` on ${weekdayLabel}` : ""}`
-            : weekdayLabel
-              ? `Repeats ${weekdayLabel}`
-              : "Repeats weekly";
-    }
-    if (freq === "MONTHLY") cadenceLabel = "Repeats monthly";
+    const timeLabel = timeRangeLabel(task);
+    const cadenceLabel = cadenceLabelOf(freq, Number(parts.get("INTERVAL") ?? 1), weekdayLabel);
 
     const detailParts = [
         weekdayLabel ? `every ${weekdayLabel}` : null,
@@ -222,17 +222,15 @@ export type UseTasksFilterInput = Pick<TaskListQueryInput, "state" | "projectId"
     hasNoDate?: boolean;
 };
 
+const queryFlag = (value: boolean) => (value ? ("true" as const) : ("false" as const));
+
 export function buildTasksQuery(filters: UseTasksFilterInput) {
     return {
         ...(filters.state && { state: filters.state }),
         ...(filters.projectId && { projectId: filters.projectId }),
         ...(filters.range && { from: filters.range.from, to: filters.range.to }),
-        ...(filters.hasNoProject !== undefined && {
-            hasNoProject: filters.hasNoProject ? ("true" as const) : ("false" as const),
-        }),
-        ...(filters.hasNoDate !== undefined && {
-            hasNoDate: filters.hasNoDate ? ("true" as const) : ("false" as const),
-        }),
+        ...(filters.hasNoProject !== undefined && { hasNoProject: queryFlag(filters.hasNoProject) }),
+        ...(filters.hasNoDate !== undefined && { hasNoDate: queryFlag(filters.hasNoDate) }),
         ...(filters.effectiveOnOrBeforeDate && { effectiveOnOrBeforeDate: filters.effectiveOnOrBeforeDate }),
         ...(filters.limit !== undefined && { limit: String(filters.limit) }),
         ...(filters.offset !== undefined && { offset: String(filters.offset) }),

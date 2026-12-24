@@ -17,13 +17,21 @@ import { useUtilityNavigation } from "../hooks/ui/use-utility-navigation";
 import { MainLayout } from "../components/layout/MainLayout";
 import { NAV_GROUP, NavigationRow } from "../components/layout/NavigationRow";
 
+function profileNameOf(
+    settings: ReturnType<typeof useSettings>["data"],
+    session: ReturnType<typeof useAuthState>["session"],
+) {
+    return settings?.profile?.name?.trim() || session?.user?.name?.trim();
+}
+
 function ProfileCard({ onOpen }: { onOpen: () => void }) {
     const { session } = useAuthState();
     const { data: settings } = useSettings();
-    const profileName = settings?.profile?.name?.trim() || session?.user?.name?.trim();
+    const profileName = profileNameOf(settings, session);
+    const email = session?.user?.email;
     const name = profileName?.split(" ")[0]?.trim() || "there";
     const image = useMyPicture();
-    const initial = (profileName || session?.user?.email || "U")[0]!.toUpperCase();
+    const initial = (profileName || email || "U")[0]!.toUpperCase();
 
     return (
         <button
@@ -43,9 +51,7 @@ function ProfileCard({ onOpen }: { onOpen: () => void }) {
                 <span className="truncate font-display text-lg font-semibold text-twilight-text">
                     Hey, <span className="text-accent-primary">{name}</span>
                 </span>
-                {session?.user?.email && (
-                    <span className="truncate text-[13px] text-twilight-text-soft">{session.user.email}</span>
-                )}
+                {email && <span className="truncate text-[13px] text-twilight-text-soft">{email}</span>}
             </span>
             <ChevronRight size={18} className="shrink-0 text-twilight-text-soft" aria-hidden="true" />
         </button>
@@ -56,6 +62,8 @@ export default function BrowsePage() {
     const { openSettings } = useUtilityNavigation();
     const { data: userSettings } = useSettings();
     const { sync, isSyncing } = useWorkspaceSync();
+    const showCompleted = !userSettings?.tasks?.hideCompleted;
+    const showTrash = !userSettings?.tasks?.hideTrash;
 
     return (
         <MainLayout
@@ -94,14 +102,14 @@ export default function BrowsePage() {
                         </NavigationRow>
                     </nav>
 
-                    {(!userSettings?.tasks?.hideCompleted || !userSettings?.tasks?.hideTrash) && (
+                    {(showCompleted || showTrash) && (
                         <nav aria-label="Archive" className={NAV_GROUP}>
-                            {!userSettings?.tasks?.hideCompleted && (
+                            {showCompleted && (
                                 <NavigationRow to="/completed" icon={CheckCircle2}>
                                     Completed
                                 </NavigationRow>
                             )}
-                            {!userSettings?.tasks?.hideTrash && (
+                            {showTrash && (
                                 <NavigationRow to="/trash" icon={Trash2}>
                                     Trash
                                 </NavigationRow>

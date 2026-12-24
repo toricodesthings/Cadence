@@ -86,6 +86,169 @@ function FeatureGuide({
     );
 }
 
+type DirectoryProps = {
+    feature: HelpFeature | undefined;
+    isDesktop: boolean;
+    isPhone: boolean;
+    narrowDirectory: boolean;
+    setSearch: (search: string) => void;
+};
+
+type HelpGroupView = { id: string; title: string; features: readonly HelpFeature[] };
+
+function pageHeader(isPhone: boolean, headingRef: RefObject<HTMLHeadingElement | null>) {
+    return (
+        <header className={isPhone ? "sr-only" : "mb-10"}>
+            <div className="mb-4 flex items-center gap-2 text-accent-primary">
+                <LifeBuoy size={17} aria-hidden="true" />
+                <span className="text-xs font-medium">A little guidance</span>
+            </div>
+            <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className={`w-fit rounded-lg font-display font-semibold tracking-tight text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${isPhone ? "text-3xl" : "text-4xl"}`}
+            >
+                Help & Feedback
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-twilight-text-soft">
+                Find your way around Cadence, one thing at a time.
+            </p>
+        </header>
+    );
+}
+
+function helpGroup({
+    group,
+    feature,
+    isDesktop,
+    isPhone,
+    narrowDirectory,
+    setSearch,
+}: DirectoryProps & { group: HelpGroupView }) {
+    const spotlight = group.id === "intelligence" && !feature;
+    const spread = spotlight && !isPhone;
+    return (
+        <div key={group.id} className={spread ? `mt-3 ${isDesktop ? "col-span-3" : "col-span-2"}` : undefined}>
+            <h3
+                className={
+                    spotlight
+                        ? "mb-3 px-3 font-display text-2xl font-medium tracking-tight text-twilight-text"
+                        : "mb-3 px-3 text-xs font-medium text-twilight-text-muted"
+                }
+            >
+                {group.title}
+            </h3>
+            {spotlight && (
+                <p className="mb-5 px-3 text-sm leading-6 text-twilight-text-soft">
+                    The quiet help behind your words, your choices, and your planning.
+                </p>
+            )}
+            <div
+                className={`${narrowDirectory ? "space-y-1" : "surface-card rounded-2xl p-1.5"} ${spread ? `grid ${isDesktop ? "grid-cols-3" : "grid-cols-2"}` : ""}`}
+            >
+                {group.features.map((item) => (
+                    <FeatureLink
+                        key={item.id}
+                        feature={item}
+                        selected={feature?.id === item.id}
+                        compact={narrowDirectory}
+                        onClick={() => setSearch("")}
+                    />
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function directory({
+    feature,
+    groups,
+    search,
+    setSearch,
+    isDesktop,
+    isPhone,
+    narrowDirectory,
+}: DirectoryProps & { groups: HelpGroupView[]; search: string }) {
+    return (
+        <nav aria-label="Help features" className="min-w-0">
+            {!feature && (
+                <div className={`mb-6 flex gap-4 ${isDesktop ? "items-center justify-between" : "flex-col"}`}>
+                    <h2 className="font-display text-2xl font-medium tracking-tight text-twilight-text">
+                        What would you like a hand with?
+                    </h2>
+                    <SearchField
+                        value={search}
+                        onValueChange={setSearch}
+                        aria-label="Find a feature"
+                        placeholder="Find a feature…"
+                        className={isDesktop ? "w-64 shrink-0" : "w-full"}
+                    />
+                </div>
+            )}
+            {feature && (
+                <SearchField
+                    value={search}
+                    onValueChange={setSearch}
+                    aria-label="Find a feature"
+                    placeholder="Find a feature…"
+                    className="mb-5"
+                />
+            )}
+            <div
+                className={
+                    !feature && !isPhone
+                        ? `grid items-start gap-5 ${isDesktop ? "grid-cols-3" : "grid-cols-2"}`
+                        : "space-y-6"
+                }
+            >
+                {groups.map((group) => helpGroup({ group, feature, isDesktop, isPhone, narrowDirectory, setSearch }))}
+            </div>
+            {groups.length === 0 && (
+                <div className="surface-card rounded-2xl p-6" role="status">
+                    <p className="text-sm text-twilight-text">No features match “{search}”.</p>
+                    <Button variant="ghost" onClick={() => setSearch("")} className="mt-2 -ml-3 px-3">
+                        Show all features
+                    </Button>
+                </div>
+            )}
+        </nav>
+    );
+}
+
+function feedbackSection(isDesktop: boolean) {
+    return (
+        <section
+            aria-labelledby="help-feedback-title"
+            className={`surface-card flex gap-6 rounded-3xl p-6 sm:p-8 ${isDesktop ? "items-center justify-between" : "flex-col"}`}
+        >
+            <div className="flex min-w-0 items-start gap-4">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-primary/10 text-accent-primary">
+                    <MessageSquareQuote size={21} aria-hidden="true" />
+                </span>
+                <div>
+                    <h2
+                        id="help-feedback-title"
+                        className="font-display text-2xl font-medium tracking-tight text-twilight-text"
+                    >
+                        Feedback
+                    </h2>
+                    <p id="help-feedback-status" className="mt-2 max-w-md text-sm leading-6 text-twilight-text-soft">
+                        Something could feel easier? A place to share ideas and report problems is coming soon.
+                    </p>
+                </div>
+            </div>
+            <Button
+                variant="secondary"
+                disabled
+                aria-describedby="help-feedback-status"
+                className="shrink-0 self-start"
+            >
+                Share feedback
+            </Button>
+        </section>
+    );
+}
+
 export function HelpPage() {
     const [params] = useSearchParams();
     const feature = HELP_FEATURES.find((item) => item.id === params.get("feature"));
@@ -94,7 +257,8 @@ export function HelpPage() {
     const { isDesktop, isPhone } = useShellMode();
     const headingRef = useRef<HTMLHeadingElement>(null);
     const guideHeadingRef = useRef<HTMLHeadingElement>(null);
-    const previousFeature = useRef(feature?.id);
+    const featureId = feature?.id;
+    const previousFeature = useRef(featureId);
     const narrowDirectory = isDesktop && Boolean(feature);
     const showDirectory = isDesktop || !feature;
     const query = search.trim().toLowerCase();
@@ -106,7 +270,6 @@ export function HelpPage() {
         ),
     })).filter((group) => group.features.length > 0);
 
-    const featureId = feature?.id;
     useEffect(() => {
         if (previousFeature.current === featureId) return;
         previousFeature.current = featureId;
@@ -118,22 +281,7 @@ export function HelpPage() {
     return (
         <ScrollAreaWrapper>
             <PageContent width="wide" verticalPadding="none" className={`safe-bottom ${isPhone ? "py-6" : "py-10"}`}>
-                <header className={isPhone ? "sr-only" : "mb-10"}>
-                    <div className="mb-4 flex items-center gap-2 text-accent-primary">
-                        <LifeBuoy size={17} aria-hidden="true" />
-                        <span className="text-xs font-medium">A little guidance</span>
-                    </div>
-                    <h1
-                        ref={headingRef}
-                        tabIndex={-1}
-                        className={`w-fit rounded-lg font-display font-semibold tracking-tight text-twilight-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${isPhone ? "text-3xl" : "text-4xl"}`}
-                    >
-                        Help & Feedback
-                    </h1>
-                    <p className="mt-3 max-w-xl text-sm leading-6 text-twilight-text-soft">
-                        Find your way around Cadence, one thing at a time.
-                    </p>
-                </header>
+                {pageHeader(isPhone, headingRef)}
 
                 <section aria-label="Feature help" className="mb-10">
                     {feature && (
@@ -149,93 +297,8 @@ export function HelpPage() {
                             narrowDirectory ? "grid grid-cols-[15rem_minmax(0,1fr)] items-start gap-8" : "space-y-5"
                         }
                     >
-                        {showDirectory && (
-                            <nav aria-label="Help features" className="min-w-0">
-                                {!feature && (
-                                    <div
-                                        className={`mb-6 flex gap-4 ${isDesktop ? "items-center justify-between" : "flex-col"}`}
-                                    >
-                                        <h2 className="font-display text-2xl font-medium tracking-tight text-twilight-text">
-                                            What would you like a hand with?
-                                        </h2>
-                                        <SearchField
-                                            value={search}
-                                            onValueChange={setSearch}
-                                            aria-label="Find a feature"
-                                            placeholder="Find a feature…"
-                                            className={isDesktop ? "w-64 shrink-0" : "w-full"}
-                                        />
-                                    </div>
-                                )}
-                                {feature && (
-                                    <SearchField
-                                        value={search}
-                                        onValueChange={setSearch}
-                                        aria-label="Find a feature"
-                                        placeholder="Find a feature…"
-                                        className="mb-5"
-                                    />
-                                )}
-                                <div
-                                    className={
-                                        !feature && !isPhone
-                                            ? `grid items-start gap-5 ${isDesktop ? "grid-cols-3" : "grid-cols-2"}`
-                                            : "space-y-6"
-                                    }
-                                >
-                                    {groups.map((group) => (
-                                        <div
-                                            key={group.id}
-                                            className={
-                                                group.id === "intelligence" && !feature && !isPhone
-                                                    ? `mt-3 ${isDesktop ? "col-span-3" : "col-span-2"}`
-                                                    : undefined
-                                            }
-                                        >
-                                            <h3
-                                                className={
-                                                    group.id === "intelligence" && !feature
-                                                        ? "mb-3 px-3 font-display text-2xl font-medium tracking-tight text-twilight-text"
-                                                        : "mb-3 px-3 text-xs font-medium text-twilight-text-muted"
-                                                }
-                                            >
-                                                {group.title}
-                                            </h3>
-                                            {group.id === "intelligence" && !feature && (
-                                                <p className="mb-5 px-3 text-sm leading-6 text-twilight-text-soft">
-                                                    The quiet help behind your words, your choices, and your planning.
-                                                </p>
-                                            )}
-                                            <div
-                                                className={`${narrowDirectory ? "space-y-1" : "surface-card rounded-2xl p-1.5"} ${group.id === "intelligence" && !feature && !isPhone ? `grid ${isDesktop ? "grid-cols-3" : "grid-cols-2"}` : ""}`}
-                                            >
-                                                {group.features.map((item) => (
-                                                    <FeatureLink
-                                                        key={item.id}
-                                                        feature={item}
-                                                        selected={feature?.id === item.id}
-                                                        compact={narrowDirectory}
-                                                        onClick={() => setSearch("")}
-                                                    />
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                                {groups.length === 0 && (
-                                    <div className="surface-card rounded-2xl p-6" role="status">
-                                        <p className="text-sm text-twilight-text">No features match “{search}”.</p>
-                                        <Button
-                                            variant="ghost"
-                                            onClick={() => setSearch("")}
-                                            className="mt-2 -ml-3 px-3"
-                                        >
-                                            Show all features
-                                        </Button>
-                                    </div>
-                                )}
-                            </nav>
-                        )}
+                        {showDirectory &&
+                            directory({ feature, groups, search, setSearch, isDesktop, isPhone, narrowDirectory })}
                         {feature && featureGroup && (
                             <FeatureGuide
                                 feature={feature}
@@ -246,38 +309,7 @@ export function HelpPage() {
                     </div>
                 </section>
 
-                <section
-                    aria-labelledby="help-feedback-title"
-                    className={`surface-card flex gap-6 rounded-3xl p-6 sm:p-8 ${isDesktop ? "items-center justify-between" : "flex-col"}`}
-                >
-                    <div className="flex min-w-0 items-start gap-4">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-primary/10 text-accent-primary">
-                            <MessageSquareQuote size={21} aria-hidden="true" />
-                        </span>
-                        <div>
-                            <h2
-                                id="help-feedback-title"
-                                className="font-display text-2xl font-medium tracking-tight text-twilight-text"
-                            >
-                                Feedback
-                            </h2>
-                            <p
-                                id="help-feedback-status"
-                                className="mt-2 max-w-md text-sm leading-6 text-twilight-text-soft"
-                            >
-                                Something could feel easier? A place to share ideas and report problems is coming soon.
-                            </p>
-                        </div>
-                    </div>
-                    <Button
-                        variant="secondary"
-                        disabled
-                        aria-describedby="help-feedback-status"
-                        className="shrink-0 self-start"
-                    >
-                        Share feedback
-                    </Button>
-                </section>
+                {feedbackSection(isDesktop)}
             </PageContent>
         </ScrollAreaWrapper>
     );

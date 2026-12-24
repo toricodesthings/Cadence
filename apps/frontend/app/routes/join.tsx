@@ -266,6 +266,42 @@ function AcceptRoutine({
     );
 }
 
+function inviteTitle(data: ReturnType<typeof useInvitePreview>["data"]) {
+    if (data?.kind === "event") return "A shared date · Cadence";
+    if (data?.kind === "routine") return "A shared routine · Cadence";
+    return "Join a list · Cadence";
+}
+
+type Invite = ReturnType<typeof useInvitePreview>["data"];
+
+function alreadyEventOf(data: Invite, events: ReturnType<typeof usePersonalEvents>["items"], userId?: string) {
+    return data?.kind === "event" && (data.ownerId === userId || events.some((e) => e.id === data.eventId));
+}
+
+function alreadyRoutineOf(data: Invite, habits: ReturnType<typeof useAllHabits>["data"], userId?: string) {
+    return data?.kind === "routine" && (data.ownerId === userId || habits?.some((h) => h.id === data.routineId));
+}
+
+function alreadyJoined(
+    data: Invite,
+    projects: ReturnType<typeof useProjects>["data"],
+    events: ReturnType<typeof usePersonalEvents>["items"],
+    habits: ReturnType<typeof useAllHabits>["data"],
+    userId: string | undefined,
+) {
+    const alreadyListId = data?.kind === "list" && projects?.some((p) => p.id === data.listId) ? data.listId : null;
+    const alreadyEvent = alreadyEventOf(data, events, userId);
+    const alreadyRoutine = alreadyRoutineOf(data, habits, userId);
+    const redirecting = Boolean(alreadyListId || alreadyEvent || alreadyRoutine);
+    return { alreadyListId, alreadyEvent, alreadyRoutine, redirecting };
+}
+
+function joinFailedMessage(kind: NonNullable<ReturnType<typeof useInvitePreview>["data"]>["kind"]) {
+    if (kind === "event") return "Couldn't add this date";
+    if (kind === "routine") return "Couldn't add this routine";
+    return "Couldn't join the list";
+}
+
 export default function JoinRoute() {
     const { token } = useParams();
     const { pathname } = useLocation();
@@ -278,15 +314,7 @@ export default function JoinRoute() {
     const { data: habits } = useAllHabits();
     const join = useJoinInvite();
 
-    const data = preview.data;
-    const kind = data?.kind;
-    useDocumentTitle(
-        kind === "event"
-            ? "A shared date · Cadence"
-            : kind === "routine"
-              ? "A shared routine · Cadence"
-              : "Join a list · Cadence",
-    );
+    useDocumentTitle(inviteTitle(preview.data));
 
     useEffect(() => {
         if (authReady && !isAuthenticated) {
@@ -294,11 +322,13 @@ export default function JoinRoute() {
         }
     }, [authReady, isAuthenticated, navigate, pathname]);
 
-    const alreadyListId = data?.kind === "list" && projects?.some((p) => p.id === data.listId) ? data.listId : null;
-    const alreadyEvent =
-        data?.kind === "event" && (data.ownerId === session?.user.id || events.some((e) => e.id === data.eventId));
-    const alreadyRoutine =
-        data?.kind === "routine" && (data.ownerId === session?.user.id || habits?.some((h) => h.id === data.routineId));
+    const { alreadyListId, alreadyEvent, alreadyRoutine, redirecting } = alreadyJoined(
+        preview.data,
+        projects,
+        events,
+        habits,
+        session?.user.id,
+    );
 
     useEffect(() => {
         if (alreadyListId) navigate(`/project/${alreadyListId}`, { replace: true });
@@ -306,7 +336,7 @@ export default function JoinRoute() {
         else if (alreadyRoutine) navigate("/routines", { replace: true });
     }, [alreadyListId, alreadyEvent, alreadyRoutine, navigate]);
 
-    if (!authReady || !isAuthenticated || preview.isPending || alreadyListId || alreadyEvent || alreadyRoutine) {
+    if (!authReady || !isAuthenticated || preview.isPending || redirecting) {
         return <Loading />;
     }
     if (preview.isError || !preview.data) {
@@ -329,15 +359,7 @@ export default function JoinRoute() {
                 else if (joined.kind === "event") navigate("/events", { replace: true });
                 else navigate("/routines", { replace: true });
             },
-            onError: (err) =>
-                toastError(
-                    err,
-                    preview.data.kind === "event"
-                        ? "Couldn't add this date"
-                        : preview.data.kind === "routine"
-                          ? "Couldn't add this routine"
-                          : "Couldn't join the list",
-                ),
+            onError: (err) => toastError(err, joinFailedMessage(preview.data.kind)),
         });
 
     const common = { isPending: join.isPending, onDecline: () => navigate("/today"), onAccept: accept };

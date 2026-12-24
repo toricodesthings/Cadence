@@ -2,7 +2,7 @@ import { TaskRouteControls, useTaskRouteControls } from "../components/shared/Ta
 import { EmptyState } from "../components/tasks/EmptyState";
 import { useTaskIntelligence } from "../hooks/core/use-task-intelligence";
 import { useTaskDetailSelection } from "../hooks/ui/use-task-detail-selection";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { DayEventRows } from "../components/events/DayEventRows";
 export { RouteErrorBoundary as ErrorBoundary } from "../components/shared/RouteErrorBoundary";
@@ -30,7 +30,7 @@ import { useSectionNav } from "../hooks/ui/use-section-nav";
 import { useTagFilterStore } from "../stores/tag-filter-store";
 import { ActiveFilterBar } from "../components/shared/ActiveFilterBar";
 import { useFocusViewStore } from "../stores/focus-view-store";
-import { atLocal, wallTimeOf } from "@cadence/domain/time";
+import { atLocal, wallTimeOf, type LocalDate } from "@cadence/domain/time";
 import { dayOfInstant, nlpClock } from "../lib/utils/date-format";
 import { getUserZone, useToday } from "../lib/utils/user-zone";
 import {
@@ -47,6 +47,118 @@ import type { Task } from "@cadence/contracts/task";
 
 const ROUTINES_STORAGE_KEY = "cadence-today-hide-routines";
 const FIXED_STORAGE_KEY = "cadence-today-hide-fixed-column";
+
+function useTodayData(todayISO: LocalDate, activeTagId: string | null) {
+    const { data: tasks = [], isLoading: tasksLoading } = useTasks({
+        state: "ACTIVE",
+        effectiveOnOrBeforeDate: todayISO,
+    });
+    const { data: habits = [], isLoading: habitsLoading } = useHabitsRange({
+        start: todayISO,
+        end: todayISO,
+        enabled: !activeTagId,
+    });
+    const isLoading = tasksLoading || (!activeTagId && habitsLoading);
+    return { tasks, habits, isLoading };
+}
+
+function fixedSections({
+    items,
+    hidden,
+    compact,
+    onToggle,
+    onOpen,
+}: {
+    items: SpineItem[];
+    hidden: boolean;
+    compact: boolean;
+    onToggle: () => void;
+    onOpen: (item: SpineItem) => void;
+}) {
+    if (items.length === 0) return [];
+    const toggleLabel = hidden ? `Show ${items.length} fixed` : "Hide Fixed";
+    return [
+        {
+            key: "fixed",
+            title: "Fixed",
+            icon: CalendarClock,
+            accentClass: "text-moonlit",
+            count: items.length,
+            lineTint: "var(--color-moonlit)",
+            listFold: { open: !hidden, toggle: onToggle },
+            foldedPeek: <SpinePeek items={items} onOpen={onToggle} />,
+            boardHeaderAction: compact ? undefined : (
+                <EyeToggle hidden={hidden} label={toggleLabel} onToggle={onToggle} />
+            ),
+            boardCollapsed: !compact && hidden,
+            onBoardExpand: onToggle,
+            listContent: <DaySpine items={items} onOpen={onOpen} />,
+            boardContent: <SpineTimeline items={items} onOpen={onOpen} />,
+        },
+    ];
+}
+
+function routineSections({
+    total,
+    open,
+    hidden,
+    compact,
+    onToggle,
+    renderRoutines,
+}: {
+    total: number;
+    open: number;
+    hidden: boolean;
+    compact: boolean;
+    onToggle: () => void;
+    renderRoutines: () => ReactNode;
+}) {
+    if (total === 0) return [];
+    const collapsed = !compact && hidden;
+    const toggleLabel = hidden ? `Show ${total} routines` : "Hide routines";
+    return [
+        {
+            key: "routines",
+            title: "Routines",
+            icon: Flame,
+            accentClass: "text-moonlit",
+            count: collapsed ? total : open,
+            boardHeaderAction: compact ? undefined : (
+                <EyeToggle hidden={hidden} label={toggleLabel} onToggle={onToggle} />
+            ),
+            lineTint: "var(--color-moonlit)",
+            listFold: { open: !hidden, toggle: onToggle },
+            boardCollapsed: collapsed,
+            onBoardExpand: onToggle,
+            listContent: renderRoutines(),
+            boardContent: renderRoutines(),
+        },
+    ];
+}
+
+function inlineFit(compact: boolean, preview: ReactNode) {
+    if (compact || !preview) return null;
+    return (
+        <section
+            aria-labelledby="fit-today-heading"
+            className="surface-card mb-4 flex flex-col gap-3 rounded-[24px] p-4"
+        >
+            <h2 id="fit-today-heading" className="font-display text-base font-semibold text-twilight-text">
+                Fit into today’s gaps
+            </h2>
+            {preview}
+        </section>
+    );
+}
+
+function fitSheet(compact: boolean, open: boolean, onClose: () => void, preview: ReactNode) {
+    if (!compact) return null;
+    return (
+        <UtilitySheet title="Fit into today’s gaps" fit open={open} onClose={onClose}>
+            {preview ?? <span />}
+        </UtilitySheet>
+    );
+}
 
 export default function TodayRoute() {
     const shell = useShellMode();
@@ -75,16 +187,7 @@ export default function TodayRoute() {
     const { onNextSection, onPrevSection } = useSectionNav();
     useKeyboardShortcuts({ onNextSection, onPrevSection });
 
-    const { data: tasks = [], isLoading: tasksLoading } = useTasks({
-        state: "ACTIVE",
-        effectiveOnOrBeforeDate: todayISO,
-    });
-    const { data: habits = [], isLoading: habitsLoading } = useHabitsRange({
-        start: todayISO,
-        end: todayISO,
-        enabled: !activeTagId,
-    });
-    const isLoading = tasksLoading || (!activeTagId && habitsLoading);
+    const { tasks, habits, isLoading } = useTodayData(todayISO, activeTagId);
 
     const filteredTasks = useMemo(() => {
         let result = activeTagId ? tasks.filter((task) => task.tagIds?.includes(activeTagId)) : tasks;
@@ -190,7 +293,6 @@ export default function TodayRoute() {
         />
     );
 
-    const routinesHidden = !shell.isCompact && hideRoutines;
     const totalVisible = grouped.stillOpen.length + grouped.today.length + grouped.fixed.length + routinesCount;
 
     const renderTaskBucket = (tasks: Task[], cardVariant?: "list" | "board") => {
@@ -226,35 +328,14 @@ export default function TodayRoute() {
         );
     };
 
-    const routinesToggleLabel = hideRoutines ? `Show ${routinesCount} routines` : "Hide routines";
-    const routinesToggle = shell.isCompact ? undefined : (
-        <EyeToggle hidden={hideRoutines} label={routinesToggleLabel} onToggle={toggleRoutines} />
-    );
-
-    const fixedToggleLabel = hideFixed ? `Show ${spineItems.length} fixed` : "Hide Fixed";
-
     const sections = [
-        ...(spineItems.length > 0
-            ? [
-                  {
-                      key: "fixed",
-                      title: "Fixed",
-                      icon: CalendarClock,
-                      accentClass: "text-moonlit",
-                      count: spineItems.length,
-                      lineTint: "var(--color-moonlit)",
-                      listFold: { open: !hideFixed, toggle: toggleFixed },
-                      foldedPeek: <SpinePeek items={spineItems} onOpen={toggleFixed} />,
-                      boardHeaderAction: shell.isCompact ? undefined : (
-                          <EyeToggle hidden={hideFixed} label={fixedToggleLabel} onToggle={toggleFixed} />
-                      ),
-                      boardCollapsed: !shell.isCompact && hideFixed,
-                      onBoardExpand: toggleFixed,
-                      listContent: <DaySpine items={spineItems} onOpen={openSpineItem} />,
-                      boardContent: <SpineTimeline items={spineItems} onOpen={openSpineItem} />,
-                  },
-              ]
-            : []),
+        ...fixedSections({
+            items: spineItems,
+            hidden: hideFixed,
+            compact: shell.isCompact,
+            onToggle: toggleFixed,
+            onOpen: openSpineItem,
+        }),
         ...(grouped.stillOpen.length > 0
             ? [
                   {
@@ -283,24 +364,14 @@ export default function TodayRoute() {
                 </>
             ),
         },
-        ...(routinesCount > 0
-            ? [
-                  {
-                      key: "routines",
-                      title: "Routines",
-                      icon: Flame,
-                      accentClass: "text-moonlit",
-                      count: routinesHidden ? routinesCount : grouped.routinesOpen.length,
-                      boardHeaderAction: routinesToggle,
-                      lineTint: "var(--color-moonlit)",
-                      listFold: { open: !hideRoutines, toggle: toggleRoutines },
-                      boardCollapsed: routinesHidden,
-                      onBoardExpand: toggleRoutines,
-                      listContent: renderRoutines(),
-                      boardContent: renderRoutines(),
-                  },
-              ]
-            : []),
+        ...routineSections({
+            total: routinesCount,
+            open: grouped.routinesOpen.length,
+            hidden: hideRoutines,
+            compact: shell.isCompact,
+            onToggle: toggleRoutines,
+            renderRoutines,
+        }),
     ];
 
     return (
@@ -317,17 +388,7 @@ export default function TodayRoute() {
         >
             <PageContent width="default" className="shrink-0 pb-0 empty:hidden">
                 <ActiveFilterBar placement="body" />
-                {!shell.isCompact && fitPreview ? (
-                    <section
-                        aria-labelledby="fit-today-heading"
-                        className="surface-card mb-4 flex flex-col gap-3 rounded-[24px] p-4"
-                    >
-                        <h2 id="fit-today-heading" className="font-display text-base font-semibold text-twilight-text">
-                            Fit into today’s gaps
-                        </h2>
-                        {fitPreview}
-                    </section>
-                ) : null}
+                {inlineFit(shell.isCompact, fitPreview)}
                 {!isLoading && totalVisible === 0 ? <DayEventRows events={todayDayEvents} className="pb-2" /> : null}
             </PageContent>
             <BucketedRouteBody
@@ -338,16 +399,7 @@ export default function TodayRoute() {
                 empty="today"
             />
 
-            {shell.isCompact ? (
-                <UtilitySheet
-                    title="Fit into today’s gaps"
-                    fit
-                    open={fitDraft !== false}
-                    onClose={() => setFitDraft(false)}
-                >
-                    {fitPreview ?? <span />}
-                </UtilitySheet>
-            ) : null}
+            {fitSheet(shell.isCompact, fitDraft !== false, () => setFitDraft(false), fitPreview)}
 
             <PhoneTaskDetails selection={selection} ariaLabel="Today details" />
         </MainLayout>

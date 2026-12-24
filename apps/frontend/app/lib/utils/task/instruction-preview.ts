@@ -21,12 +21,17 @@ function timeParts(patch: InstructionPatch): string[] {
     return parts;
 }
 
+function listPath(patch: InstructionPatch, projects: Named[], sections: Named[]): string {
+    const list = patch.projectId ? (projects.find((p) => p.id === patch.projectId)?.name ?? "List") : null;
+    const section = patch.sectionId ? sections.find((s) => s.id === patch.sectionId)?.name : null;
+    return [list, section].filter(Boolean).join(" › ");
+}
+
 function placeParts(patch: InstructionPatch, { projects, tags, sections = [] }: Lookups): string[] {
     const parts: string[] = [];
     if (patch.waitingOn) parts.push(`Waiting on ${patch.waitingOn.trim()}`);
-    const list = patch.projectId ? (projects.find((p) => p.id === patch.projectId)?.name ?? "List") : null;
-    const section = patch.sectionId ? sections.find((s) => s.id === patch.sectionId)?.name : null;
-    if (list || section) parts.push([list, section].filter(Boolean).join(" › "));
+    const path = listPath(patch, projects, sections);
+    if (path) parts.push(path);
     for (const id of patch.addTagIds ?? []) parts.push(`#${tags.find((t) => t.id === id)?.name ?? "tag"}`);
     if (patch.priority) parts.push(`P${5 - patch.priority}`);
     return parts;

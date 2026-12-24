@@ -23,6 +23,10 @@ export type Attachment = AttachmentPreview &
     );
 export type ReadyAttachment = Extract<Attachment, { status: "ready" }>;
 
+function failureNotice(error: unknown) {
+    return error instanceof Error && error.message ? error.message : "Couldn’t attach that file.";
+}
+
 export function useChatAttachments({
     conversationId,
     imageAllowance,
@@ -101,7 +105,7 @@ export function useChatAttachments({
                     a.id === localId ? { ...a, status: "failed", imageId: undefined, blob: undefined } : a,
                 ),
             );
-            onNotice(error instanceof Error && error.message ? error.message : "Couldn’t attach that file.");
+            onNotice(failureNotice(error));
         }
     };
 

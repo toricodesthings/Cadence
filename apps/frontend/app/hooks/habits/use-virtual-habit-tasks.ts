@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useAuthState } from "../auth/use-auth-state";
 import { useHabitsRange } from "./use-habits";
 import type { Task } from "@cadence/contracts/task";
+import type { Habit } from "@cadence/contracts/habit";
 import { parseVirtualHabitId, routineTimeOn, timeMarksOn } from "@cadence/domain/repeats";
 import { isRoutineActiveForCallerOn } from "@cadence/domain/routine-turns";
 import type { LocalDate } from "@cadence/domain/time";
@@ -10,6 +11,10 @@ import { getUserZone, today } from "../../lib/utils/user-zone";
 
 export { parseVirtualHabitId };
 export type VirtualHabitTask = Task & { habitEmoji?: string | null; habitColor?: string | null };
+
+function turnHolderOn(habit: Habit, day: LocalDate) {
+    return habit.days?.[day]?.turn ?? habit.today?.turn ?? null;
+}
 
 export function useVirtualHabitTasks(options: { start: LocalDate; end: LocalDate; enabled: boolean }): Task[] {
     const { data: rawHabits = [] } = useHabitsRange(options);
@@ -24,7 +29,7 @@ export function useVirtualHabitTasks(options: { start: LocalDate; end: LocalDate
                     h.logs?.flatMap((l) => {
                         if (
                             !isRoutineActiveForCallerOn(
-                                { ...h, turnHolder: h.days?.[l.targetDate]?.turn ?? h.today?.turn ?? null },
+                                { ...h, turnHolder: turnHolderOn(h, l.targetDate) },
                                 l.targetDate,
                                 today(),
                                 me,

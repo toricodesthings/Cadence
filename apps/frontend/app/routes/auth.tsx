@@ -13,6 +13,76 @@ export function buildWebSignInUrl(returnTo: string): string {
     return `${API_BASE_URL}/api/v1/session/sign-in?return=${encodeURIComponent(normalizeRedirectTo(returnTo))}`;
 }
 
+function revokedCopyOf(reason: string | null) {
+    if (reason === "disconnected") {
+        return {
+            title: "Cadence was disconnected",
+            description: "You disconnected Cadence from your Mistwood account. Sign in again to reconnect.",
+        };
+    }
+    if (reason === "deleted") {
+        return {
+            title: "Your account was deleted",
+            description: "Your Mistwood account and Cadence data have been deleted.",
+        };
+    }
+    if (reason === "signed_out") {
+        return {
+            title: "You signed out of Mistwood",
+            description: "Your Mistwood session ended, so you were signed out of Cadence.",
+        };
+    }
+    return null;
+}
+
+function readAuthLocation(location: ReturnType<typeof useLocation>) {
+    const searchParams = new URLSearchParams(location.search);
+    const stateFrom =
+        typeof location.state === "object" && location.state && "from" in location.state
+            ? String(location.state.from)
+            : null;
+    return {
+        authError: searchParams.get("auth_error"),
+        signedOut: searchParams.get("signed_out") === "1",
+        revokedCopy: revokedCopyOf(searchParams.get("revoked")),
+        returnTo: normalizeRedirectTo(searchParams.get("return") ?? searchParams.get("redirectTo") ?? stateFrom ?? "/"),
+    };
+}
+
+function signedOutCard(startSignIn: () => void) {
+    return (
+        <CardPage
+            title="You're signed out"
+            description="Sign back in whenever you're ready, or manage your Mistwood account to switch accounts."
+            actions={
+                <div className="flex flex-col gap-2 w-full">
+                    <Button variant="primary" size="md" onClick={startSignIn}>
+                        Sign in
+                    </Button>
+                    <Button variant="ghost" size="md" onClick={() => void openExternalUrl(MISTWOOD_ACCOUNT_URL)}>
+                        Manage your Mistwood account
+                    </Button>
+                </div>
+            }
+        />
+    );
+}
+
+function signInProgress(waitingOnBrowser: boolean, startSignIn: () => void) {
+    if (!waitingOnBrowser) return <Loading title="Signing in" />;
+    return (
+        <CardPage
+            title="Finish signing in in your browser"
+            description="Cadence will continue automatically once you're signed in."
+            actions={
+                <Button variant="secondary" size="md" onClick={startSignIn}>
+                    Try again
+                </Button>
+            }
+        />
+    );
+}
+
 export default function AuthPage() {
     const location = useLocation();
     const navigate = useNavigate();
@@ -21,18 +91,8 @@ export default function AuthPage() {
     const [desktopPending, setDesktopPending] = useState(false);
     const [bounced] = useState(() => !IS_DESKTOP_RUNTIME && isWithinSignInLoopCooldown());
 
-    const searchParams = new URLSearchParams(location.search);
-    const authError = searchParams.get("auth_error");
-    const signedOut = searchParams.get("signed_out") === "1";
-    const revoked = searchParams.get("revoked");
-    const isRevoked = revoked === "disconnected" || revoked === "signed_out" || revoked === "deleted";
-    const stateFrom =
-        typeof location.state === "object" && location.state && "from" in location.state
-            ? String(location.state.from)
-            : null;
-    const returnTo = normalizeRedirectTo(
-        searchParams.get("return") ?? searchParams.get("redirectTo") ?? stateFrom ?? "/",
-    );
+    const { authError, signedOut, revokedCopy, returnTo } = readAuthLocation(location);
+    const isRevoked = revokedCopy !== null;
 
     useDocumentTitle("Sign In · Cadence");
 
@@ -75,23 +135,11 @@ export default function AuthPage() {
 
     if (authReady && isAuthenticated) return <Loading />;
 
-    if (isRevoked) {
-        const title =
-            revoked === "disconnected"
-                ? "Cadence was disconnected"
-                : revoked === "deleted"
-                  ? "Your account was deleted"
-                  : "You signed out of Mistwood";
-        const description =
-            revoked === "disconnected"
-                ? "You disconnected Cadence from your Mistwood account. Sign in again to reconnect."
-                : revoked === "deleted"
-                  ? "Your Mistwood account and Cadence data have been deleted."
-                  : "Your Mistwood session ended, so you were signed out of Cadence.";
+    if (revokedCopy) {
         return (
             <CardPage
-                title={title}
-                description={description}
+                title={revokedCopy.title}
+                description={revokedCopy.description}
                 actions={
                     <Button variant="primary" size="md" onClick={startSignIn}>
                         Sign in
@@ -101,24 +149,7 @@ export default function AuthPage() {
         );
     }
 
-    if (signedOut) {
-        return (
-            <CardPage
-                title="You're signed out"
-                description="Sign back in whenever you're ready, or manage your Mistwood account to switch accounts."
-                actions={
-                    <div className="flex flex-col gap-2 w-full">
-                        <Button variant="primary" size="md" onClick={startSignIn}>
-                            Sign in
-                        </Button>
-                        <Button variant="ghost" size="md" onClick={() => void openExternalUrl(MISTWOOD_ACCOUNT_URL)}>
-                            Manage your Mistwood account
-                        </Button>
-                    </div>
-                }
-            />
-        );
-    }
+    if (signedOut) return signedOutCard(startSignIn);
 
     if (authError || desktopError || bounced) {
         return (
@@ -133,19 +164,5 @@ export default function AuthPage() {
         );
     }
 
-    if (IS_DESKTOP_RUNTIME && (desktopPending || authReady)) {
-        return (
-            <CardPage
-                title="Finish signing in in your browser"
-                description="Cadence will continue automatically once you're signed in."
-                actions={
-                    <Button variant="secondary" size="md" onClick={startSignIn}>
-                        Try again
-                    </Button>
-                }
-            />
-        );
-    }
-
-    return <Loading title="Signing in" />;
+    return signInProgress(IS_DESKTOP_RUNTIME && (desktopPending || authReady), startSignIn);
 }

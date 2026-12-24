@@ -38,12 +38,33 @@ function SettlePop({ still, children }: { still: boolean | null; children: React
     );
 }
 
+function chipSummary(labels: string[]): string {
+    return labels.length <= 1 ? (labels[0] ?? "Looked something up") : `Looked a few things up`;
+}
+
+function chipAriaLabel(labels: string[], failed: boolean, expandable: boolean, open: boolean): string {
+    const detail = open ? ", hide details" : ", show details";
+    return `${labels.join(", ") || "Looked something up"}${failed ? ", something failed" : ""}${expandable ? detail : ""}`;
+}
+
+function ChipStatus({ pending, failed, still }: { pending?: boolean; failed: boolean; still: boolean | null }) {
+    if (pending) return <LoaderCircle size={11} className="animate-spin text-accent-primary" />;
+    return (
+        <SettlePop still={still}>
+            {failed ? (
+                <X size={11} className="text-feedback-error" />
+            ) : (
+                <Check size={11} className="text-feedback-success" />
+            )}
+        </SettlePop>
+    );
+}
+
 export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pending?: boolean }) {
     const reduceMotion = useReducedMotion();
     const [open, setOpen] = useState(false);
     const labels = [...new Set(calls.map((c) => c.label))];
-    const count = labels.length;
-    const summary = count <= 1 ? (labels[0] ?? "Looked something up") : `Looked a few things up`;
+    const summary = chipSummary(labels);
     const expandable = calls.some((c) => c.tool);
     const failed = !pending && calls.some((c) => c.failed);
 
@@ -54,7 +75,7 @@ export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pendin
                 disabled={!expandable}
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={expandable ? open : undefined}
-                aria-label={`${labels.join(", ") || "Looked something up"}${failed ? ", something failed" : ""}${expandable ? (open ? ", hide details" : ", show details") : ""}`}
+                aria-label={chipAriaLabel(labels, failed, expandable, open)}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.15, ease: EASE_OUT_EXPO }}
@@ -65,17 +86,7 @@ export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pendin
                 }`}
             >
                 <AssistantSigil size={12} className={pending ? "text-accent-primary" : "text-accent-primary/60"} />
-                {pending ? (
-                    <LoaderCircle size={11} className="animate-spin text-accent-primary" />
-                ) : (
-                    <SettlePop still={reduceMotion}>
-                        {failed ? (
-                            <X size={11} className="text-feedback-error" />
-                        ) : (
-                            <Check size={11} className="text-feedback-success" />
-                        )}
-                    </SettlePop>
-                )}
+                <ChipStatus pending={pending} failed={failed} still={reduceMotion} />
                 <span className={pending && !reduceMotion ? "animate-pulse" : undefined}>{summary}</span>
                 {calls.length > 1 ? <span className="opacity-70">· {calls.length}</span> : null}
                 {expandable ? (
