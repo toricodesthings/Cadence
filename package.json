@@ -9,6 +9,7 @@
         "preview": "turbo run preview --filter=@cadence/frontend",
         "dev:backend": "pnpm --filter @cadence/backend dev",
         "e2e:login": "node tools/e2e-session.mjs",
+        "mem": "node tools/mem.mjs",
         "dev:desktop": "turbo run dev --filter=@cadence/desktop",
         "dev:landing": "pnpm --filter @cadence/landing dev",
         "build": "turbo run build",

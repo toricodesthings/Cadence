@@ -57,8 +57,10 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 
 ## Profiling memory
 
-- The Rust side has two profiling-only paths; neither is in shipped builds.
-- `cargo build --profile profiling` is release plus symbols, for heaptrack or Instruments.
+- Start with the root `pnpm mem`: `desktop` samples a freshly launched release binary, `windows` the app running on the Windows host.
+- Build that binary with `pnpm --filter @cadence/desktop exec tauri build --no-bundle`; a plain `cargo build` loads `devUrl` instead.
+- Add `-- --profile profiling` for release plus symbols (heaptrack, Instruments), in `target/profiling`.
+- The Rust side has two profiling-only features, passed as `--features`; neither is in shipped builds.
 - `--features devtools` opens the WebView inspector for heap snapshots; the default release build has none.
 - `--features dhat` swaps in the dhat allocator and writes a dhat heap profile (dhat-heap.json) on exit, for future RAM instrumentation.
 - Profile the WebView separately (WebView2 on Windows, WebKitGTK on Linux); the Rust shell is thin.

@@ -1,33 +1,12 @@
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
-import { createHash } from "node:crypto";
-import { homedir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { PIN, PINNED, PROFILE, ROOT } from "./e2e-profile.mjs";
 
 const APP = process.env.E2E_APP_URL ?? "http://localhost:8788";
-const ROOT = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 const CREDS = join(ROOT, "e2e_credentials.md");
-const PIN = "PLAYWRIGHT_MCP_USER_DATA_DIR";
 
-function pinnedProfile() {
-    try {
-        return JSON.parse(readFileSync(join(ROOT, ".claude/settings.local.json"), "utf8")).env?.[PIN];
-    } catch {
-        return undefined;
-    }
-}
-
-const derived = () =>
-    join(
-        process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"),
-        "ms-playwright-mcp",
-        `mcp-chrome-${createHash("sha256").update(ROOT).digest("hex").slice(0, 7)}`,
-    );
-
-const PROFILE = process.env[PIN] ?? pinnedProfile() ?? derived();
-if (!process.env[PIN] && !pinnedProfile())
-    console.warn(`${PIN} is not pinned in .claude/settings.local.json; guessing ${PROFILE}`);
+if (!PINNED) console.warn(`${PIN} is not pinned in .claude/settings.local.json; guessing ${PROFILE}`);
 
 function openProfiles() {
     const dirs = new Set();
