@@ -123,7 +123,7 @@ function NativeTimeField({ value, onChange, icon, className, label, disabled, cl
                 onChange={(e) => {
                     if (e.target.value || clearable) onChange(e.target.value);
                 }}
-                className="min-h-9 cursor-pointer bg-transparent px-1.5 py-1 text-sm text-twilight-text outline-none focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-accent-primary/50 disabled:cursor-not-allowed"
+                className="min-h-9 cursor-pointer bg-transparent px-1.5 py-1 text-sm text-twilight-text outline-none focus-visible:rounded-lg disabled:cursor-not-allowed"
             />
         </div>
     );
@@ -250,7 +250,7 @@ function DesktopTimePicker({
                             setOpen(false);
                         }}
                         onKeyDown={onKeyDown}
-                        className="min-h-9 w-[4.75rem] bg-transparent px-1.5 py-1 text-sm text-twilight-text outline-none placeholder:text-twilight-text-muted focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-accent-primary/50 disabled:cursor-not-allowed"
+                        className="min-h-9 w-[4.75rem] bg-transparent px-1.5 py-1 text-sm text-twilight-text outline-none placeholder:text-twilight-text-muted focus-visible:rounded-lg disabled:cursor-not-allowed"
                     />
                 </div>
             </Popover.Anchor>

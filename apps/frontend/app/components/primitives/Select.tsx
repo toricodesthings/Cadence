@@ -12,7 +12,7 @@ const SelectValue = SelectPrimitive.Value;
 const SelectTrigger = ({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Trigger>) => (
     <SelectPrimitive.Trigger
         className={cn(
-            "flex h-11 w-full items-center justify-between whitespace-nowrap rounded-xl border border-twilight-border-light bg-wash/[0.05] px-3 py-2 text-sm text-twilight-text shadow-sm ring-offset-twilight-base placeholder:text-twilight-text-muted focus:outline-none focus:ring-1 focus:ring-accent-primary/40 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 cursor-pointer hover:bg-wash/[0.08] transition-[background-color,opacity] [&[data-state=open]>svg]:rotate-180",
+            "flex h-11 w-full items-center justify-between whitespace-nowrap rounded-xl border border-twilight-border-light bg-wash/[0.05] px-3 py-2 text-sm text-twilight-text shadow-sm ring-offset-twilight-base placeholder:text-twilight-text-muted disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 cursor-pointer hover:bg-wash/[0.08] transition-[background-color,opacity] [&[data-state=open]>svg]:rotate-180",
             className,
         )}
         {...props}
@@ -100,7 +100,7 @@ const SelectSearch = ({
                 onKeyDown?.(event);
             }}
             className={cn(
-                "w-full rounded-lg border border-twilight-border-light bg-wash/[0.06] px-2.5 py-1.5 text-sm text-twilight-text placeholder:text-twilight-text-muted outline-none focus:ring-1 focus:ring-accent-primary/40",
+                "w-full rounded-lg border border-twilight-border-light bg-wash/[0.06] px-2.5 py-1.5 text-sm text-twilight-text placeholder:text-twilight-text-muted",
                 className,
             )}
             {...props}

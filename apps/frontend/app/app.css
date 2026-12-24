@@ -815,21 +815,26 @@
     color: var(--color-twilight-text);
 }
 
-[data-theme="daylight"] *:focus-visible {
-    box-shadow: 0 0 0 2px rgba(150, 66, 0, 0.4);
+/* Unlayered, so no component's outline-none utility can hide keyboard focus. */
+:focus-visible:not([role^="menuitem"], [role="option"], [tabindex="-1"]) {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
 }
-
-[data-theme="daylight"] input[type="text"]:focus-visible,
-[data-theme="daylight"] input:not([type]):focus-visible,
-[data-theme="daylight"] textarea:focus-visible {
-    box-shadow: 0 0 0 1px rgba(150, 66, 0, 0.25);
+input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible,
+textarea:focus-visible {
+    outline-offset: 0;
 }
-
-[data-theme="daylight"] [role="form"] input:focus-visible,
-[data-theme="daylight"] [data-focus-container] input:focus-visible,
-[data-theme="daylight"] [data-focus-container] textarea:focus-visible,
-[data-theme="daylight"] [data-focus-container] select:focus-visible {
-    box-shadow: none;
+/* The boxed search field is the control, so it wears the ring for its input. */
+[data-search-field="field"]:has(input:focus-visible) {
+    outline: 2px solid var(--accent-primary);
+}
+[data-search-field="field"] input:focus-visible {
+    outline: none;
+}
+/* A clipping parent would cut an outset ring, so it turns inward there. */
+.focus-inset:focus-visible,
+.focus-inset :focus-visible {
+    outline-offset: -2px;
 }
 
 @layer base {
@@ -902,21 +907,6 @@
 
     *:focus-visible {
         @apply outline-none;
-        box-shadow: 0 0 0 2px rgba(232, 164, 74, 0.5);
-        transition: box-shadow var(--duration-smooth) var(--ease-out-expo);
-    }
-
-    input[type="text"]:focus-visible,
-    input:not([type]):focus-visible,
-    textarea:focus-visible {
-        box-shadow: 0 0 0 1px rgba(232, 164, 74, 0.3);
-    }
-
-    [role="form"] input:focus-visible,
-    [data-focus-container] input:focus-visible,
-    [data-focus-container] textarea:focus-visible,
-    [data-focus-container] select:focus-visible {
-        box-shadow: none;
     }
 
     ::selection {

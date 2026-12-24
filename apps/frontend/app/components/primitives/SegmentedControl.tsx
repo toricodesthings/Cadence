@@ -88,7 +88,7 @@ export function SegmentedControl<T extends string>({
                         onClick={() => onChange(option.value)}
                         style={option.tone ? ({ "--segment-tone": option.tone } as CSSProperties) : undefined}
                         className={cn(
-                            "relative inline-flex cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap border border-transparent font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--segment-tone)]/50",
+                            "relative inline-flex cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap border border-transparent font-medium transition-colors",
                             SIZES[size].item,
                             lit ? "text-[var(--segment-tone)]" : active ? "text-twilight-text-soft" : SEGMENT_IDLE,
                         )}

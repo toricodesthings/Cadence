@@ -25,7 +25,7 @@ export function Reveal({
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: reduced ? 0 : 0.2, ease: EASE_OUT_EXPO }}
-                    className={`shrink-0 overflow-hidden ${className}`}
+                    className={`focus-inset shrink-0 overflow-hidden ${className}`}
                 >
                     {children}
                 </motion.div>

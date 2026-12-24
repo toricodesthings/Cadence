@@ -149,7 +149,7 @@ export function Sidebar({
                                     }
                                 }}
                                 className={`
-                                    absolute top-0 right-0 h-full w-1 cursor-col-resize z-50
+                                    focus-inset absolute top-0 right-0 h-full w-1 cursor-col-resize z-50
                                     transition-colors duration-200
                                     ${isResizing ? "bg-accent-primary/40" : "hover:bg-accent-primary/20"}
                                 `}

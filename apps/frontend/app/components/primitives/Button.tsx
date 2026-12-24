@@ -6,7 +6,6 @@ const base = [
     "inline-flex items-center justify-center gap-2",
     "font-display font-[520] tracking-[0.005em] cursor-pointer",
     "press outline-none",
-    "focus-visible:ring-2 focus-visible:ring-accent-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-twilight-base",
     "disabled:pointer-events-none disabled:opacity-50",
 ].join(" ");
 

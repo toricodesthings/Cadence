@@ -74,7 +74,7 @@ export function ResizableSidePanel({
         <>
             <div
                 onMouseDown={handleMouseDown}
-                className="group relative z-10 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-accent-primary/20 active:bg-accent-primary/30"
+                className="focus-inset group relative z-10 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-accent-primary/20 active:bg-accent-primary/30"
                 role="slider"
                 aria-orientation="vertical"
                 aria-label={ariaLabel}
