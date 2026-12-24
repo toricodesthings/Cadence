@@ -6,6 +6,12 @@ const clockOf = (today: string): NlpClock => ({ today, now: "12:00", weekStart: 
 const CLOCK = clockOf("2026-03-20");
 
 describe("@cadence/nlp canonical behavior", () => {
+    it("never glues a leftover !1 onto the word before it", () => {
+        const result = parse({ input: "alpha tomorrow !1", sourceSurface: "quick_add", clock: CLOCK });
+
+        expect(result.cleanedTitle).toBe("alpha !1");
+    });
+
     it("parses canonical envelopes with source surface, dismissal, and confidence metadata", () => {
         const result = parseCanonicalNlpEnvelope(
             {

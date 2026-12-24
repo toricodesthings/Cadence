@@ -40,7 +40,7 @@ export function buildCleanedTitle(
     }
     return result
         .replace(/\s+/g, " ")
-        .replace(/\s+([,;.!?])/g, "$1")
+        .replace(/\s+([,;.!?])(?=\s|$|[,;.!?])/g, "$1")
         .trim()
         .replace(/^[,;:]\s*|\s*[,;:]$/g, "");
 }
