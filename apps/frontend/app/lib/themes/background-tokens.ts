@@ -10,6 +10,7 @@ import {
     modeRgb,
     samples,
     useMode as registerMode,
+    wcagContrast,
     wcagLuminance,
 } from "culori/fn";
 
@@ -52,6 +53,16 @@ function shiftLightness(hex: string, amount: number): string {
     return withLightness(hex, Math.max(0, Math.min(1, lightnessOf(hex) + amount)));
 }
 
+// The lowest alpha from 0.45 that keeps small text readable on the surface.
+function readableAlpha(textHex: string, surface: string): number {
+    const text = hexToRgb(textHex);
+    const ground = hexToRgb(surface);
+    const at = (alpha: number) => rgbToHex(text.map((c, i) => c * alpha + ground[i]! * (1 - alpha)));
+    let percent = 45;
+    while (percent < 100 && wcagContrast(at(percent / 100), surface) < 4.5) percent += 5;
+    return percent / 100;
+}
+
 export function deriveCustomTokens(hex: string): Record<string, string> {
     const lum = relativeLuminance(hex);
     const isDark = lum <= 0.18;
@@ -59,14 +70,17 @@ export function deriveCustomTokens(hex: string): Record<string, string> {
     const textBase = isDark ? "232, 237, 245" : "30, 41, 59";
     const textHex = isDark ? "#e8edf5" : "#1e293b";
 
+    const surface = shiftLightness(hex, 0.04);
+    const muted = readableAlpha(textHex, surface);
+
     return {
         "--color-bg-custom": hex,
         "--color-bg-deep": shiftLightness(hex, -0.03),
-        "--color-bg-surface": shiftLightness(hex, 0.04),
+        "--color-bg-surface": surface,
         "--color-bg-elevated": shiftLightness(hex, 0.07),
         "--color-bg-text": textHex,
-        "--color-bg-text-soft": `rgba(${textBase}, 0.7)`,
-        "--color-bg-text-muted": `rgba(${textBase}, 0.45)`,
+        "--color-bg-text-soft": `rgba(${textBase}, ${Math.max(0.7, muted)})`,
+        "--color-bg-text-muted": `rgba(${textBase}, ${muted})`,
         "--color-bg-border": `rgba(${textBase}, 0.12)`,
         "--color-bg-border-light": `rgba(${textBase}, 0.06)`,
     };

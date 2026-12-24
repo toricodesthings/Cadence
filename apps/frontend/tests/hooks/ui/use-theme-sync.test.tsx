@@ -66,7 +66,7 @@ describe("useThemeSync", () => {
           data-palette=moss
           data-theme-preset=forest
           data-theme=daylight
-          style=--color-bg-custom: #203040; --color-bg-deep: #192838; --color-bg-surface: #2a3a4b; --color-bg-elevated: #324253; --color-bg-text: #e8edf5; --color-bg-text-soft: rgba(232, 237, 245, 0.7); --color-bg-text-muted: rgba(232, 237, 245, 0.45); --color-bg-border: rgba(232, 237, 245, 0.12); --color-bg-border-light: rgba(232, 237, 245, 0.06);
+          style=--color-bg-custom: #203040; --color-bg-deep: #192838; --color-bg-surface: #2a3a4b; --color-bg-elevated: #324253; --color-bg-text: #e8edf5; --color-bg-text-soft: rgba(232, 237, 245, 0.7); --color-bg-text-muted: rgba(232, 237, 245, 0.6); --color-bg-border: rgba(232, 237, 245, 0.12); --color-bg-border-light: rgba(232, 237, 245, 0.06);
           {"theme":"daylight","palette":"moss","themePreset":"forest","backgroundMode":"color","motion":"reduced","loadingSeason":"winter"}"
         `);
     });
@@ -83,7 +83,7 @@ describe("useThemeSync", () => {
           data-bg-mode=custom
           data-loading-mode=twilight
           data-loading-season=winter
-          style=--color-bg-custom: #171614; --color-bg-deep: #100f0d; --color-bg-surface: #201f1d; --color-bg-elevated: #272624; --color-bg-text: #e8edf5; --color-bg-text-soft: rgba(232, 237, 245, 0.7); --color-bg-text-muted: rgba(232, 237, 245, 0.45); --color-bg-border: rgba(232, 237, 245, 0.12); --color-bg-border-light: rgba(232, 237, 245, 0.06); --accent-primary: #c08040; --accent-primary-soft: rgba(192, 128, 64, 0.12); --accent-primary-dim: rgba(192, 128, 64, 0.06); --accent-secondary: #0ea1b9; --accent-secondary-soft: rgba(14, 161, 185, 0.12); --accent-tertiary: #c17b71; --accent-tertiary-soft: rgba(193, 123, 113, 0.12); --accent-glow: rgba(192, 128, 64, 0.18); --accent-surface: rgba(192, 128, 64, 0.025); --accent-on-primary: #0f1d32; --bg-photo-scrim: rgba(23, 22, 20, 0.62);
+          style=--color-bg-custom: #171614; --color-bg-deep: #100f0d; --color-bg-surface: #201f1d; --color-bg-elevated: #272624; --color-bg-text: #e8edf5; --color-bg-text-soft: rgba(232, 237, 245, 0.7); --color-bg-text-muted: rgba(232, 237, 245, 0.5); --color-bg-border: rgba(232, 237, 245, 0.12); --color-bg-border-light: rgba(232, 237, 245, 0.06); --accent-primary: #c08040; --accent-primary-soft: rgba(192, 128, 64, 0.12); --accent-primary-dim: rgba(192, 128, 64, 0.06); --accent-secondary: #0ea1b9; --accent-secondary-soft: rgba(14, 161, 185, 0.12); --accent-tertiary: #c17b71; --accent-tertiary-soft: rgba(193, 123, 113, 0.12); --accent-glow: rgba(192, 128, 64, 0.18); --accent-surface: rgba(192, 128, 64, 0.025); --accent-on-primary: #0f1d32; --bg-photo-scrim: rgba(23, 22, 20, 0.62);
           {"theme":"twilight","palette":"lantern","themePreset":"daylight-default","backgroundMode":"image","motion":"system","loadingSeason":"auto"}"
         `);
     });
