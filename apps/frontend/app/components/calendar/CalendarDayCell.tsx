@@ -306,7 +306,7 @@ function FullDayCell({
             data-lift
             data-state={cellState(isToday, isSelected)}
             className={`
-                surface-card relative flex h-full flex-col items-start rounded-2xl text-sm
+                focus-inset surface-card relative flex h-full flex-col items-start rounded-2xl text-sm
                 transition-[background-color,border-color,box-shadow,opacity] duration-200 cursor-pointer overflow-hidden
                 ${cellStateClasses({ day, isOver, isToday, isSelected, isPast })}
             `}
@@ -316,7 +316,7 @@ function FullDayCell({
                 type="button"
                 onClick={() => onSelect(day)}
                 className={`
-                    px-2 py-1 w-full text-left flex items-center justify-between cursor-pointer
+                    px-2 py-1 w-full rounded-2xl text-left flex items-center justify-between cursor-pointer
                     after:absolute after:inset-0 after:content-['']
                     ${dateTone}
                 `}

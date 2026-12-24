@@ -225,7 +225,7 @@ export function MonthFold({
                                     animate={{ height: "auto", opacity: 1 }}
                                     exit={{ height: 0, opacity: 0 }}
                                     transition={rowTransition}
-                                    className="grid grid-cols-7 overflow-hidden"
+                                    className="focus-inset grid grid-cols-7 overflow-hidden"
                                 >
                                     {week.map((iso, i) => {
                                         if (!iso) return <span key={i} role="gridcell" aria-label="No day" />;
