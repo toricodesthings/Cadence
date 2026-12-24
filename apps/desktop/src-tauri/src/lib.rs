@@ -332,15 +332,41 @@ const MENU_COMMANDS: &[(&str, &str, Option<&str>)] = &[
     ("help.feedback", "show-settings", Some("about")),
 ];
 
+#[cfg(any(windows, test))]
+const UNUSED_AFTER: std::time::Duration = std::time::Duration::from_secs(60);
+
+#[cfg(any(windows, test))]
+fn is_unused(focused: bool, since_last_input: std::time::Duration) -> bool {
+    !focused || since_last_input >= UNUSED_AFTER
+}
+
+#[cfg(windows)]
+fn any_window_focused<R: Runtime>(app: &AppHandle<R>) -> bool {
+    app.webview_windows()
+        .values()
+        .any(|w| w.is_focused().unwrap_or(false))
+}
+
+#[cfg(windows)]
+fn trim_while_unused<R: Runtime>(app: AppHandle<R>) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(UNUSED_AFTER);
+        if is_unused(
+            any_window_focused(&app),
+            win32_ffi::trim::since_last_input(),
+        ) {
+            if let Some(main) = app.get_webview_window(MAIN_WINDOW_LABEL) {
+                win32_ffi::trim::run(&main);
+            }
+        }
+    });
+}
+
 fn on_window_event<R: Runtime>(window: &tauri::Window<R>, event: &tauri::WindowEvent) {
     #[cfg(windows)]
     if let tauri::WindowEvent::Focused(focused) = event {
         let app = window.app_handle();
-        let any_focused = *focused
-            || app
-                .webview_windows()
-                .values()
-                .any(|w| w.is_focused().unwrap_or(false));
+        let any_focused = *focused || any_window_focused(app);
         if let Some(main) = app.get_webview_window(MAIN_WINDOW_LABEL) {
             win32_ffi::efficiency::set(&main, !any_focused);
         }
@@ -383,6 +409,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     if let Err(error) = win32_ffi::jump_list::install() {
         log::warn!("jump list: {error}");
     }
+
+    #[cfg(windows)]
+    trim_while_unused(app.handle().clone());
 
     #[cfg(windows)]
     let show_main = !background::starts_hidden(app, background_host);
@@ -511,7 +540,11 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{launch_command, restore_if_corrupt, snapshot, StartupBackgroundHost};
+    use super::{
+        is_unused, launch_command, restore_if_corrupt, snapshot, StartupBackgroundHost,
+        UNUSED_AFTER,
+    };
+    use std::time::Duration;
 
     #[test]
     fn a_torn_store_comes_back_from_its_last_good_copy() {
@@ -547,6 +580,14 @@ mod tests {
         assert_eq!(schedule.command, "navigate-schedule");
         assert!(launch_command(&args(&["cadence.exe", "--sync-now", "--autostart"])).is_none());
         assert!(launch_command(&args(&["cadence.exe", "cadence://navigate-schedule"])).is_none());
+    }
+
+    #[test]
+    fn memory_is_trimmed_only_while_nobody_is_using_the_app() {
+        assert!(!is_unused(true, Duration::ZERO));
+        assert!(!is_unused(true, UNUSED_AFTER - Duration::from_millis(1)));
+        assert!(is_unused(true, UNUSED_AFTER));
+        assert!(is_unused(false, Duration::ZERO));
     }
 
     #[test]

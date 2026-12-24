@@ -17,7 +17,8 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 
 - `tauri_plugin_single_instance` registers first. A second launch focuses the running window.
 - Use `#[cfg(desktop)]` only for desktop-only code: single instance, global shortcuts, menu, keyring, OAuth loopback, window state. Keep the other plugins cross-platform; Tauri mobile is a future target.
-- `#[cfg(windows)]` code: Efficiency mode, the tray, the Jump List, autostart.
+- `#[cfg(windows)]` code: Efficiency mode, the memory trim, the tray, the Jump List, autostart.
+- Memory trim (`trim_while_unused`): once a minute, while no window is focused or there was no input for 60 s, Windows takes back the resident pages of the shell and every WebView2 process. It lowers private working set, never commit.
 - `#[cfg(target_os = "linux")]` code: `WEBKIT_DISABLE_DMABUF_RENDERER=1` on NVIDIA and WSLg GPUs, set first in `run()` (the DMABUF renderer drops dialogs to ~35fps there). WebKit treats any value, even `0`, as disabled, so there is no opt-out.
 - Rust never changes app state. It calls `emit_desktop_command(app, "<command>", value)`, and the frontend handles the command.
 - A new menu item or shortcut needs both the Rust emit and the frontend handler. One without the other is a dead button.
@@ -63,4 +64,5 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 - The Rust side has two profiling-only features, passed as `--features`; neither is in shipped builds.
 - `--features devtools` opens the WebView inspector for heap snapshots; the default release build has none.
 - `--features dhat` swaps in the dhat allocator and writes a dhat heap profile (dhat-heap.json) on exit, for future RAM instrumentation.
+- WebView2 also trims itself about 50 s after a blur, so compare hidden or unfocused samples only after 90 s.
 - Profile the WebView separately (WebView2 on Windows, WebKitGTK on Linux); the Rust shell is thin.

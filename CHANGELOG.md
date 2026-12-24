@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Fixed
 
 - Cadence no longer holds on to hundreds of megabytes of memory after its opening scene.
+- On Windows, Cadence gives its memory back after a minute without use.
 
 ## [3.1.0] - 2026-12-24
 

@@ -46,6 +46,85 @@ pub mod efficiency {
     }
 }
 
+pub mod trim {
+    use tauri::{Runtime, WebviewWindow};
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2Environment8, ICoreWebView2_2,
+    };
+    use windows_core::Interface;
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::ProcessStatus::EmptyWorkingSet;
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::System::Threading::{
+        GetCurrentProcessId, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA,
+    };
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+
+    pub fn since_last_input() -> std::time::Duration {
+        let mut info = LASTINPUTINFO {
+            cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+            dwTime: 0,
+        };
+        // SAFETY: `info` is a valid `LASTINPUTINFO` whose `cbSize` is set, as the call requires.
+        let millis = unsafe {
+            if GetLastInputInfo(&mut info) == 0 {
+                return std::time::Duration::ZERO;
+            }
+            GetTickCount().wrapping_sub(info.dwTime)
+        };
+        std::time::Duration::from_millis(millis.into())
+    }
+
+    // Hands the physical pages of the shell and every WebView2 process back to Windows. Nothing is lost:
+    // a page is mapped back in on its next use.
+    pub fn run<R: Runtime>(window: &WebviewWindow<R>) {
+        let _ = window.with_webview(|webview| {
+            // SAFETY: `with_webview` runs on the WebView2 UI thread with a live controller handle.
+            let children = unsafe { webview2_pids(&webview.controller()) }.unwrap_or_default();
+            // SAFETY: Takes no arguments and cannot fail.
+            let shell = unsafe { GetCurrentProcessId() };
+            children.into_iter().chain([shell]).for_each(empty);
+        });
+    }
+
+    // SAFETY: Caller must be on the WebView2 UI thread.
+    unsafe fn webview2_pids(
+        controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
+    ) -> windows_core::Result<Vec<u32>> {
+        let environment = controller
+            .CoreWebView2()?
+            .cast::<ICoreWebView2_2>()?
+            .Environment()?;
+        let processes = environment
+            .cast::<ICoreWebView2Environment8>()?
+            .GetProcessInfos()?;
+        let mut count = 0;
+        processes.Count(&mut count)?;
+        (0..count)
+            .map(|index| {
+                let mut pid = 0;
+                processes.GetValueAtIndex(index)?.ProcessId(&mut pid)?;
+                Ok(pid as u32)
+            })
+            .collect()
+    }
+
+    fn empty(pid: u32) {
+        // SAFETY: The handle is checked for null, used only here and closed once.
+        unsafe {
+            let process = OpenProcess(
+                PROCESS_SET_QUOTA | PROCESS_QUERY_LIMITED_INFORMATION,
+                0,
+                pid,
+            );
+            if !process.is_null() {
+                EmptyWorkingSet(process);
+                CloseHandle(process);
+            }
+        }
+    }
+}
+
 pub mod jump_list {
     use windows::core::{Interface, Result, HSTRING, PCWSTR};
     use windows::Win32::Storage::EnhancedStorage::PKEY_Title;
