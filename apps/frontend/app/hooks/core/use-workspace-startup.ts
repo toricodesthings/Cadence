@@ -1,5 +1,5 @@
 import { createContext, useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { useIsRestoring, useQueryClient, type Query } from "@tanstack/react-query";
+import { notifyManager, useIsRestoring, useQueryClient, type Query } from "@tanstack/react-query";
 import { startupMark, startupRoute } from "../../lib/startup-timing";
 
 const SLOW_START_MS = 4_000;
@@ -73,7 +73,11 @@ export function useWorkspaceStartup(enabled: boolean, pathname: string) {
                 !(OPTIONAL_DOMAINS.has(String(query.queryKey[0])) && (slow || query.state.status === "error")),
         );
     }, [cache, route, slow]);
-    const subscribe = useCallback((onChange: () => void) => cache.subscribe(onChange), [cache]);
+    // A query is added to the cache during another component's render, so the notice is deferred.
+    const subscribe = useCallback(
+        (onChange: () => void) => cache.subscribe(notifyManager.batchCalls(onChange)),
+        [cache],
+    );
     const snapshot = useCallback(() => {
         if (!enabled || complete) return "ready";
         const queries = blockers();
