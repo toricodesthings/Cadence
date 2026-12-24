@@ -63,16 +63,16 @@
         "react/refs": "off",
         "react/set-state-in-effect": "off",
         "react/immutability": "off",
-        "react/static-components": "off",
         "react/purity": "off",
         "react/preserve-manual-memoization": "off",
-        "react/use-memo": "off",
-        "react/globals": "off",
         "jsx-a11y/prefer-tag-over-role": "off",
         "jsx-a11y/no-autofocus": "off",
         "cadence/icon-button-label": "error",
         "cadence/no-raw-inputs": "error",
-        "cadence/no-lantern": "error"
+        "cadence/no-lantern": "error",
+        "react/static-components": "error",
+        "react/use-memo": "error",
+        "react/globals": "error"
     },
     "overrides": [
         {

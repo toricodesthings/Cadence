@@ -80,7 +80,7 @@ export function NoteMoreMenu({
         setOpen(false);
         onAction(id);
     };
-    const Back = ({ title, to = "root" }: { title: string; to?: View }) => (
+    const back = (title: string, to: View = "root") => (
         <button type="button" onClick={() => setView(to)} className={cn(ROW, "font-medium text-twilight-text")}>
             <ChevronLeft size={16} aria-hidden="true" />
             {title}
@@ -206,7 +206,7 @@ export function NoteMoreMenu({
                     )}
                     {view === "format" && (
                         <>
-                            <Back title="Format" />
+                            {back("Format")}
                             {(
                                 ["strike", "code", "clear-formatting", "heading-4", "heading-5", "heading-6"] as const
                             ).map((id) => cmd(id))}
@@ -214,7 +214,7 @@ export function NoteMoreMenu({
                     )}
                     {view === "insert" && (
                         <>
-                            <Back title="Insert" />
+                            {back("Insert")}
                             {(["table", "divider", "code-block", "quote"] as const).map((id) => cmd(id))}
                             <Row
                                 icon={getNoteCommand("template:meeting" as NoteCommandId).icon}
@@ -226,13 +226,13 @@ export function NoteMoreMenu({
                     )}
                     {view === "templates" && (
                         <>
-                            <Back title="Template" to="insert" />
+                            {back("Template", "insert")}
                             {TEMPLATE_COMMANDS.map((t) => cmd(t.id))}
                         </>
                     )}
                     {view === "table" && (
                         <>
-                            <Back title="Table" />
+                            {back("Table")}
                             {(
                                 [
                                     "table-add-row",
@@ -246,7 +246,7 @@ export function NoteMoreMenu({
                     )}
                     {view === "tools" && (
                         <>
-                            <Back title="Writing tools" />
+                            {back("Writing tools")}
                             <Row
                                 icon={getNoteCommand("convert-subtasks").icon}
                                 label="Subtasks from lines"

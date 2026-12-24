@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import {
     BookOpen,
     Brain,
@@ -63,14 +64,13 @@ export function FocusBubble({
     color: FocusViewColor | null | undefined;
     size?: number;
 }) {
-    const Icon = iconOf(icon);
     return (
         <span
             aria-hidden="true"
             style={{ "--tone": toneOf(color), width: size, height: size } as React.CSSProperties}
             className="flex shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--tone)_14%,transparent)] text-[var(--tone)] transition-colors group-hover:bg-[color-mix(in_srgb,var(--tone)_22%,transparent)]"
         >
-            <Icon size={Math.round(size * 0.47)} />
+            {createElement(iconOf(icon), { size: Math.round(size * 0.47) })}
         </span>
     );
 }

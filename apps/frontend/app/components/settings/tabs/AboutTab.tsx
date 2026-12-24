@@ -154,7 +154,7 @@ function RepairCache() {
 
 export function AboutTab() {
     const [expanded, setExpanded] = useState(false);
-    const { label: platform, Icon: PlatformIcon } = useMemo(detectPlatform, []);
+    const { label: platform, Icon: PlatformIcon } = useMemo(() => detectPlatform(), []);
 
     return (
         <div className="flex flex-col gap-10">
