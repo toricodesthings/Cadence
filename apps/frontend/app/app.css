@@ -2212,10 +2212,13 @@ body:has(.layer-system-dialog, .layer-route-backdrop, .layer-room-sheet-backdrop
 }
 @keyframes sheet-up-in {
     from {
-        translate: 0 100%;
+        translate: 0 var(--sheet-from, 100%);
     }
 }
 @keyframes sheet-up-out {
+    from {
+        translate: 0 var(--sheet-from, 0);
+    }
     to {
         translate: 0 100%;
     }
