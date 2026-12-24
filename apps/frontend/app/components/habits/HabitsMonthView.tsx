@@ -40,7 +40,7 @@ export function HabitsMonthView({
     const sorted = useMemo(() => sortRoutines(habits, sort), [habits, sort]);
 
     return (
-        <div className="min-h-0 flex-1 overflow-auto px-4 pb-28 scrollbar-thin sm:px-6">
+        <div className="min-h-0 flex-1 overflow-auto px-4 pb-(--orb-clearance) scrollbar-thin sm:px-6">
             <div style={{ maxWidth: `${Math.max(sorted.length, 2) * 36}rem` }}>
                 {lead}
                 {sorted.length === 0 ? (

@@ -67,7 +67,7 @@ export function HabitsCanvas({
         ));
 
     return (
-        <div className="min-h-0 flex-1 overflow-auto px-4 pb-28 scrollbar-thin sm:px-6">
+        <div className="min-h-0 flex-1 overflow-auto px-4 pb-(--orb-clearance) scrollbar-thin sm:px-6">
             {lead}
             {sorted.length === 0 && cheeringHabits.length === 0 ? (
                 empty

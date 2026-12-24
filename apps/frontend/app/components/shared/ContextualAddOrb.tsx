@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarHeart, CheckSquare, Flame, MessageSquare, Plus, X } from "lucide-react";
+import { CalendarHeart, CheckSquare, Flame, MessageSquare, Plus } from "lucide-react";
 import { Tip } from "../primitives/Tooltip";
 import type { QuickAddTab } from "../quick-add/QuickAddSurface";
 
@@ -24,6 +24,14 @@ export function ContextualAddOrb({
 }: ContextualAddOrbProps) {
     const [open, setOpen] = useState(false);
     const focusProxy = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (!open) return;
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") setOpen(false);
+        };
+        window.addEventListener("keydown", closeOnEscape);
+        return () => window.removeEventListener("keydown", closeOnEscape);
+    }, [open]);
     const openTab = (tab: QuickAddTab) => {
         focusProxy.current?.focus({ preventScroll: true });
         onOpen(tab);
@@ -46,12 +54,7 @@ export function ContextualAddOrb({
             </AnimatePresence>
             <AnimatePresence>
                 {open ? (
-                    <motion.div
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 12 }}
-                        className="pointer-events-auto relative flex flex-col items-end gap-2"
-                    >
+                    <motion.div className="pointer-events-auto relative flex flex-col items-end gap-2">
                         {OPTIONS.map(({ tab, label, icon: Icon }, index) => (
                             <motion.button
                                 key={tab}
@@ -87,9 +90,14 @@ export function ContextualAddOrb({
                     type="button"
                     onClick={() => (directCapture ? openTab("capture") : setOpen((value) => !value))}
                     aria-label={directCapture ? directLabel : open ? "Close quick add menu" : "Open quick add menu"}
+                    aria-expanded={directCapture ? undefined : open}
                     className="pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-full accent-fill press"
                 >
-                    {open ? <X size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+                    <Plus
+                        size={18}
+                        aria-hidden="true"
+                        className={`transition-transform duration-200 ${open ? "rotate-45" : ""}`}
+                    />
                 </button>
             </Tip>
         </div>

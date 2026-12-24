@@ -200,7 +200,7 @@ export function BucketedRouteBody({
     }
     return (
         <ScrollAreaWrapper>
-            <PageContent width="default">
+            <PageContent width="default" className="pb-(--orb-clearance)">
                 {body(
                     <>
                         {lead}

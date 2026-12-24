@@ -265,7 +265,7 @@ function PhoneYear({
     }, [year]);
 
     return (
-        <div className="touch-scroll-y h-full px-3 pb-36 pt-2">
+        <div className="touch-scroll-y h-full px-3 pb-(--orb-clearance) pt-2">
             <div className="grid grid-cols-2 gap-x-4 gap-y-5">
                 {Array.from({ length: 12 }, (_, month) => {
                     const isCurrent = todayYear === year && todayMonth === month;

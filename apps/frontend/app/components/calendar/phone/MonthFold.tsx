@@ -266,7 +266,7 @@ export function MonthFold({
                 ref={listRef}
                 onScroll={handleScroll}
                 onWheel={handleWheel}
-                className="touch-scroll-y min-h-0 flex-1 border-t border-twilight-border/40 px-3 pb-36"
+                className="touch-scroll-y min-h-0 flex-1 border-t border-twilight-border/40 px-3 pb-(--orb-clearance)"
             >
                 {agenda.map((block) => {
                     if (block.kind === "open") {

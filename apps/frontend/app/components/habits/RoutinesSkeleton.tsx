@@ -56,7 +56,7 @@ export function RoutinesWeekSkeleton({
         <div
             role="status"
             aria-label="Loading routines"
-            className="min-h-0 flex-1 overflow-auto px-4 pb-28 scrollbar-thin sm:px-6"
+            className="min-h-0 flex-1 overflow-auto px-4 pb-(--orb-clearance) scrollbar-thin sm:px-6"
         >
             {showTodayBand ? <TodayBandSkeleton /> : null}
             {stacked ? (
@@ -111,7 +111,7 @@ export function RoutinesMonthSkeleton({ showTodayBand }: { showTodayBand: boolea
         <div
             role="status"
             aria-label="Loading routines"
-            className="min-h-0 flex-1 overflow-auto px-4 pb-28 scrollbar-thin sm:px-6"
+            className="min-h-0 flex-1 overflow-auto px-4 pb-(--orb-clearance) scrollbar-thin sm:px-6"
         >
             <div style={{ maxWidth: "108rem" }}>
                 {showTodayBand ? <TodayBandSkeleton /> : null}

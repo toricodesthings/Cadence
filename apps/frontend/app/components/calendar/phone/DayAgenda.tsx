@@ -359,7 +359,11 @@ export function DayAgenda({
     );
 
     return (
-        <div ref={scrollRef} onScroll={handleScroll} className="touch-scroll-y h-full min-h-0 px-3 pb-36">
+        <div
+            ref={scrollRef}
+            onScroll={handleScroll}
+            className="touch-scroll-y h-full min-h-0 px-3 pb-(--orb-clearance)"
+        >
             {hasMarkers ? (
                 <DayMarkerPills holidays={holidays} isBirthday={isBirthday} personalEvents={personalEvents} />
             ) : null}

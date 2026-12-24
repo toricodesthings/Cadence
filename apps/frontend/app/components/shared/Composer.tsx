@@ -185,6 +185,7 @@ export function Composer({
                     confirm={{ label: submit.submitLabel, onConfirm: submit.onSubmit, disabled: submit.disabled }}
                     scrollable={false}
                     flush
+                    fit
                 >
                     {body}
                 </UtilitySheet>
@@ -273,7 +274,7 @@ export function ComposerTitle({
                 ref={inputRef}
                 data-initial-focus
                 {...input}
-                className="min-w-0 flex-1 bg-transparent pb-3 font-display text-xl text-twilight-text placeholder:text-twilight-text-muted/60"
+                className="min-w-0 flex-1 rounded-lg bg-transparent pb-3 font-display text-xl text-twilight-text placeholder:text-twilight-text-muted/60"
             />
         </div>
     );
@@ -304,7 +305,7 @@ export function ComposerTabs<T extends string>({
         <div
             role={role}
             aria-label={ariaLabel}
-            className={`@container grid gap-1.5 p-1 ${TILE}`}
+            className={`@container grid ${options.length >= 4 ? "gap-0.5 p-0.5" : "gap-1.5 p-1"} ${TILE}`}
             style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
         >
             {options.map((option) => {
@@ -320,7 +321,7 @@ export function ComposerTabs<T extends string>({
                         onClick={() => onChange(option.id)}
                         className={cn(
                             "flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50",
-                            options.length >= 4 ? "px-0.5 text-xs @sm:px-1.5 @sm:text-[13px]" : "px-2 text-sm",
+                            options.length >= 4 ? "px-0 text-xs @sm:px-1.5 @sm:text-[13px]" : "px-2 text-sm",
                             active
                                 ? (option.activeClassName ?? "bg-accent-primary/15 text-accent-primary")
                                 : "text-twilight-text-soft hover:bg-wash/[0.05] hover:text-twilight-text",
