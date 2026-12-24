@@ -200,6 +200,32 @@ function suggestedRow(Menu: GenericMenu, offer: ReturnType<typeof useShownOffer>
     ) : null;
 }
 
+function useReschedule(task: Task, onCloseMenu?: () => void) {
+    const updateTask = useUpdateTask();
+    const track = (outcome: string) => {
+        trackUsageEvent("task.context_menu_action", { object_type: "task", outcome });
+    };
+    return {
+        pick: ({ outcome, day: dayFrom }: Preset) => {
+            track(outcome);
+            const moved = rescheduleToDay(task, dayFrom(today()), getUserZone());
+            updateTask.mutate({
+                id: task.id,
+                dueDate: moved.dueDate,
+                endDate: moved.endDate,
+                scheduledStart: moved.scheduledStart,
+                scheduledEnd: moved.scheduledEnd,
+            });
+            onCloseMenu?.();
+        },
+        clear: () => {
+            track("clear_schedule");
+            updateTask.mutate({ id: task.id, scheduledStart: null, scheduledEnd: null, dueDate: null, endDate: null });
+            onCloseMenu?.();
+        },
+    };
+}
+
 export function TaskMenuItems({
     task,
     onAddSubtask,
@@ -220,6 +246,7 @@ export function TaskMenuItems({
     const removeTaskTag = useRemoveTaskTag();
     const { data: editableProjects = [] } = useEditableProjects();
     const [menuView, setMenuView] = useState<"main" | Subview>("main");
+    const reschedule = useReschedule(task, onCloseMenu);
     const { data: settings } = useSettings();
     const deadlineInstant = deadlineReminderAt(task, settings?.notifications?.morningTime);
 
@@ -241,26 +268,6 @@ export function TaskMenuItems({
         setMenuView("reminder");
     };
 
-    const handleQuickSchedule = ({ outcome, day: dayFrom }: Preset) => {
-        trackMenuAction(outcome);
-        const day = dayFrom(today());
-        const moved = rescheduleToDay(task, day, getUserZone());
-        updateTask.mutate({
-            id: task.id,
-            dueDate: moved.dueDate,
-            endDate: moved.endDate,
-            scheduledStart: moved.scheduledStart,
-            scheduledEnd: moved.scheduledEnd,
-        });
-        onCloseMenu?.();
-    };
-
-    const clearSchedule = () => {
-        trackMenuAction("clear_schedule");
-        updateTask.mutate({ id: task.id, scheduledStart: null, scheduledEnd: null, dueDate: null, endDate: null });
-        onCloseMenu?.();
-    };
-
     if (menuView !== "main") {
         return (
             <TaskMenuSubview
@@ -270,8 +277,8 @@ export function TaskMenuItems({
                 onView={setMenuView}
                 onCloseMenu={onCloseMenu}
                 onReminder={setReminder}
-                onPick={handleQuickSchedule}
-                onClear={clearSchedule}
+                onPick={reschedule.pick}
+                onClear={reschedule.clear}
                 onSchedule={(updates) => updateTask.mutate({ id: task.id, ...updates })}
             />
         );
@@ -617,7 +624,9 @@ function OrganizeItems({ Menu, task, moveItem, onUpdate, onAddTag, onRemoveTag }
     );
 }
 
-function TaskQuickActions({ task }: { task: Task }) {
+function TaskQuickActions({ task, onCloseMenu }: { task: Task; onCloseMenu: () => void }) {
+    const [menuView, setMenuView] = useState<"main" | Subview>("main");
+    const reschedule = useReschedule(task, onCloseMenu);
     const shownOffer = useShownOffer(task.id);
     const updateTask = useUpdateTask();
     const duplicateTask = useDuplicateTask();
@@ -629,8 +638,25 @@ function TaskQuickActions({ task }: { task: Task }) {
                 <CreatedBy task={task} />
             </div>
         );
+    if (menuView !== "main")
+        return (
+            <TaskMenuSubview
+                view={menuView}
+                task={task}
+                deadlineInstant={null}
+                onView={setMenuView}
+                onCloseMenu={onCloseMenu}
+                onReminder={() => {}}
+                onPick={reschedule.pick}
+                onClear={reschedule.clear}
+                onSchedule={(updates) => updateTask.mutate({ id: task.id, ...updates })}
+            />
+        );
     return (
         <>
+            {submenuItem(DropdownMenu, <Calendar size={16} />, "Reschedule", null, () =>
+                setMenuView("reschedule-presets"),
+            )}
             <TakeTaskMenuItems Menu={DropdownMenu} task={task} />
             {menuRow(
                 DropdownMenu,
@@ -673,8 +699,8 @@ export function TaskContextMenu({ task, onAddSubtask, onRename, onOpen, holdingC
             </DropdownMenu.Trigger>
 
             {shell.isCompact ? (
-                <DropdownMenu.Content className="w-56" side="bottom" align="end" sideOffset={4}>
-                    <TaskQuickActions task={task} />
+                <DropdownMenu.Content className="w-64" side="bottom" align="end" sideOffset={4}>
+                    <TaskQuickActions task={task} onCloseMenu={() => setOpen(false)} />
                 </DropdownMenu.Content>
             ) : (
                 <DropdownMenu.Content className="w-[22rem]" side="right" align="start" sideOffset={8}>

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ChevronLeft, EllipsisVertical } from "lucide-react";
 import * as Popover from "../primitives/Popover";
 import { Tip } from "../primitives";
+import { radioProps } from "../../lib/utils/radio-keys";
 
 export const PAGE_HEADER_SURFACE =
     "surface-shell photo-shell-surface layer-shell-header shrink-0 border-b border-twilight-border";
@@ -170,7 +171,7 @@ export function PhonePageHeader({
                                 <button
                                     type="button"
                                     className="btn-icon touch-target rounded-full text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
-                                    aria-label="View and display options"
+                                    aria-label="Page options"
                                 >
                                     <EllipsisVertical size={18} aria-hidden="true" />
                                 </button>
@@ -202,13 +203,14 @@ export function PhoneViewPicker<T extends string>({
             aria-label="View"
             className="grid auto-cols-fr grid-flow-col gap-1 rounded-2xl border border-twilight-border/40 p-1"
         >
-            {options.map((option) => (
+            {options.map((option, index) => (
                 <Popover.Close asChild key={option.value}>
                     <button
                         type="button"
                         role="radio"
                         aria-checked={value === option.value}
                         onClick={() => onChange(option.value)}
+                        {...radioProps({ values: options.map((o) => o.value), value, index, onChange })}
                         className={`min-h-11 cursor-pointer rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/50 ${
                             value === option.value
                                 ? "bg-accent-primary/20 text-accent-primary"

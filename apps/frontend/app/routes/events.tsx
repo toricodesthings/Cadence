@@ -72,7 +72,7 @@ type EventsMenuProps = {
 
 function EventsMenu({ view, onViewChange, sort, onSortChange }: EventsMenuProps) {
     return (
-        <HeaderMenu tip="View and sort" label="Event view and sort options" className="min-w-[15rem]">
+        <HeaderMenu tip="Page options" label="Page options" className="min-w-[15rem]">
             <DropdownMenu.Label>View</DropdownMenu.Label>
             <div className={MENU_SEGMENT}>
                 <SegmentedControl

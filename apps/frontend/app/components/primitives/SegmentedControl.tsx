@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { motion } from "framer-motion";
 import { cn } from "../../lib/utils";
+import { radioProps } from "../../lib/utils/radio-keys";
 import { useLensScrub } from "../../hooks/ui/use-lens-scrub";
 
 export interface SegmentedOption<T extends string> {
@@ -46,6 +47,7 @@ export function SegmentedControl<T extends string>({
         activeIndex,
         onCommit: (i) => onChange(options[i].value),
     });
+    const values = options.map((option) => option.value);
     return (
         <div
             ref={trackRef}
@@ -86,6 +88,7 @@ export function SegmentedControl<T extends string>({
                         role="radio"
                         aria-checked={active}
                         onClick={() => onChange(option.value)}
+                        {...radioProps({ values, value, index, onChange })}
                         style={option.tone ? ({ "--segment-tone": option.tone } as CSSProperties) : undefined}
                         className={cn(
                             "relative inline-flex cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap border border-transparent font-medium transition-colors",

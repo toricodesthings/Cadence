@@ -64,7 +64,7 @@ export function HeaderMenu({
 
 export function SortMenu({ mode, onModeChange, view, onViewChange, actions = [] }: SortMenuProps) {
     return (
-        <HeaderMenu tip="Options" label={onModeChange ? "Sort & display options" : "Display options"}>
+        <HeaderMenu tip="Page options" label="Page options">
             {view !== undefined && onViewChange && (
                 <>
                     <DropdownMenu.Label>View</DropdownMenu.Label>

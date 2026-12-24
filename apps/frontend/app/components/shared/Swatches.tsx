@@ -1,3 +1,4 @@
+import { radioProps } from "../../lib/utils/radio-keys";
 import { Check } from "lucide-react";
 import { TAG_PALETTE } from "../../lib/constants/colors";
 import { resolveTagColor } from "../../lib/utils/color-resolver";
@@ -25,7 +26,7 @@ export function Swatches({
 }) {
     return (
         <div role="radiogroup" aria-label="Colour" className="grid grid-cols-8 gap-2">
-            {options.map((o) => (
+            {options.map((o, index) => (
                 <button
                     key={o.value}
                     type="button"
@@ -33,6 +34,7 @@ export function Swatches({
                     aria-checked={value === o.value}
                     aria-label={o.label}
                     onClick={() => onChange(o.value)}
+                    {...radioProps({ values: options.map((option) => option.value), value, index, onChange })}
                     className="flex aspect-square cursor-pointer items-center justify-center rounded-full press"
                     style={{ backgroundColor: o.color }}
                 >

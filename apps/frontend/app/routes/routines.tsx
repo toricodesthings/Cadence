@@ -100,7 +100,7 @@ function RoutinesMenu({
             <DropdownMenu.Trigger asChild>
                 <button
                     type="button"
-                    aria-label="Routine view and sort options"
+                    aria-label="Page options"
                     className={
                         phone
                             ? "btn-icon touch-target rounded-full text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"

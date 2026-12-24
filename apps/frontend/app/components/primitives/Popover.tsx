@@ -21,6 +21,7 @@ export const Close = ({
 export const Content = ({
     className = "",
     sideOffset = 8,
+    collisionPadding = 8,
     onWheel,
     onTouchMove,
     fromRadius,
@@ -30,6 +31,7 @@ export const Content = ({
     <RadixPopover.Portal>
         <RadixPopover.Content
             sideOffset={sideOffset}
+            collisionPadding={collisionPadding}
             style={morphFrom(fromRadius, sideOffset, style)}
             data-cadence-popover-content="true"
             onWheel={(e) => {

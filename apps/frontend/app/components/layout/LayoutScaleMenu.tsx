@@ -107,7 +107,7 @@ export function HeaderScaleMenu() {
         <DropdownMenu.Root>
             <Tip label="Options" side="bottom">
                 <DropdownMenu.Trigger asChild>
-                    <button type="button" aria-label="Options" className={HEADER_ICON_BUTTON}>
+                    <button type="button" aria-label="Page options" className={HEADER_ICON_BUTTON}>
                         <EllipsisVertical size={18} aria-hidden="true" />
                     </button>
                 </DropdownMenu.Trigger>

@@ -31,10 +31,10 @@ describe("header buttons", () => {
                 <SortMenu mode="smart" onModeChange={() => {}} />
             </TooltipProvider>,
         );
-        const button = screen.getByLabelText("Sort & display options");
+        const button = screen.getByLabelText("Page options");
         expect(button.className).toContain(BASE);
         act(() => button.focus());
-        expect((await screen.findAllByText("Options")).length).toBeGreaterThan(0);
+        expect((await screen.findAllByText("Page options")).length).toBeGreaterThan(0);
     });
 
     it("puts Share on the tile with a tooltip", async () => {

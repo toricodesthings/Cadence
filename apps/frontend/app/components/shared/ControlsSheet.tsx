@@ -66,7 +66,7 @@ export function ControlsSheet({
     title,
     description,
     sections,
-    triggerLabel = "Controls",
+    triggerLabel = "Page options",
     triggerClassName = "",
 }: ControlsSheetProps) {
     const shell = useShellMode();
