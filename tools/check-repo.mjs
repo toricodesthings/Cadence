@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -112,6 +112,19 @@ export const missingExemptions = (config, exists) =>
             .filter((file) => !file.includes("*") && !exists(file))
             .map((file) => `.oxlintrc.json exempts ${file} from ${rule}, but it does not exist`),
     );
+function weakened(name, base, now) {
+    const ignored = (now.ignorePatterns ?? [])
+        .filter((pattern) => !base.ignorePatterns?.includes(pattern))
+        .map((pattern) => `${name} newly ignores ${pattern}: fix the file`);
+    const categories = Object.entries(base.categories ?? {})
+        .filter(([key, level]) => SEVERITY[now.categories?.[key] ?? "off"] < SEVERITY[level])
+        .map(([key]) => `${name} lowers the ${key} category`);
+    const dropped = Object.entries(base.rules ?? {})
+        .filter(([rule, value]) => SEVERITY[[value].flat()[0]] && !(rule in (now.rules ?? {})))
+        .map(([rule]) => `${name} drops ${rule}`);
+    return [...ignored, ...categories, ...dropped];
+}
+
 function oxlintProblems(name, base, now) {
     const [before, known] = [offLists(base), ruleNames(base)];
     const added = Object.entries(offLists(now))
@@ -121,7 +134,7 @@ function oxlintProblems(name, base, now) {
                 .filter((file) => !before[rule]?.has(file))
                 .map((file) => `${name} turns ${rule} off for ${file}: fix the file`),
         );
-    return [...added, ...loosened(name, base, now)];
+    return [...added, ...loosened(name, base, now), ...weakened(name, base, now)];
 }
 
 // Keyed by the enclosing YAML keys, so a path moved to another engine counts as new.
@@ -130,7 +143,10 @@ export function codacyIgnores(yaml) {
     return yaml.split("\n").flatMap((line) => {
         const [, indent, key] = /^( *)([\w-]+):/.exec(line) ?? [];
         if (key) keys.splice(indent.length / 4, Infinity, key);
-        const [, path] = /^ *- +["']?([^"'\n]+?)["']? *$/.exec(line) ?? [];
+        // An inline list is reported whole, so it always counts as new.
+        const [, inline] = /exclude_paths: *(\[.*)$/.exec(line) ?? [];
+        const [, double, single, bare] = /^ *- +(?:"([^"]+)"|'([^']+)'|([^\s#]+))(?: +#.*)? *$/.exec(line) ?? [];
+        const path = inline ?? double ?? single ?? bare;
         return path ? [`${keys.join(".")}: ${path}`] : [];
     });
 }
@@ -200,9 +216,14 @@ function desktopProblems() {
 
 // The config imports nothing, so either version of it loads from a temp folder.
 async function moduleDefault(source) {
-    const file = join(mkdtempSync(join(tmpdir(), "check-repo-")), "config.mts");
-    writeFileSync(file, source);
-    return (await import(pathToFileURL(file))).default;
+    const folder = mkdtempSync(join(tmpdir(), "check-repo-"));
+    try {
+        const file = join(folder, "config.mts");
+        writeFileSync(file, source);
+        return (await import(pathToFileURL(file))).default;
+    } finally {
+        rmSync(folder, { recursive: true });
+    }
 }
 
 async function listProblems() {

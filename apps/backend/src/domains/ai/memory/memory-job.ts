@@ -164,18 +164,24 @@ async function followUpLearn(env: Env, userId: string, activeAt: string | null) 
     await sendMemoryMessages(env, [{ kind: "learn", userId, at: new Date().toISOString() }], delaySeconds);
 }
 
-async function runMemoryMessage(env: Env, { kind, userId, at }: typeof memoryMessageSchema._output) {
+// onLearned counts before the follow-up, which can fail after facts are already saved.
+async function runMemoryMessage(
+    env: Env,
+    { kind, userId, at }: typeof memoryMessageSchema._output,
+    onLearned: (count: number) => void,
+) {
     if (kind === "nightly") {
         const result = await nightlyForUser(env, userId, new Date(at));
         if (!result) throw new Error("nightly failed");
-        return { changes: result.expired + result.decayed + result.merged + result.activity, learned: 0 };
+        return { changes: result.expired + result.decayed + result.merged + result.activity };
     }
     if (kind === "scrub") {
-        return { changes: await withRls(getDbClient(env), userId, (tx) => scrubForgotten(tx, userId)), learned: 0 };
+        return { changes: await withRls(getDbClient(env), userId, (tx) => scrubForgotten(tx, userId)) };
     }
     const result = await learnForUser(env, userId, new Date());
+    onLearned(result.learned);
     await followUpLearn(env, userId, result.activeAt);
-    return { changes: 0, learned: result.learned };
+    return { changes: 0 };
 }
 
 export async function handleMemoryBatch(batch: MessageBatch<unknown>, env: Env): Promise<void> {
@@ -191,9 +197,8 @@ export async function handleMemoryBatch(batch: MessageBatch<unknown>, env: Env):
             continue;
         }
         try {
-            const worked = await runMemoryMessage(env, parsed.data);
+            const worked = await runMemoryMessage(env, parsed.data, (count) => (learned += count));
             changes += worked.changes;
-            learned += worked.learned;
             msg.ack();
             done++;
         } catch {

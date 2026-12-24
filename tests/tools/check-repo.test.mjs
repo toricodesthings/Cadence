@@ -38,7 +38,7 @@ test("desktop parity", () => {
 test("lists only shrink, but a new rule may arrive with its offenders", () => {
     const off = (rule, file) => ({ files: [file], rules: { [rule]: "off" } });
     const base = { jscpd: 0.5, oxlint: { rules: { old: "error" }, overrides: [off("old", "a.ts")] } };
-    const grown = { overrides: [off("old", "b.ts"), off("cadence/new", "c.ts")] };
+    const grown = { rules: base.oxlint.rules, overrides: [off("old", "b.ts"), off("cadence/new", "c.ts")] };
     assert.equal(ratchetProblems(base, { jscpd: 0.6, oxlint: grown }).length, 2);
     assert.equal(ratchetProblems(base, { jscpd: 0.5, oxlint: base.oxlint }).length, 0);
 });
@@ -46,7 +46,12 @@ test("lists only shrink, but a new rule may arrive with its offenders", () => {
 test("ignore lists and the packages config only shrink", () => {
     const yaml = 'engines:\n    lizard:\n        exclude_paths:\n            # why\n            - "a/**"\n';
     assert.deepEqual(codacyIgnores(yaml), ["engines.lizard.exclude_paths: a/**"]);
-    const off = { overrides: [{ files: ["a.ts"], rules: { old: "off" } }] };
+    assert.equal(codacyIgnores('exclude_paths:\n    - "b/**" # why\n').length, 1);
+    assert.equal(codacyIgnores('exclude_paths: ["c/**"]\n').length, 1);
+    const strict = { rules: { r: "error" }, categories: { correctness: "warn" } };
+    const lax = { ignorePatterns: ["apps/**"], categories: { correctness: "off" } };
+    assert.equal(ratchetProblems({ jscpd: 0, oxlint: strict }, { jscpd: 0, oxlint: lax }).length, 3);
+    const off = { rules: { old: "error" }, overrides: [{ files: ["a.ts"], rules: { old: "off" } }] };
     const base = { jscpd: 0, oxlint: {}, packages: { rules: { old: "error" } }, ignores: { f: ["a"] } };
     assert.equal(ratchetProblems(base, base).length, 0);
     assert.equal(ratchetProblems(base, { ...base, packages: off, ignores: { f: ["a", "b"] } }).length, 2);
