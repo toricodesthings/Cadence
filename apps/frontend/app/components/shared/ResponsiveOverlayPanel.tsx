@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ToasterFocusBranch } from "../primitives/Dialog";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useKeyboardInset } from "../../hooks/ui/use-keyboard-inset";
+import { useOpenerFocus } from "../../hooks/ui/use-opener-focus";
 import { useSheetGesture } from "../../hooks/ui/use-sheet-gesture";
 
 interface ResponsiveOverlayPanelProps {
@@ -188,12 +189,14 @@ export function ResponsiveOverlayPanel({
     const isPeekMobile = isMobile && !isFocus;
     const { inset: keyboard, aboveKeyboard } = useHeldKeyboard(open, isMobile);
     const panelRef = useRef<HTMLElement | null>(null);
-    const openerRef = useRef<HTMLElement | null>(null);
     const [panel, setPanel] = useState<HTMLElement | null>(null);
     const attachPanel = useCallback((node: HTMLElement | null) => {
         panelRef.current = node;
         setPanel(node);
     }, []);
+    const openerFocus = useOpenerFocus({
+        onOpenAutoFocus: (event) => focusInitial(panelRef.current, event),
+    });
     const { y, backdropOpacity } = useSheetGesture({
         element: panel,
         enabled: open && isPeekMobile,
@@ -212,16 +215,7 @@ export function ResponsiveOverlayPanel({
                 <DialogPrimitive.Content
                     asChild
                     aria-describedby={undefined}
-                    onOpenAutoFocus={(event) => {
-                        openerRef.current = document.activeElement as HTMLElement | null;
-                        focusInitial(panelRef.current, event);
-                    }}
-                    onCloseAutoFocus={(event) => {
-                        const opener = openerRef.current;
-                        if (!opener?.isConnected || opener === document.body) return;
-                        event.preventDefault();
-                        opener.focus({ preventScroll: true });
-                    }}
+                    {...openerFocus}
                     onEscapeKeyDown={keepOwnedEscape}
                 >
                     <motion.aside

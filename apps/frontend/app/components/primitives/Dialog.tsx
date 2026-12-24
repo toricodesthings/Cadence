@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import { cn } from "../../lib/utils";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useKeyboardInset } from "../../hooks/ui/use-keyboard-inset";
+import { useOpenerFocus } from "../../hooks/ui/use-opener-focus";
 import { useSheetGesture } from "../../hooks/ui/use-sheet-gesture";
 import {
     DIALOG_CONTENT,
@@ -71,12 +72,15 @@ const DialogContent = ({
     children,
     hideCloseButton,
     phoneSheet = true,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
     hideCloseButton?: boolean;
     phoneSheet?: boolean;
 }) => {
     const sheet = useDialogSheet(phoneSheet);
+    const openerFocus = useOpenerFocus({ onOpenAutoFocus, onCloseAutoFocus });
     const close = React.useRef<HTMLButtonElement>(null);
     const [sheetEl, setSheetEl] = React.useState<HTMLElement | null>(null);
     const { y, backdropOpacity } = useSheetGesture({
@@ -118,6 +122,7 @@ const DialogContent = ({
                 aria-describedby={undefined}
                 asChild={sheet}
                 className={cn(DIALOG_CONTENT, className, sheet && DIALOG_SHEET)}
+                {...openerFocus}
                 {...props}
             >
                 {sheet ? (
