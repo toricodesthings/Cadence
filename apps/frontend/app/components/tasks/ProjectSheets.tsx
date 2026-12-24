@@ -163,7 +163,7 @@ function SectionNameForm({ section, onDone }: { section: TaskSection; onDone: (n
                 onChange={(e) => setName(e.target.value)}
                 onKeyDown={(e) => e.key === "Escape" && onDone(section.name)}
                 aria-label={`Rename ${section.name}`}
-                className="min-w-0 flex-1 border-b border-accent-primary/40 bg-transparent py-1 text-base text-twilight-text outline-none"
+                className="min-w-0 flex-1 border-b border-accent-primary/40 bg-transparent py-1 text-base text-twilight-text "
             />
             <Tip label="Save name">
                 <button type="submit" className="mobile-icon-button text-accent-primary" aria-label="Save name">

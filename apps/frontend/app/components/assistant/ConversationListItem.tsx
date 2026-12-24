@@ -80,7 +80,7 @@ export function ConversationListItem({
                             setEditing(false);
                         }
                     }}
-                    className="min-w-0 flex-1 rounded-lg border border-accent-primary/40 bg-twilight-surface px-2 py-1 text-sm text-twilight-text focus:outline-none"
+                    className="min-w-0 flex-1 rounded-lg border border-accent-primary/40 bg-twilight-surface px-2 py-1 text-sm text-twilight-text"
                     aria-label="Rename conversation"
                 />
                 <Tip label="Save name" side="top">

@@ -367,7 +367,10 @@ function WaitingFields({ task, waitingOn, onWaitingOnChange: handleWaitingOnChan
     return (
         <>
             <div className="mt-1 flex flex-col gap-1 rounded-xl bg-white/[0.03] px-3 py-2">
-                <div data-focus-container className="flex min-h-10 items-center gap-2">
+                <div
+                    data-focus-container
+                    className="flex min-h-10 items-center gap-2 border-b border-transparent transition-colors focus-within:border-accent-primary/50"
+                >
                     <Clock size={14} className="shrink-0 text-twilight-text-muted opacity-70" aria-hidden="true" />
                     <input
                         type="text"
@@ -375,7 +378,7 @@ function WaitingFields({ task, waitingOn, onWaitingOnChange: handleWaitingOnChan
                         onChange={handleWaitingOnChange}
                         aria-label="Waiting on"
                         placeholder="Waiting on who or what?"
-                        className="min-w-0 flex-1 bg-transparent text-[13px] text-twilight-text-soft outline-none placeholder:text-twilight-text-muted/60"
+                        className="min-w-0 flex-1 bg-transparent text-[13px] text-twilight-text-soft placeholder:text-twilight-text-muted/60"
                     />
                 </div>
                 <div className="flex min-h-10 items-center gap-2">

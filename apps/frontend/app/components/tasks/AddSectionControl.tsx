@@ -21,7 +21,7 @@ export function AddSectionControl({ onCreate }: { onCreate: (name: string) => vo
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Section name..."
-                        className="flex-1 bg-transparent text-[13px] text-twilight-text outline-none border-b border-twilight-border/40 pb-1 placeholder:text-twilight-text-muted/40"
+                        className="flex-1 bg-transparent text-[13px] text-twilight-text border-b border-twilight-border/40 pb-1 placeholder:text-twilight-text-muted/40"
                         onKeyDown={(e) => {
                             if (e.key === "Enter") finish(true);
                             if (e.key === "Escape") finish(false);

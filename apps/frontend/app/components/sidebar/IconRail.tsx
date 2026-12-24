@@ -195,7 +195,7 @@ export function IconRail({
                                         }
                                         aria-current={isActive ? "page" : undefined}
                                         className={`
-                                    btn-icon relative rounded-2xl transition-colors outline-none
+                                    btn-icon relative rounded-2xl transition-colors
                                     ${
                                         isActive
                                             ? `${activeColor} ${activeBg}`
@@ -220,7 +220,7 @@ export function IconRail({
                 <button
                     onClick={onSearchOpen}
                     aria-label="Search"
-                    className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim outline-none"
+                    className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim "
                 >
                     <Search size={18} aria-hidden="true" />
                 </button>
@@ -230,7 +230,7 @@ export function IconRail({
                 <button
                     onClick={onQuickAddOpen}
                     aria-label="Quick add task"
-                    className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim outline-none"
+                    className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim "
                 >
                     <Plus size={18} aria-hidden="true" />
                 </button>
@@ -246,7 +246,7 @@ export function IconRail({
                 <button
                     onClick={() => navigate("?settings=account")}
                     aria-label="Settings"
-                    className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim outline-none"
+                    className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim "
                 >
                     <Settings size={18} aria-hidden="true" />
                 </button>
@@ -314,7 +314,7 @@ export function IconRail({
 
                         <div className="p-1">
                             <DropdownMenu.Item
-                                className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-white/5 cursor-pointer outline-none transition-colors"
+                                className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-white/5 cursor-pointer transition-colors"
                                 onSelect={() => navigate("?settings=account")}
                             >
                                 <Settings
@@ -327,7 +327,7 @@ export function IconRail({
                             {PROFILE_SUPPORT_LINKS.map(({ to, href, settingsTab, icon: Icon, label }) => (
                                 <DropdownMenu.Item
                                     key={to ?? href ?? settingsTab}
-                                    className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-white/5 cursor-pointer outline-none transition-colors"
+                                    className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-white/5 cursor-pointer transition-colors"
                                     onSelect={() => {
                                         if (href) void openExternalUrl(href);
                                         else navigate(settingsTab ? `?settings=${settingsTab}` : to!);
@@ -368,7 +368,7 @@ export function IconRail({
                     <Link
                         to="/auth/sign-in"
                         aria-label="Sign in"
-                        className="w-9 h-9 rounded-xl flex items-center justify-center text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim transition-colors cursor-pointer outline-none"
+                        className="w-9 h-9 rounded-xl flex items-center justify-center text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim transition-colors cursor-pointer "
                     >
                         <LogOut size={18} aria-hidden="true" />
                     </Link>
@@ -400,7 +400,7 @@ function SyncButton() {
                 onClick={() => void sync()}
                 disabled={isSyncing}
                 aria-label="Sync workspace"
-                className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim disabled:opacity-50 outline-none"
+                className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim disabled:opacity-50 "
             >
                 <RefreshCw size={18} className={isSyncing ? "sync-spin" : ""} aria-hidden="true" />
             </button>

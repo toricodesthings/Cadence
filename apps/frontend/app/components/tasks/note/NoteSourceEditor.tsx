@@ -55,7 +55,7 @@ export function NoteSourceEditor({
             aria-label="Task notes, Markdown source"
             spellCheck
             className={cn(
-                "block min-h-[50dvh] w-full resize-none bg-transparent font-mono text-[15px] leading-[1.7] text-twilight-text outline-none placeholder:text-twilight-text-muted",
+                "block min-h-[50dvh] w-full resize-none bg-transparent font-mono text-[15px] leading-[1.7] text-twilight-text placeholder:text-twilight-text-muted",
                 className,
             )}
             placeholder="Start writing…"

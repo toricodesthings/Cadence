@@ -159,7 +159,7 @@ function InlineSubtaskItem({
                     data-no-dnd="true"
                     data-no-open="true"
                     aria-label="Subtask name"
-                    className={`${titleClass} bg-transparent outline-none`}
+                    className={`${titleClass} bg-transparent `}
                 />
             ) : (
                 <button
@@ -269,7 +269,7 @@ export function InlineSubtaskPanel({
                             }}
                             placeholder="Add subtask..."
                             aria-label="New subtask"
-                            className="ml-0.5 min-w-0 flex-1 bg-transparent text-sm leading-5 text-twilight-text/90 outline-none placeholder:text-twilight-text-muted"
+                            className="ml-0.5 min-w-0 flex-1 bg-transparent text-sm leading-5 text-twilight-text/90 placeholder:text-twilight-text-muted"
                         />
                         <SuggestStepsButton s={suggest} iconOnly={title.trim().length > 0} />
                     </div>

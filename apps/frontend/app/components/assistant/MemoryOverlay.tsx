@@ -205,7 +205,7 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder="Search what I know"
                                 aria-label="Search what I know"
-                                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-twilight-text-muted"
+                                className="min-w-0 flex-1 bg-transparent placeholder:text-twilight-text-muted"
                             />
                         </label>
                     ) : null}

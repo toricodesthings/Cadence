@@ -182,7 +182,7 @@ function EventTitle({ label, onRename }: { label: string; onRename: (label: stri
             draft={draft}
             onDone={() => setEditing(false)}
             aria-label="Event name"
-            className={`relative z-10 ${text} w-full rounded-lg bg-white/[0.04] px-1.5 -mx-1.5 outline-none ring-1 ring-[color-mix(in_srgb,var(--event-tone)_35%,transparent)]`}
+            className={`relative z-10 ${text} w-full rounded-lg bg-white/[0.04] px-1.5 -mx-1.5 ring-1 ring-[color-mix(in_srgb,var(--event-tone)_35%,transparent)]`}
         />
     ) : (
         <button

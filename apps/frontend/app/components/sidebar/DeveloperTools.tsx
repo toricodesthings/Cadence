@@ -219,7 +219,7 @@ export function DeveloperTools() {
                             <button
                                 disabled={isLoading}
                                 aria-label="Developer tools"
-                                className="btn-icon relative rounded-2xl text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 disabled:opacity-50 outline-none"
+                                className="btn-icon relative rounded-2xl text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 disabled:opacity-50 "
                             >
                                 <Database size={18} aria-hidden="true" />
                                 <ChevronDown

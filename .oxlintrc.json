@@ -374,35 +374,6 @@
         {
             "files": [
                 "apps/frontend/app/components/assistant/AssistantComposer.tsx",
-                "apps/frontend/app/components/assistant/ConversationListItem.tsx",
-                "apps/frontend/app/components/assistant/MemoryOverlay.tsx",
-                "apps/frontend/app/components/assistant/MessageBubble.tsx",
-                "apps/frontend/app/components/events/EventCard.tsx",
-                "apps/frontend/app/components/habits/RoutineSteps.tsx",
-                "apps/frontend/app/components/holding/CaptureInput.tsx",
-                "apps/frontend/app/components/kanban/KanbanBoard.tsx",
-                "apps/frontend/app/components/primitives/SearchField.tsx",
-                "apps/frontend/app/components/settings/SettingsDialog.tsx",
-                "apps/frontend/app/components/shared/Composer.tsx",
-                "apps/frontend/app/components/sidebar/DeveloperTools.tsx",
-                "apps/frontend/app/components/sidebar/IconRail.tsx",
-                "apps/frontend/app/components/tasks/AddSectionControl.tsx",
-                "apps/frontend/app/components/tasks/AddTaskInput.tsx",
-                "apps/frontend/app/components/tasks/InlineSubtasks.tsx",
-                "apps/frontend/app/components/tasks/ProjectSheets.tsx",
-                "apps/frontend/app/components/tasks/SectionedTaskList.tsx",
-                "apps/frontend/app/components/tasks/SubtaskList.tsx",
-                "apps/frontend/app/components/tasks/TagPickerSubmenu.tsx",
-                "apps/frontend/app/components/tasks/TaskEditor.tsx",
-                "apps/frontend/app/components/tasks/note/NoteSourceEditor.tsx"
-            ],
-            "rules": {
-                "cadence/focus-visible": "off"
-            }
-        },
-        {
-            "files": [
-                "apps/frontend/app/components/assistant/AssistantComposer.tsx",
                 "apps/frontend/app/components/assistant/AssistantThread.tsx",
                 "apps/frontend/app/components/assistant/ChatImage.tsx",
                 "apps/frontend/app/components/assistant/MemoryOverlay.tsx",

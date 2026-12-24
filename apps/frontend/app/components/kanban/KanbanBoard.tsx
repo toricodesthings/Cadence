@@ -102,7 +102,7 @@ function KanbanColumn({
                     <input
                         autoFocus
                         defaultValue={section.name}
-                        className="border-b border-accent-primary/30 bg-transparent font-display text-base font-semibold text-twilight-text outline-none"
+                        className="border-b border-accent-primary/30 bg-transparent font-display text-base font-semibold text-twilight-text "
                         onBlur={(e) => {
                             onRename(e.target.value);
                             setIsRenaming(false);
@@ -500,7 +500,7 @@ export function KanbanBoard({
                                     value={newColumnName}
                                     onChange={(e) => setNewColumnName(e.target.value)}
                                     placeholder="Section name..."
-                                    className="w-full bg-transparent text-[13px] text-twilight-text outline-none border-b border-twilight-border/40 pb-2 placeholder:text-twilight-text-muted/40"
+                                    className="w-full bg-transparent text-[13px] text-twilight-text border-b border-twilight-border/40 pb-2 placeholder:text-twilight-text-muted/40"
                                     onKeyDown={(e) => {
                                         if (e.key === "Enter") handleCreateColumn();
                                         if (e.key === "Escape") {

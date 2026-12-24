@@ -231,7 +231,7 @@ function useCaptureDraft(onSaved?: (item: InboxItem | undefined) => void, storag
             onPaste={(e) => setPasted(e.clipboardData.getData("text").includes("\n"))}
             className={
                 inline
-                    ? "scrollbar-hidden block w-full min-w-0 resize-none bg-transparent font-display text-lg leading-7 text-twilight-text outline-none placeholder:text-twilight-text-soft group-data-draft:text-twilight-text-soft data-overflow:[mask-image:linear-gradient(transparent,#000_12px,#000_calc(100%-12px),transparent)]"
+                    ? "scrollbar-hidden block w-full min-w-0 resize-none bg-transparent font-display text-lg leading-7 text-twilight-text placeholder:text-twilight-text-soft group-data-draft:text-twilight-text-soft data-overflow:[mask-image:linear-gradient(transparent,#000_12px,#000_calc(100%-12px),transparent)]"
                     : `${COMPOSER_FIELD} resize-none text-base placeholder:text-twilight-text-muted`
             }
         />

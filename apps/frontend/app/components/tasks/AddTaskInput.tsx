@@ -218,7 +218,7 @@ export function AddTaskInput({ projectId, sectionId, tasks, compact = false, pla
                 }}
                 placeholder={placeholder ?? (compact ? "Add task to section..." : "What needs to be done?")}
                 aria-label="New task title"
-                className={`flex-1 bg-transparent text-twilight-text outline-none placeholder:text-twilight-text-muted/60 ${compact ? "text-sm h-7" : "h-7 text-base"}`}
+                className={`flex-1 bg-transparent text-twilight-text placeholder:text-twilight-text-muted/60 ${compact ? "text-sm h-7" : "h-7 text-base"}`}
                 onKeyDown={(e) => {
                     if (e.key === "Escape") {
                         setValue("");

@@ -79,7 +79,7 @@ export function SearchField({
                 disabled={disabled}
                 onChange={(event) => onValueChange(event.target.value)}
                 className={cn(
-                    "min-w-0 flex-1 bg-transparent py-1.5 text-twilight-text outline-none placeholder:text-twilight-text-muted",
+                    "min-w-0 flex-1 bg-transparent py-1.5 text-twilight-text placeholder:text-twilight-text-muted",
                     "[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden",
                     dims.text,
                 )}

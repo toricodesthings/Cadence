@@ -249,7 +249,7 @@ export function ComposerTitle({
                 ref={inputRef}
                 data-initial-focus
                 {...input}
-                className="min-w-0 flex-1 bg-transparent pb-3 font-display text-xl text-twilight-text outline-none placeholder:text-twilight-text-muted/60"
+                className="min-w-0 flex-1 bg-transparent pb-3 font-display text-xl text-twilight-text placeholder:text-twilight-text-muted/60"
             />
         </div>
     );

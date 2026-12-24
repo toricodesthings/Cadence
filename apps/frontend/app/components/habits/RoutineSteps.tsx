@@ -73,7 +73,7 @@ export function RoutineStepsEditor({
                     onBlur={add}
                     aria-label="New step"
                     placeholder={steps.length ? "Add the next step…" : "Add a step…"}
-                    className={`min-h-11 w-full bg-transparent ${steps.length ? "pl-[3.25rem]" : ""} text-sm text-twilight-text outline-none placeholder:text-twilight-text-muted/80`}
+                    className={`min-h-11 w-full bg-transparent ${steps.length ? "pl-[3.25rem]" : ""} text-sm text-twilight-text placeholder:text-twilight-text-muted/80`}
                 />
             ) : (
                 <p className="py-2 pl-[3.25rem] text-xs text-twilight-text-muted">{MAX_ROUTINE_STEPS} steps at most.</p>

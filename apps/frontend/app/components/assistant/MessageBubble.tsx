@@ -141,7 +141,7 @@ export function ChatMessage({
                     }
                 }}
                 rows={1}
-                className={`max-h-[200px] w-full resize-none bg-transparent leading-relaxed text-twilight-text focus:outline-none ${isTouch ? "text-base" : "text-[14px]"}`}
+                className={`max-h-[200px] w-full resize-none bg-transparent leading-relaxed text-twilight-text ${isTouch ? "text-base" : "text-[14px]"}`}
                 aria-label="Edit your message"
             />
             <div className="mt-2 flex items-center justify-end gap-2">

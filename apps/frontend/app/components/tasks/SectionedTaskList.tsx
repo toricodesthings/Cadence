@@ -232,7 +232,7 @@ export function SectionedTaskList({
                                                         <input
                                                             autoFocus
                                                             defaultValue={section.name}
-                                                            className="bg-transparent text-[12px] font-display font-medium uppercase tracking-wider text-twilight-text outline-none border-b border-accent-primary/30 px-1 -mx-1"
+                                                            className="bg-transparent text-[12px] font-display font-medium uppercase tracking-wider text-twilight-text border-b border-accent-primary/30 px-1 -mx-1"
                                                             onBlur={(e) => handleRenameSection(section, e.target.value)}
                                                             onKeyDown={(e) => {
                                                                 if (e.key === "Enter")
