@@ -22,11 +22,23 @@ function normalizeDateRange<T extends Record<string, unknown>>(updates: T): T {
     return updates;
 }
 
-const lastWriteById = new Map<string, Promise<Task | undefined>>();
+const lastWriteById = new Map<string, Promise<unknown>>();
+const savedVersionById = new Map<string, string>();
 
-function afterPreviousWrite(id: string, write: (freshUpdatedAt: string | undefined) => Promise<Task>) {
-    const previous = lastWriteById.get(id) ?? Promise.resolve(undefined);
-    const next = previous.catch(() => undefined).then((last) => write(last?.updatedAt));
+function newestVersion(a: string | undefined, b: string | undefined) {
+    if (!a || !b) return a ?? b;
+    return Date.parse(a) > Date.parse(b) ? a : b;
+}
+
+function afterPreviousWrite(id: string, write: () => Promise<Task>) {
+    const previous = lastWriteById.get(id) ?? Promise.resolve();
+    const next = previous
+        .catch(() => undefined)
+        .then(write)
+        .then((saved) => {
+            savedVersionById.set(id, saved.updatedAt);
+            return saved;
+        });
     lastWriteById.set(id, next);
     void next
         .catch(() => undefined)
@@ -51,22 +63,20 @@ export function useUpdateTask() {
             if (task?.updatedAt && (!latest || Date.parse(task.updatedAt) > Date.parse(latest)))
                 latest = task.updatedAt;
         }
-        return latest;
+        return newestVersion(latest, savedVersionById.get(id));
     }
 
     return useMutation({
         mutationFn: withOfflineSupport<{ id: string } & UpdateTaskInput, Task>(
             ({ id, ...raw }) => ({ type: "update_task", id, payload: normalizeDateRange(raw) }),
             ({ id, ...raw }) =>
-                afterPreviousWrite(id, async (freshUpdatedAt) => {
+                afterPreviousWrite(id, async () => {
                     const updates = normalizeDateRange(raw);
                     const res = await client.api.tasks[":id"].$patch({
                         param: { id },
                         json: {
                             ...updates,
-                            ...(updates.expectedUpdatedAt
-                                ? {}
-                                : { expectedUpdatedAt: freshUpdatedAt ?? getExpectedUpdatedAt(id) }),
+                            ...(updates.expectedUpdatedAt ? {} : { expectedUpdatedAt: getExpectedUpdatedAt(id) }),
                         },
                     });
                     return unwrapResponse(res);
