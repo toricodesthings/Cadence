@@ -389,12 +389,6 @@
         },
         {
             "files": [
-                "apps/backend/scripts/report-cache-economics.mjs",
-                "apps/backend/tests/evals/assistant.eval.ts",
-                "apps/backend/tests/evals/cache-economics.ts",
-                "apps/backend/tests/evals/cache-resume.eval.ts",
-                "apps/backend/tests/evals/cache.eval.ts",
-                "apps/backend/tests/evals/decisions.eval.ts",
                 "apps/frontend/app/components/assistant/AssistantComposer.tsx",
                 "apps/frontend/app/components/assistant/AssistantSidePanel.tsx",
                 "apps/frontend/app/components/assistant/AssistantThread.tsx",

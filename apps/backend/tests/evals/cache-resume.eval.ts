@@ -16,6 +16,26 @@ if (resumeId && !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.tes
     throw new Error("Invalid AI_EVAL_CACHE_RESUME: expected a probe UUID");
 const env = { OPENROUTER_API_KEY: vars.OPENROUTER_API_KEY, AI_CHAT_MODEL: vars.AI_CHAT_MODEL } as Env;
 
+function probeFields(result: Awaited<ReturnType<typeof generateText>>) {
+    const body = result.response.body as { provider?: string } | undefined;
+    return {
+        costUsd: addStepSpend({}, result).costUsd ?? null,
+        provider: body?.provider ?? null,
+        servedModel: result.response.modelId ?? null,
+        generationId: result.response.id ?? null,
+        ...usageFields(result.usage),
+    };
+}
+
+function usageFields(usage: Awaited<ReturnType<typeof generateText>>["usage"]) {
+    return {
+        input: usage.inputTokens ?? null,
+        cached: usage.inputTokenDetails?.cacheReadTokens ?? null,
+        written: usage.inputTokenDetails?.cacheWriteTokens ?? null,
+        output: usage.outputTokens ?? null,
+    };
+}
+
 it.skipIf(!env.OPENROUTER_API_KEY || !resumeId)(
     "measures expiry of all three existing prefixes after at least 61 real minutes",
     async () => {
@@ -99,18 +119,7 @@ it.skipIf(!env.OPENROUTER_API_KEY || !resumeId)(
                     maxRetries: 0,
                     abortSignal: AbortSignal.timeout(30_000),
                 });
-                const body = result.response.body as { provider?: string } | undefined;
-                Object.assign(row, {
-                    costUsd: addStepSpend({}, result).costUsd ?? null,
-                    provider: body?.provider ?? null,
-                    servedModel: result.response.modelId ?? null,
-                    generationId: result.response.id ?? null,
-                    input: result.usage.inputTokens ?? null,
-                    cached: result.usage.inputTokenDetails?.cacheReadTokens ?? null,
-                    written: result.usage.inputTokenDetails?.cacheWriteTokens ?? null,
-                    output: result.usage.outputTokens ?? null,
-                    elapsedMs: performance.now() - started,
-                });
+                Object.assign(row, { ...probeFields(result), elapsedMs: performance.now() - started });
                 expect(result.toolCalls).toHaveLength(0);
                 row.complete = true;
             } finally {

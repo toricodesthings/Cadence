@@ -45,6 +45,16 @@ interface ProductionReply {
     cached?: number | null;
 }
 
+const lacksIdentity = (row: ProductionReply, at: number) =>
+    !row.prompt_hash || !row.conversation_hash || !row.user_hash || !Number.isFinite(at);
+
+function stageOf(gapMs: number | null, seenConversation: boolean): CacheStage {
+    if (gapMs === null) return "cold";
+    if (gapMs >= 60 * 60_000) return "61-minute-return";
+    if (gapMs >= 5 * 60_000) return "6-minute-return";
+    return seenConversation ? "warm" : "other-conversation";
+}
+
 export function productionCacheWeights(rows: ProductionReply[], model: string) {
     const weights: CacheWeights = {
         cold: 0,
@@ -71,7 +81,7 @@ export function productionCacheWeights(rows: ProductionReply[], model: string) {
             continue;
         }
         const at = Date.parse(row.at);
-        if (!row.prompt_hash || !row.conversation_hash || !row.user_hash || !Number.isFinite(at)) {
+        if (lacksIdentity(row, at)) {
             unknown++;
             continue;
         }
@@ -80,16 +90,7 @@ export function productionCacheWeights(rows: ProductionReply[], model: string) {
         const last = previous.get(prefix);
         const gapMs = last === undefined ? null : at - last;
         if (gapMs === null && row.cached === 0) initialZeroReadPrefixes++;
-        const stage: CacheStage =
-            gapMs === null
-                ? "cold"
-                : gapMs >= 60 * 60_000
-                  ? "61-minute-return"
-                  : gapMs >= 5 * 60_000
-                    ? "6-minute-return"
-                    : !conversations.has(conversation)
-                      ? "other-conversation"
-                      : "warm";
+        const stage = stageOf(gapMs, conversations.has(conversation));
         weights[stage]++;
         gaps.push({ stage, gapMs });
         previous.set(prefix, at);

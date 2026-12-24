@@ -36,6 +36,58 @@ type Observation = CacheTrial & {
 };
 const numeric = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
 
+type ProbeResult = Awaited<ReturnType<typeof generateText>>;
+type ProbeBody =
+    | {
+          provider?: string;
+          usage?: { cache_creation?: { ephemeral_5m_input_tokens?: number; ephemeral_1h_input_tokens?: number } };
+      }
+    | undefined;
+
+function probeRequest(
+    variant: CacheVariant,
+    stage: string,
+    messages: ModelMessage[],
+    f: ReturnType<typeof cacheFixture>,
+    short: boolean,
+    run: string,
+) {
+    return {
+        model: createOpenRouter({ apiKey: env.OPENROUTER_API_KEY })(
+            modelId,
+            chatModelSettings(env, modelId, stage === "other-conversation" ? "synthetic-b" : "synthetic-a", variant),
+        ),
+        instructions: chatInstructions(short ? `Short control ${run}. Reply Ready.` : f.instructions, modelId, variant),
+        tools: short ? undefined : f.tools,
+        toolChoice: "none" as const,
+        messages,
+        include: { responseBody: true },
+        maxOutputTokens: 64,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(30_000),
+    };
+}
+
+function recordRoute(row: Observation, result: ProbeResult) {
+    const body = result.response.body as ProbeBody;
+    row.generationId = result.response.id ?? null;
+    row.servedModel = result.response.modelId ?? null;
+    const metadataProvider = result.providerMetadata?.openrouter?.provider;
+    row.provider =
+        body?.provider ?? (typeof metadataProvider === "string" && metadataProvider ? metadataProvider : null);
+    row.costUsd = numeric(addStepSpend({}, result).costUsd);
+}
+
+function recordUsage(row: Observation, result: ProbeResult) {
+    const body = result.response.body as ProbeBody;
+    row.input = numeric(result.usage.inputTokens);
+    row.cached = numeric(result.usage.inputTokenDetails?.cacheReadTokens);
+    row.written = numeric(result.usage.inputTokenDetails?.cacheWriteTokens);
+    row.output = numeric(result.usage.outputTokens);
+    row.write5m = numeric(body?.usage?.cache_creation?.ephemeral_5m_input_tokens);
+    row.write1h = numeric(body?.usage?.cache_creation?.ephemeral_1h_input_tokens);
+}
+
 it.skipIf(!env.OPENROUTER_API_KEY)(
     "compares isolated cache TTL variants across real gaps and prefix changes",
     async () => {
@@ -132,53 +184,9 @@ it.skipIf(!env.OPENROUTER_API_KEY)(
             };
             (short ? controls : observations).push(row);
             try {
-                const result = await generateText({
-                    model: createOpenRouter({ apiKey: env.OPENROUTER_API_KEY })(
-                        modelId,
-                        chatModelSettings(
-                            env,
-                            modelId,
-                            stage === "other-conversation" ? "synthetic-b" : "synthetic-a",
-                            variant,
-                        ),
-                    ),
-                    instructions: chatInstructions(
-                        short ? `Short control ${run}. Reply Ready.` : f.instructions,
-                        modelId,
-                        variant,
-                    ),
-                    tools: short ? undefined : f.tools,
-                    toolChoice: "none",
-                    messages,
-                    include: { responseBody: true },
-                    maxOutputTokens: 64,
-                    maxRetries: 0,
-                    abortSignal: AbortSignal.timeout(30_000),
-                });
-                const body = result.response.body as
-                    | {
-                          provider?: string;
-                          usage?: {
-                              cache_creation?: {
-                                  ephemeral_5m_input_tokens?: number;
-                                  ephemeral_1h_input_tokens?: number;
-                              };
-                          };
-                      }
-                    | undefined;
-                row.generationId = result.response.id ?? null;
-                row.servedModel = result.response.modelId ?? null;
-                const metadataProvider = result.providerMetadata?.openrouter?.provider;
-                row.provider =
-                    body?.provider ??
-                    (typeof metadataProvider === "string" && metadataProvider ? metadataProvider : null);
-                row.costUsd = numeric(addStepSpend({}, result).costUsd);
-                row.input = numeric(result.usage.inputTokens);
-                row.cached = numeric(result.usage.inputTokenDetails?.cacheReadTokens);
-                row.written = numeric(result.usage.inputTokenDetails?.cacheWriteTokens);
-                row.output = numeric(result.usage.outputTokens);
-                row.write5m = numeric(body?.usage?.cache_creation?.ephemeral_5m_input_tokens);
-                row.write1h = numeric(body?.usage?.cache_creation?.ephemeral_1h_input_tokens);
+                const result = await generateText(probeRequest(variant, stage, messages, f, short, run));
+                recordRoute(row, result);
+                recordUsage(row, result);
                 expect(result.toolCalls).toHaveLength(0);
                 row.complete = true;
                 return result.response.messages;
@@ -199,6 +207,28 @@ it.skipIf(!env.OPENROUTER_API_KEY)(
             }
         }
 
+        async function runStage(stage: string, repetition: number, variant: CacheVariant) {
+            const key = `${namespaces[repetition]}:${variant}`;
+            const primary = ["cold", "warm", "6-minute-return", "over-20-blocks"].includes(stage);
+            const memoryOn = stage !== "memory-off";
+            const epoch = stage === "deployment-change" ? "b" : "a";
+            const f = cacheFixture(env, namespaces[repetition], variant, memoryOn, epoch, personas[repetition]);
+            const history = primary ? (conversations.get(key) ?? []) : [];
+            if (stage === "over-20-blocks")
+                history.push(
+                    ...Array.from({ length: 11 }, (_, i) => [
+                        { role: "user" as const, content: `Synthetic exchange ${i}` },
+                        { role: "assistant" as const, content: "Ready." },
+                    ]).flat(),
+                );
+            history.push({
+                role: "user",
+                content: `Reply with exactly Ready. Do not call tools. Synthetic ${stage}.\n\n${f.context}`,
+            });
+            const response = await call(variant, stage, history, memoryOn, epoch, false, repetition);
+            if (primary) conversations.set(key, [...history, ...response]);
+        }
+
         for (const stage of stages) {
             if (stage === "6-minute-return") {
                 console.log("Waiting six actual minutes without cache keepalives");
@@ -210,41 +240,7 @@ it.skipIf(!env.OPENROUTER_API_KEY)(
                     variant,
                 })),
             ).flat();
-            for (const { repetition, variant } of runs) {
-                const key = `${namespaces[repetition]}:${variant}`;
-                const primary = ["cold", "warm", "6-minute-return", "over-20-blocks"].includes(stage);
-                const memoryOn = stage !== "memory-off";
-                const f = cacheFixture(
-                    env,
-                    namespaces[repetition],
-                    variant,
-                    memoryOn,
-                    stage === "deployment-change" ? "b" : "a",
-                    personas[repetition],
-                );
-                const history = primary ? (conversations.get(key) ?? []) : [];
-                if (stage === "over-20-blocks")
-                    history.push(
-                        ...Array.from({ length: 11 }, (_, i) => [
-                            { role: "user" as const, content: `Synthetic exchange ${i}` },
-                            { role: "assistant" as const, content: "Ready." },
-                        ]).flat(),
-                    );
-                history.push({
-                    role: "user",
-                    content: `Reply with exactly Ready. Do not call tools. Synthetic ${stage}.\n\n${f.context}`,
-                });
-                const response = await call(
-                    variant,
-                    stage,
-                    history,
-                    memoryOn,
-                    stage === "deployment-change" ? "b" : "a",
-                    false,
-                    repetition,
-                );
-                if (primary) conversations.set(key, [...history, ...response]);
-            }
+            for (const { repetition, variant } of runs) await runStage(stage, repetition, variant);
         }
         if (profile === "probe")
             for (let i = 0; i < 2; i++)

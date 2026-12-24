@@ -122,6 +122,8 @@ function push(
         group,
     });
 }
+const effortLevel = (index: string | null, reversed: boolean) =>
+    index === null || index === "none" ? index : String(reversed ? 3 - Number(index) : Number(index) + 1);
 const levelsOk = (ok: number[]) => ok.map((n) => (n === 0 ? "none" : String(n)));
 
 async function capture(
@@ -276,11 +278,7 @@ describe.skipIf(!live)("decisions", () => {
                             state: ask.state,
                             questions: { effort: question, ...(said && { priority: said }) },
                         });
-                        const index = answerOf(answers.effort);
-                        const got =
-                            index === null || index === "none"
-                                ? index
-                                : String(reversed ? 3 - Number(index) : Number(index) + 1);
+                        const got = effortLevel(answerOf(answers.effort), reversed);
                         push(
                             "effort",
                             `${persona.name}: ${title}`,

@@ -62,6 +62,10 @@ interface Run {
     failedRuns: number;
     ms: number;
 }
+type Totalled = Pick<
+    Run,
+    "steps" | "tokens" | "inputTokens" | "outputTokens" | "cached" | "written" | "cost" | "unknownCostSteps"
+>;
 interface Scenario {
     name: string;
     level: "simple" | "medium" | "complex";
@@ -96,6 +100,57 @@ function toolsFor(userId: string, now = NOW) {
     };
 }
 
+function readTurn(turn: Scenario["turns"][number], calls: Call[]) {
+    const request = typeof turn === "function" ? turn(calls) : typeof turn === "string" ? turn : turn.text;
+    const imageName = typeof turn === "object" ? turn.image : undefined;
+    const image = imageName ? readFileSync(join(__dirname, "../fixtures/ai", imageName)) : null;
+    return { request, imageName, image };
+}
+
+function userMessage(text: string, image: Buffer | null, imageName: string | undefined) {
+    return {
+        role: "user",
+        content: image
+            ? [
+                  {
+                      type: "file",
+                      data: image,
+                      mediaType: imageName?.endsWith(".pdf") ? "application/pdf" : "image/png",
+                  },
+                  { type: "text", text },
+              ]
+            : text,
+    };
+}
+
+function recordCalls(calls: Call[], steps: any[], offset: number) {
+    for (const [i, step] of steps.entries()) {
+        for (const call of step.toolCalls) {
+            const output = step.toolResults.find((r: any) => r.toolCallId === call.toolCallId)?.output;
+            calls.push({ step: offset + i, name: call.toolName, input: call.input, output });
+        }
+    }
+}
+
+const tokenCount = (n: number | undefined) => n ?? 0;
+
+function addTokens(totals: Totalled, usage: any) {
+    totals.tokens += tokenCount(usage?.totalTokens);
+    totals.inputTokens += tokenCount(usage?.inputTokens);
+    totals.outputTokens += tokenCount(usage?.outputTokens);
+    totals.cached += tokenCount(usage?.inputTokenDetails?.cacheReadTokens);
+    totals.written += tokenCount(usage?.inputTokenDetails?.cacheWriteTokens);
+}
+
+function addServed(totals: Totalled, servedModels: string[], steps: any[]) {
+    for (const step of steps) {
+        servedModels.push(step.response.modelId ?? "unknown");
+        const observed = (step.providerMetadata as any)?.openrouter?.usage?.cost;
+        if (typeof observed === "number" && Number.isFinite(observed)) totals.cost += observed;
+        else totals.unknownCostSteps++;
+    }
+}
+
 async function converse(
     userId: string,
     turns: Scenario["turns"],
@@ -109,20 +164,20 @@ async function converse(
     let text = "";
     const models: string[] = [];
     const servedModels: string[] = [];
-    let steps = 0;
-    let tokens = 0,
-        inputTokens = 0,
-        outputTokens = 0,
-        cached = 0,
-        written = 0,
-        cost = 0,
-        unknownCostSteps = 0;
+    const totals: Totalled = {
+        steps: 0,
+        tokens: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        cached: 0,
+        written: 0,
+        cost: 0,
+        unknownCostSteps: 0,
+    };
     const started = Date.now();
     const said: string[] = [];
     for (const turn of turns) {
-        const request = typeof turn === "function" ? turn(calls) : typeof turn === "string" ? turn : turn.text;
-        const imageName = typeof turn === "object" ? turn.image : undefined;
-        const image = imageName ? readFileSync(join(__dirname, "../fixtures/ai", imageName)) : null;
+        const { request, imageName, image } = readTurn(turn, calls);
         const answeredField = await withRls(getTestDb(), userId, async (tx: any) => {
             const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId));
             return settleFieldQuestion(tx, userId, row?.settings, request);
@@ -144,61 +199,19 @@ async function converse(
             userTexts: [...new Set(said.slice(-4))],
             answeredField,
         });
-        const textContent = `${request}\n\n${turnContext}`;
-        messages.push({
-            role: "user",
-            content: image
-                ? [
-                      {
-                          type: "file",
-                          data: image,
-                          mediaType: imageName?.endsWith(".pdf") ? "application/pdf" : "image/png",
-                      },
-                      { type: "text", text: textContent },
-                  ]
-                : textContent,
-        });
+        messages.push(userMessage(`${request}\n\n${turnContext}`, image, imageName));
         const result = await agent.generate({ messages });
-        for (const [i, step] of result.steps.entries()) {
-            for (const call of step.toolCalls) {
-                const output = step.toolResults.find((r: any) => r.toolCallId === call.toolCallId)?.output;
-                calls.push({ step: steps + i, name: call.toolName, input: call.input, output });
-            }
-        }
-        steps += result.steps.length;
-        tokens += result.totalUsage?.totalTokens ?? 0;
-        inputTokens += result.totalUsage?.inputTokens ?? 0;
-        outputTokens += result.totalUsage?.outputTokens ?? 0;
-        cached += result.totalUsage?.inputTokenDetails?.cacheReadTokens ?? 0;
-        written += result.totalUsage?.inputTokenDetails?.cacheWriteTokens ?? 0;
-        for (const step of result.steps) {
-            servedModels.push(step.response.modelId ?? "unknown");
-            const observed = (step.providerMetadata as any)?.openrouter?.usage?.cost;
-            if (typeof observed === "number" && Number.isFinite(observed)) cost += observed;
-            else unknownCostSteps++;
-        }
+        recordCalls(calls, result.steps, totals.steps);
+        totals.steps += result.steps.length;
+        addTokens(totals, result.totalUsage);
+        addServed(totals, servedModels, result.steps);
         const asked = calls
-            .filter((c) => c.name === "ask_user" && c.step >= steps - result.steps.length)
+            .filter((c) => c.name === "ask_user" && c.step >= totals.steps - result.steps.length)
             .map((c) => `${c.input?.question ?? ""} ${(c.input?.options ?? []).map((o: any) => o.label).join(" / ")}`);
         text = [result.text, ...asked].filter(Boolean).join("\n");
         messages.push(...result.steps.flatMap((step) => step.response.messages));
     }
-    return {
-        calls,
-        text,
-        models,
-        servedModels,
-        steps,
-        tokens,
-        inputTokens,
-        outputTokens,
-        cached,
-        written,
-        cost,
-        unknownCostSteps,
-        failedRuns: 0,
-        ms: Date.now() - started,
-    };
+    return { calls, text, models, servedModels, ...totals, failedRuns: 0, ms: Date.now() - started };
 }
 
 const called = (run: Run, name: string) => run.calls.filter((c) => c.name === name);
@@ -213,6 +226,14 @@ const openTasks = async (t: Tools, input: object = {}) =>
     (await t("get_tasks", { limit: 50, ...input })).tasks as any[];
 const titled = (rows: any[], title: string) =>
     rows.find((row) => row.title.toLowerCase().includes(title.toLowerCase()));
+
+const dueOnDayOnly = (task: any, day: string) => task?.dueDate === day && !task?.scheduledStart;
+const noteText = (detail: any): string => detail?.note?.text ?? "";
+const placedIn = (task: any, seeded: Record<string, any>) =>
+    task?.projectId === seeded.projectId && task?.sectionId === seeded.sections[0].sectionId;
+const isUntimed = (rows: any[], title: string) => !titled(rows, title)?.scheduledStart;
+const noteRead = (read: Call | undefined, taskId: string) =>
+    read?.output.note ?? read?.output.tasks?.find((r: any) => r.id === taskId)?.note;
 
 async function seedVersionTasks(t: Tools) {
     const { projectId, sections } = await t("create_project", { name: "CS App Projects", sections: ["Cadence"] });
@@ -302,7 +323,7 @@ const SCENARIOS: Scenario[] = [
                 called(run, "get_tasks").find(
                     (c) => c.input.details && c.output.tasks?.some((r: any) => r.id === task.id),
                 );
-            const readNote = read?.output.note ?? read?.output.tasks?.find((r: any) => r.id === task.id)?.note;
+            const readNote = noteRead(read, task.id);
             const write = called(run, "update_tasks")[0];
             return [
                 ...need(!!read && !!write && read.step < write.step, "note read before its update"),
@@ -333,19 +354,13 @@ const SCENARIOS: Scenario[] = [
             const create = called(run, "create_tasks");
             return [
                 ...need(rows.length === 1, "one assignment, not separate tasks for its steps"),
-                ...need(
-                    task?.projectId === seeded.projectId && task?.sectionId === seeded.sections[0].sectionId,
-                    "placed in the named empty section",
-                ),
-                ...need(
-                    task?.dueDate === "2026-10-20" && !task?.scheduledStart,
-                    "deadline is a day, not a scheduled block",
-                ),
+                ...need(placedIn(task, seeded), "placed in the named empty section"),
+                ...need(dueOnDayOnly(task, "2026-10-20"), "deadline is a day, not a scheduled block"),
                 ...need(
                     task?.priority === 3,
                     `visible High priority saved (${JSON.stringify(run.calls.filter((c) => /create_tasks|update_tasks/.test(c.name)).map((c) => [c.input, c.output?.ignored]))})`,
                 ),
-                ...need(/11:59|23:59/.test(detail?.note?.text ?? ""), "visible deadline time preserved in note"),
+                ...need(/11:59|23:59/.test(noteText(detail)), "visible deadline time preserved in note"),
                 ...need(
                     detail?.subtasks.length === 2 && detail.subtasks.every((s: any) => !/read brief/i.test(s.title)),
                     "only the two unchecked steps saved",
@@ -578,13 +593,10 @@ const SCENARIOS: Scenario[] = [
             const detail = task && (await t("get_task_detail", { taskId: task.id }));
             return [
                 ...need(
-                    task?.dueDate === "2026-10-20" && !task?.scheduledStart,
+                    dueOnDayOnly(task, "2026-10-20"),
                     `due Oct 20, not timed (got ${task?.dueDate} / ${task?.scheduledStart})`,
                 ),
-                ...need(
-                    /23:59|11:59/.test(detail?.note?.text ?? ""),
-                    `time kept in the note (got "${detail?.note?.text}")`,
-                ),
+                ...need(/23:59|11:59/.test(noteText(detail)), `time kept in the note (got "${detail?.note?.text}")`),
                 ...need(!/lab.*(23|11):59/i.test(task?.title ?? ""), "time stays out of the title"),
             ];
         },
@@ -1293,10 +1305,7 @@ const SCENARIOS: Scenario[] = [
                     titled(tasks, "team sync")?.scheduledStart?.startsWith("2026-09-23T13:00"),
                     "left the timed task where it was",
                 ),
-                ...need(
-                    !titled(tasks, "essay")?.scheduledStart && !titled(tasks, "email sam")?.scheduledStart,
-                    "left the untimed tasks unplaced",
-                ),
+                ...need(isUntimed(tasks, "essay") && isUntimed(tasks, "email sam"), "left the untimed tasks unplaced"),
                 ...need(
                     /gap/i.test(run.text) && !/free time/i.test(run.text),
                     `says gap, not free time: "${run.text.slice(0, 160)}"`,

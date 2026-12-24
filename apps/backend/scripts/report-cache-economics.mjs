@@ -10,6 +10,8 @@ if (!uuid.test(matchedId ?? "") || !uuid.test(probeId ?? ""))
 const directory = fileURLToPath(new URL("../../../output/evals/", import.meta.url));
 const load = (name) => JSON.parse(readFileSync(join(directory, name), "utf8"));
 const finite = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0;
+const sameCost = (row, generation) =>
+    finite(row.costUsd) && finite(generation?.costUsd) && Math.abs(row.costUsd - generation.costUsd) < 1e-12;
 const sources = [matchedId, probeId].map((id) => ({ id, document: load(`cache-${id}.json`) }));
 if (sources[0].document.profile !== "matched") throw new Error("The first source must be a matched cache experiment");
 if (sources[0].document.modelId !== sources[1].document.modelId)
@@ -54,8 +56,7 @@ for (const source of sources) {
         );
     const verified = rows.map((row, index) => {
         const generation = byId.get(row.generationId);
-        const matches =
-            finite(row.costUsd) && finite(generation?.costUsd) && Math.abs(row.costUsd - generation.costUsd) < 1e-12;
+        const matches = sameCost(row, generation);
         const trial = {
             ...row,
             stage: row.stage ?? "61-minute-return",
