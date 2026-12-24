@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
     backdropOutOfOrder,
+    codacyIgnores,
     cspDrift,
     missingExemptions,
     ratchetProblems,
@@ -40,6 +41,15 @@ test("lists only shrink, but a new rule may arrive with its offenders", () => {
     const grown = { overrides: [off("old", "b.ts"), off("cadence/new", "c.ts")] };
     assert.equal(ratchetProblems(base, { jscpd: 0.6, oxlint: grown }).length, 2);
     assert.equal(ratchetProblems(base, { jscpd: 0.5, oxlint: base.oxlint }).length, 0);
+});
+
+test("ignore lists and the packages config only shrink", () => {
+    const yaml = 'engines:\n    lizard:\n        exclude_paths:\n            # why\n            - "a/**"\n';
+    assert.deepEqual(codacyIgnores(yaml), ["engines.lizard.exclude_paths: a/**"]);
+    const off = { overrides: [{ files: ["a.ts"], rules: { old: "off" } }] };
+    const base = { jscpd: 0, oxlint: {}, packages: { rules: { old: "error" } }, ignores: { f: ["a"] } };
+    assert.equal(ratchetProblems(base, base).length, 0);
+    assert.equal(ratchetProblems(base, { ...base, packages: off, ignores: { f: ["a", "b"] } }).length, 2);
 });
 
 test("lint limits only tighten and exemptions name real files", () => {

@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // shortcut: only review stops these two lists growing, move them into ratchetProblems if one ever does.
 const UCURD_LEGACY = [
@@ -95,14 +96,14 @@ const settings = (config) =>
             ),
         ),
     );
-function loosened(base, now) {
+function loosened(name, base, now) {
     const before = settings(base);
     return [...settings(now)].flatMap(([key, { rule, value }]) => {
         const was = (before.get(key) ?? before.get(`${rule} for *`))?.value;
         const level = SEVERITY[value[0]];
         if (!was || !level) return [];
         const looser = level < SEVERITY[was[0]] || value[1]?.max > was[1]?.max;
-        return looser ? [`.oxlintrc.json loosens ${key}: fix the file`] : [];
+        return looser ? [`${name} loosens ${key}: fix the file`] : [];
     });
 }
 export const missingExemptions = (config, exists) =>
@@ -111,17 +112,41 @@ export const missingExemptions = (config, exists) =>
             .filter((file) => !file.includes("*") && !exists(file))
             .map((file) => `.oxlintrc.json exempts ${file} from ${rule}, but it does not exist`),
     );
+function oxlintProblems(name, base, now) {
+    const [before, known] = [offLists(base), ruleNames(base)];
+    const added = Object.entries(offLists(now))
+        .filter(([rule]) => !rule.startsWith("cadence/") || known.has(rule))
+        .flatMap(([rule, files]) =>
+            [...files]
+                .filter((file) => !before[rule]?.has(file))
+                .map((file) => `${name} turns ${rule} off for ${file}: fix the file`),
+        );
+    return [...added, ...loosened(name, base, now)];
+}
+
+// Keyed by the enclosing YAML keys, so a path moved to another engine counts as new.
+export function codacyIgnores(yaml) {
+    const keys = [];
+    return yaml.split("\n").flatMap((line) => {
+        const [, indent, key] = /^( *)([\w-]+):/.exec(line) ?? [];
+        if (key) keys.splice(indent.length / 4, Infinity, key);
+        const [, path] = /^ *- +["']?([^"'\n]+?)["']? *$/.exec(line) ?? [];
+        return path ? [`${keys.join(".")}: ${path}`] : [];
+    });
+}
+
 // shortcut: compares with origin/main, so only pre-push bites (CI sees itself); pass CI a base ref if that is bypassed.
 export function ratchetProblems(base, now) {
     const problems = [];
     if (now.jscpd > base.jscpd) problems.push(`.jscpd.json threshold rose from ${base.jscpd} to ${now.jscpd}`);
-    const [before, known] = [offLists(base.oxlint), ruleNames(base.oxlint)];
-    for (const [rule, files] of Object.entries(offLists(now.oxlint))) {
-        if (rule.startsWith("cadence/") && !known.has(rule)) continue;
-        for (const file of files)
-            if (!before[rule]?.has(file)) problems.push(`.oxlintrc.json turns ${rule} off for ${file}: fix the file`);
-    }
-    return [...problems, ...loosened(base.oxlint, now.oxlint)];
+    for (const [file, patterns] of Object.entries(now.ignores ?? {}))
+        for (const pattern of patterns)
+            // developer-docs holds drafts that never ship, the one ignore that may arrive.
+            if (!base.ignores[file].includes(pattern) && !pattern.endsWith("developer-docs/**"))
+                problems.push(`${file} newly ignores ${pattern}: fix the file`);
+    problems.push(...oxlintProblems(".oxlintrc.json", base.oxlint, now.oxlint));
+    if (now.packages) problems.push(...oxlintProblems("packages/oxlint.config.mts", base.packages, now.packages));
+    return problems;
 }
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -173,29 +198,42 @@ function desktopProblems() {
     ];
 }
 
-function listProblems() {
+// The config imports nothing, so either version of it loads from a temp folder.
+async function moduleDefault(source) {
+    const file = join(mkdtempSync(join(tmpdir(), "check-repo-")), "config.mts");
+    writeFileSync(file, source);
+    return (await import(pathToFileURL(file))).default;
+}
+
+async function listProblems() {
     let ref = "HEAD";
     try {
         git("rev-parse", "--verify", "origin/main");
         ref = "origin/main";
     } catch {}
-    const config = (show) => ({
-        jscpd: JSON.parse(show(".jscpd.json")).threshold,
-        oxlint: JSON.parse(show(".oxlintrc.json")),
-    });
-    const now = config(read);
+    const config = async (show) => {
+        const jscpd = JSON.parse(show(".jscpd.json"));
+        return {
+            jscpd: jscpd.threshold,
+            oxlint: JSON.parse(show(".oxlintrc.json")),
+            packages: await moduleDefault(show("packages/oxlint.config.mts")),
+            ignores: {
+                ".jscpd.json": jscpd.ignore,
+                ".oxfmtrc.json": JSON.parse(show(".oxfmtrc.json")).ignorePatterns,
+                ".codacy.yaml": codacyIgnores(show(".codacy.yaml")),
+            },
+        };
+    };
+    const now = await config(read);
     return [
-        ...ratchetProblems(
-            config((path) => git("show", `${ref}:${path}`)),
-            now,
-        ),
+        ...ratchetProblems(await config((path) => git("show", `${ref}:${path}`)), now),
         ...missingExemptions(now.oxlint, (file) => existsSync(join(root, file))),
     ];
 }
 
-function main() {
+async function main() {
     const checks = [routeProblems, schemaProblems, cssProblems, desktopProblems, buildProblems, listProblems];
-    const problems = checks.flatMap((check) => check());
+    const problems = (await Promise.all(checks.map((check) => check()))).flat();
     if (problems.length) {
         console.error(`check-repo: ${problems.length} problem(s)\n${problems.join("\n")}`);
         process.exit(1);
@@ -203,4 +241,4 @@ function main() {
     console.log("check-repo: ok");
 }
 
-if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
