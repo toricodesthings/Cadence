@@ -1,7 +1,7 @@
 import { useCaptureFeed } from "../../hooks/inbox/use-capture-feed";
 import { useState, type ReactNode } from "react";
 import { useMatch, useNavigate } from "react-router";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotionConfig } from "framer-motion";
 import { CalendarRange, Inbox, Plus, Sun } from "lucide-react";
 import { UtilitySheet } from "../shared/UtilitySheet";
 import { EmojiPickerPopover } from "../shared/EmojiPickerPopover";
@@ -109,7 +109,7 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
     const { data: tags = [] } = useTags();
     const activeTagId = useMatch("/tag/:tagId")?.params.tagId;
     const [view, setView] = useState<View>("menu");
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
     const createProject = useCreateProject();
     const createTag = useCreateTag();
     const [name, setName] = useState("");

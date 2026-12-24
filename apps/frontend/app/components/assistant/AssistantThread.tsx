@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode, type Ref } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { ArrowDown, Sunrise, AlarmClock, Inbox } from "lucide-react";
 import * as ScrollArea from "../primitives/ScrollArea";
 import { AssistantMessagesSkeleton } from "../shared/DetailPanelSkeleton";
@@ -296,7 +296,7 @@ export function AssistantThread({
     empty?: ReactNode;
 }) {
     const { messages, status, streamError } = conversation;
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
     const { lastUserIndex, lastAssistantIndex, awaitingReply, receiptState } = useMemo(
         () => describeThread(messages, status),
         [messages, status],

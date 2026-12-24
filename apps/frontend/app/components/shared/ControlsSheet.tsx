@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChipScroller } from "./ChipScroller";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { ChevronLeft, ChevronRight, EllipsisVertical } from "lucide-react";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useDeviceValue } from "../../hooks/ui/use-device-flag";
@@ -73,7 +73,7 @@ export function ControlsSheet({
     const [open, setOpen] = useState(false);
     const [persisted, setActiveSectionId] = useDeviceValue(`cadence-controls-sheet:${routeKey}`);
     const [drillId, setDrillId] = useState<string | null>(null);
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
 
     const activeSection = sections.find((section) => section.id === persisted) ?? sections[0];
 

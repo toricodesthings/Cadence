@@ -37,32 +37,17 @@ export function CardPage({
                     className="mx-auto mb-4 h-10 w-10 drop-shadow-[0_0_14px_color-mix(in_srgb,var(--accent-primary)_35%,transparent)]"
                 />
                 {title && (
-                    <motion.header
-                        variants={stagger}
-                        initial="hidden"
-                        animate="show"
-                        className={`flex flex-col items-center text-center ${children ? "mb-5" : ""}`}
-                    >
-                        <motion.h1
-                            variants={rise}
-                            className="font-display text-[1.45rem] font-semibold leading-tight tracking-tight text-twilight-text text-balance"
-                        >
+                    <header className={`flex flex-col items-center text-center ${children ? "mb-5" : ""}`}>
+                        <h1 className="font-display text-[1.45rem] font-semibold leading-tight tracking-tight text-twilight-text text-balance">
                             {title}
-                        </motion.h1>
+                        </h1>
                         {description && (
-                            <motion.p
-                                variants={rise}
-                                className="mt-2 max-w-sm text-sm leading-6 text-twilight-text-soft text-pretty"
-                            >
+                            <p className="mt-2 max-w-sm text-sm leading-6 text-twilight-text-soft text-pretty">
                                 {description}
-                            </motion.p>
+                            </p>
                         )}
-                        {actions && (
-                            <motion.div variants={rise} className="mt-5 flex flex-wrap justify-center gap-3">
-                                {actions}
-                            </motion.div>
-                        )}
-                    </motion.header>
+                        {actions && <div className="mt-5 flex flex-wrap justify-center gap-3">{actions}</div>}
+                    </header>
                 )}
                 {children}
             </motion.div>

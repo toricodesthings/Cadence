@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { EASE_OUT_EXPO } from "../../lib/constants/motion";
 
 export function Reveal({
@@ -13,9 +13,7 @@ export function Reveal({
     id?: string;
     className?: string;
 }) {
-    const prefersReduced = useReducedMotion();
-    const setting = document.documentElement.dataset.motion;
-    const reduced = setting === "reduced" || (setting !== "full" && Boolean(prefersReduced));
+    const reduced = Boolean(useReducedMotionConfig());
     return (
         <AnimatePresence initial={false}>
             {open ? (

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Copy, Pencil, RotateCcw } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotionConfig } from "framer-motion";
 import { toast } from "sonner";
 import * as ContextMenu from "../primitives/ContextMenu";
 import { Markdown } from "./Markdown";
@@ -313,7 +313,7 @@ export function ChatMessage({
     userInitial?: string;
     images?: ChatFileRef[];
 }) {
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
     const { isTouch } = useShellMode();
     const { editing, setEditing, draft, setDraft, editRef, commitEdit } = useBubbleEdit(text, onSaveEdit);
 

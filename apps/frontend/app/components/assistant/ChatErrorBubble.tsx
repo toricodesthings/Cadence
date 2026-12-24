@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CircleAlert, RotateCcw, Copy, ChevronDown, Send, ImageUp } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotionConfig } from "framer-motion";
 import { Button } from "../primitives/Button";
 import type { StreamError } from "../../lib/ai/stream-error";
 import { bubbleIn } from "../../lib/constants/motion";
@@ -18,7 +18,7 @@ export function ChatErrorBubble({
     onSendWithoutImages?: () => void;
     onShareImages?: () => Promise<void>;
 }) {
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
     const [showDetails, setShowDetails] = useState(false);
     const [copied, setCopied] = useState(false);
     const [shared, setShared] = useState<"idle" | "sending" | "done" | "failed">("idle");

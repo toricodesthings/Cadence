@@ -790,6 +790,15 @@
         --sheet-in: 1ms linear;
         --sheet-out: 1ms linear;
     }
+    /* Dialogs fade in place: no zoom or slide. */
+    :root:not([data-motion="full"]) .cadence-dialog {
+        --tw-enter-scale: 1;
+        --tw-exit-scale: 1;
+        --tw-enter-translate-x: 0;
+        --tw-enter-translate-y: 0;
+        --tw-exit-translate-x: 0;
+        --tw-exit-translate-y: 0;
+    }
 }
 
 [data-motion="full"] {

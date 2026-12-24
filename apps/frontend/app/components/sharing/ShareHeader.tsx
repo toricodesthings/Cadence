@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { useState } from "react";
 import { Users } from "lucide-react";
 import type { Project } from "@cadence/contracts/project";
@@ -28,9 +28,7 @@ export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () 
     const { data: people } = useListPeople(project);
     const onlineIds = useListPresence(project.id, shared);
     const [spread, setSpread] = useState(false);
-    const prefersReduced = useReducedMotion();
-    const setting = document.documentElement.dataset.motion;
-    const reduced = setting === "reduced" || (setting !== "full" && Boolean(prefersReduced));
+    const reduced = Boolean(useReducedMotionConfig());
 
     if (owner && !shared) {
         return (

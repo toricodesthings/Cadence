@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { Check, ChevronRight, LoaderCircle, Inbox, X } from "lucide-react";
 import { AssistantSigil } from "./AssistantSigil";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotionConfig } from "framer-motion";
 import { Reveal } from "../shared/Reveal";
 import { EASE_OUT_EXPO, SPRINGS } from "../../lib/constants/motion";
 
@@ -61,7 +61,7 @@ function ChipStatus({ pending, failed, still }: { pending?: boolean; failed: boo
 }
 
 export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pending?: boolean }) {
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
     const [open, setOpen] = useState(false);
     const labels = [...new Set(calls.map((c) => c.label))];
     const summary = chipSummary(labels);
@@ -125,7 +125,7 @@ export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pendin
 }
 
 export function WriteConfirmChip({ label }: { label: string }) {
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
     return (
         <motion.span
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0 }}

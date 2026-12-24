@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotionConfig } from "framer-motion";
 import { X, EllipsisVertical, Maximize2, Minimize2, SquarePen } from "lucide-react";
 import { Tip } from "../primitives";
 import { AssistantSigil } from "./AssistantSigil";
@@ -33,7 +33,7 @@ export function AssistantHeader({
     onToggleFullscreen?: () => void;
     onClose: () => void;
 }) {
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
     const status = LINK[link];
     const title = link === "active" ? threadTitle : null;
     const { isCompact, isTouch } = useShellMode();

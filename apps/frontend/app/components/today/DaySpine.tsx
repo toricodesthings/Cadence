@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useReducedMotionConfig } from "framer-motion";
 import { formatChipTime, formatTime } from "../../lib/utils/date-format";
 import { useMinuteClock } from "../../hooks/ui/use-realtime-clock";
 
@@ -102,7 +102,7 @@ function useAutoCenterAnchor(
     listRef: React.RefObject<HTMLOListElement | null>,
     { axis, anchorId, hasCompleted }: { axis: "x" | "y"; anchorId: string | null; hasCompleted: boolean },
 ) {
-    const prefersReduced = useReducedMotion();
+    const prefersReduced = useReducedMotionConfig();
     const lastAnchoredId = useRef<string | null>(null);
 
     useEffect(() => {

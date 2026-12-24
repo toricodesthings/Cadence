@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { ChevronLeft } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotionConfig } from "framer-motion";
 import { Tip } from "../primitives";
 import { EASE_OUT_EXPO } from "../../lib/constants/motion";
 
@@ -25,7 +25,7 @@ export function OverlayPanel({
     className = "bg-panel",
     children,
 }: OverlayPanelProps) {
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
 
     return (
         <motion.div

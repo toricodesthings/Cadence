@@ -2,7 +2,7 @@ import React from "react";
 import { Check, X, CircleAlert, LoaderCircle, Plus, Minus, type LucideIcon } from "lucide-react";
 import type { Tag } from "@cadence/contracts/tag";
 import { resolveTagColor } from "../../../lib/utils/color-resolver";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { Button, type ButtonVariant } from "../../primitives/Button";
 import { Skeleton } from "../../primitives/Skeleton";
 import { EASE_OUT_EXPO } from "../../../lib/constants/motion";
@@ -171,7 +171,7 @@ export function ProposalCard({
     onPrimary?: () => void;
     onDecline?: () => void;
 }) {
-    const reduceMotion = useReducedMotion();
+    const reduceMotion = useReducedMotionConfig();
     const phase = phaseOf(state);
 
     const fade = {
