@@ -24,8 +24,8 @@ describe("date-format shared helpers", () => {
     it("relativeTime keeps each caller's suffix", () => {
         vi.useFakeTimers().setSystemTime(new Date("2026-09-21T12:00:00Z"));
         expect(relativeTime("2026-09-21T11:59:30Z")).toBe("just now");
-        expect(relativeTime("2026-09-21T11:55:00Z")).toBe("5 m");
-        expect(relativeTime("2026-09-21T09:00:00Z", { suffix: " ago" })).toBe("3 h ago");
+        expect(relativeTime("2026-09-21T11:55:00Z")).toBe("5m");
+        expect(relativeTime("2026-09-21T09:00:00Z", { suffix: " ago" })).toBe("3h ago");
         vi.useRealTimers();
     });
 

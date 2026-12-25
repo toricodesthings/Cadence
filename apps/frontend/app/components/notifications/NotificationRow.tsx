@@ -2,6 +2,7 @@ import { useRef, type RefObject } from "react";
 import { Bell, BellRing, CalendarClock, Flame, X, Check, Circle, Timer, CalendarHeart, UserCheck } from "lucide-react";
 import type { AppNotification } from "../../lib/notifications/notification-model";
 import { DEFER_LABELS, type DeferChoice } from "../../lib/notifications/reminder-engine";
+import { shortSpan } from "../../lib/utils/date-format";
 import { Tip } from "../primitives/Tooltip";
 import { Button } from "../primitives/Button";
 import * as DropdownMenu from "../primitives/DropdownMenu";
@@ -15,17 +16,12 @@ export const NOTIFICATION_STYLES: Record<AppNotification["kind"], { icon: typeof
     "personal-event": { icon: CalendarHeart, label: "Event" },
     system: { icon: BellRing, label: "Update" },
 };
-function amountOf(mins: number) {
-    if (mins < 60) return `${Math.max(1, mins)}m`;
-    return mins < 1440 ? `${Math.floor(mins / 60)}h` : `${Math.floor(mins / 1440)}d`;
-}
-
 function relativeText(iso: string) {
     const diff = Date.now() - new Date(iso).getTime();
     const mins = Math.floor(Math.abs(diff) / 60_000);
-    if (diff < 0) return `In ${amountOf(mins)}`;
+    if (diff < 0) return `In ${shortSpan(Math.max(1, mins))}`;
     if (mins < 1) return "Just now";
-    return `${amountOf(mins)} ago`;
+    return `${shortSpan(mins)} ago`;
 }
 
 function RelativeTime({ iso }: { iso: string }) {

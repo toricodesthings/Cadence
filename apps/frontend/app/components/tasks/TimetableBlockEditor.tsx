@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
+import { formatDuration } from "../../lib/utils/calendar/schedule-day";
 import { CalendarCheck, CalendarRange, CalendarX, Clock, Play, X } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import { useUpdateTask } from "../../hooks/tasks/use-update-task";
@@ -32,11 +33,8 @@ function alignEndToStart(startIso: Instant, endTime: WallTime): Instant {
     return blockEnd(day, startIso, endTime);
 }
 
-function formatDuration(startIso: string, endIso: string): string {
-    const minutes = Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 60000));
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    const base = hours > 0 && mins > 0 ? `${hours}h ${mins}m` : hours > 0 ? `${hours}h` : `${mins}m`;
+function durationLabelOf(startIso: string, endIso: string): string {
+    const base = formatDuration(Math.max(0, Math.round((Date.parse(endIso) - Date.parse(startIso)) / 60000)));
     return dayOfInstant(endIso) !== dayOfInstant(startIso) ? `${base} · ends next day` : base;
 }
 
@@ -242,7 +240,7 @@ export const TimetableBlockEditor: React.FC<TimetableBlockEditorProps> = ({ task
 
     if (!task.scheduledStart) return null;
 
-    const durationLabel = task.scheduledEnd ? formatDuration(task.scheduledStart, task.scheduledEnd) : null;
+    const durationLabel = task.scheduledEnd ? durationLabelOf(task.scheduledStart, task.scheduledEnd) : null;
     const startDateLabel = formatShortDate(task.scheduledStart);
     const endDate = task.recurrenceRule ? untilOf(task.recurrenceRule, getUserZone()) : null;
 

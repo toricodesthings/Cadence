@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatInZone } from "@cadence/domain/time";
-import { formatShortDate } from "../../lib/utils/date-format";
+import { formatShortDate, shortSpan } from "../../lib/utils/date-format";
 import { getUserZone } from "../../lib/utils/user-zone";
 import { EllipsisVertical, Pencil, Archive, ArchiveRestore, Trash2, Check, X, EyeOff, Brain } from "lucide-react";
 import * as DropdownMenu from "../primitives/DropdownMenu";
@@ -14,9 +14,9 @@ function relativeTime(iso: string | null): string {
     const diffMs = Date.now() - then;
     const min = Math.round(diffMs / 60_000);
     if (min < 1) return "Just now";
-    if (min < 60) return `${min}m ago`;
+    if (min < 60) return `${shortSpan(min)} ago`;
     const hr = Math.round(min / 60);
-    if (hr < 24) return `${hr}h ago`;
+    if (hr < 24) return `${shortSpan(hr * 60)} ago`;
     const day = Math.round(hr / 24);
     if (day === 1) return "Yesterday";
     if (day < 7) {

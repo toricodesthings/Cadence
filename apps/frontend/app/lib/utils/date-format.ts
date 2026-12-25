@@ -118,17 +118,18 @@ export const formatMonthName = (day: LocalDate): string => format(day, { month: 
 
 export const formatMonthYear = (day: LocalDate): string => format(day, { month: "long", year: "numeric" });
 
+export function shortSpan(minutes: number) {
+    if (minutes < 60) return `${minutes}m`;
+    return minutes < 1440 ? `${Math.floor(minutes / 60)}h` : `${Math.floor(minutes / 1440)}d`;
+}
+
 export function relativeTime(iso: Instant, { suffix = "" }: { suffix?: string } = {}): string {
     const diffSec = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
 
     if (diffSec < 60) return "just now";
     const mins = Math.floor(diffSec / 60);
-    if (mins < 60) return `${mins} m${suffix}`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs} h${suffix}`;
-    const days = Math.floor(hrs / 24);
-    if (days < 30) return `${days} d${suffix}`;
-    return `${Math.floor(days / 30)} mo${suffix}`;
+    const days = Math.floor(mins / 1440);
+    return `${days < 30 ? shortSpan(mins) : `${Math.floor(days / 30)}mo`}${suffix}`;
 }
 
 export { WEEK_START_INDEX };

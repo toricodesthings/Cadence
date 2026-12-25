@@ -31,6 +31,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Archived routines no longer count against your routine statistics.
 - The assistant can no longer move a batch of tasks past a shared list's size limit.
 
+### Changed
+
+- How long ago something happened now reads the same way everywhere, as in "5m ago".
+
 ## [3.2.1] - 2026-12-25
 
 Cadence opens sooner, and its loading screen runs much more smoothly on phones.
