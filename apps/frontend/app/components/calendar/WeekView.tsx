@@ -15,9 +15,9 @@ import type { PersonalEvent } from "@cadence/contracts/personal-event";
 export interface WeekViewProps extends TimelineProps {
     weekDates: LocalDate[];
     tasksByDate: Record<string, Task[]>;
-    holidaysByDate?: Record<string, HolidayRecord[]>;
+    holidaysByDate?: ReadonlyMap<string, HolidayRecord[]>;
     birthdayDate?: string | null;
-    personalEventsByDate?: Record<string, PersonalEvent[]>;
+    personalEventsByDate?: ReadonlyMap<string, PersonalEvent[]>;
     onJumpToDay?: (dateStr: string) => void;
     startHour?: number;
 }
@@ -119,9 +119,9 @@ function WeekDayHeader({
 export function WeekView({
     weekDates,
     tasksByDate,
-    holidaysByDate = {},
+    holidaysByDate,
     birthdayDate,
-    personalEventsByDate = {},
+    personalEventsByDate,
     activeDropPreview,
     draftPlacement,
     onSelectTask,
@@ -154,9 +154,9 @@ export function WeekView({
                             key={ds}
                             ds={ds}
                             isToday={ds === todayStr}
-                            holidays={holidaysByDate[ds]}
+                            holidays={holidaysByDate?.get(ds)}
                             isBirthday={birthdayDate === ds}
-                            events={personalEventsByDate[ds]}
+                            events={personalEventsByDate?.get(ds)}
                         />
                     ))}
                 </div>

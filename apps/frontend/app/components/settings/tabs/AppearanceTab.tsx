@@ -1,3 +1,4 @@
+import { SettingsPage } from "../SettingsPage";
 import { useCallback } from "react";
 import type { UserSettings } from "../../../types/settings";
 import { Switch } from "../../primitives";
@@ -293,9 +294,7 @@ export function AppearanceTab() {
     );
 
     return (
-        <div className="flex flex-col gap-10">
-            <h2 className="mb-2 text-2xl font-bold text-twilight-text">Appearance</h2>
-
+        <SettingsPage title="Appearance">
             <ThemeSections appearance={appearance} update={update} onThemePreset={handleThemePreset} />
 
             <BackgroundSection
@@ -311,6 +310,6 @@ export function AppearanceTab() {
                 update={update}
                 lowStimulation={settings?.tasks?.intelligence?.lowStimulationMode ?? false}
             />
-        </div>
+        </SettingsPage>
     );
 }

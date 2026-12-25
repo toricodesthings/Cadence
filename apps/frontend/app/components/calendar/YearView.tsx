@@ -1,3 +1,4 @@
+import { countOn } from "./CalendarGrid";
 import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
 import { useEffect, useMemo, useRef } from "react";
 import type { Task } from "@cadence/contracts/task";
@@ -17,7 +18,7 @@ interface MiniMonthProps {
     holidayDateSet?: Set<LocalDate>;
     birthdayDate?: LocalDate | null;
     personalEventDateSet?: Set<LocalDate>;
-    personalEventDateCounts?: Record<LocalDate, number>;
+    personalEventsByDay?: ReadonlyMap<LocalDate, readonly unknown[]>;
     today: LocalDate;
     onSelectMonth: (month: number) => void;
     onSelectDay: (day: LocalDate) => void;
@@ -29,7 +30,7 @@ type MiniDayProps = Pick<
     | "holidayDateSet"
     | "birthdayDate"
     | "personalEventDateSet"
-    | "personalEventDateCounts"
+    | "personalEventsByDay"
     | "today"
     | "onSelectDay"
 > & {
@@ -53,7 +54,7 @@ function MiniDay({
     holidayDateSet,
     birthdayDate,
     personalEventDateSet,
-    personalEventDateCounts,
+    personalEventsByDay,
     onSelectDay,
 }: MiniDayProps) {
     const isToday = dayStr === today;
@@ -61,7 +62,7 @@ function MiniDay({
     const hasHoliday = Boolean(holidayDateSet?.has(dayStr));
     const isBirthday = birthdayDate === dayStr;
     const hasPersonalEvent = Boolean(personalEventDateSet?.has(dayStr));
-    const personalEventCount = personalEventDateCounts?.[dayStr] ?? 0;
+    const personalEventCount = countOn(personalEventsByDay, dayStr);
 
     return (
         <button
@@ -110,7 +111,7 @@ function MiniMonth({
     holidayDateSet,
     birthdayDate,
     personalEventDateSet,
-    personalEventDateCounts,
+    personalEventsByDay,
     today,
     onSelectMonth,
     onSelectDay,
@@ -160,7 +161,7 @@ function MiniMonth({
                             holidayDateSet={holidayDateSet}
                             birthdayDate={birthdayDate}
                             personalEventDateSet={personalEventDateSet}
-                            personalEventDateCounts={personalEventDateCounts}
+                            personalEventsByDay={personalEventsByDay}
                             onSelectDay={onSelectDay}
                         />
                     ) : (
@@ -179,7 +180,7 @@ export interface YearViewProps {
     holidayDateSet?: Set<LocalDate>;
     birthdayDate?: LocalDate | null;
     personalEventDateSet?: Set<LocalDate>;
-    personalEventDateCounts?: Record<LocalDate, number>;
+    personalEventsByDay?: ReadonlyMap<LocalDate, readonly unknown[]>;
     onSelectMonth: (month: number) => void;
     onSelectDay: (day: LocalDate) => void;
     compact?: boolean;
@@ -191,7 +192,7 @@ export function YearView({
     holidayDateSet,
     birthdayDate,
     personalEventDateSet,
-    personalEventDateCounts,
+    personalEventsByDay,
     onSelectMonth,
     onSelectDay,
     compact = false,
@@ -232,7 +233,7 @@ export function YearView({
                         holidayDateSet={holidayDateSet}
                         birthdayDate={birthdayDate}
                         personalEventDateSet={personalEventDateSet}
-                        personalEventDateCounts={personalEventDateCounts}
+                        personalEventsByDay={personalEventsByDay}
                         today={today}
                         onSelectMonth={onSelectMonth}
                         onSelectDay={onSelectDay}

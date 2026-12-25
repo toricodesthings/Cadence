@@ -16,12 +16,16 @@ interface CalendarGridProps {
     holidayDays?: Set<LocalDate>;
     birthdayDate?: LocalDate | null;
     personalEventDays?: Set<LocalDate>;
-    personalEventCountsByDay?: Record<LocalDate, number>;
+    personalEventsByDay?: ReadonlyMap<LocalDate, readonly unknown[]>;
     onSelectDate: (day: LocalDate) => void;
     variant?: "compact" | "full";
     tasksByDay?: Record<LocalDate, Task[]>;
     onSelectTask?: (taskId: string) => void;
     onContextAdd?: (info: CalendarEventInfo) => void;
+}
+
+export function countOn(byDay: ReadonlyMap<LocalDate, readonly unknown[]> | undefined, day: LocalDate) {
+    return byDay?.get(day)?.length ?? 0;
 }
 
 function dayCellData(
@@ -33,7 +37,7 @@ function dayCellData(
         holidayDays,
         birthdayDate,
         personalEventDays,
-        personalEventCountsByDay,
+        personalEventsByDay,
         tasksByDay,
     }: Pick<
         CalendarGridProps,
@@ -42,7 +46,7 @@ function dayCellData(
         | "holidayDays"
         | "birthdayDate"
         | "personalEventDays"
-        | "personalEventCountsByDay"
+        | "personalEventsByDay"
         | "tasksByDay"
     > & { today: LocalDate },
 ) {
@@ -65,7 +69,7 @@ function dayCellData(
         hasHoliday: holidayDays?.has(day) ?? false,
         hasBirthday: day === birthdayDate,
         hasPersonalEvent: personalEventDays?.has(day) ?? false,
-        personalEventCount: personalEventCountsByDay?.[day] ?? 0,
+        personalEventCount: countOn(personalEventsByDay, day),
         tasks: tasksByDay?.[day] ?? [],
     };
 }
@@ -78,7 +82,7 @@ export function CalendarGrid({
     holidayDays,
     birthdayDate,
     personalEventDays,
-    personalEventCountsByDay,
+    personalEventsByDay,
     onSelectDate,
     variant = "compact",
     tasksByDay,
@@ -130,7 +134,7 @@ export function CalendarGrid({
                             holidayDays,
                             birthdayDate,
                             personalEventDays,
-                            personalEventCountsByDay,
+                            personalEventsByDay,
                             tasksByDay,
                         })}
                         onSelect={onSelectDate}

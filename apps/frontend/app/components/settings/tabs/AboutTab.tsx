@@ -1,3 +1,4 @@
+import { SettingsPage } from "../SettingsPage";
 import { useMemo, useState, type ReactNode } from "react";
 import {
     ArrowUpRight,
@@ -169,7 +170,7 @@ export function AboutTab() {
     const { label: platform, Icon: PlatformIcon } = useMemo(() => detectPlatform(), []);
 
     return (
-        <div className="flex flex-col gap-10">
+        <SettingsPage>
             <div className="flex flex-col items-center gap-4 text-center">
                 <img
                     src="/logo.svg"
@@ -272,6 +273,6 @@ export function AboutTab() {
                     </Button>
                 </div>
             </SettingsSection>
-        </div>
+        </SettingsPage>
     );
 }

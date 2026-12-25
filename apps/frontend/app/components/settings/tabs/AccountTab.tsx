@@ -1,3 +1,4 @@
+import { SettingsPage } from "../SettingsPage";
 import React, { useRef, useState, useTransition } from "react";
 import { formatInZone } from "@cadence/domain/time";
 import { getUserZone } from "../../../lib/utils/user-zone";
@@ -293,9 +294,7 @@ export function AccountTab() {
     const setPronouns = (value: string) => updateSettings.mutate({ profile: { pronouns: value } });
 
     return (
-        <div className="flex flex-col gap-10">
-            <h2 className="text-2xl font-bold text-twilight-text mb-2">Profile & Security</h2>
-
+        <SettingsPage title="Profile & Security">
             <div className="profile-card-bg rounded-2xl border border-twilight-border overflow-hidden">
                 <ProfileBanner>
                     <AvatarPicker
@@ -373,6 +372,6 @@ export function AccountTab() {
                     </Button>
                 </SettingsRow>
             </SettingsSection>
-        </div>
+        </SettingsPage>
     );
 }

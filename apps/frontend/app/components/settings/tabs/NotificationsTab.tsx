@@ -1,3 +1,4 @@
+import { SettingsPage } from "../SettingsPage";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Switch, TimePicker } from "../../primitives";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -327,9 +328,7 @@ export function NotificationsTab() {
     };
 
     return (
-        <div className="flex flex-col gap-10">
-            <h2 className="mb-2 text-2xl font-bold text-twilight-text">Notifications</h2>
-
+        <SettingsPage title="Notifications">
             <SettingsSection title="Delivery">
                 <DeviceDeliveryRow />
 
@@ -398,6 +397,6 @@ export function NotificationsTab() {
                 pauseFor={pauseFor}
                 pauseUntilMorning={pauseUntilMorning}
             />
-        </div>
+        </SettingsPage>
     );
 }

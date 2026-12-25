@@ -60,18 +60,6 @@ export function useScheduleData({
 
     const personalEvents = usePersonalEvents(year);
 
-    const personalEventsByDateRecord = useMemo<
-        Record<string, import("@cadence/contracts/personal-event").PersonalEvent[]>
-    >(() => {
-        return Object.fromEntries(personalEvents.eventsByDate.entries());
-    }, [personalEvents.eventsByDate]);
-
-    const personalEventDateCounts = useMemo<Record<string, number>>(() => {
-        return Object.fromEntries(
-            Array.from(personalEvents.eventsByDate.entries()).map(([dateStr, events]) => [dateStr, events.length]),
-        );
-    }, [personalEvents.eventsByDate]);
-
     const habitRange = viewMode === "year" ? { start: "", end: "", enabled: false } : { ...queryRange, enabled: true };
     const virtualHabitTasks = useVirtualHabitTasks(habitRange);
     const { data: rawHabits = [], isLoading: habitsLoading } = useHabitsRange(habitRange);
@@ -90,10 +78,6 @@ export function useScheduleData({
         }
         return { datesWithTasks: withTasks, tasksByDay: byDay };
     }, [visibleHabitTasks, visibleTasks]);
-
-    const holidaysByDateRecord = useMemo<Record<string, import("@cadence/contracts/proxy").HolidayRecord[]>>(() => {
-        return Object.fromEntries(holidayOverlay.holidaysByDate.entries());
-    }, [holidayOverlay.holidaysByDate]);
 
     const weekTasksByDate = useMemo(
         () => recordByDay([...visibleTasks, ...visibleHabitTasks]),
@@ -114,21 +98,20 @@ export function useScheduleData({
         if (!isPhone) return map;
         const add = (iso: LocalDate, name: string) => map.set(iso, [...(map.get(iso) ?? []), name]);
         if (holidayOverlay.enabled) {
-            for (const [iso, holidays] of Object.entries(holidaysByDateRecord))
+            for (const [iso, holidays] of holidayOverlay.holidaysByDate)
                 holidays.forEach((holiday) => add(iso, holiday.name));
         }
         if (birthdayDate) add(birthdayDate, "Your birthday");
         if (personalEvents.enabled) {
-            for (const [iso, events] of Object.entries(personalEventsByDateRecord))
-                events.forEach((event) => add(iso, event.label));
+            for (const [iso, events] of personalEvents.eventsByDate) events.forEach((event) => add(iso, event.label));
         }
         return map;
     }, [
         birthdayDate,
         holidayOverlay.enabled,
-        holidaysByDateRecord,
+        holidayOverlay.holidaysByDate,
         personalEvents.enabled,
-        personalEventsByDateRecord,
+        personalEvents.eventsByDate,
         isPhone,
     ]);
 
@@ -172,11 +155,8 @@ export function useScheduleData({
         weekStartsOn,
         periodRange,
         holidayOverlay,
-        holidaysByDateRecord,
         birthdayDate,
         personalEvents,
-        personalEventsByDateRecord,
-        personalEventDateCounts,
         userSettings,
         calendarClutter,
         phoneGroups,

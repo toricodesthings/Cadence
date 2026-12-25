@@ -83,7 +83,7 @@ function viewKeyOf({ viewMode, year, month, currentDate }: ScheduleNavigation, w
 
 function dayExtras(data: ScheduleData, day: string) {
     return {
-        holidays: data.holidayOverlay.enabled ? (data.holidaysByDateRecord[day] ?? []) : [],
+        holidays: data.holidayOverlay.enabled ? (data.holidayOverlay.holidaysByDate.get(day) ?? []) : [],
         isBirthday: data.birthdayDate === day,
         personalEvents: data.personalEvents.enabled ? data.personalEvents.getEventsForDate(day) : [],
     };
@@ -142,7 +142,7 @@ function MonthPane({ shell, navigation, data, selection, actions, drag, creation
                 holidayDays={data.holidayOverlay.enabled ? data.holidayOverlay.holidayDateSet : undefined}
                 birthdayDate={data.birthdayDate}
                 personalEventDays={data.personalEvents.enabled ? data.personalEvents.eventDateSet : undefined}
-                personalEventCountsByDay={data.personalEventDateCounts}
+                personalEventsByDay={data.personalEvents.eventsByDate}
                 onSelectDate={navigation.handleSelectDate}
                 variant="full"
                 tasksByDay={data.tasksByDay}
@@ -166,9 +166,9 @@ function WeekPane({ navigation, data, selection, actions, drag, creation }: Sche
         <WeekView
             weekDates={data.weekDates}
             tasksByDate={data.weekTasksByDate}
-            holidaysByDate={data.holidayOverlay.enabled ? data.holidaysByDateRecord : undefined}
+            holidaysByDate={data.holidayOverlay.enabled ? data.holidayOverlay.holidaysByDate : undefined}
             birthdayDate={data.birthdayDate}
-            personalEventsByDate={data.personalEvents.enabled ? data.personalEventsByDateRecord : undefined}
+            personalEventsByDate={data.personalEvents.enabled ? data.personalEvents.eventsByDate : undefined}
             {...gridProps({ selection, actions, drag, creation })}
             onJumpToDay={navigation.handleSelectDate}
             startHour={data.userSettings?.calendar?.timelineStartHour}
@@ -218,7 +218,7 @@ function YearPane({ shell, navigation, data }: ScheduleCalendarProps) {
                 holidayDateSet={data.holidayOverlay.enabled ? data.holidayOverlay.holidayDateSet : undefined}
                 birthdayDate={data.birthdayDate}
                 personalEventDateSet={data.personalEvents.enabled ? data.personalEvents.eventDateSet : undefined}
-                personalEventDateCounts={data.personalEventDateCounts}
+                personalEventsByDay={data.personalEvents.eventsByDate}
                 onSelectMonth={navigation.handleYearSelectMonth}
                 onSelectDay={navigation.handleSelectDate}
                 compact={shell.isPhone}

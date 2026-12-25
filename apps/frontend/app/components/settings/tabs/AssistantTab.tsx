@@ -1,3 +1,4 @@
+import { SettingsPage } from "../SettingsPage";
 import {
     Brain,
     ClipboardList,
@@ -74,7 +75,7 @@ export function AssistantTab() {
     const selectPersona = (value: Persona) => updateAssistant({ persona: value });
 
     return (
-        <div className="flex flex-col gap-10">
+        <SettingsPage>
             <div>
                 <h2 className="mb-2 flex items-center gap-2 text-2xl font-bold text-twilight-text">
                     <Sparkles className="h-6 w-6 text-accent-primary" aria-hidden="true" />
@@ -178,7 +179,7 @@ export function AssistantTab() {
                     Photos are kept 30 days after you last send them. Type /usage in the assistant to check anytime.
                 </p>
             </SettingsSection>
-        </div>
+        </SettingsPage>
     );
 }
 

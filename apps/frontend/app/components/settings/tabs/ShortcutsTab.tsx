@@ -1,3 +1,4 @@
+import { SettingsPage } from "../SettingsPage";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Switch } from "../../primitives";
 import { Button } from "../../primitives/Button";
@@ -107,9 +108,7 @@ export function ShortcutsTab() {
     const bindings = { ...SETTINGS_DEFAULTS.shortcuts.bindings, ...shortcutSettings.bindings };
 
     return (
-        <div className="flex flex-col gap-10">
-            <h2 className="mb-2 text-2xl font-bold text-twilight-text">Keyboard Shortcuts</h2>
-
+        <SettingsPage title="Keyboard Shortcuts">
             <SettingsSection title="Shortcut behavior">
                 <SettingsRow
                     title="Enable keyboard shortcuts"
@@ -170,6 +169,6 @@ export function ShortcutsTab() {
                     </SettingsList>
                 </SettingsSection>
             ))}
-        </div>
+        </SettingsPage>
     );
 }

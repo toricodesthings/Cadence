@@ -1,4 +1,4 @@
-import { createElement, type ComponentType } from "react";
+import { createElement } from "react";
 import {
     UserRound,
     Bell,
@@ -48,12 +48,14 @@ export const SETTINGS_CATEGORIES = [
     { label: "Account", isHeader: true },
     {
         id: "about",
+        view: AboutTab,
         label: "About Cadence",
         icon: Info,
         keywords: ["version", "updates", "changelog", "help", "feedback", "terms", "reload fresh"],
     },
     {
         id: "account",
+        view: AccountTab,
         label: "Profile & Security",
         icon: UserRound,
         keywords: [
@@ -74,6 +76,7 @@ export const SETTINGS_CATEGORIES = [
     { label: "Preferences", isHeader: true },
     {
         id: "appearance",
+        view: AppearanceTab,
         label: "Appearance",
         icon: Paintbrush,
         keywords: [
@@ -98,6 +101,7 @@ export const SETTINGS_CATEGORIES = [
     },
     {
         id: "notifications",
+        view: NotificationsTab,
         label: "Notifications",
         icon: Bell,
         keywords: [
@@ -121,6 +125,7 @@ export const SETTINGS_CATEGORIES = [
     },
     {
         id: "datetime",
+        view: DateTimeTab,
         label: "Calendar & Time",
         icon: Clock,
         keywords: [
@@ -140,6 +145,7 @@ export const SETTINGS_CATEGORIES = [
     },
     {
         id: "tasks",
+        view: TasksTab,
         label: "Tasks & Routines",
         icon: CheckSquare,
         keywords: [
@@ -166,6 +172,7 @@ export const SETTINGS_CATEGORIES = [
     },
     {
         id: "shortcuts",
+        view: ShortcutsTab,
         label: "Keyboard Shortcuts",
         icon: Keyboard,
         keywords: ["keys", "bindings", "hotkeys", "command palette", "quick capture"],
@@ -174,6 +181,7 @@ export const SETTINGS_CATEGORIES = [
     { label: "Workspace", isHeader: true },
     {
         id: "assistant",
+        view: AssistantTab,
         label: "Cadence Assistant",
         icon: Sparkles,
         keywords: [
@@ -193,6 +201,7 @@ export const SETTINGS_CATEGORIES = [
     },
     {
         id: "integrations",
+        view: IntegrationsTab,
         label: "Integrations",
         icon: Blocks,
         keywords: [
@@ -211,12 +220,14 @@ export const SETTINGS_CATEGORIES = [
     { label: "Privacy & Control", isHeader: true },
     {
         id: "location",
+        view: LocationTab,
         label: "Location & Weather",
         icon: MapPin,
         keywords: ["city", "country", "region", "precise", "approximate", "weather", "forget"],
     },
     {
         id: "privacy",
+        view: DataPrivacyTab,
         label: "Data & Privacy",
         icon: ShieldCheck,
         keywords: [
@@ -230,21 +241,7 @@ export const SETTINGS_CATEGORIES = [
     },
 ];
 
-const TAB_VIEWS = new Map<string, ComponentType>([
-    ["about", AboutTab],
-    ["account", AccountTab],
-    ["notifications", NotificationsTab],
-    ["datetime", DateTimeTab],
-    ["assistant", AssistantTab],
-    ["appearance", AppearanceTab],
-    ["shortcuts", ShortcutsTab],
-    ["tasks", TasksTab],
-    ["integrations", IntegrationsTab],
-    ["location", LocationTab],
-    ["privacy", DataPrivacyTab],
-]);
-
 export function SettingsContent({ activeTab }: { activeTab: string }) {
-    const tab = TAB_VIEWS.get(activeTab) ?? AccountTab;
+    const tab = SETTINGS_CATEGORIES.find((item) => item.id === activeTab)?.view ?? AccountTab;
     return createElement(tab);
 }

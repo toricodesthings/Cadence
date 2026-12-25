@@ -1,3 +1,4 @@
+import { SettingsPage } from "../SettingsPage";
 import type { UserSettings } from "../../../types/settings";
 type TaskSettings = UserSettings["tasks"];
 import { SettingsSection, SettingsRow } from "../layout/SettingsLayout";
@@ -207,12 +208,11 @@ export function TasksTab() {
     const intelligence = taskSettings.intelligence ?? SETTINGS_DEFAULTS.tasks.intelligence;
 
     return (
-        <div className="flex flex-col gap-10">
-            <h2 className="mb-2 text-2xl font-bold text-twilight-text">Tasks & Routines</h2>
+        <SettingsPage title="Tasks & Routines">
             <TaskDefaultsSection taskSettings={taskSettings} updateSettings={updateSettings} />
             <ViewsAndWorkflowSections taskSettings={taskSettings} updateSettings={updateSettings} />
             <QuickAddSection taskSettings={taskSettings} updateSettings={updateSettings} />
             <IntelligenceSection intelligence={intelligence} updateSettings={updateSettings} />
-        </div>
+        </SettingsPage>
     );
 }

@@ -1,3 +1,4 @@
+import { SettingsPage } from "../SettingsPage";
 import { useMemo, useState, type FormEvent } from "react";
 import { formatShortDateTime } from "../../../lib/utils/date-format";
 import { useToday } from "../../../lib/utils/user-zone";
@@ -91,9 +92,7 @@ export function LocationTab() {
     };
 
     return (
-        <div className="flex flex-col gap-10">
-            <h2 className="mb-2 text-2xl font-bold text-twilight-text">Location & Weather</h2>
-
+        <SettingsPage title="Location & Weather">
             <SettingsSection title="How Cadence finds you">
                 <ModePicker location={location} />
                 <LocationCard
@@ -151,7 +150,7 @@ export function LocationTab() {
                     </SettingsRow>
                 </SettingsList>
             </SettingsSection>
-        </div>
+        </SettingsPage>
     );
 }
 

@@ -1,3 +1,4 @@
+import { SettingsPage } from "../SettingsPage";
 import { useState } from "react";
 import { formatShortDate } from "../../../lib/utils/date-format";
 import { Switch, AlertDialog } from "../../primitives";
@@ -88,9 +89,7 @@ export function DataPrivacyTab() {
     };
 
     return (
-        <div className="flex flex-col gap-10">
-            <h2 className="mb-2 text-2xl font-bold text-twilight-text">Data & Privacy</h2>
-
+        <SettingsPage title="Data & Privacy">
             <SettingsSection title="Privacy preferences">
                 <SettingsRow
                     title="Usage diagnostics"
@@ -139,6 +138,6 @@ export function DataPrivacyTab() {
             <SettingsSection title="Export">
                 <ExportRow email={email} />
             </SettingsSection>
-        </div>
+        </SettingsPage>
     );
 }
