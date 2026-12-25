@@ -1,3 +1,4 @@
+import { useShallow } from "zustand/react/shallow";
 import { useState, useCallback, useMemo, useEffect } from "react";
 import { useFocusViewUrl } from "../../hooks/ui/use-focus-view-url";
 import { FOCUS_VIEW_PRESETS, composeFocusView } from "@cadence/nlp/focus-views";
@@ -382,7 +383,24 @@ export function FocusViewBar({ capture = false }: { capture?: boolean }) {
         hydrateSavedViews,
         clearActiveDefinition,
         clear,
-    } = useFocusViewStore();
+    } = useFocusViewStore(
+        useShallow((state) => ({
+            captureOrder: state.captureOrder,
+            setCaptureOrder: state.setCaptureOrder,
+            activePresetId: state.activePresetId,
+            activeSavedViewId: state.activeSavedViewId,
+            activeDefinition: state.activeDefinition,
+            composerInput: state.composerInput,
+            savedViews: state.savedViews,
+            setPreset: state.setPreset,
+            setCustomDefinition: state.setCustomDefinition,
+            setComposerInput: state.setComposerInput,
+            applySavedView: state.applySavedView,
+            hydrateSavedViews: state.hydrateSavedViews,
+            clearActiveDefinition: state.clearActiveDefinition,
+            clear: state.clear,
+        })),
+    );
 
     const [open, setOpen] = useState(false);
     useFocusViewUrl(capture);

@@ -23,7 +23,9 @@ export function ResizableSidePanel({
     const isDragging = useRef(false);
     const startX = useRef(0);
     const startWidth = useRef(0);
-    const resolvedWidth = width ?? panelWidth;
+    const [dragWidth, setDragWidth] = useState<number | null>(null);
+    const dragged = useRef<number | null>(null);
+    const resolvedWidth = dragWidth ?? width ?? panelWidth;
 
     const updateWidth = useCallback(
         (nextWidth: number) => {
@@ -52,7 +54,8 @@ export function ResizableSidePanel({
             if (!isDragging.current) return;
             const delta = startX.current - e.clientX;
             const newWidth = Math.min(maxWidth, Math.max(minWidth, startWidth.current + delta));
-            updateWidth(newWidth);
+            dragged.current = newWidth;
+            setDragWidth(newWidth);
         };
 
         const handleMouseUp = () => {
@@ -60,6 +63,9 @@ export function ResizableSidePanel({
             isDragging.current = false;
             document.body.style.cursor = "";
             document.body.style.userSelect = "";
+            if (dragged.current !== null) updateWidth(dragged.current);
+            dragged.current = null;
+            setDragWidth(null);
         };
 
         window.addEventListener("mousemove", handleMouseMove);

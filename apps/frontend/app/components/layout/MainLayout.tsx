@@ -1,3 +1,4 @@
+import { useShallow } from "zustand/react/shallow";
 import { lazyNamed } from "../shared/lazy-named";
 import { Button } from "../primitives/Button";
 import { Sidebar } from "../sidebar/Sidebar";
@@ -140,9 +141,20 @@ function useShellAssistant(railOnly: boolean, navigate: ReturnType<typeof useNav
         toggleAssistantPanel,
         assistantFullscreen,
         setAssistantFullscreen,
-    } = useAssistantStore();
+    } = useAssistantStore(
+        useShallow((state) => ({
+            assistantPanelOpen: state.assistantPanelOpen,
+            assistantPanelWidth: state.assistantPanelWidth,
+            setAssistantPanelWidth: state.setAssistantPanelWidth,
+            toggleAssistantPanel: state.toggleAssistantPanel,
+            assistantFullscreen: state.assistantFullscreen,
+            setAssistantFullscreen: state.setAssistantFullscreen,
+        })),
+    );
     useAssistantReplyWatcher();
-    const { railView, setRailView } = useRightPanelStore();
+    const { railView, setRailView } = useRightPanelStore(
+        useShallow((state) => ({ railView: state.railView, setRailView: state.setRailView })),
+    );
     const handleAssistantToggle = useCallback(() => {
         if (railOnly) {
             navigate("/");
@@ -857,7 +869,9 @@ export function MainLayout({
     const { data: settings } = useSettings();
     const { view, setView } = useViewMode();
     const clearActiveFocusView = useFocusViewStore((state) => state.clearActiveDefinition);
-    const { selectedTaskIds, clearSelection } = useTaskSelectionStore();
+    const { selectedTaskIds, clearSelection } = useTaskSelectionStore(
+        useShallow((state) => ({ selectedTaskIds: state.selectedTaskIds, clearSelection: state.clearSelection })),
+    );
     const noteRoomOpen = useNoteRoomStore((state) => state.taskId !== null);
     const findTimeOpen = useFindTimeStore((state) => state.request !== null);
     const batchState = useBatchStateTransition();

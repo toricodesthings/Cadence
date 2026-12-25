@@ -1,3 +1,4 @@
+import { useShallow } from "zustand/react/shallow";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { CaptureWindow } from "./CaptureGreeting";
 import { Inbox, CalendarClock, ChevronRight, History, StickyNote, Trash2, X, type LucideIcon } from "lucide-react";
@@ -349,7 +350,9 @@ export function HoldingFeed({
     const feed = useCaptureFeed();
     const { isTouch } = useShellMode();
     const { lightest } = useWeekLoad(today());
-    const { captureOrder, activeDefinition } = useFocusViewStore();
+    const { captureOrder, activeDefinition } = useFocusViewStore(
+        useShallow((state) => ({ captureOrder: state.captureOrder, activeDefinition: state.activeDefinition })),
+    );
     const { data: settings } = useSettings();
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
     const [focusedId, setFocusedId] = useState<string | null>(null);

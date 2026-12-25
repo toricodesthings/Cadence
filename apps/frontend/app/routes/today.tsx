@@ -175,7 +175,7 @@ export default function TodayRoute() {
     const resolveHabit = useResolveHabit();
     const todayISO = useToday();
     const { activeTagId } = useTagFilter();
-    const { activeDefinition } = useFocusViewStore();
+    const activeDefinition = useFocusViewStore((state) => state.activeDefinition);
     const { intelligenceEnabled, focusViewsEnabled } = useTaskIntelligence();
 
     const personalEvents = usePersonalEvents(Number(todayISO.slice(0, 4)));

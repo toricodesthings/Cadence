@@ -1,3 +1,4 @@
+import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, type ComponentProps } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ResizableSidePanel } from "../shared/ResizableSidePanel";
@@ -82,7 +83,18 @@ export function AssistantSidePanel({
         setMemoryOpen,
         assistantFullscreen,
         setAssistantFullscreen,
-    } = useAssistantStore();
+    } = useAssistantStore(
+        useShallow((state) => ({
+            toggleAssistantPanel: state.toggleAssistantPanel,
+            assistantPanelOpen: state.assistantPanelOpen,
+            historyOpen: state.historyOpen,
+            setHistoryOpen: state.setHistoryOpen,
+            memoryOpen: state.memoryOpen,
+            setMemoryOpen: state.setMemoryOpen,
+            assistantFullscreen: state.assistantFullscreen,
+            setAssistantFullscreen: state.setAssistantFullscreen,
+        })),
+    );
     const { isTouch, isCompact } = useShellMode();
     const canFullscreen = isMobile && isCompact && isTouch;
     const {

@@ -468,7 +468,7 @@ export default function ProjectView() {
 
     const { data: rawTasks, isLoading } = useTasks({ projectId, state: "ACTIVE" });
     const { activeTagId } = useTagFilter();
-    const { activeDefinition } = useFocusViewStore();
+    const activeDefinition = useFocusViewStore((state) => state.activeDefinition);
     const { intelligenceEnabled, focusViewsEnabled } = useTaskIntelligence();
     const { sortMode, setSortMode } = useSortMode(`project:${projectId}`);
 

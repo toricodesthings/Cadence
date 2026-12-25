@@ -255,7 +255,7 @@ export default function Upcoming() {
     const { data: projects = [] } = useProjects();
     const guessOf = useEffortGuess();
     const { activeTagId } = useTagFilter();
-    const { activeDefinition } = useFocusViewStore();
+    const activeDefinition = useFocusViewStore((state) => state.activeDefinition);
     const navigate = useNavigate();
     const selection = useTaskDetailSelection();
     const { selectedTaskId, handleSelectTask } = selection;

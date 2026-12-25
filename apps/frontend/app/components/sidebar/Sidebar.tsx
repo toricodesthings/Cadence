@@ -1,3 +1,4 @@
+import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, useCallback } from "react";
 import { useLocation } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
@@ -28,9 +29,12 @@ export function Sidebar({
     onQuickAddOpen?: () => void;
 }) {
     const location = useLocation();
-    const { width, setWidth, setDrawerOpen } = useSidebarStore();
+    const { width, setWidth, setDrawerOpen } = useSidebarStore(
+        useShallow((state) => ({ width: state.width, setWidth: state.setWidth, setDrawerOpen: state.setDrawerOpen })),
+    );
     const panel = useNavPanel();
     const [isResizing, setIsResizing] = useState(false);
+    const [dragWidth, setDragWidth] = useState<number | null>(null);
     const showPersistentPanel = showsPersistentPanel(location.pathname);
     const sidebarMotionTransition = isResizing ? { duration: 0 } : { duration: 0.26, ease: [0.16, 1, 0.3, 1] as const };
 
@@ -59,18 +63,20 @@ export function Sidebar({
 
     const stopResizing = useCallback(() => {
         setIsResizing(false);
-    }, []);
+        if (dragWidth !== null) setWidth(dragWidth);
+        setDragWidth(null);
+    }, [dragWidth, setWidth]);
 
     const resize = useCallback(
         (e: MouseEvent) => {
             if (isResizing) {
                 const newWidth = e.clientX - 60;
                 if (newWidth >= SIDEBAR_MIN_WIDTH && newWidth <= SIDEBAR_MAX_WIDTH) {
-                    setWidth(newWidth);
+                    setDragWidth(newWidth);
                 }
             }
         },
-        [isResizing, setWidth],
+        [isResizing],
     );
 
     useEffect(() => {

@@ -559,14 +559,15 @@ export function TaskCard({
     const isInList = isInListRoute(inList);
     const access = useTaskAccess(task);
 
-    const { toggleTask, selectedTaskIds } = useTaskSelectionStore();
+    const toggleTask = useTaskSelectionStore((state) => state.toggleTask);
+    const inSelection = useTaskSelectionStore((state) => state.selectedTaskIds.has(task.id));
     const shell = useShellMode();
     const todayDay = useToday();
 
     const subtaskUi = useInlineSubtasks(task.id);
     const subtaskPanelId = useId();
 
-    const isTaskSelected = selectedTaskIds.has(task.id) || isSelected;
+    const isTaskSelected = inSelection || isSelected;
 
     const model = cardModel({ task, tags, subtasks, isPhone: shell.isPhone, today: todayDay, subtaskUi });
     const isBoardCard = variant === "board";
