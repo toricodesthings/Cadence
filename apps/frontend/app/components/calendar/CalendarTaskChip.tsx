@@ -104,7 +104,12 @@ function useChipResize(task: Task, onResize: CalendarTaskChipProps["onResize"]) 
         [onResize, task.id, task.scheduledStart, task.scheduledEnd],
     );
 
-    return { resizeDeltaPx, handlers: { onPointerDown, onPointerMove, onPointerUp } };
+    const onPointerCancel = useCallback(() => {
+        resizeStartY.current = null;
+        setResizeDeltaPx(0);
+    }, []);
+
+    return { resizeDeltaPx, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel } };
 }
 
 function resizedHeight(style: CSSProperties | undefined, deltaPx: number): CSSProperties {

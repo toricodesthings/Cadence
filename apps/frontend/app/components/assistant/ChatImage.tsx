@@ -61,6 +61,7 @@ export function ChatImages({ files }: { files: ChatFileRef[] }) {
 }
 
 function PdfChip({ result }: { result: UseQueryResult<Blob> }) {
+    const url = useObjectUrl(result.data);
     const chip =
         "flex h-10 items-center gap-2 rounded-2xl border border-wash/[0.06] bg-panel-raised/60 px-3 text-[12px] text-twilight-text-soft";
     if (result.error) {
@@ -75,8 +76,8 @@ function PdfChip({ result }: { result: UseQueryResult<Blob> }) {
     return (
         <button
             type="button"
-            disabled={!result.data}
-            onClick={() => result.data && window.open(URL.createObjectURL(result.data), "_blank", "noopener")}
+            disabled={!url}
+            onClick={() => url && window.open(url, "_blank", "noopener")}
             className={`${chip} cursor-pointer hover:text-twilight-text`}
             aria-label="Open PDF"
         >
