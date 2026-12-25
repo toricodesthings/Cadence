@@ -1,5 +1,5 @@
 import { generateText } from "ai";
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { openrouter } from "../openrouter";
 import { deriveFallbackTitle, normalizeTitle } from "@cadence/domain/ai-title";
 import { logger } from "../../../platform/log";
 import { addStepSpend, type TurnSpend } from "../safety/rate-limit";
@@ -29,9 +29,9 @@ export async function generateConversationTitle(
     if (!apiKey || !userText.trim()) return fallback;
 
     try {
-        const openrouter = createOpenRouter({ apiKey });
+        const provider = openrouter(apiKey);
         const { text, usage, providerMetadata, response } = await generateText({
-            model: openrouter(getTitleModelId(env), {
+            model: provider(getTitleModelId(env), {
                 models: [getTitleModelId(env), TITLE_FALLBACK_MODEL],
                 user: ctx.userHash,
             }),

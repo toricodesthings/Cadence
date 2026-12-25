@@ -1,5 +1,5 @@
 import { generateText, NoObjectGeneratedError, Output } from "ai";
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { openrouter } from "../openrouter";
 import { z } from "zod";
 import { logger } from "../../../platform/log";
 import { getModelId } from "../model-router";
@@ -48,7 +48,7 @@ export async function callStructured<T>(
     };
     try {
         const { output, usage, providerMetadata, response } = await generateText({
-            model: createOpenRouter({ apiKey: env.OPENROUTER_API_KEY })(modelId, { user: opts.userHash }),
+            model: openrouter(env.OPENROUTER_API_KEY)(modelId, { user: opts.userHash }),
             instructions: opts.instructions,
             prompt: opts.prompt,
             output: Output.object({ schema: opts.schema }),

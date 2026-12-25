@@ -1,5 +1,6 @@
+import { openrouter } from "./openrouter";
 import { ToolLoopAgent, asSchema, isStepCount, type StopCondition, type SystemModelMessage, type ToolSet } from "ai";
-import { createOpenRouter, type OpenRouterChatSettings } from "@openrouter/ai-sdk-provider";
+import type { OpenRouterChatSettings } from "@openrouter/ai-sdk-provider";
 import { eq } from "drizzle-orm";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
@@ -80,8 +81,7 @@ export function chatInstructions(
 }
 
 function getModel(env: Env, modelId: string, userHash: string, cacheVariant: CacheVariant) {
-    const openrouter = createOpenRouter({ apiKey: env.OPENROUTER_API_KEY || "dummy" });
-    return openrouter(modelId, chatModelSettings(env, modelId, userHash, cacheVariant));
+    return openrouter(env.OPENROUTER_API_KEY)(modelId, chatModelSettings(env, modelId, userHash, cacheVariant));
 }
 
 export interface AgentBuildOptions {

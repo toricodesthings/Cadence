@@ -268,32 +268,8 @@ export async function saveAssistantMessage(
         return;
     }
 
-    await tx
-        .insert(aiMessages)
-        .values(row)
-        .onConflictDoUpdate({
-            target: aiMessages.id,
-            set: {
-                parts: row.parts,
-                status: row.status,
-                clientMessageId: row.clientMessageId,
-                turnContext: row.turnContext,
-                model: row.model,
-                servedModel: row.servedModel,
-                promptHash: row.promptHash,
-                inputTokens: row.inputTokens,
-                outputTokens: row.outputTokens,
-                totalTokens: row.totalTokens,
-                reasoningTokens: row.reasoningTokens,
-                cachedInputTokens: row.cachedInputTokens,
-                costUsd: row.costUsd,
-                titleModel: row.titleModel,
-                titleServedModel: row.titleServedModel,
-                titleInputTokens: row.titleInputTokens,
-                titleOutputTokens: row.titleOutputTokens,
-                titleCostUsd: row.titleCostUsd,
-            },
-        });
+    const { id: _id, conversationId: _conversation, userId: _user, orderIndex: _order, ...changes } = row;
+    await tx.insert(aiMessages).values(row).onConflictDoUpdate({ target: aiMessages.id, set: changes });
 }
 
 export async function touchConversation(

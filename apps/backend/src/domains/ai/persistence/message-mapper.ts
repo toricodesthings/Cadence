@@ -1,3 +1,4 @@
+import { TOOL_CATALOG } from "@cadence/contracts/ai-tools";
 import { aiMessages } from "../../../db/schema";
 import type { MessageRole, MessageStatus } from "@cadence/contracts/ai";
 
@@ -51,6 +52,9 @@ export function applyApprovals(
     return matched ? { ...message, parts } : null;
 }
 
+export const isReadTool = (partType: string) =>
+    (TOOL_CATALOG as Record<string, { kind: string } | undefined>)[partType.slice("tool-".length)]?.kind === "read";
+
 export function keepFinishedWrites(rows: StoredMessage[], anchorId: string): UIMessageLike | null {
     const at = rows.findIndex((row) => row.id === anchorId);
     const reply = rows[at + 1];
@@ -63,7 +67,7 @@ export function keepFinishedWrites(rows: StoredMessage[], anchorId: string): UIM
         (part, i) =>
             finished(part) || ((part as { type?: string })?.type === "step-start" && finished(reply.parts[i + 1])),
     );
-    const wrote = parts.some((part) => finished(part) && !(part as { type: string }).type.startsWith("tool-get_"));
+    const wrote = parts.some((part) => finished(part) && !isReadTool((part as { type: string }).type));
     return wrote ? { id: reply.id, role: reply.role, parts, metadata: reply.metadata } : null;
 }
 
@@ -289,7 +293,7 @@ export function dropForeignReasoning<T extends { parts: unknown[]; metadata?: un
 
 function compactReadPart(part: unknown): unknown {
     const p = part as { type?: unknown; state?: unknown; output?: unknown };
-    if (typeof p?.type !== "string" || !p.type.startsWith("tool-get_") || p.state !== "output-available") return part;
+    if (typeof p?.type !== "string" || !isReadTool(p.type) || p.state !== "output-available") return part;
     if (!p.output || typeof p.output !== "object" || Array.isArray(p.output)) return part;
     const output = Object.fromEntries(
         Object.entries(p.output).map(([key, value]) =>

@@ -1,5 +1,5 @@
 import { embedMany } from "ai";
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { openrouter } from "../openrouter";
 import { logger } from "../../../platform/log";
 import { addStepSpend, type TurnSpend } from "../safety/rate-limit";
 import { addDailySpend, spendWithinCap } from "../../../platform/daily-budget";
@@ -29,10 +29,10 @@ async function embedBatch(
     ctx: { requestId?: string; userHash?: string; texts?: number },
 ): Promise<{ embeddings: number[][]; spend: EmbeddingSpend }> {
     if (!(await spendWithinCap(env))) throw new AppError(503, "AI_SPEND_CAPPED", "Daily assistant spend cap reached");
-    const openrouter = createOpenRouter({ apiKey: env.OPENROUTER_API_KEY || "dummy" });
+    const provider = openrouter(env.OPENROUTER_API_KEY);
     const model = getEmbeddingModelId(env);
     const { embeddings, usage, providerMetadata, responses } = await embedMany({
-        model: openrouter.textEmbeddingModel(model, {
+        model: provider.textEmbeddingModel(model, {
             user: ctx.userHash,
             provider: { require_parameters: true },
             extraBody: { dimensions: EMBEDDING_DIMENSIONS },

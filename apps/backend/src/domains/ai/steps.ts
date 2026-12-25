@@ -1,5 +1,5 @@
 import { generateText, Output } from "ai";
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { openrouter } from "./openrouter";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { STEP_MAX_CHARS } from "@cadence/contracts/planning";
@@ -89,7 +89,7 @@ export async function suggestSteps(
     const startedAt = Date.now();
     try {
         const { output, usage, providerMetadata, response } = await generateText({
-            model: createOpenRouter({ apiKey: env.OPENROUTER_API_KEY })(getModelId(env), { user: userHash }),
+            model: openrouter(env.OPENROUTER_API_KEY)(getModelId(env), { user: userHash }),
             instructions: INSTRUCTIONS,
             prompt: stepsPromptFor(input, smaller),
             output: Output.object({ schema: replySchema }),
