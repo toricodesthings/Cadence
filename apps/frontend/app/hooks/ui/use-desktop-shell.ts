@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { IS_DESKTOP_RUNTIME } from "../../platform/runtime";
 import { DESKTOP_LAYOUT_SCALE_DEFAULT } from "./use-desktop-layout-scale";
+import { drawOnePixel } from "../../lib/utils/draw-one-pixel";
 import type { QuickAddTab } from "../../components/quick-add/QuickAddSurface";
 import {
     configureGlobalQuickCaptureShortcut,
@@ -93,6 +94,7 @@ export function useDesktopShell({
                 "layout-scale-increase": () => stepLayoutScale(1),
                 "layout-scale-decrease": () => stepLayoutScale(-1),
                 "layout-scale-reset": () => setLayoutScale(DESKTOP_LAYOUT_SCALE_DEFAULT),
+                "draw-frame": drawOnePixel,
             };
             void actions[command]?.();
         };

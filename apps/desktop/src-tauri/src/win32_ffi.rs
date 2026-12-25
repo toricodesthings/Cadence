@@ -47,9 +47,11 @@ pub mod efficiency {
 }
 
 pub mod trim {
+    use crate::Trim;
     use tauri::{Runtime, WebviewWindow};
     use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2Environment8, ICoreWebView2_2,
+        ICoreWebView2Environment8, ICoreWebView2_2, COREWEBVIEW2_PROCESS_KIND,
+        COREWEBVIEW2_PROCESS_KIND_RENDERER,
     };
     use windows_core::Interface;
     use windows_sys::Win32::Foundation::CloseHandle;
@@ -75,22 +77,27 @@ pub mod trim {
         std::time::Duration::from_millis(millis.into())
     }
 
-    // Hands the physical pages of the shell and every WebView2 process back to Windows. Nothing is lost:
-    // a page is mapped back in on its next use.
-    pub fn run<R: Runtime>(window: &WebviewWindow<R>) {
-        let _ = window.with_webview(|webview| {
+    // Hands physical pages back to Windows. Nothing is lost: a page is mapped back in on its next use.
+    // `Helpers` leaves out the page's own process, because emptying that one is felt on the next click.
+    pub fn run<R: Runtime>(window: &WebviewWindow<R>, trim: Trim) {
+        let _ = window.with_webview(move |webview| {
             // SAFETY: `with_webview` runs on the WebView2 UI thread with a live controller handle.
-            let children = unsafe { webview2_pids(&webview.controller()) }.unwrap_or_default();
+            let children = unsafe { webview2_processes(&webview.controller()) }.unwrap_or_default();
             // SAFETY: Takes no arguments and cannot fail.
-            let shell = unsafe { GetCurrentProcessId() };
-            children.into_iter().chain([shell]).for_each(empty);
+            empty(unsafe { GetCurrentProcessId() });
+            children
+                .into_iter()
+                .filter(|(kind, _)| {
+                    trim == Trim::Everything || *kind != COREWEBVIEW2_PROCESS_KIND_RENDERER
+                })
+                .for_each(|(_, pid)| empty(pid));
         });
     }
 
     // SAFETY: Caller must be on the WebView2 UI thread.
-    unsafe fn webview2_pids(
+    unsafe fn webview2_processes(
         controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
-    ) -> windows_core::Result<Vec<u32>> {
+    ) -> windows_core::Result<Vec<(COREWEBVIEW2_PROCESS_KIND, u32)>> {
         let environment = controller
             .CoreWebView2()?
             .cast::<ICoreWebView2_2>()?
@@ -102,9 +109,11 @@ pub mod trim {
         processes.Count(&mut count)?;
         (0..count)
             .map(|index| {
-                let mut pid = 0;
-                processes.GetValueAtIndex(index)?.ProcessId(&mut pid)?;
-                Ok(pid as u32)
+                let process = processes.GetValueAtIndex(index)?;
+                let (mut kind, mut pid) = (COREWEBVIEW2_PROCESS_KIND::default(), 0);
+                process.Kind(&mut kind)?;
+                process.ProcessId(&mut pid)?;
+                Ok((kind, pid as u32))
             })
             .collect()
     }

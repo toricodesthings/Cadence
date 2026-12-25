@@ -18,7 +18,9 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 - `tauri_plugin_single_instance` registers first. A second launch focuses the running window.
 - Use `#[cfg(desktop)]` only for desktop-only code: single instance, global shortcuts, menu, keyring, OAuth loopback, window state. Keep the other plugins cross-platform; Tauri mobile is a future target.
 - `#[cfg(windows)]` code: Efficiency mode, the memory trim, the tray, the Jump List, autostart.
-- Memory trim (`trim_while_unused`): once a minute, while no window is focused or there was no input for 60 s, Windows takes back the resident pages of the shell and every WebView2 process. It lowers private working set, never commit.
+- Memory trim (`trim_when_quiet`): Windows takes back resident pages, which lowers private working set, never commit.
+  - 1.5 s after the last input: every process but the page's own (WebView2's renderer), once per pause. Emptying that one slows the next click. The shell then emits `draw-frame`, so the next click finds its graphics pages mapped.
+  - After a minute without use in Cadence: every process, once a minute.
 - `#[cfg(target_os = "linux")]` code: `WEBKIT_DISABLE_DMABUF_RENDERER=1` on NVIDIA and WSLg GPUs, set first in `run()` (the DMABUF renderer drops dialogs to ~35fps there). WebKit treats any value, even `0`, as disabled, so there is no opt-out.
 - Rust never changes app state. It calls `emit_desktop_command(app, "<command>", value)`, and the frontend handles the command.
 - A new menu item or shortcut needs both the Rust emit and the frontend handler. One without the other is a dead button.
@@ -60,7 +62,7 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 
 - Start with the root `pnpm mem`: `desktop` samples a freshly launched release binary, `windows` the app running on the Windows host.
 - Build that binary with `pnpm --filter @cadence/desktop exec tauri build --no-bundle`; a plain `cargo build` loads `devUrl` instead.
-- Add `-- --profile profiling` for release plus symbols (heaptrack, Instruments), in `target/profiling`.
+- Add `-- --profile profiling` for release plus symbols (heaptrack, Instruments); the binary lands in the `profiling` folder of the Cargo target directory.
 - The Rust side has two profiling-only features, passed as `--features`; neither is in shipped builds.
 - `--features devtools` opens the WebView inspector for heap snapshots; the default release build has none.
 - `--features dhat` swaps in the dhat allocator and writes a dhat heap profile (dhat-heap.json) on exit, for future RAM instrumentation.

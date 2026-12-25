@@ -11,6 +11,11 @@ use tauri::{
     AppHandle, Emitter, Manager, Runtime,
 };
 
+#[cfg(any(windows, test))]
+use std::time::Duration;
+#[cfg(windows)]
+use std::time::Instant;
+
 #[cfg(desktop)]
 const MAIN_WINDOW_LABEL: &str = "main";
 #[cfg(desktop)]
@@ -333,11 +338,35 @@ const MENU_COMMANDS: &[(&str, &str, Option<&str>)] = &[
 ];
 
 #[cfg(any(windows, test))]
-const UNUSED_AFTER: std::time::Duration = std::time::Duration::from_secs(60);
+const UNUSED_AFTER: Duration = Duration::from_secs(60);
+#[cfg(any(windows, test))]
+const PAUSED_AFTER: Duration = Duration::from_millis(1500);
+// The opening scene animates every frame, so nothing is trimmed under it.
+#[cfg(windows)]
+const OPENING: Duration = Duration::from_secs(20);
 
 #[cfg(any(windows, test))]
-fn is_unused(focused: bool, since_last_input: std::time::Duration) -> bool {
-    !focused || since_last_input >= UNUSED_AFTER
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Trim {
+    Helpers,
+    Everything,
+}
+
+// `unused_for`: time since the last input while a Cadence window had focus.
+#[cfg(any(windows, test))]
+fn due_trim(
+    focused: bool,
+    unused_for: Duration,
+    trimmed_since_use: bool,
+    since_full: Duration,
+) -> Option<Trim> {
+    if unused_for >= UNUSED_AFTER && since_full >= UNUSED_AFTER {
+        Some(Trim::Everything)
+    } else if focused && unused_for >= PAUSED_AFTER && !trimmed_since_use {
+        Some(Trim::Helpers)
+    } else {
+        None
+    }
 }
 
 #[cfg(windows)]
@@ -348,15 +377,36 @@ fn any_window_focused<R: Runtime>(app: &AppHandle<R>) -> bool {
 }
 
 #[cfg(windows)]
-fn trim_while_unused<R: Runtime>(app: AppHandle<R>) {
-    std::thread::spawn(move || loop {
-        std::thread::sleep(UNUSED_AFTER);
-        if is_unused(
-            any_window_focused(&app),
-            win32_ffi::trim::since_last_input(),
-        ) {
+fn trim_when_quiet<R: Runtime>(app: AppHandle<R>) {
+    std::thread::spawn(move || {
+        std::thread::sleep(OPENING);
+        let started = Instant::now();
+        let (mut last_used, mut last_trim, mut last_full) = (started, started, started);
+        loop {
+            std::thread::sleep(PAUSED_AFTER / 3);
+            let focused = any_window_focused(&app);
+            if focused {
+                let input = Instant::now().checked_sub(win32_ffi::trim::since_last_input());
+                last_used = last_used.max(input.unwrap_or(started));
+            }
+            let Some(trim) = due_trim(
+                focused,
+                last_used.elapsed(),
+                last_trim >= last_used,
+                last_full.elapsed(),
+            ) else {
+                continue;
+            };
+            last_trim = Instant::now();
+            if trim == Trim::Everything {
+                last_full = last_trim;
+            }
             if let Some(main) = app.get_webview_window(MAIN_WINDOW_LABEL) {
-                win32_ffi::trim::run(&main);
+                win32_ffi::trim::run(&main, trim);
+                if trim == Trim::Helpers {
+                    // Maps back what the next frame needs now, so the next click does not wait for it.
+                    emit_desktop_command(&app, "draw-frame", None);
+                }
             }
         }
     });
@@ -411,7 +461,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     #[cfg(windows)]
-    trim_while_unused(app.handle().clone());
+    trim_when_quiet(app.handle().clone());
 
     #[cfg(windows)]
     let show_main = !background::starts_hidden(app, background_host);
@@ -541,8 +591,8 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::{
-        is_unused, launch_command, restore_if_corrupt, snapshot, StartupBackgroundHost,
-        UNUSED_AFTER,
+        due_trim, launch_command, restore_if_corrupt, snapshot, StartupBackgroundHost, Trim,
+        PAUSED_AFTER, UNUSED_AFTER,
     };
     use std::time::Duration;
 
@@ -583,11 +633,29 @@ mod tests {
     }
 
     #[test]
-    fn memory_is_trimmed_only_while_nobody_is_using_the_app() {
-        assert!(!is_unused(true, Duration::ZERO));
-        assert!(!is_unused(true, UNUSED_AFTER - Duration::from_millis(1)));
-        assert!(is_unused(true, UNUSED_AFTER));
-        assert!(is_unused(false, Duration::ZERO));
+    fn a_pause_trims_the_helpers_once_and_only_in_the_focused_app() {
+        let long_ago = UNUSED_AFTER * 9;
+        let almost = PAUSED_AFTER - Duration::from_millis(1);
+        assert_eq!(due_trim(true, almost, false, long_ago), None);
+        assert_eq!(
+            due_trim(true, PAUSED_AFTER, false, long_ago),
+            Some(Trim::Helpers)
+        );
+        assert_eq!(due_trim(true, PAUSED_AFTER, true, long_ago), None);
+        assert_eq!(due_trim(false, PAUSED_AFTER, false, long_ago), None);
+    }
+
+    #[test]
+    fn everything_is_trimmed_once_a_minute_after_a_minute_without_use() {
+        let almost = UNUSED_AFTER - Duration::from_millis(1);
+        for focused in [true, false] {
+            assert_eq!(due_trim(focused, almost, true, UNUSED_AFTER), None);
+            assert_eq!(due_trim(focused, UNUSED_AFTER, true, almost), None);
+            assert_eq!(
+                due_trim(focused, UNUSED_AFTER, true, UNUSED_AFTER),
+                Some(Trim::Everything)
+            );
+        }
     }
 
     #[test]

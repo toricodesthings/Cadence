@@ -30,7 +30,8 @@ export type DesktopCommandId =
     | "navigate-weekly-review"
     | "layout-scale-increase"
     | "layout-scale-decrease"
-    | "layout-scale-reset";
+    | "layout-scale-reset"
+    | "draw-frame";
 
 export interface DesktopCommandPayload {
     command: DesktopCommandId;
