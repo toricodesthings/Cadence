@@ -68,6 +68,20 @@ describe("workspace cache persistence", () => {
         await scheduled;
         expect(storage.set).not.toHaveBeenCalled();
     });
+    it("still deletes and stops saving when localStorage is blocked", async () => {
+        const blocked = () => {
+            throw new DOMException("blocked", "SecurityError");
+        };
+        const spies = [vi.spyOn(localStorage, "setItem"), vi.spyOn(localStorage, "getItem")];
+        spies.forEach((spy) => spy.mockImplementation(blocked));
+        const own = createIDBPersister();
+        await forgetSavedWorkspace();
+        void own.persistClient(snapshot(1));
+        await vi.advanceTimersByTimeAsync(250);
+        spies.forEach((spy) => spy.mockRestore());
+        expect(storage.del).toHaveBeenCalledWith("cadence-query-cache");
+        expect(storage.set).not.toHaveBeenCalled();
+    });
     it("deletes the saved workspace for good, so a late save from the old account can't bring it back", async () => {
         const scheduled = persister.persistClient(snapshot(1));
         await forgetSavedWorkspace();

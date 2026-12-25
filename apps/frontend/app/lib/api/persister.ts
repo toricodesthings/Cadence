@@ -46,9 +46,22 @@ export async function repairWorkspaceCache(): Promise<void> {
 
 // In localStorage so every tab sees it: persisters made before a sign-out, in any tab, stop writing.
 const SIGNED_OUT_KEY = "cadence-signed-out";
-const signOutStamp = () => localStorage.getItem(SIGNED_OUT_KEY);
+let signOuts = 0;
+// Storage can be blocked or full; the count still covers this tab, and deletion must run either way.
+function signOutStamp(): string {
+    try {
+        return `${signOuts}:${localStorage.getItem(SIGNED_OUT_KEY)}`;
+    } catch {
+        return String(signOuts);
+    }
+}
 export function forgetSavedWorkspace(): Promise<void> {
-    localStorage.setItem(SIGNED_OUT_KEY, crypto.randomUUID());
+    signOuts++;
+    try {
+        localStorage.setItem(SIGNED_OUT_KEY, crypto.randomUUID());
+    } catch (error) {
+        log.warn("cache", "Couldn't tell other tabs about the sign-out.", error);
+    }
     return serialize(deleteSaved);
 }
 
