@@ -23,6 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Phone search no longer jumps back to the top while you scroll.
 - The right-click menu on a task now offers Add subtask.
 - Completed tasks are readable again instead of nearly invisible.
+- The time shown while dragging on the calendar follows your 12 or 24 hour setting.
 - Archived routines no longer count against your routine statistics.
 - The assistant can no longer move a batch of tasks past a shared list's size limit.
 

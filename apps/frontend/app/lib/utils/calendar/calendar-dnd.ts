@@ -1,3 +1,4 @@
+import { formatWallTime } from "../date-format";
 import { atLocal, minutesToWallTime, type Instant, type LocalDate } from "@cadence/domain/time";
 
 export { minutesToWallTime };
@@ -50,10 +51,5 @@ export function getDateFromTimedDropId(dropId: string): { iso: Instant; date: Lo
 }
 
 export function getDropMinutesLabel(minutes: number) {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    const period = hours >= 12 ? "PM" : "AM";
-    const normalizedHours = hours % 12 || 12;
-    if (mins === 0) return `${normalizedHours} ${period}`;
-    return `${normalizedHours}:${String(mins).padStart(2, "0")} ${period}`;
+    return formatWallTime(minutesToWallTime(minutes));
 }
