@@ -694,17 +694,11 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                         tx,
                         drafts.flatMap((draft) => draft.tagNames ?? []),
                     );
-                    const created: CreatedTask[] = [];
-                    const liveChanges: LiveChange[] = [];
-                    const ignored: string[] = [];
-                    const efforts: (number | null)[] = [];
-                    for (const entry of drafts) {
-                        const made = await createFromDraft(tx, entry, named, accessByList);
-                        ignored.push(...made.ignored);
-                        efforts.push(made.effort);
-                        created.push(...made.created);
-                        liveChanges.push(...made.changes);
-                    }
+                    const read = drafts.map((entry) => readDraft(entry, named, accessByList));
+                    const created = await createDrafts(tx, read);
+                    const liveChanges = read.flatMap((draft) => draft.changes);
+                    const ignored = read.flatMap((draft) => draft.ignored);
+                    const efforts = read.map((draft) => draft.effort);
                     const placement = await placementFor(tx, { to, beforeTaskId, afterTaskId });
                     const byList = new Map<string | null, string[]>();
                     created.forEach((c, i) => {
@@ -1208,12 +1202,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
             ?.tasks?.newTaskPlacement;
     }
 
-    async function createFromDraft(
-        tx: Tx,
-        entry: TaskDraftEntry,
-        named: Map<string, string>,
-        accessByList: Map<string, ListAccess>,
-    ) {
+    function readDraft(entry: TaskDraftEntry, named: Map<string, string>, accessByList: Map<string, ListAccess>) {
         const { fromImage, said, tagNames = [], hideUntil, tagIds = [], inboxItemId, ...unchecked } = entry;
         const checked = checkSaid(unchecked, said, ctx, !!fromImage?.priority);
         const draft = {
@@ -1226,22 +1215,46 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
         const destAccess = draft.projectId ? accessByList.get(draft.projectId) : undefined;
         const changes: LiveChange[] = [];
         const from = { draft, allTagIds, hideUntil, destAccess, changes };
-        const created = inboxItemId ? await createFromCapture(tx, inboxItemId, from) : await createPlain(tx, from);
-        return { created, changes, ignored, effort };
+        return { inboxItemId, from, changes, ignored, effort };
     }
 
-    async function createPlain(tx: Tx, from: DraftSource): Promise<CreatedTask[]> {
-        const { draft, allTagIds, hideUntil, destAccess, changes } = from;
+    // Captures are processed one at a time; new tasks go in one insert per list owner.
+    async function createDrafts(tx: Tx, read: ReturnType<typeof readDraft>[]): Promise<CreatedTask[]> {
+        const created: CreatedTask[][] = [];
+        const byOwner = new Map<string, { index: number; from: DraftSource }[]>();
+        for (const [index, { inboxItemId, from }] of read.entries()) {
+            if (inboxItemId) {
+                created[index] = await createFromCapture(tx, inboxItemId, from);
+                continue;
+            }
+            const owner = from.destAccess?.ownerId ?? userId;
+            byOwner.set(owner, [...(byOwner.get(owner) ?? []), { index, from }]);
+        }
+        for (const [owner, plain] of byOwner) await createPlain(tx, owner, plain, created);
+        return created.flat();
+    }
+
+    async function createPlain(
+        tx: Tx,
+        ownerId: string,
+        plain: { index: number; from: DraftSource }[],
+        created: CreatedTask[][],
+    ) {
         const made = await createTasks(
             tx,
-            destAccess?.ownerId ?? userId,
-            [{ ...draft, tagIds: allTagIds, notBefore: hideUntil }],
+            ownerId,
+            plain.map(({ from: { draft, allTagIds, hideUntil } }) => ({
+                ...draft,
+                tagIds: allTagIds,
+                notBefore: hideUntil,
+            })),
             { createdBy: userId, tagOwnerId: userId },
         );
-        if (isShared(destAccess)) {
-            changes.push(...made.map((item) => ({ type: "task" as const, task: toTask(item.row, item.tagIds) })));
+        for (const [n, { index, from }] of plain.entries()) {
+            const { row, tagIds, taskId, title, subtaskIds } = made[n];
+            if (isShared(from.destAccess)) from.changes.push({ type: "task" as const, task: toTask(row, tagIds) });
+            created[index] = [{ taskId, title, subtaskIds }];
         }
-        return made.map(({ taskId, title, subtaskIds }) => ({ taskId, title, subtaskIds }));
     }
 
     async function createFromCapture(tx: Tx, inboxItemId: string, from: DraftSource): Promise<CreatedTask[]> {
