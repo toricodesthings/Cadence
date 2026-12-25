@@ -160,7 +160,7 @@ function useRoutineDraft(projects: { id: string; name: string }[], allTags: { id
     const setManyTimes = set("manyTimes");
     const setReminderEnabled = set("reminderEnabled");
 
-    const touch = (field: DraftField) => set("touched")(new Set(touched).add(field));
+    const touch = (field: DraftField) => set("touched")((previous) => new Set(previous).add(field));
     const { data: settings } = useSettings();
     const intelligence = settings?.tasks?.intelligence;
     const nlp = useNlpParse({

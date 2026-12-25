@@ -135,6 +135,7 @@ function subscribeWithClock(listener: () => void) {
             clock = new Date();
             emitChange();
         }, TICK_MS);
+        versionStore.set(versionStore.get() + 1);
     }
     return () => {
         unsubscribe();

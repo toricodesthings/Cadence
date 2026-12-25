@@ -295,6 +295,9 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
 
     const { facts, forgottenHere, showOlder } = useFactPages(data, older);
     const chosen = data?.mode ?? "basic";
+    const saveMode = (mode: (typeof MODES)[number]["mode"]) => {
+        if (!setMode.isPending) setMode.mutate(mode);
+    };
     const forgotten = data?.forgotten ?? [];
     const shown = useMemo(() => {
         const needle = query.trim().toLowerCase();
@@ -345,13 +348,13 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
                                 type="button"
                                 role="radio"
                                 aria-checked={chosen === value}
-                                disabled={setMode.isPending}
-                                onClick={() => chosen !== value && setMode.mutate(value)}
+                                aria-disabled={setMode.isPending}
+                                onClick={() => chosen !== value && saveMode(value)}
                                 {...radioProps({
                                     values: MODES.map((option) => option.mode),
                                     value: chosen,
                                     index,
-                                    onChange: (next) => setMode.mutate(next),
+                                    onChange: saveMode,
                                 })}
                                 className={cn(
                                     "min-h-9 flex-1 cursor-pointer rounded-full text-[13px] font-medium transition-colors",

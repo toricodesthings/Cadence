@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type SetStateAction, useState } from "react";
 
 export function useFormDraft<T extends object>(initial: T) {
     const [values, setValues] = useState(initial);
@@ -6,8 +6,11 @@ export function useFormDraft<T extends object>(initial: T) {
         values,
         set:
             <K extends keyof T>(key: K) =>
-            (value: T[K]) =>
-                setValues((current) => ({ ...current, [key]: value })),
+            (value: SetStateAction<T[K]>) =>
+                setValues((current) => ({
+                    ...current,
+                    [key]: typeof value === "function" ? (value as (previous: T[K]) => T[K])(current[key]) : value,
+                })),
         reset: () => setValues(initial),
     };
 }

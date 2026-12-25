@@ -239,6 +239,9 @@ function PersonaCard({ option, active, onSelect }: PersonaCardProps) {
 function MemorySection() {
     const { data: memory } = useMemoryPage();
     const setMemoryMode = useSetMemoryMode();
+    const saveMode = (mode: (typeof MEMORY_MODES)[number]) => {
+        if (!setMemoryMode.isPending) setMemoryMode.mutate(mode);
+    };
     const setMemoryOpen = useAssistantStore((s) => s.setMemoryOpen);
     const { close: closeSettings } = useUtilityNavigation();
     if (!memory) return null;
@@ -259,13 +262,13 @@ function MemorySection() {
                             key={mode}
                             type="button"
                             role="radio"
-                            disabled={setMemoryMode.isPending}
-                            onClick={() => (memory.mode ?? "basic") !== mode && setMemoryMode.mutate(mode)}
+                            aria-disabled={setMemoryMode.isPending}
+                            onClick={() => (memory.mode ?? "basic") !== mode && saveMode(mode)}
                             {...radioProps({
                                 values: MEMORY_MODES,
                                 value: memory.mode ?? "basic",
                                 index,
-                                onChange: (next) => setMemoryMode.mutate(next),
+                                onChange: saveMode,
                             })}
                             className={cn(
                                 "min-h-9 flex-1 cursor-pointer rounded-full px-4 text-sm font-medium capitalize transition-colors",
