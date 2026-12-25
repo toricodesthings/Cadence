@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - One change that fails to sync no longer holds back unrelated ones.
 - Settings save once after you pause, not on every keystroke, and say so when a save fails.
 - Moving several tasks into a shared list now asks first, and only the owner can move tasks out of a list.
+- A badly formed request is rejected instead of being reported as a server fault to retry.
 
 ## [3.2.1] - 2026-12-25
 

@@ -1,5 +1,6 @@
 import type { ApiError, ApiIssue, ErrorCode } from "@cadence/contracts/common";
 import { DomainError } from "@cadence/domain/errors";
+import { HTTPException } from "hono/http-exception";
 
 export class AppError extends Error {
     constructor(
@@ -56,13 +57,15 @@ export function createErrorBody(options: ErrorBodyOptions): ApiError {
     };
 }
 
+function toAppError(error: unknown): AppError {
+    if (error instanceof AppError) return error;
+    if (error instanceof DomainError) return new AppError(error.status, error.code, error.message);
+    if (error instanceof HTTPException) return new AppError(error.status, "INVALID_REQUEST", error.message);
+    return new AppError(500, "INTERNAL_ERROR", "An unexpected error occurred", true);
+}
+
 export function formatErrorResponse(error: unknown, requestId?: string) {
-    const appError =
-        error instanceof AppError
-            ? error
-            : error instanceof DomainError
-              ? new AppError(error.status, error.code, error.message)
-              : new AppError(500, "INTERNAL_ERROR", "An unexpected error occurred", true);
+    const appError = toAppError(error);
 
     return {
         body: createErrorBody({
