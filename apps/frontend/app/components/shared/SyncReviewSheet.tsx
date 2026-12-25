@@ -27,6 +27,9 @@ function QueuedNoteConflict({ entry, title, onClose }: { entry: WalEntry; title?
         // The server's copy as of this review: never a cached one.
         gcTime: 0,
         retry: false,
+        // Fails offline instead of waiting, and never refetches under an open review.
+        networkMode: "always",
+        staleTime: Infinity,
         meta: { persist: false },
     });
     useEffect(() => {
