@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { cachedNextOrderIndex } from "../../lib/utils/order-index";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     Calendar,
@@ -296,6 +298,7 @@ function isBlockDirty({
 function useTaskBlockComposer(info: CalendarEventInfo, active: boolean, onClose: () => void) {
     const titleRef = useRef<HTMLInputElement>(null);
     const { mutate: createTask, isPending } = useCreateTask();
+    const queryClient = useQueryClient();
     const [title, setTitle] = useState("");
     const [notes, setNotes] = useState("");
     const [priority, setPriority] = useState<TaskPriority>(0);
@@ -327,7 +330,7 @@ function useTaskBlockComposer(info: CalendarEventInfo, active: boolean, onClose:
             {
                 title: submitTitle,
                 note: notes.trim() || null,
-                orderIndex: Date.now(),
+                orderIndex: cachedNextOrderIndex(queryClient),
                 scheduledStart: start,
                 scheduledEnd: end,
                 recurrenceRule: recurrenceRule ?? undefined,
@@ -339,6 +342,7 @@ function useTaskBlockComposer(info: CalendarEventInfo, active: boolean, onClose:
         );
     }, [
         createTask,
+        queryClient,
         effortChoice.saved,
         interactionMode,
         nlp.fields.priority,

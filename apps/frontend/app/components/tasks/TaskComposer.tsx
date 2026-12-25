@@ -27,7 +27,7 @@ import { useSections } from "../../hooks/sections/use-sections";
 import { useSettings } from "../../hooks/core/use-settings";
 import { TASK_FIELDS, useNlpParse, type NlpParseOutput } from "../../hooks/use-nlp-parse";
 import { useTypedWhen } from "../../hooks/use-typed-when";
-import { computeNextOrderIndex } from "../../lib/utils/order-index";
+import { newTaskOrderIndex } from "../../lib/utils/order-index";
 import { mapPriorityNameToNumber, resolveDefaultDueDate } from "../../lib/utils/task/task-defaults";
 import { buildTypedTaskInput } from "../../lib/utils/task/typed-task-input";
 
@@ -119,7 +119,7 @@ type ComposerInput = {
 function orderAndNote({ tasks, project, target, settings, notes }: ComposerInput) {
     const siblings = project ? tasksIn(tasks, target) : tasks;
     return {
-        orderIndex: settings?.tasks?.newTaskPlacement === "top" ? 0 : computeNextOrderIndex(siblings),
+        orderIndex: newTaskOrderIndex(siblings, settings?.tasks?.newTaskPlacement),
         note: notes.trim() || null,
     };
 }

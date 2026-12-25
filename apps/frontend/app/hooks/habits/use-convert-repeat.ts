@@ -1,3 +1,4 @@
+import { cachedNextOrderIndex } from "../../lib/utils/order-index";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { Habit } from "@cadence/contracts/habit";
@@ -99,7 +100,7 @@ export function useConvertRepeat() {
             : { dueDate: today };
         const task = await createTask.mutateAsync({
             title: habit.title,
-            orderIndex: Date.now(),
+            orderIndex: cachedNextOrderIndex(queryClient),
             recurrenceRule: habit.recurrenceRule,
             interactionMode: kind === "fixed" ? "timetable" : "task",
             note: habit.notes ?? null,

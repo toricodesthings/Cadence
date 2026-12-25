@@ -3,7 +3,7 @@ import { Plus, CalendarHeart } from "lucide-react";
 import { useCreateTask } from "../../hooks/tasks/use-create-task";
 import { useEditableProjects } from "../../hooks/projects/use-own-projects";
 import { useTags } from "../../hooks/tags/use-tags";
-import { computeNextOrderIndex } from "../../lib/utils/order-index";
+import { newTaskOrderIndex } from "../../lib/utils/order-index";
 import { useSettings } from "../../hooks/core/use-settings";
 import { mapPriorityNameToNumber } from "../../lib/utils/task/task-defaults";
 import { buildTypedTaskInput } from "../../lib/utils/task/typed-task-input";
@@ -263,7 +263,7 @@ export function AddTaskInput({ projectId, sectionId, tasks, compact = false, pla
     const save = (draft: NlpParseOutput) => {
         const rawTitle = value.trim();
         const placement = taskDefaults?.newTaskPlacement ?? "bottom";
-        const orderIndex = placement === "top" ? 0 : computeNextOrderIndex(tasks);
+        const orderIndex = newTaskOrderIndex(tasks, placement);
 
         trackUsageEvent("task.create", { surface: "inline_add", object_type: "task" });
         createTask.mutate(
