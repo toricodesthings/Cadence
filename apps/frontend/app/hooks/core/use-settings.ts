@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { refetchAfterWrites } from "../../lib/api/write-gate";
 import { useRef, useCallback, useEffect, useMemo } from "react";
+import { toast } from "sonner";
 import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import type { UserSettings, DeepPartial } from "../../types/settings";
@@ -95,7 +96,7 @@ export function useUpdateSettings() {
     const pendingPatch = useRef<DeepPartial<UserSettings>>({});
     const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const mutation = useMutation({
+    const { mutateAsync: send } = useMutation({
         mutationFn: async (patch: DeepPartial<UserSettings>) => {
             const res = await client.api.settings.$patch({ json: patch });
             return unwrapResponse(res);
@@ -128,24 +129,25 @@ export function useUpdateSettings() {
 
     const flushPending = useCallback(async () => {
         const patch = takePending();
-        if (Object.keys(patch).length > 0) await mutation.mutateAsync(patch);
-    }, [mutation, takePending]);
+        if (Object.keys(patch).length === 0) return;
+        await send(patch).catch(() => toast.error("Couldn't save your settings. Please try again."));
+    }, [send, takePending]);
 
     const mutate = useCallback(
         (patch: DeepPartial<UserSettings>) => {
             applyLocal(patch);
             pendingPatch.current = deepMerge(pendingPatch.current, patch);
             if (debounceTimer.current) clearTimeout(debounceTimer.current);
-            debounceTimer.current = setTimeout(() => mutation.mutate(takePending()), DEBOUNCE_MS);
+            debounceTimer.current = setTimeout(() => void flushPending(), DEBOUNCE_MS);
         },
-        [applyLocal, takePending, mutation],
+        [applyLocal, flushPending],
     );
 
     const mutateAsync = useCallback(
         async (patch: DeepPartial<UserSettings>) => {
             const previous = applyLocal(patch);
             try {
-                return await mutation.mutateAsync(deepMerge(takePending(), patch));
+                return await send(deepMerge(takePending(), patch));
             } catch (err) {
                 if (previous) {
                     queryClient.setQueryData(queryKey, previous);
@@ -154,7 +156,7 @@ export function useUpdateSettings() {
                 throw err;
             }
         },
-        [applyLocal, takePending, queryClient, queryKey, storageKey, mutation],
+        [applyLocal, takePending, queryClient, queryKey, storageKey, send],
     );
 
     useEffect(() => {

@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
 import { flushAllPendingSettingsMutations, useSettings, useUpdateSettings } from "../../../app/hooks/core/use-settings";
 import { SETTINGS_DEFAULTS } from "../../../app/types/settings";
 import { testQueryClient, withClient } from "../../support/helpers";
@@ -82,6 +83,34 @@ describe("useSettings", () => {
         expect(localStorage.getItem("cadence_user_settings:user-c")).toBe(
             JSON.stringify({ tasks: { hideCompleted: false, hideTrash: false } }),
         );
+    });
+
+    it("sends one save for changes made across re-renders", async () => {
+        signedInAs("user-f");
+        settingsPatchMock.mockResolvedValue(Response.json({ data: {} }));
+        const { result, rerender, unmount } = renderHook(() => useUpdateSettings(), { wrapper: withClient() });
+
+        act(() => result.current.mutate({ tasks: { hideCompleted: true } }));
+        rerender();
+        act(() => result.current.mutate({ tasks: { hideTrash: true } }));
+        rerender();
+        expect(settingsPatchMock).not.toHaveBeenCalled();
+        unmount();
+
+        await waitFor(() => expect(settingsPatchMock).toHaveBeenCalledTimes(1));
+        expect(settingsPatchMock).toHaveBeenCalledWith({ json: { tasks: { hideCompleted: true, hideTrash: true } } });
+    });
+
+    it("says so when a delayed save fails", async () => {
+        signedInAs("user-g");
+        settingsPatchMock.mockResolvedValue(Response.json({ error: { code: "FAIL" } }, { status: 500 }));
+        const error = vi.spyOn(toast, "error");
+        const { result } = renderHook(() => useUpdateSettings(), { wrapper: withClient() });
+
+        act(() => result.current.mutate({ tasks: { hideCompleted: true } }));
+        await flushAllPendingSettingsMutations();
+
+        expect(error).toHaveBeenCalled();
     });
 
     it("flushes pending settings mutations when the hook unmounts", async () => {
