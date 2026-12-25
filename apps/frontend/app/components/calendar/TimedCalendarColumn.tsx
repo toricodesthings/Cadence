@@ -60,6 +60,11 @@ function DraftGhost({ placement, dateStr }: { placement: TimelineProps["draftPla
     );
 }
 
+const lineAt = (from: number, strength: number) =>
+    `color-mix(in srgb, var(--color-twilight-border) ${strength}%, transparent) ${from}px ${from + 1}px`;
+const HALF = minuteToPx(30);
+const HALF_HOUR_LINES = `repeating-linear-gradient(to bottom, ${lineAt(0, 20)}, transparent 1px ${HALF}px, ${lineAt(HALF, 10)}, transparent ${HALF + 1}px ${2 * HALF}px)`;
+
 export function TimedCalendarColumn({
     dateStr,
     tasks,
@@ -142,14 +147,11 @@ export function TimedCalendarColumn({
                         className="absolute inset-0 cursor-pointer bg-transparent"
                     />
                     <TimeSlotDropLayer dateStr={dateStr} activeMinutes={dropPreview?.startMinutes ?? null} />
-                    {Array.from({ length: 48 }, (_, i) => (
-                        <div
-                            key={i}
-                            aria-hidden="true"
-                            className={`pointer-events-none absolute inset-x-0 border-t ${i % 2 ? "border-twilight-border/10" : "border-twilight-border/20"}`}
-                            style={{ top: minuteToPx(i * 30) }}
-                        />
-                    ))}
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0"
+                        style={{ backgroundImage: HALF_HOUR_LINES }}
+                    />
                     {dropPreview ? <TimedDropPreview preview={dropPreview} /> : null}
                     {layouts.map((layout) =>
                         layout.marker === "badge" ? (
