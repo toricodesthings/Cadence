@@ -1,4 +1,5 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
+import { usePointerResize } from "../../hooks/ui/use-pointer-resize";
 
 interface ResizableSidePanelProps {
     children: React.ReactNode;
@@ -20,9 +21,6 @@ export function ResizableSidePanel({
     onWidthChange,
 }: ResizableSidePanelProps) {
     const [panelWidth, setPanelWidth] = useState(defaultWidth);
-    const isDragging = useRef(false);
-    const startX = useRef(0);
-    const startWidth = useRef(0);
     const resolvedWidth = width ?? panelWidth;
 
     const updateWidth = useCallback(
@@ -35,46 +33,19 @@ export function ResizableSidePanel({
         [onWidthChange, width],
     );
 
-    const handleMouseDown = useCallback(
-        (e: React.MouseEvent<HTMLDivElement>) => {
-            e.preventDefault();
-            isDragging.current = true;
-            startX.current = e.clientX;
-            startWidth.current = resolvedWidth;
-            document.body.style.cursor = "col-resize";
-            document.body.style.userSelect = "none";
-        },
-        [resolvedWidth],
-    );
-
-    useEffect(() => {
-        const handleMouseMove = (e: MouseEvent) => {
-            if (!isDragging.current) return;
-            const delta = startX.current - e.clientX;
-            const newWidth = Math.min(maxWidth, Math.max(minWidth, startWidth.current + delta));
-            updateWidth(newWidth);
-        };
-
-        const handleMouseUp = () => {
-            if (!isDragging.current) return;
-            isDragging.current = false;
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
-        };
-
-        window.addEventListener("mousemove", handleMouseMove);
-        window.addEventListener("mouseup", handleMouseUp);
-        return () => {
-            window.removeEventListener("mousemove", handleMouseMove);
-            window.removeEventListener("mouseup", handleMouseUp);
-        };
-    }, [maxWidth, minWidth, updateWidth]);
+    const { handlers } = usePointerResize({
+        width: resolvedWidth,
+        min: minWidth,
+        max: maxWidth,
+        direction: -1,
+        onResize: updateWidth,
+    });
 
     return (
         <>
             <div
-                onMouseDown={handleMouseDown}
-                className="focus-inset group relative z-10 w-1 shrink-0 cursor-col-resize transition-colors hover:bg-accent-primary/20 active:bg-accent-primary/30"
+                {...handlers}
+                className="focus-inset group relative z-10 w-1 shrink-0 cursor-col-resize touch-none transition-colors hover:bg-accent-primary/20 active:bg-accent-primary/30"
                 role="slider"
                 aria-orientation="vertical"
                 aria-label={ariaLabel}

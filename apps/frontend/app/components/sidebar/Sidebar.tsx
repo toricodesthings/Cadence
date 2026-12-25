@@ -1,10 +1,11 @@
 import { useShallow } from "zustand/react/shallow";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { IconRail } from "./IconRail";
 import { SidebarPanel } from "./SidebarPanel";
 import { useSidebarStore } from "../../stores/sidebar-store";
+import { usePointerResize } from "../../hooks/ui/use-pointer-resize";
 import { useNavPanel } from "../../hooks/ui/use-nav-panel";
 import type { ShellMode } from "../../hooks/ui/use-shell-mode";
 
@@ -39,10 +40,8 @@ export function Sidebar({
         useShallow((state) => ({ width: state.width, setWidth: state.setWidth, setDrawerOpen: state.setDrawerOpen })),
     );
     const panel = useNavPanel();
-    const [isResizing, setIsResizing] = useState(false);
     const { dragWidth, setDragWidth, shownWidth } = useDragWidth(width);
     const showPersistentPanel = showsPersistentPanel(location.pathname);
-    const sidebarMotionTransition = isResizing ? { duration: 0 } : { duration: 0.26, ease: [0.16, 1, 0.3, 1] as const };
 
     const { toggle, close } = panel;
     const drawerOpen = panel.overlay && panel.open;
@@ -62,50 +61,21 @@ export function Sidebar({
         setDrawerOpen(false);
     }, [location.pathname, location.search, setDrawerOpen]);
 
-    const startResizing = useCallback((e: React.MouseEvent) => {
-        setIsResizing(true);
-        e.preventDefault();
-    }, []);
-
-    const stopResizing = useCallback(() => {
-        setIsResizing(false);
-        if (dragWidth !== null) setWidth(dragWidth);
-        setDragWidth(null);
-    }, [dragWidth, setDragWidth, setWidth]);
-
-    const resize = useCallback(
-        (e: MouseEvent) => {
-            if (isResizing) {
-                const newWidth = e.clientX - 60;
-                if (newWidth >= SIDEBAR_MIN_WIDTH && newWidth <= SIDEBAR_MAX_WIDTH) {
-                    setDragWidth(newWidth);
-                }
-            }
+    const { resizing, handlers } = usePointerResize({
+        width: shownWidth,
+        min: SIDEBAR_MIN_WIDTH,
+        max: SIDEBAR_MAX_WIDTH,
+        direction: 1,
+        onResize: setDragWidth,
+        onRelease: () => {
+            if (dragWidth !== null) setWidth(dragWidth);
+            setDragWidth(null);
         },
-        [isResizing, setDragWidth],
-    );
-
-    useEffect(() => {
-        if (isResizing) {
-            window.addEventListener("mousemove", resize);
-            window.addEventListener("mouseup", stopResizing);
-            document.body.style.cursor = "col-resize";
-            document.body.style.userSelect = "none";
-        } else {
-            window.removeEventListener("mousemove", resize);
-            window.removeEventListener("mouseup", stopResizing);
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
-        }
-        return () => {
-            window.removeEventListener("mousemove", resize);
-            window.removeEventListener("mouseup", stopResizing);
-            document.body.style.cursor = "";
-            document.body.style.userSelect = "";
-        };
-    }, [isResizing, resize, stopResizing]);
+    });
 
     if (mode === "phone" || mode === "tablet") return null;
+
+    const sidebarMotionTransition = resizing ? { duration: 0 } : { duration: 0.26, ease: [0.16, 1, 0.3, 1] as const };
 
     const panelOpen = isPanelOpen(panel, showPersistentPanel);
 
@@ -152,7 +122,7 @@ export function Sidebar({
                                 aria-valuemin={SIDEBAR_MIN_WIDTH}
                                 aria-valuemax={SIDEBAR_MAX_WIDTH}
                                 tabIndex={0}
-                                onMouseDown={startResizing}
+                                {...handlers}
                                 onKeyDown={(e) => {
                                     if (e.key === "ArrowLeft") {
                                         e.preventDefault();
@@ -163,9 +133,9 @@ export function Sidebar({
                                     }
                                 }}
                                 className={`
-                                    focus-inset absolute top-0 right-0 h-full w-1 cursor-col-resize z-50
+                                    focus-inset absolute top-0 right-0 h-full w-1 cursor-col-resize touch-none z-50
                                     transition-colors duration-200
-                                    ${isResizing ? "bg-accent-primary/40" : "hover:bg-accent-primary/20"}
+                                    ${resizing ? "bg-accent-primary/40" : "hover:bg-accent-primary/20"}
                                 `}
                             />
                         </motion.div>
