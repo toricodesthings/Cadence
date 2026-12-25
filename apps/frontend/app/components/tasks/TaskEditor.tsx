@@ -1,3 +1,4 @@
+import { useDraft } from "../../hooks/ui/use-draft";
 import { TaskMetadata } from "./TaskMetadata";
 import { takerLabel } from "./TaskContextMenu";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
@@ -579,13 +580,9 @@ function StatusGroup({ task, onClose }: StatusGroupProps) {
     const updateTask = useUpdateTask();
     const convertRepeat = useConvertRepeat();
     const { data: settings } = useSettings();
-    const [waitingOn, setWaitingOn] = useState(task.waitingOn ?? "");
+    const [waitingOn, setWaitingOn] = useDraft(task.waitingOn ?? "", task.id);
     const isPassiveTimetable = isPassiveTimetableTask(task);
     const canToggleInteractionMode = Boolean(task.recurrenceRule && task.scheduledStart);
-
-    useEffect(() => {
-        setWaitingOn(task.waitingOn ?? "");
-    }, [task]);
 
     const debouncedSaveWaitingOn = useDebouncedCallback((content: string) => {
         updateTask.mutate({ id: task.id, waitingOn: content || null });

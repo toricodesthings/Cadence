@@ -1,13 +1,6 @@
+import { useDraft } from "../../hooks/ui/use-draft";
 import { DeleteSharedRoutineConfirm } from "./DeleteSharedRoutineConfirm";
-import {
-    useEffect,
-    useMemo,
-    useState,
-    type CSSProperties,
-    type Dispatch,
-    type ReactNode,
-    type SetStateAction,
-} from "react";
+import { useMemo, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import * as Popover from "../primitives/Popover";
 import { Tip } from "../primitives/Tooltip";
 import { weekdayName } from "../../lib/utils/calendar/calendar-math";
@@ -955,8 +948,8 @@ export function HabitEditor({
     onDetailModeChange?: (mode: "peek" | "focus") => void;
 }) {
     const [section, setSection] = useState<Section>(initialSection(habit));
-    const [notes, setNotes] = useState(habit.notes ?? "");
-    const [purpose, setPurpose] = useState(habit.description ?? "");
+    const [notes, setNotes] = useDraft(habit.notes ?? "", habit.id);
+    const [purpose, setPurpose] = useDraft(habit.description ?? "", habit.id);
     const [month, setMonth] = useState<LocalDate>(() =>
         isoMonthStart(Number(todayDay().slice(0, 4)), Number(todayDay().slice(5, 7)) - 1),
     );
@@ -965,8 +958,6 @@ export function HabitEditor({
     const isOwner = (habit.access ?? "owner") === "owner";
     const convertRepeat = useConvertRepeat();
     const { showStreaks, bloom, weekStartsOn, full } = useRoutinePrefs();
-    useEffect(() => setNotes(habit.notes ?? ""), [habit.notes]);
-    useEffect(() => setPurpose(habit.description ?? ""), [habit.description]);
     const updateHabit = useUpdateHabit();
     const update = (patch: Omit<Parameters<typeof updateHabit.mutate>[0], "id">) =>
         updateHabit.mutate({ id: habit.id, ...patch });
