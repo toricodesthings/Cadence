@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import * as ContextMenu from "../primitives/ContextMenu";
 import { TaskMenuItems } from "./TaskContextMenu";
 import { trackUsageEvent } from "../../lib/api/track-event";
@@ -23,6 +23,7 @@ export function TaskContextMenuWrapper({
 }: TaskContextMenuWrapperProps) {
     const shell = useShellMode();
     const openSteps = useTaskDetailIntentStore((state) => state.openSteps);
+    const addingStep = useRef(false);
     if (shell.isCompact) return <>{children}</>;
 
     return (
@@ -33,10 +34,24 @@ export function TaskContextMenuWrapper({
             }}
         >
             <ContextMenu.Trigger className="block w-full">{children}</ContextMenu.Trigger>
-            <ContextMenu.Content className="w-[22rem]">
+            <ContextMenu.Content
+                className="w-[22rem]"
+                onCloseAutoFocus={(event) => {
+                    // The new step input has focus by now; handing it back to the card would end the add.
+                    if (addingStep.current) event.preventDefault();
+                    addingStep.current = false;
+                }}
+            >
                 <TaskMenuItems
                     task={task}
-                    onAddSubtask={holdingContext ? undefined : () => openSteps(task.id)}
+                    onAddSubtask={
+                        holdingContext
+                            ? undefined
+                            : () => {
+                                  addingStep.current = true;
+                                  openSteps(task.id);
+                              }
+                    }
                     onRename={onRename}
                     onOpen={onOpen}
                     MenuComponents={ContextMenu}

@@ -223,7 +223,10 @@ function SubtaskPanel({
     const ordered = byOrder(subtasks);
 
     useEffect(() => {
-        if (adding) inputRef.current?.focus();
+        if (!adding) return;
+        // A menu that asked for this still traps focus until the next frame.
+        const frame = requestAnimationFrame(() => inputRef.current?.focus());
+        return () => cancelAnimationFrame(frame);
     }, [adding]);
 
     const stopAdding = () => {

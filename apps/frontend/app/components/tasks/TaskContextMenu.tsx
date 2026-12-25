@@ -712,6 +712,7 @@ export function TaskContextMenu({ task, onAddSubtask, onRename, onOpen, holdingC
     const updateTask = useUpdateTask();
     const [picking, setPicking] = useState(false);
     const pickNext = useRef(false);
+    const addingStep = useRef(false);
 
     return (
         <DropdownMenu.Root open={open} onOpenChange={setOpen}>
@@ -746,10 +747,26 @@ export function TaskContextMenu({ task, onAddSubtask, onRename, onOpen, holdingC
                     />
                 </DropdownMenu.Content>
             ) : (
-                <DropdownMenu.Content className="w-[22rem]" side="right" align="start" sideOffset={8}>
+                <DropdownMenu.Content
+                    className="w-[22rem]"
+                    side="right"
+                    align="start"
+                    sideOffset={8}
+                    onCloseAutoFocus={(event) => {
+                        // The new step input has focus by now; handing it back to the ⋮ would end the add.
+                        if (addingStep.current) event.preventDefault();
+                        addingStep.current = false;
+                    }}
+                >
                     <TaskMenuItems
                         task={task}
-                        onAddSubtask={onAddSubtask}
+                        onAddSubtask={
+                            onAddSubtask &&
+                            (() => {
+                                addingStep.current = true;
+                                onAddSubtask();
+                            })
+                        }
                         onRename={onRename}
                         onOpen={onOpen}
                         MenuComponents={DropdownMenu}
