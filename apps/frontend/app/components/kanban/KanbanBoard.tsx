@@ -1,6 +1,6 @@
 import { nextSectionOrder } from "../../lib/utils/order-index";
 import { useSectionEditing } from "../../hooks/sections/use-section-editing";
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef } from "react";
 import { EmptyState } from "../tasks/EmptyState";
 import { groupTasksBySection } from "../../lib/utils/task/group-by-section";
 import {
@@ -21,7 +21,7 @@ import {
     verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useDroppable } from "@dnd-kit/core";
-import { Columns3, Plus, EllipsisVertical, Pencil, Trash2, ArrowLeft, ArrowRight } from "lucide-react";
+import { Columns3, EllipsisVertical } from "lucide-react";
 
 import { useListAccess } from "../../hooks/sharing/use-list-access";
 import { FoldColumn, SECTION_SORT, SortableSection } from "../tasks/SortableSection";
@@ -36,6 +36,9 @@ import { TaskCard } from "../tasks/TaskCard";
 import { TaskContextMenuWrapper } from "../tasks/TaskContextMenuWrapper";
 import { renameDialog } from "../tasks/RenameTaskDialog";
 import * as DropdownMenu from "../primitives/DropdownMenu";
+import { SectionMenuItems } from "../tasks/SectionMenuItems";
+import { RenameField } from "../shared/RenameField";
+import { AddSectionControl } from "../tasks/AddSectionControl";
 import { useDragScroll } from "../../hooks/ui/use-drag-scroll";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import type { TaskSection } from "@cadence/contracts/section";
@@ -91,23 +94,14 @@ function columnMenu({
                 </button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Content align="end" sideOffset={4}>
-                <DropdownMenu.Item onClick={() => setIsRenaming(true)}>
-                    <Pencil size={14} className="text-twilight-text-muted shrink-0" />
-                    Rename
-                </DropdownMenu.Item>
-                <DropdownMenu.Item disabled={first} onSelect={() => onMove?.(-1)}>
-                    <ArrowLeft size={14} className="text-twilight-text-muted shrink-0" />
-                    Move left
-                </DropdownMenu.Item>
-                <DropdownMenu.Item disabled={last} onSelect={() => onMove?.(1)}>
-                    <ArrowRight size={14} className="text-twilight-text-muted shrink-0" />
-                    Move right
-                </DropdownMenu.Item>
-                <DropdownMenu.Separator />
-                <DropdownMenu.Item onClick={onDelete} className="text-feedback-error focus:text-feedback-error">
-                    <Trash2 size={14} className="shrink-0" />
-                    Delete
-                </DropdownMenu.Item>
+                <SectionMenuItems
+                    horizontal
+                    onRename={() => setIsRenaming(true)}
+                    onMove={onMove}
+                    onDelete={onDelete}
+                    first={first}
+                    last={last}
+                />
             </DropdownMenu.Content>
         </DropdownMenu.Root>
     );
@@ -152,21 +146,11 @@ function KanbanColumn({
         <div className="flex flex-col h-full surface-card rounded-[28px] min-w-[280px]">
             <div className="relative flex items-center justify-between gap-3 border-b border-twilight-border/30 px-5 py-4 group">
                 {isRenaming && onRename ? (
-                    <input
-                        autoFocus
-                        defaultValue={section.name}
+                    <RenameField
+                        name={section.name}
+                        onRename={onRename}
+                        onDone={() => setIsRenaming(false)}
                         className="border-b border-accent-primary/30 bg-transparent font-display text-base font-semibold text-twilight-text "
-                        onBlur={(e) => {
-                            onRename(e.target.value);
-                            setIsRenaming(false);
-                        }}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                                onRename((e.target as HTMLInputElement).value);
-                                setIsRenaming(false);
-                            }
-                            if (e.key === "Escape") setIsRenaming(false);
-                        }}
                     />
                 ) : (
                     <div className="min-w-0">
@@ -282,56 +266,6 @@ function compactBoard({
     );
 }
 
-function addColumnSlot({
-    isAddingColumn,
-    setIsAddingColumn,
-    newColumnName,
-    setNewColumnName,
-    handleCreateColumn,
-}: {
-    isAddingColumn: boolean;
-    setIsAddingColumn: (adding: boolean) => void;
-    newColumnName: string;
-    setNewColumnName: (name: string) => void;
-    handleCreateColumn: () => void;
-}) {
-    return isAddingColumn ? (
-        <div className="bg-twilight-backdrop/20 rounded-2xl border border-twilight-border/40 p-4">
-            <input
-                autoFocus
-                value={newColumnName}
-                onChange={(e) => setNewColumnName(e.target.value)}
-                placeholder="Section name..."
-                className="w-full bg-transparent text-[13px] text-twilight-text border-b border-twilight-border/40 pb-2 placeholder:text-twilight-text-muted/40"
-                onKeyDown={(e) => {
-                    if (e.key === "Enter") handleCreateColumn();
-                    if (e.key === "Escape") {
-                        setIsAddingColumn(false);
-                        setNewColumnName("");
-                    }
-                }}
-                onBlur={() => {
-                    if (newColumnName.trim()) handleCreateColumn();
-                    else {
-                        setIsAddingColumn(false);
-                        setNewColumnName("");
-                    }
-                }}
-            />
-        </div>
-    ) : (
-        <button
-            type="button"
-            onClick={() => setIsAddingColumn(true)}
-            data-add-section-trigger
-            className="w-full h-[60px] rounded-2xl border-2 border-dashed border-twilight-border/30 flex items-center justify-center gap-2 text-[13px] text-twilight-text-muted/50 hover:text-twilight-text-muted hover:border-twilight-border/50 transition-colors cursor-pointer"
-        >
-            <Plus size={16} />
-            Add section
-        </button>
-    );
-}
-
 function overlayCard({
     activeTask,
     tagsByTaskId,
@@ -377,8 +311,6 @@ export function KanbanBoard({
     const reorderTask = useReorderTask();
 
     const [activeTask, setActiveTask] = useState<Task | null>(null);
-    const [isAddingColumn, setIsAddingColumn] = useState(false);
-    const [newColumnName, setNewColumnName] = useState("");
     const dragScroll = useDragScroll();
     const scrollContainerRef = dragScroll.ref;
     const addColumnRef = useRef<HTMLDivElement>(null);
@@ -393,12 +325,6 @@ export function KanbanBoard({
             return acc;
         }, {});
     }, [allTags, tasks]);
-
-    useEffect(() => {
-        if (isAddingColumn && addColumnRef.current) {
-            addColumnRef.current.scrollIntoView({ behavior: "smooth", inline: "end", block: "nearest" });
-        }
-    }, [isAddingColumn]);
 
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -493,29 +419,16 @@ export function KanbanBoard({
                 : () => deleteSection.mutate({ id: column.id, name: column.section.name }),
     });
 
-    const handleCreateColumn = () => {
-        const name = newColumnName.trim();
-        if (!name) return;
-        const nextOrder = nextSectionOrder(sections);
+    const handleCreateColumn = (name: string) =>
         createSection.mutate(
-            { name, orderIndex: nextOrder },
+            { name, orderIndex: nextSectionOrder(sections) },
             {
-                onSuccess: () => {
-                    requestAnimationFrame(() => {
-                        if (addColumnRef.current) {
-                            addColumnRef.current.scrollIntoView({
-                                behavior: "smooth",
-                                inline: "end",
-                                block: "nearest",
-                            });
-                        }
-                    });
-                },
+                onSuccess: () =>
+                    requestAnimationFrame(() =>
+                        addColumnRef.current?.scrollIntoView({ behavior: "smooth", inline: "end", block: "nearest" }),
+                    ),
             },
         );
-        setNewColumnName("");
-        setIsAddingColumn(false);
-    };
 
     if (shell.isCompact) {
         return compactBoard({
@@ -577,13 +490,7 @@ export function KanbanBoard({
                     </SortableContext>
 
                     <div ref={addColumnRef} className="w-[min(20rem,70vw)] shrink-0" hidden={!canEdit}>
-                        {addColumnSlot({
-                            isAddingColumn,
-                            setIsAddingColumn,
-                            newColumnName,
-                            setNewColumnName,
-                            handleCreateColumn,
-                        })}
+                        <AddSectionControl variant="column" onCreate={handleCreateColumn} />
                     </div>
                 </div>
             </div>

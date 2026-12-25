@@ -2,7 +2,7 @@ import { nextSectionOrder } from "../../lib/utils/order-index";
 import { useSectionEditing } from "../../hooks/sections/use-section-editing";
 import { useState, useMemo, useCallback } from "react";
 import { EmptyState } from "./EmptyState";
-import { ArrowDown, ArrowUp, ChevronRight, Columns3, EllipsisVertical, Pencil, Trash2 } from "lucide-react";
+import { ChevronRight, Columns3, EllipsisVertical } from "lucide-react";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { AnimatePresence, motion } from "framer-motion";
@@ -13,6 +13,8 @@ import { SortableSection } from "./SortableSection";
 import { Reveal } from "../shared/Reveal";
 import { AddTaskInput } from "./AddTaskInput";
 import { AddSectionControl } from "./AddSectionControl";
+import { SectionMenuItems } from "./SectionMenuItems";
+import { RenameField } from "../shared/RenameField";
 import { groupTasksBySection } from "../../lib/utils/task/group-by-section";
 import * as DropdownMenu from "../primitives/DropdownMenu";
 import { Button } from "../primitives/Button";
@@ -121,12 +123,7 @@ export function SectionedTaskList({
         createSection.mutate({ name, orderIndex: nextOrder });
     };
 
-    const handleRenameSection = (section: TaskSection, name: string) => {
-        if (name.trim() && name.trim() !== section.name) {
-            updateSection.mutate({ id: section.id, name: name.trim() });
-        }
-        setEditingSection(null);
-    };
+    const handleRenameSection = (section: TaskSection, name: string) => updateSection.mutate({ id: section.id, name });
 
     const hasCustomSections = sections.length > 0;
     const onSectionDragEnd = ({ active, over }: DragEndEvent) => {
@@ -217,20 +214,11 @@ export function SectionedTaskList({
                                                     />
                                                     {sectionIcon}
                                                     {isEditing ? (
-                                                        <input
-                                                            autoFocus
-                                                            defaultValue={section.name}
+                                                        <RenameField
+                                                            name={section.name}
+                                                            onRename={(name) => handleRenameSection(section, name)}
+                                                            onDone={() => setEditingSection(null)}
                                                             className="bg-transparent text-[12px] font-display font-medium uppercase tracking-wider text-twilight-text border-b border-accent-primary/30 px-1 -mx-1"
-                                                            onBlur={(e) => handleRenameSection(section, e.target.value)}
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === "Enter")
-                                                                    handleRenameSection(
-                                                                        section,
-                                                                        (e.target as HTMLInputElement).value,
-                                                                    );
-                                                                if (e.key === "Escape") setEditingSection(null);
-                                                            }}
-                                                            onClick={(e) => e.stopPropagation()}
                                                         />
                                                     ) : (
                                                         <span className={titleClass}>{section.name}</span>
@@ -429,30 +417,13 @@ function SectionMenu({
                     </Button>
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Content>
-                    <DropdownMenu.Item onClick={onRename}>
-                        <Pencil size={14} className="text-twilight-text-muted" />
-                        Rename
-                    </DropdownMenu.Item>
-                    <DropdownMenu.Item disabled={first} onSelect={() => onMove(-1)}>
-                        <ArrowUp size={14} className="text-twilight-text-muted" />
-                        Move up
-                    </DropdownMenu.Item>
-                    <DropdownMenu.Item disabled={last} onSelect={() => onMove(1)}>
-                        <ArrowDown size={14} className="text-twilight-text-muted" />
-                        Move down
-                    </DropdownMenu.Item>
-                    {canDelete && (
-                        <>
-                            <DropdownMenu.Separator />
-                            <DropdownMenu.Item
-                                onClick={onDelete}
-                                className="text-feedback-error focus:text-feedback-error"
-                            >
-                                <Trash2 size={14} />
-                                Delete section
-                            </DropdownMenu.Item>
-                        </>
-                    )}
+                    <SectionMenuItems
+                        onRename={onRename}
+                        onMove={onMove}
+                        onDelete={canDelete ? onDelete : undefined}
+                        first={first}
+                        last={last}
+                    />
                 </DropdownMenu.Content>
             </DropdownMenu.Root>
         </div>
