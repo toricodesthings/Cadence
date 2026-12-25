@@ -44,10 +44,11 @@ export async function repairWorkspaceCache(): Promise<void> {
     window.location.reload();
 }
 
-let account = 0;
-// Sign-out, expiry and revocation: persisters made before this call may still be live, so they stop writing.
+// In localStorage so every tab sees it: persisters made before a sign-out, in any tab, stop writing.
+const SIGNED_OUT_KEY = "cadence-signed-out";
+const signOutStamp = () => localStorage.getItem(SIGNED_OUT_KEY);
 export function forgetSavedWorkspace(): Promise<void> {
-    account++;
+    localStorage.setItem(SIGNED_OUT_KEY, crypto.randomUUID());
     return serialize(deleteSaved);
 }
 
@@ -60,9 +61,9 @@ export function createIDBPersister(): ManagedPersister {
     let latest: PersistedClient | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let pending: ReturnType<typeof Promise.withResolvers<void>> | undefined;
-    const owner = account;
+    const stamp = signOutStamp();
     const write = async (client: PersistedClient) => {
-        if (frozen || owner !== account) return;
+        if (frozen || stamp !== signOutStamp()) return;
         if (IS_DESKTOP_RUNTIME) {
             const store = await getNativeStore("cadence_cache");
             if (store) {

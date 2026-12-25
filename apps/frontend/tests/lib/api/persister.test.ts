@@ -61,6 +61,13 @@ describe("workspace cache persistence", () => {
         expect(storage.set).toHaveBeenCalledTimes(1);
         expect(storage.del).toHaveBeenCalledWith("cadence-query-cache");
     });
+    it("stops saving after a sign-out in another tab", async () => {
+        localStorage.setItem("cadence-signed-out", "another-tab");
+        const scheduled = persister.persistClient(snapshot(1));
+        await vi.advanceTimersByTimeAsync(250);
+        await scheduled;
+        expect(storage.set).not.toHaveBeenCalled();
+    });
     it("deletes the saved workspace for good, so a late save from the old account can't bring it back", async () => {
         const scheduled = persister.persistClient(snapshot(1));
         await forgetSavedWorkspace();
