@@ -1,3 +1,4 @@
+import { InListContext } from "../components/tasks/TaskCard";
 import { TaskRouteControls } from "../components/shared/TaskRouteControls";
 import { useTaskIntelligence } from "../hooks/core/use-task-intelligence";
 import { useTaskDetailSelection } from "../hooks/ui/use-task-detail-selection";
@@ -222,7 +223,13 @@ function projectShellHeader(project: Project | undefined, title: string) {
 }
 
 function boardBody(isLoading: boolean, board: React.ComponentProps<typeof KanbanBoard>) {
-    return isLoading ? <BoardSkeleton /> : <KanbanBoard {...board} />;
+    return isLoading ? (
+        <BoardSkeleton />
+    ) : (
+        <InListContext value>
+            <KanbanBoard {...board} />
+        </InListContext>
+    );
 }
 
 function sectionedBody(
@@ -232,7 +239,12 @@ function sectionedBody(
     list: React.ComponentProps<typeof SectionedTaskList>,
 ) {
     if (isLoading) return <TaskListSkeleton />;
-    if (list.tasks.length || hasSections) return <SectionedTaskList {...list} />;
+    if (list.tasks.length || hasSections)
+        return (
+            <InListContext value>
+                <SectionedTaskList {...list} />
+            </InListContext>
+        );
     return (
         <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
             <div className="w-16 h-16 rounded-full bg-twilight-surface ring-1 ring-twilight-border flex items-center justify-center mb-6">

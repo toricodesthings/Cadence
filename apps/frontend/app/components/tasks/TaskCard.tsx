@@ -6,7 +6,7 @@ import {
 } from "./task-row-styles";
 import { ThoughtMark } from "./ThoughtMark";
 import { getTagTone } from "./TagSignal";
-import { useState, useId } from "react";
+import { useState, useId, createContext, useContext } from "react";
 import type { DraggableAttributes, DraggableSyntheticListeners } from "@dnd-kit/core";
 import {
     Calendar,
@@ -38,6 +38,13 @@ import type { Tag } from "@cadence/contracts/tag";
 import type { Subtask } from "@cadence/contracts/subtask";
 import type { Task } from "@cadence/contracts/task";
 import { PendingMark } from "../shared/PendingMark";
+
+export const InListContext = createContext(false);
+
+function useInList(inList: boolean | undefined) {
+    const viewingList = useContext(InListContext);
+    return inList ?? viewingList;
+}
 
 interface TaskCardProps {
     task: Task;
@@ -199,11 +206,6 @@ function getTaskCues(task: Task, tags: Tag[], scheduleSummary: ScheduleSummary, 
     const secondarySignals = secondarySignalCandidates.filter((signal): signal is CollapsedSignal => signal !== null);
     return { primaryCue, secondarySignals };
 }
-
-const isInListRoute = (inList: boolean | undefined) =>
-    inList ??
-    (typeof window !== "undefined" &&
-        (window.location.pathname.startsWith("/project/") || window.location.pathname.startsWith("/projects/")));
 
 function isPastDueOn(task: Task, summary: ScheduleSummary, isPassiveTimetable: boolean, today: string) {
     return Boolean(
@@ -556,7 +558,7 @@ export function TaskCard({
     rationaleLabel,
     dragHandleProps,
 }: TaskCardProps) {
-    const isInList = isInListRoute(inList);
+    const isInList = useInList(inList);
     const access = useTaskAccess(task);
 
     const toggleTask = useTaskSelectionStore((state) => state.toggleTask);
