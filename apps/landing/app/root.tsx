@@ -56,12 +56,14 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     }
 
     return (
-        <main className="ambient-backdrop flex min-h-dvh flex-col items-center justify-center px-6 text-center">
+        <main className="ambient-backdrop flex min-h-svh flex-col items-center justify-center px-6 text-center">
             <title>{`${message} · Cadence`}</title>
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-accent-primary">{message}</h1>
-            <p className="mt-4 text-lg text-twilight-text-soft">{details}</p>
+            <h1 className="font-display text-[length:var(--t-xl)] font-semibold tracking-tight text-accent-primary">
+                {message}
+            </h1>
+            <p className="mt-4 text-[length:var(--t-base)] text-twilight-text-soft">{details}</p>
             {stack && (
-                <pre className="mt-8 w-full max-w-2xl overflow-x-auto rounded-2xl border border-twilight-border bg-twilight-surface-muted p-4 text-left text-xs text-twilight-text-soft">
+                <pre className="mt-8 w-full max-w-2xl overflow-x-auto rounded-2xl border border-twilight-border bg-twilight-surface-muted p-4 text-left text-[length:var(--t-xs)] text-twilight-text-soft">
                     <code>{stack}</code>
                 </pre>
             )}

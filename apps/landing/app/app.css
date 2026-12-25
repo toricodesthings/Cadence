@@ -68,6 +68,22 @@
     --duration-scene: 1300ms;
     --duration-reveal: 700ms;
     --hero-dur-scale: 1;
+
+    --t-xs: 0.75rem;
+    --t-sm: 0.875rem;
+    --t-base: 1rem;
+    --t-lg: clamp(1.25rem, 2vw, 1.5rem);
+    --t-xl: clamp(2rem, 4vw, 3.25rem);
+
+    --layer-bg: -2;
+    --layer-behind: -1;
+    --layer-base: 1;
+    --layer-raised: 2;
+    --layer-content: 3;
+    --layer-header: 30;
+    --layer-glow: 40;
+    --layer-progress: 50;
+    --layer-overlay: 100;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -333,7 +349,7 @@
     }
 
     body {
-        min-height: 100dvh;
+        min-height: 100svh;
         background: var(--color-twilight-void);
     }
 
@@ -345,9 +361,8 @@
     }
 
     *:focus-visible {
-        @apply outline-none;
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-primary) 50%, transparent);
-        transition: box-shadow var(--duration-smooth) var(--ease-out-expo);
+        outline: 2px solid var(--accent-primary);
+        outline-offset: 3px;
     }
 
     ::selection {
@@ -358,8 +373,24 @@
 
 @layer components {
     .button {
+        --btn-h: 2.75rem;
+        --btn-r: 0.75rem;
+        --py: calc((var(--btn-h) - 1lh) / 2);
+        --px: calc(var(--py) + (1lh - 1cap) / 2);
         position: relative;
         isolation: isolate;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        font-family: var(--font-display);
+        font-size: var(--t-sm);
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: 0.005em;
+        min-height: var(--btn-h);
+        padding: var(--py) var(--px);
+        border-radius: var(--btn-r);
         translate: 0 0;
         transition:
             translate var(--duration-smooth) var(--ease-out-expo),
@@ -369,18 +400,43 @@
             box-shadow var(--duration-smooth) var(--ease-out-quart);
     }
 
+    .button-md {
+        --btn-h: 2.75rem;
+        --btn-r: 0.75rem;
+        font-size: var(--t-sm);
+    }
+
+    .button-lg {
+        --btn-h: 3rem;
+        --btn-r: 1rem;
+        font-size: var(--t-base);
+    }
+
+    .button-lantern.button-lg {
+        font-weight: 600;
+    }
+
+    @supports (corner-shape: superellipse(1.3)) {
+        .button {
+            corner-shape: superellipse(1.3);
+        }
+    }
+
     .button-label {
         position: relative;
-        z-index: 1;
+        z-index: var(--layer-base);
         display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
+        justify-content: center;
+        gap: var(--px);
     }
 
     .button-icon {
-        width: 1.05em;
-        height: 1.05em;
+        width: 1lh;
+        height: 1lh;
+        aspect-ratio: 1;
         flex: none;
+        margin-inline: calc(var(--py) - var(--px));
         transition:
             translate var(--duration-smooth) var(--ease-out-expo),
             rotate var(--duration-expressive) var(--ease-out-bloom),
@@ -418,7 +474,7 @@
     .button-lantern::after,
     .button-ghost::before,
     .button-ghost::after {
-        z-index: -1;
+        z-index: var(--layer-behind);
     }
 
     .button-lantern::after,
@@ -430,9 +486,9 @@
 
     .button-glow {
         inset: -70% -22%;
-        z-index: -2;
+        z-index: var(--layer-bg);
         opacity: 0.65;
-        scale: 0.88;
+        scale: 0.95;
         transition:
             opacity var(--duration-expressive) var(--ease-out-quart),
             scale var(--duration-expressive) var(--ease-out-expo);
@@ -491,7 +547,7 @@
     .button-gem {
         position: absolute;
         top: 50%;
-        z-index: 1;
+        z-index: var(--layer-base);
         width: 7px;
         height: 7px;
         margin-top: -3.5px;
@@ -500,6 +556,7 @@
         background: linear-gradient(135deg, var(--button-gem-lit), var(--button-gem) 65%);
         box-shadow: 0 0 5px var(--button-gem-glow);
         transition:
+            opacity var(--duration-smooth) var(--ease-out-quart),
             rotate var(--duration-expressive) var(--ease-out-bloom),
             scale var(--duration-expressive) var(--ease-out-bloom),
             box-shadow var(--duration-smooth) var(--ease-out-quart);
@@ -621,25 +678,29 @@
     }
 
     .button-ghost {
-        --button-halo: color-mix(in srgb, var(--accent-secondary) 26%, transparent);
-        --button-aura: color-mix(in srgb, var(--accent-secondary) 50%, white);
+        --button-halo: color-mix(in srgb, var(--accent-secondary) 22%, transparent);
+        --button-aura: color-mix(in srgb, var(--accent-secondary) 45%, white);
         --button-star: color-mix(in srgb, var(--accent-secondary) 55%, white);
-        --button-star-glow: color-mix(in srgb, var(--accent-secondary) 40%, transparent);
-        --button-gem: color-mix(in srgb, var(--color-twilight-text-soft) 70%, var(--accent-secondary));
-        --button-gem-lit: white;
-        --button-gem-glow: color-mix(in srgb, var(--accent-secondary) 50%, transparent);
+        --button-star-glow: color-mix(in srgb, var(--accent-secondary) 35%, transparent);
+        --button-gem: color-mix(in srgb, var(--color-twilight-text-muted) 65%, var(--accent-secondary));
+        --button-gem-lit: color-mix(in srgb, var(--color-twilight-text-soft) 80%, white);
+        --button-gem-glow: color-mix(in srgb, var(--accent-secondary) 28%, transparent);
         --button-rim: linear-gradient(
             180deg,
-            var(--color-twilight-border-interactive),
-            var(--color-twilight-border) 60%
+            color-mix(in srgb, var(--color-twilight-border-interactive) 70%, transparent),
+            color-mix(in srgb, var(--color-twilight-border) 60%, transparent) 60%
         );
         --button-rim-lit: linear-gradient(
             180deg,
-            color-mix(in srgb, var(--accent-secondary) 70%, white),
-            color-mix(in srgb, var(--accent-secondary) 45%, transparent) 55%,
-            color-mix(in srgb, var(--accent-secondary) 18%, transparent)
+            color-mix(in srgb, var(--accent-secondary) 65%, white),
+            color-mix(in srgb, var(--accent-secondary) 40%, transparent) 55%,
+            color-mix(in srgb, var(--accent-secondary) 16%, transparent)
         );
-        color: var(--color-twilight-text);
+        color: var(--color-twilight-text-soft);
+    }
+
+    .button-ghost .button-gem {
+        opacity: 0.6;
     }
 
     .button-ghost .button-glow {
@@ -649,21 +710,21 @@
     .button-ghost::before {
         background: linear-gradient(
             180deg,
-            color-mix(in srgb, var(--color-twilight-surface) 62%, transparent),
-            color-mix(in srgb, var(--color-twilight-surface) 34%, transparent)
+            color-mix(in srgb, var(--color-twilight-surface) 44%, transparent),
+            color-mix(in srgb, var(--color-twilight-surface) 22%, transparent)
         );
-        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-twilight-text) 10%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-twilight-text) 7%, transparent);
     }
 
     .button-ghost::after {
         background:
             radial-gradient(
                 120% 110% at 50% 0%,
-                color-mix(in srgb, var(--accent-secondary) 22%, transparent),
+                color-mix(in srgb, var(--accent-secondary) 20%, transparent),
                 transparent 70%
             ),
-            color-mix(in srgb, var(--color-twilight-surface-hover) 40%, transparent);
-        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-secondary) 35%, transparent);
+            color-mix(in srgb, var(--color-twilight-surface-hover) 38%, transparent);
+        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent-secondary) 32%, transparent);
     }
 
     .button-quiet {
@@ -681,11 +742,6 @@
     }
 
     @media (hover: hover) {
-        .button-lantern:hover,
-        .button-ghost:hover {
-            translate: 0 -2px;
-        }
-
         .button-lantern:hover::after,
         .button-ghost:hover::after,
         .button:hover .button-rim::after,
@@ -701,6 +757,7 @@
         }
 
         .button:hover .button-gem {
+            opacity: 1;
             rotate: 225deg;
             scale: 1.3;
             box-shadow: 0 0 10px 1px var(--button-gem-glow);
@@ -722,7 +779,8 @@
         }
 
         .button-ghost:hover {
-            box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--accent-secondary) 60%, transparent);
+            color: var(--color-twilight-text);
+            box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--color-twilight-void) 85%, transparent);
         }
 
         .button-ghost:hover .button-glow {
@@ -755,16 +813,18 @@
         transition-duration: 60ms;
     }
 
-    .button:focus-visible {
-        box-shadow:
-            0 0 0 2px var(--color-twilight-void),
-            0 0 0 4px color-mix(in srgb, var(--accent-primary) 70%, transparent);
-    }
-
     .button-lantern:focus-visible::after,
     .button-ghost:focus-visible::after,
     .button:focus-visible .button-rim::after,
     .button:focus-visible .button-aura {
+        opacity: 1;
+    }
+
+    .button-ghost:focus-visible {
+        color: var(--color-twilight-text);
+    }
+
+    .button-ghost:focus-visible .button-gem {
         opacity: 1;
     }
 
@@ -786,6 +846,10 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+        .button {
+            transition: color var(--duration-fast) linear;
+        }
+
         .button:hover,
         .button:active {
             translate: none;
@@ -813,7 +877,7 @@
     .cursor-glow {
         position: fixed;
         inset: 0;
-        z-index: 40;
+        z-index: var(--layer-glow);
         overflow: hidden;
         contain: strict;
         pointer-events: none;
@@ -882,7 +946,7 @@
     }
 
     .footer-heading {
-        font-size: 0.75rem;
+        font-size: var(--t-xs);
         font-weight: 500;
         letter-spacing: 0.2em;
         text-transform: uppercase;
@@ -897,7 +961,7 @@
         padding-inline: 0.75rem;
         border-radius: 0.5rem;
         cursor: pointer;
-        font-size: 0.875rem;
+        font-size: var(--t-sm);
         color: var(--color-twilight-text-soft);
         transition: color var(--duration-normal) var(--ease-out-quart);
     }

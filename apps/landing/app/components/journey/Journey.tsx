@@ -123,9 +123,9 @@ export function Journey() {
                             </Fragment>
                         ))}
                     </p>
-                    <div className="prelude-crest reveal" style={cssVars({ "--i": 0 })} aria-hidden="true">
+                    <div className="prelude-crest" aria-hidden="true">
                         <span className="prelude-crest-line prelude-crest-line-l" />
-                        <span className="glint-star prelude-crest-star" />
+                        <span className="glint-star prelude-crest-star reveal" style={cssVars({ "--i": 0 })} />
                         <span className="prelude-crest-line prelude-crest-line-r" />
                     </div>
                     <p className="prelude-line reveal font-display" style={cssVars({ "--i": 1 })}>

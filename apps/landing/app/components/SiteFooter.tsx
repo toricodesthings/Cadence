@@ -43,7 +43,7 @@ export function SiteFooter() {
             <div className="relative mx-auto w-full max-w-6xl px-6 pt-16 pb-10">
                 <div className="grid gap-12 md:grid-cols-[1.2fr_2fr]">
                     <div>
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-3">
                             <img
                                 src={logoMark}
                                 alt=""
@@ -51,7 +51,7 @@ export function SiteFooter() {
                                 height={36}
                                 className="size-8 drop-shadow-[0_0_12px_var(--accent-glow)]"
                             />
-                            <p className="font-display text-xl font-medium tracking-[0.28em] text-twilight-text uppercase">
+                            <p className="font-display text-[length:var(--t-lg)] font-medium tracking-[0.28em] text-twilight-text uppercase">
                                 {SITE_NAME}
                             </p>
                         </div>
@@ -62,7 +62,7 @@ export function SiteFooter() {
                             </svg>
                             <span className="h-px flex-1 bg-linear-to-l from-transparent to-accent-primary/50" />
                         </div>
-                        <p className="mt-4 max-w-xs text-sm text-twilight-text-soft">{FOOTER.line}</p>
+                        <p className="mt-4 max-w-xs text-[length:var(--t-sm)] text-twilight-text-soft">{FOOTER.line}</p>
                     </div>
                     <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
                         {GROUPS.map((group) => (
@@ -81,7 +81,7 @@ export function SiteFooter() {
                         ))}
                     </nav>
                 </div>
-                <div className="mt-12 flex flex-col items-center justify-between gap-2 border-t border-twilight-border pt-6 text-xs text-twilight-text-muted sm:flex-row">
+                <div className="mt-12 flex flex-col items-center justify-between gap-2 border-t border-twilight-border pt-6 text-[length:var(--t-xs)] text-twilight-text-muted sm:flex-row">
                     <p className="flex items-center gap-2">
                         <span className="glint-star size-2.5" aria-hidden="true" />
                         {FOOTER.sign}

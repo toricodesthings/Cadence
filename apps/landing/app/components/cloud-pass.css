@@ -1,7 +1,7 @@
 .cloud-pass {
     position: fixed;
     inset: 0;
-    z-index: 100;
+    z-index: var(--layer-overlay);
     overflow: hidden;
     visibility: hidden;
     pointer-events: none;
@@ -27,22 +27,22 @@
 }
 
 .cloud-bank-back {
-    --dur: 1150ms;
+    --dur: 340ms;
     --delay: 0ms;
     --lift: 3vh;
     opacity: 0.5;
 }
 
 .cloud-bank-mid {
-    --dur: 1080ms;
-    --delay: 90ms;
+    --dur: 320ms;
+    --delay: 30ms;
     --lift: -2vh;
     opacity: 0.7;
 }
 
 .cloud-bank-front {
-    --dur: 1000ms;
-    --delay: 180ms;
+    --dur: 300ms;
+    --delay: 60ms;
     --lift: 4vh;
     opacity: 0.82;
 }
@@ -63,7 +63,7 @@
 }
 
 .is-on .cloud-veil {
-    animation: cloud-veil 420ms var(--ease-out-quart) 620ms both;
+    animation: cloud-veil 180ms var(--ease-out-quart) 120ms both;
 }
 
 @keyframes cloud-veil {
@@ -78,7 +78,6 @@
     }
 
     .is-on .cloud-veil {
-        animation-duration: 220ms;
-        animation-delay: 0ms;
+        animation: none;
     }
 }

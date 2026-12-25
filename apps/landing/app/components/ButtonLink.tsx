@@ -2,13 +2,15 @@ import type { ComponentProps } from "react";
 
 import { cssVars } from "~/lib/geometry";
 
-const BASE =
-    "button inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-5 text-sm font-medium";
-
 const VARIANTS = {
     primary: "button-lantern",
     ghost: "button-ghost",
     quiet: "button-quiet",
+} as const;
+
+const SIZES = {
+    md: "button-md",
+    lg: "button-lg",
 } as const;
 
 const STARS: readonly (readonly [number, number, number, number])[] = [
@@ -26,17 +28,30 @@ const EMBERS: readonly (readonly [number, number, number])[] = [
 
 type ButtonLinkProps = ComponentProps<"a"> & {
     variant?: keyof typeof VARIANTS;
+    size?: keyof typeof SIZES;
+    gems?: boolean;
 };
 
-export function ButtonLink({ variant = "primary", className, children, ...props }: ButtonLinkProps) {
+export function ButtonLink({
+    variant = "primary",
+    size = "md",
+    gems = variant !== "quiet",
+    className,
+    children,
+    ...props
+}: ButtonLinkProps) {
     return (
-        <a {...props} className={[BASE, VARIANTS[variant], className].filter(Boolean).join(" ")}>
+        <a {...props} className={["button", SIZES[size], VARIANTS[variant], className].filter(Boolean).join(" ")}>
             {variant !== "quiet" && (
                 <>
                     <span className="button-glow" aria-hidden="true" />
                     <span className="button-rim" aria-hidden="true" />
-                    <span className="button-gem button-gem-l" aria-hidden="true" />
-                    <span className="button-gem button-gem-r" aria-hidden="true" />
+                    {gems && (
+                        <>
+                            <span className="button-gem button-gem-l" aria-hidden="true" />
+                            <span className="button-gem button-gem-r" aria-hidden="true" />
+                        </>
+                    )}
                     <span className="button-aura" aria-hidden="true" />
                     <span className="button-stars" aria-hidden="true">
                         {STARS.map(([x, y, size, delay]) => (

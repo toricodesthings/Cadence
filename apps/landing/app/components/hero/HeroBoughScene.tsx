@@ -292,16 +292,18 @@ export function HeroBoughLayers({ name }: { name: BoughName }) {
                 </g>
             </svg>
 
-            <svg className="hero-buds" viewBox={viewBox} focusable="false">
-                <defs>
-                    <EmberBud id={`${id}-bud`} />
-                </defs>
-                {buds.map((bud) => (
-                    <g key={`${bud.x},${bud.y}`} className="hero-bud" style={cssVars({ "--at": `${bud.at}ms` })}>
-                        <use href={`#${id}-bud`} x={bud.x} y={bud.y} />
-                    </g>
-                ))}
-            </svg>
+            <div className="hero-buds">
+                <svg viewBox={viewBox} focusable="false">
+                    <defs>
+                        <EmberBud id={`${id}-bud`} />
+                    </defs>
+                    {buds.map((bud) => (
+                        <g key={`${bud.x},${bud.y}`} className="hero-bud" style={cssVars({ "--at": `${bud.at}ms` })}>
+                            <use href={`#${id}-bud`} x={bud.x} y={bud.y} />
+                        </g>
+                    ))}
+                </svg>
+            </div>
 
             <svg viewBox={viewBox} focusable="false">
                 <defs>

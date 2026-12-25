@@ -20,6 +20,7 @@
         "@fontsource-variable/outfit": "^5.3.1",
         "@fontsource-variable/sora": "^5.3.1",
         "isbot": "^5.2.6",
+        "lucide-react": "^1.94.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "react-router": "8.5.5"

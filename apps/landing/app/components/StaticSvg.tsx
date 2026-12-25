@@ -12,6 +12,13 @@ export function StaticSvg<T extends ElementType = "svg">({
     ...props
 }: { as?: T; children?: ReactNode } & Omit<ComponentPropsWithoutRef<T>, "children" | "dangerouslySetInnerHTML">) {
     const Tag: ElementType = as ?? "svg";
-    const html = import.meta.env.SSR ? { __html: renderToStaticMarkup(<>{children}</>) } : KEEP;
+    const html = import.meta.env.SSR
+        ? {
+              __html:
+                  Tag === "svg"
+                      ? renderToStaticMarkup(<svg>{children}</svg>).slice(5, -6)
+                      : renderToStaticMarkup(<>{children}</>),
+          }
+        : KEEP;
     return <Tag {...props} dangerouslySetInnerHTML={html} suppressHydrationWarning />;
 }

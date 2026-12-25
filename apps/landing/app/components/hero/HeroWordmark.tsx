@@ -20,6 +20,7 @@ export function HeroWordmark() {
                     <span className="hero-divider-nib" />
                 </span>
                 <span className="hero-divider-crest">
+                    <span className="hero-divider-glow" aria-hidden="true" />
                     <svg viewBox="-46 -13 92 26" focusable="false">
                         <path className="hero-crest-core" d="M0 -6 6 0 0 6 -6 0Z" fill="var(--hero-crest-line)" />
                         <g
@@ -68,14 +69,26 @@ export function HeroWordmark() {
                     <span className="hero-divider-nib" />
                 </span>
             </div>
-            <p className="hero-tagline font-display text-xl text-twilight-text sm:text-2xl">{SITE_TAGLINE}</p>
-            <p className="hero-sentence text-base text-pretty text-twilight-text-soft sm:text-lg">{HERO_SENTENCE}</p>
+            <p className="hero-tagline font-display text-[length:var(--t-lg)] text-twilight-text">{SITE_TAGLINE}</p>
+            <p className="hero-sentence text-[length:var(--t-base)] text-twilight-text-soft">{HERO_SENTENCE}</p>
             <div className="hero-actions">
-                <ButtonLink href={SIGN_UP_URL} data-cloud="" className="hero-action" style={cssVars({ "--i": 0 })}>
+                <ButtonLink
+                    href={SIGN_UP_URL}
+                    size="lg"
+                    data-cloud=""
+                    className="hero-action"
+                    style={cssVars({ "--i": 0 })}
+                >
                     {SIGN_UP_LABEL}
                     <ArrowIcon className="button-icon button-arrow" />
                 </ButtonLink>
-                <ButtonLink href={REPO_URL} variant="ghost" className="hero-action" style={cssVars({ "--i": 1 })}>
+                <ButtonLink
+                    href={REPO_URL}
+                    variant="ghost"
+                    size="lg"
+                    className="hero-action"
+                    style={cssVars({ "--i": 1 })}
+                >
                     <GitHubIcon className="button-icon button-mark" />
                     View on GitHub
                 </ButtonLink>

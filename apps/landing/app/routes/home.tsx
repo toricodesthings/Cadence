@@ -60,8 +60,8 @@ export default function Home() {
     useEffect(() => watchAway(), []);
 
     return (
-        <div className="ambient-backdrop relative flex min-h-dvh flex-col">
-            <SiteHeader className="hero-header" />
+        <div className="ambient-backdrop relative flex min-h-svh flex-col">
+            <SiteHeader className="hero-header" ctaVariant="quiet" />
 
             <main id="main" className="flex-1">
                 <Hero />

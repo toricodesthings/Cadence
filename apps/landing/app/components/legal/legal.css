@@ -6,7 +6,7 @@
 .legal-progress {
     position: fixed;
     inset: 0 0 auto;
-    z-index: 50;
+    z-index: var(--layer-progress);
     height: 2px;
     pointer-events: none;
     transform-origin: 0 50%;
@@ -35,14 +35,14 @@
     position: absolute;
     inset: auto 0 0;
     height: 40%;
-    z-index: -1;
+    z-index: var(--layer-behind);
     pointer-events: none;
     background: linear-gradient(180deg, transparent, var(--color-twilight-void));
 }
 
 .legal-masthead-copy {
     position: relative;
-    z-index: 1;
+    z-index: var(--layer-base);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -112,7 +112,7 @@
 }
 
 .legal-eyebrow {
-    font-size: 0.8125rem;
+    font-size: var(--t-xs);
     font-weight: 500;
     letter-spacing: 0.3em;
     text-indent: 0.3em;
@@ -122,7 +122,7 @@
 
 .legal-title {
     margin-top: 0.9rem;
-    font-size: clamp(2.5rem, 6.4vw, 4.5rem);
+    font-size: var(--t-xl);
     font-weight: 500;
     line-height: 1.03;
     text-wrap: balance;
@@ -159,7 +159,7 @@
 .legal-lede {
     max-width: 34rem;
     margin-top: 1.4rem;
-    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    font-size: var(--t-base);
     line-height: 1.6;
     text-wrap: pretty;
     color: var(--color-twilight-text-soft);
@@ -177,7 +177,7 @@
     padding: 0.3rem 0.85rem;
     border: 1px solid var(--color-twilight-border);
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: var(--t-xs);
     letter-spacing: 0.06em;
     color: var(--color-twilight-text-soft);
     background: color-mix(in srgb, var(--color-twilight-surface) 45%, transparent);
@@ -209,7 +209,7 @@
         position: sticky;
         top: 1.5rem;
         align-self: start;
-        max-height: calc(100dvh - 3rem);
+        max-height: calc(100svh - 3rem);
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: thin;
@@ -223,7 +223,7 @@
 
 .legal-toc-title,
 .legal-toc-mobile summary {
-    font-size: 0.75rem;
+    font-size: var(--t-xs);
     font-weight: 500;
     letter-spacing: 0.2em;
     text-transform: uppercase;
@@ -243,7 +243,7 @@
     margin-left: -1px;
     padding: 0.55rem 0.5rem 0.55rem 1rem;
     border-left: 1px solid transparent;
-    font-size: 0.875rem;
+    font-size: var(--t-sm);
     line-height: 1.35;
     color: var(--color-twilight-text-soft);
     transition:
@@ -254,7 +254,7 @@
 
 .legal-toc-num {
     flex: none;
-    font-size: 0.7rem;
+    font-size: var(--t-xs);
     letter-spacing: 0.1em;
     color: var(--color-twilight-text-muted);
     transition: color var(--duration-normal) var(--ease-out-quart);
@@ -355,7 +355,7 @@
 
 .legal-panel-title {
     margin-bottom: 1.1rem;
-    font-size: 0.8125rem;
+    font-size: var(--t-xs);
     font-weight: 500;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -364,7 +364,7 @@
 
 .legal-panel li {
     align-items: flex-start;
-    font-size: 1.0625rem;
+    font-size: var(--t-base);
     line-height: 1.55;
 }
 
@@ -376,7 +376,7 @@
     margin-top: 1.25rem;
     padding-top: 1rem;
     border-top: 1px solid var(--color-twilight-border);
-    font-size: 0.8125rem;
+    font-size: var(--t-sm);
     color: var(--color-twilight-text-soft);
 }
 
@@ -428,7 +428,7 @@
 }
 
 .legal-section-head h2 {
-    font-size: clamp(1.6rem, 3vw, 2.25rem);
+    font-size: var(--t-lg);
     font-weight: 500;
     line-height: 1.15;
     text-wrap: balance;
@@ -437,7 +437,7 @@
 
 .legal-num {
     flex: none;
-    font-size: clamp(1.1rem, 2vw, 1.4rem);
+    font-size: var(--t-lg);
     font-weight: 500;
     letter-spacing: 0.12em;
     color: var(--accent-primary);
@@ -449,7 +449,7 @@
 .legal-body {
     max-width: 44rem;
     margin-top: 1.4rem;
-    font-size: 1.0625rem;
+    font-size: var(--t-base);
     line-height: 1.75;
     color: var(--legal-ink);
 }
@@ -492,7 +492,7 @@
 
 .legal-sub {
     margin-top: 1.9rem !important;
-    font-size: 1.15rem;
+    font-size: var(--t-lg);
     font-weight: 500;
     color: var(--color-twilight-text);
 }
@@ -530,14 +530,14 @@
 .legal-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9375rem;
+    font-size: var(--t-sm);
     line-height: 1.55;
     text-align: left;
 }
 
 .legal-table th {
     padding: 0.85rem 1rem;
-    font-size: 0.72rem;
+    font-size: var(--t-xs);
     font-weight: 500;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -590,7 +590,7 @@
     .legal-table td::before {
         content: attr(data-label);
         display: block;
-        font-size: 0.68rem;
+        font-size: var(--t-xs);
         font-weight: 500;
         letter-spacing: 0.16em;
         text-transform: uppercase;
@@ -607,7 +607,7 @@
     padding: 1.1rem 1.25rem 1.2rem 1.4rem;
     border: 1px solid color-mix(in srgb, var(--accent-secondary) 28%, transparent);
     border-radius: 1.1rem;
-    font-size: 1rem;
+    font-size: var(--t-base);
     line-height: 1.65;
     background:
         radial-gradient(
@@ -625,7 +625,7 @@
     top: 1rem;
     bottom: 1rem;
     width: 2px;
-    border-radius: 2px;
+    border-radius: 9999px;
     background: linear-gradient(180deg, transparent, var(--accent-secondary), transparent);
 }
 
@@ -634,7 +634,7 @@
     align-items: center;
     gap: 0.6rem;
     margin-bottom: 0.4rem;
-    font-size: 0.75rem;
+    font-size: var(--t-xs);
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;

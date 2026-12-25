@@ -6,6 +6,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Snappier, smoother animations across the app and landing page, with gentler reduced motion.
+
+### Changed
+
+- Quick search (Cmd/Ctrl+K) now opens and closes instantly with no animation delay.
+- Reduced motion now gently cross-fades dialogs, menus, and sheets in place instead of snapping abruptly.
+- Board column swipes can now be caught mid-flight, and tab and segmented controls animate more smoothly.
+
+### Fixed
+
+- Removed choppy background-position loops, pulsing badges, and hover scale jumps across the app.
+- Smoothed landing hero and section reveals while preserving the full intro bloom and lantern glow.
+
 ## [3.2.2] - 2026-12-25
 
 ### Fixed

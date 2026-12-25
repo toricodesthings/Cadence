@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
 
 import { rng, TAU } from "~/lib/geometry";
 
-const NAVIGATE_MS = 1050;
+const NAVIGATE_MS = 350;
 let preconnected = false;
-const REDUCED_MS = 260;
+const REDUCED_MS = 0;
 const FALLBACK_RESET_MS = 5000;
 const RES = 0.5;
 

@@ -1,23 +1,11 @@
+import { ArrowRight } from "lucide-react";
+
 interface IconProps {
     className?: string;
 }
 
 export function ArrowIcon({ className }: IconProps) {
-    return (
-        <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            focusable="false"
-            className={className}
-        >
-            <path d="M3 8h9.5M8.5 4l4 4-4 4" />
-        </svg>
-    );
+    return <ArrowRight strokeWidth={1.6} aria-hidden="true" focusable="false" className={className} />;
 }
 
 export function GitHubIcon({ className }: IconProps) {

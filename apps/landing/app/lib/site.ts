@@ -13,7 +13,7 @@ export const REPO_URL = "https://github.com/toricodesthings/Cadence";
 export const ISSUES_URL = `${REPO_URL}/issues`;
 
 export const SITE_NAME = "Cadence";
-export const SITE_TAGLINE = "A planner for the life you have.";
+export const SITE_TAGLINE = "A planner for the life you have";
 export const HERO_SENTENCE = "Plans that bend with you, through the bright days and the quiet ones.";
 export const SITE_DESCRIPTION =
     "Make room for real life with Cadence: a free planner for tasks, routines and your calendar, with an AI companion to help turn loose thoughts into next steps.";
@@ -43,7 +43,7 @@ export const CHAPTERS = {
         season: "spring",
         panel: "right",
         eyebrow: "I · Capture",
-        title: "Set it down. Sort it later.",
+        title: "Set it down. Sort it later",
         body: "A thought doesn't have to be a task yet. Set it down with no list, no date, no decision. When you're ready, Cadence suggests where it might belong.",
         glints: [
             "Tick off a thought without making a task",
@@ -56,7 +56,7 @@ export const CHAPTERS = {
         season: "summer",
         panel: "left",
         eyebrow: "II · Every kind of plan",
-        title: "Big plans. Small beginnings.",
+        title: "Big plans. Small beginnings",
         body: "Plan in rows, on a board, or not at all. A task holds only what you give it, and when it's due stays apart from the day you'll do it.",
         glints: [
             "Waiting on someone? Set a check-in day",
@@ -69,7 +69,7 @@ export const CHAPTERS = {
         season: "autumn",
         panel: "right",
         eyebrow: "III · Schedule",
-        title: "See where the day has room.",
+        title: "See where the day has room",
         body: "Day, week, month and year, with tasks, routines, events and holidays together. Drag a task into an open hour. When life shifts, the plan moves with it.",
         glints: [
             "Class timetables that run all term",
@@ -82,7 +82,7 @@ export const CHAPTERS = {
         season: "winter",
         panel: "left",
         eyebrow: "IV · Routines",
-        title: "A rhythm you can return to.",
+        title: "A rhythm you can return to",
         body: "Build a morning in small steps, or a dose three times a day. Check in, skip, or log a day you forgot. When life gets loud, pause for a fortnight; your history stays.",
         glints: [
             "Tick or skip each step on its own",
@@ -94,7 +94,7 @@ export const CHAPTERS = {
         id: "today",
         panel: "right",
         eyebrow: "V · Today & Weekly Reset",
-        title: "Lost\u00a0a\u00a0week? Start from today.",
+        title: "Lost\u00a0a\u00a0week? Start from today",
         body: "Missed classes and skipped routines just pass, and unfinished tasks wait under Still open. Once a week, a two-minute Reset gives each loose end a next step and lays out the week ahead.",
         glints: [
             "Fit today's tasks into its open gaps",
@@ -106,14 +106,14 @@ export const CHAPTERS = {
 
 export const EMILIE = {
     eyebrow: "Emilie · Your AI planning companion",
-    title: "Say it as it comes.",
+    title: "Say it as it comes",
     body: "Tell Emilie what's on your mind, or show her a photo of the syllabus. She works across all of Cadence, remembers what matters to you, and offers a best guess on the small calls. You choose what she may change.",
     glints: ["Memory you can read and erase", "Learns how long things take you", "Connect Claude and other AI apps"],
 };
 
 export const CONSTELLATION = {
     eyebrow: "Constellations",
-    title: "A whole world in the details.",
+    title: "A whole world in the details",
     stars: [
         { name: "Focus views", gloss: "Your own saved filters" },
         { name: "Reminders", gloss: "A nudge. Then quiet." },
@@ -128,7 +128,7 @@ export const CONSTELLATION = {
 };
 
 export const FINALE = {
-    title: "And then, it's spring again.",
+    title: "And then, it's spring again",
     body: "Start with one thought. Let the rest take shape.",
     invite: SIGN_UP_LABEL,
     reassurance: "Free to use. No subscription.",

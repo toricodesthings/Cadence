@@ -30,7 +30,7 @@ export function Finale() {
                 <p className="finale-body">{FINALE.body}</p>
                 <div className="finale-invitation">
                     <Sigil className="finale-blossom" blossom>
-                        <ButtonLink className="finale-action" href={SIGN_UP_URL} data-cloud="">
+                        <ButtonLink className="finale-action" size="lg" href={SIGN_UP_URL} data-cloud="">
                             {FINALE.invite}
                             <ArrowIcon className="button-icon button-arrow" />
                         </ButtonLink>

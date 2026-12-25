@@ -208,7 +208,7 @@ export function LegalPage({
     const updated = formatDay(doc.updated);
 
     return (
-        <div className="ambient-backdrop legal relative flex min-h-dvh flex-col">
+        <div className="ambient-backdrop legal relative flex min-h-svh flex-col">
             <span className="legal-progress" aria-hidden="true" />
             <SiteHeader />
 
