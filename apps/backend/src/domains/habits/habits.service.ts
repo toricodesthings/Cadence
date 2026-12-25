@@ -494,7 +494,7 @@ async function followScheduleChange(
     before: HydratedHabitRow,
     { times, steps }: Pick<UpdateHabit, "times" | "steps">,
 ) {
-    if (times !== undefined) await followTimes(tx, callerId, id, habit, before.times ?? [], habit.times ?? []);
+    if (times !== undefined) await followTimes(tx, callerId, id, before.times ?? [], habit.times ?? []);
     else if (steps !== undefined) await followSteps(tx, callerId, id, habit);
 }
 
@@ -591,14 +591,7 @@ function followSteps(tx: Tx, callerId: string, id: string, habit: HydratedHabitR
     });
 }
 
-async function followTimes(
-    tx: Tx,
-    callerId: string,
-    id: string,
-    _habit: HydratedHabitRow,
-    oldTimes: string[],
-    newTimes: string[],
-) {
+async function followTimes(tx: Tx, callerId: string, id: string, oldTimes: string[], newTimes: string[]) {
     if (oldTimes.join() === newTimes.join() || !newTimes.length) return;
     await syncTodayLogs(tx, callerId, id, (log, today) => {
         const marks = timeMarksOn(newTimes, log);

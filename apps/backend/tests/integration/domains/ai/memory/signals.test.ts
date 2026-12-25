@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from "vitest";
 import { asOwner, createUser, getTestDb, startTestDb } from "../../../../support/db";
-import { computeWorkloadSignals } from "../../../../../src/platform/metrics";
+import { computeWorkloadSignals } from "../../../../../src/domains/ai/workload-signals";
 
 beforeAll(startTestDb);
 

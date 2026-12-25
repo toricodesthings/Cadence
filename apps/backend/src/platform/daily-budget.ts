@@ -1,5 +1,5 @@
 import { todayIn } from "@cadence/domain/time";
-import { getRateLimitRedis } from "./redis";
+import { getRedis } from "./redis";
 import type { Env } from "../types/env";
 import { logger } from "./log";
 
@@ -11,7 +11,7 @@ export async function withinDailyBudget(
     now: Date = new Date(),
     { failOpen = false }: { failOpen?: boolean } = {},
 ): Promise<boolean> {
-    const redis = getRateLimitRedis(env);
+    const redis = getRedis(env);
     if (!redis) return true;
     try {
         const key = `budget:${bucket}:${userHash}:${todayIn("UTC", now)}`;
@@ -39,7 +39,7 @@ export function secondsToUtcMidnight(now: Date = new Date()): number {
 
 export async function addDailySpend(env: Env, usd: number | undefined, now: Date = new Date()): Promise<void> {
     if (!usd || !(usd > 0)) return;
-    const redis = getRateLimitRedis(env);
+    const redis = getRedis(env);
     if (!redis) return;
     try {
         const key = spendKey(now);
@@ -53,7 +53,7 @@ export async function addDailySpend(env: Env, usd: number | undefined, now: Date
 }
 
 export async function spendWithinCap(env: Env, now: Date = new Date()): Promise<boolean> {
-    const redis = getRateLimitRedis(env);
+    const redis = getRedis(env);
     if (!redis) return true;
     try {
         return Number((await redis.get(spendKey(now))) ?? 0) < dailySpendCap(env);

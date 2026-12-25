@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { getDbClient } from "../../platform/db";
 import { withRls } from "../../platform/rls";
 import { users, userMetrics } from "../../db/schema";
-import { SIGNALS_MAX_AGE_MS, computeWorkloadSignals, signalsStale } from "../../platform/metrics";
+import { SIGNALS_MAX_AGE_MS, computeWorkloadSignals, signalsStale } from "./workload-signals";
 import { logger, hashIdentifier, issuesFromError } from "../../platform/log";
 import { SETTINGS_DEFAULTS, type UserSettings } from "@cadence/contracts/settings";
 import { buildToolRegistry } from "./tools/index";

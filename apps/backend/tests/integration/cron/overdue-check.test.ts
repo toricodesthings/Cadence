@@ -8,7 +8,7 @@ vi.mock("../../../src/platform/db", async (orig) => {
     return { ...(await orig<typeof import("../../../src/platform/db")>()), getDbClient };
 });
 
-import { computeWorkloadSignals, signalsStale } from "../../../src/platform/metrics";
+import { computeWorkloadSignals, signalsStale } from "../../../src/domains/ai/workload-signals";
 import {
     pruneStaleMutations,
     pruneUsageEvents,

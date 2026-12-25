@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const redis = vi.hoisted(() => ({ client: null as unknown }));
-vi.mock("../../../src/platform/redis", () => ({ getRedis: () => null, getRateLimitRedis: () => redis.client }));
+vi.mock("../../../src/platform/redis", () => ({ getRedis: () => redis.client }));
 
 import {
     addDailySpend,

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
 import { userMetrics } from "../../../db/schema";
-import { computeWorkloadSignals, signalsStale } from "../../../platform/metrics";
+import { computeWorkloadSignals, signalsStale } from "../workload-signals";
 import type { Env } from "../../../types/env";
 import type { AgentContext } from "./runtime";
 import { safeExecute } from "./runtime";

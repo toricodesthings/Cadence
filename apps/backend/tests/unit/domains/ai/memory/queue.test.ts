@@ -53,7 +53,7 @@ describe("memory queue", () => {
 
     it("clears the 'already queued' marker when the send fails", async () => {
         const redis = new FakeRedis();
-        const spy = vi.spyOn(redisAccess, "getRateLimitRedis").mockReturnValue(redis as never);
+        const spy = vi.spyOn(redisAccess, "getRedis").mockReturnValue(redis as never);
         try {
             const sendBatch = vi.fn().mockRejectedValue(new Error("queue down"));
             await scheduleLearn({ MEMORY_QUEUE: { sendBatch } } as any, "user-1");

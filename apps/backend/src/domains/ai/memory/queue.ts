@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { instantSchema } from "@cadence/contracts/common";
-import { getRateLimitRedis } from "../../../platform/redis";
+import { getRedis } from "../../../platform/redis";
 import { hashIdentifier, logger, issuesFromError } from "../../../platform/log";
 import type { Env } from "../../../types/env";
 
@@ -29,7 +29,7 @@ export const learnPendingKey = async (userId: string) => `memory:learn-pending:$
 
 export async function scheduleLearn(env: Env, userId: string): Promise<void> {
     if (!env.MEMORY_QUEUE) return;
-    const redis = getRateLimitRedis(env);
+    const redis = getRedis(env);
     try {
         const waiting =
             redis &&

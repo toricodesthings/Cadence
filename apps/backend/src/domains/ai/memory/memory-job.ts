@@ -4,7 +4,7 @@ import { getDbClient } from "../../../platform/db";
 import { withRls } from "../../../platform/rls";
 import { logger, hashIdentifier, issuesFromError } from "../../../platform/log";
 import type { Env } from "../../../types/env";
-import { getRateLimitRedis } from "../../../platform/redis";
+import { getRedis } from "../../../platform/redis";
 import { withinDailyBudget } from "../../../platform/daily-budget";
 import { learnFromConversation, learnFromNote, pendingNotes } from "./learn";
 import { isLearning, readMemoryState } from "./memory-mode";
@@ -106,7 +106,7 @@ const IN_FLIGHT_SECONDS = 5 * 60;
 const QUEUED_USERS_PER_RUN = 500;
 
 async function claimLearn(env: Env, userIds: string[]): Promise<string[]> {
-    const redis = getRateLimitRedis(env);
+    const redis = getRedis(env);
     if (!redis || userIds.length === 0) return userIds;
     try {
         const keys = await Promise.all(userIds.map(async (userId) => `memory:learn:${await hashIdentifier(userId)}`));
@@ -153,7 +153,7 @@ export async function runMemoryJob(env: Env, now: Date = new Date()): Promise<vo
 }
 
 async function followUpLearn(env: Env, userId: string, activeAt: string | null) {
-    const redis = getRateLimitRedis(env);
+    const redis = getRedis(env);
     const key = await learnPendingKey(userId);
     if (!activeAt) {
         await redis?.del(key).catch(() => {});

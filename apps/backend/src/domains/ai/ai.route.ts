@@ -18,7 +18,7 @@ import { syncUserZoneWithSettings } from "../../platform/user-zone";
 import { getRequestId } from "../../platform/request-log";
 import { logger, hashIdentifier, issuesFromError } from "../../platform/log";
 import { getIdempotencyKey } from "../../platform/idempotency";
-import { getRedis, getRateLimitRedis } from "../../platform/redis";
+import { getRedis } from "../../platform/redis";
 import {
     chatRequestSchema,
     listConversationsQuerySchema,
@@ -224,7 +224,7 @@ async function closeActiveStream(
 
 async function settleTurn(
     c: AiContext,
-    rlRedis: ReturnType<typeof getRateLimitRedis>,
+    rlRedis: ReturnType<typeof getRedis>,
     admitted: boolean,
     userKey: string,
     reserved: number,
@@ -340,7 +340,7 @@ function continuationOf(kept: boolean, edited: boolean, isRerun: boolean) {
 function abandonTurn(
     c: Context<AppEnv>,
     turn: {
-        rlRedis: ReturnType<typeof getRateLimitRedis>;
+        rlRedis: ReturnType<typeof getRedis>;
         admitted: Awaited<ReturnType<typeof admitChatTurn>>["admitted"];
         redis: ReturnType<typeof getRedis>;
         conversationId: string | undefined;
@@ -485,7 +485,7 @@ export const aiRoutes = new Hono<AppEnv>()
 
         const endAdmission = diagnostics.beginPhase("admission");
         const newImages = await newImageCount(c, body.conversationId, imageIds, imageTypes);
-        const rlRedis = getRateLimitRedis(c.env);
+        const rlRedis = getRedis(c.env);
         const reserved = estimateReserve(incomingText.length, limits, imageIds.length);
         const {
             rejected,
@@ -838,7 +838,7 @@ export const aiRoutes = new Hono<AppEnv>()
         const input = await withCallerRls(c, (tx) => readStepsInput(tx, userId, taskId));
         const userHash = await hashIdentifier(userId);
         const limits = resolveLimits(c.env);
-        const rlRedis = getRateLimitRedis(c.env);
+        const rlRedis = getRedis(c.env);
         const reserved = estimateReserve(stepsPromptFor(input, smaller).length, limits);
         const { rejected, admitted } = await admitChatTurn(c, rlRedis, {
             userKey: userHash,
@@ -914,7 +914,7 @@ export const aiRoutes = new Hono<AppEnv>()
     .get("/usage", async (c) => {
         const userId = c.get("userId");
         const limits = resolveLimits(c.env);
-        const rlRedis = getRateLimitRedis(c.env);
+        const rlRedis = getRedis(c.env);
         if (!rlRedis) return c.json({ data: emptyUsage(limits) });
         const userKey = await hashIdentifier(userId);
         const usage = await readUsage(rlRedis, userKey, limits).catch(() => emptyUsage(limits));

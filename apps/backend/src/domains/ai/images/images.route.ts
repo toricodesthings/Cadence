@@ -16,7 +16,7 @@ import { aiConversations, aiImages } from "../../../db/schema";
 import { withCallerRls } from "../../../platform/rls";
 import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { hashIdentifier, logger } from "../../../platform/log";
-import { getRateLimitRedis } from "../../../platform/redis";
+import { getRedis } from "../../../platform/redis";
 import { getRequestId } from "../../../platform/request-log";
 import { apiValidator, idParam } from "../../../platform/validation";
 import { checkPdf } from "../../../platform/pdf";
@@ -161,7 +161,7 @@ export const aiImageRoutes = new Hono<AppEnv>()
                 return { id, reused: false, pages, mediaType };
             });
 
-            const redis = getRateLimitRedis(c.env);
+            const redis = getRedis(c.env);
             const usage = redis ? await readImageUsage(redis, userKey, limits).catch(() => null) : null;
             const data: ChatImageUpload = {
                 id,

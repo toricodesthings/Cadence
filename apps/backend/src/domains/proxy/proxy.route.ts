@@ -50,10 +50,7 @@ async function upstreamFetch(upstream: string, url: string, cacheTtl: number): P
             reason: "content_type",
             contentType: shorten(ct),
         });
-        return new Response(
-            JSON.stringify({ error: { code: "UPSTREAM_ERROR", message: "Unexpected content type from upstream" } }),
-            { status: 502 },
-        );
+        throw new AppError(502, "UPSTREAM_ERROR", "Unexpected content type from upstream", true);
     }
 
     const cl = res.headers.get("content-length");
@@ -64,10 +61,7 @@ async function upstreamFetch(upstream: string, url: string, cacheTtl: number): P
             reason: "oversize",
             contentLength: parseInt(cl, 10),
         });
-        return new Response(
-            JSON.stringify({ error: { code: "UPSTREAM_ERROR", message: "Upstream response too large" } }),
-            { status: 502 },
-        );
+        throw new AppError(502, "UPSTREAM_ERROR", "Upstream response too large", true);
     }
 
     if (!res.ok) {

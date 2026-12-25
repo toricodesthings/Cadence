@@ -11,7 +11,7 @@ import { logger, hashIdentifier, issuesFromError } from "./log";
 import { getDbClient } from "./db";
 import { withRls } from "./rls";
 import { users } from "../db/schema";
-import { getRateLimitRedis } from "./redis";
+import { getRedis } from "./redis";
 import { tracing } from "cloudflare:workers";
 
 export const MISTWOOD_RESOURCE = "https://api.cadenceapp.cloud";
@@ -141,7 +141,7 @@ function setBounded<V>(map: Map<string, V>, key: string, value: V) {
 
 export async function markAccountDeleted(env: Env, userId: string): Promise<void> {
     ensuredUsers.delete(userId);
-    await getRateLimitRedis(env)?.set(deletedKey(await hashIdentifier(userId)), "1", { ex: DELETED_TTL_S });
+    await getRedis(env)?.set(deletedKey(await hashIdentifier(userId)), "1", { ex: DELETED_TTL_S });
 }
 
 export async function markSessionRevoked(
@@ -151,13 +151,13 @@ export async function markSessionRevoked(
 ): Promise<void> {
     setBounded(revokedBefore, userId, Math.max(revokedBefore.get(userId) ?? 0, nowSeconds));
     setBounded(revokedCheckedAt, userId, Date.now());
-    await getRateLimitRedis(env)?.set(revokedKey(await hashIdentifier(userId)), String(nowSeconds), {
+    await getRedis(env)?.set(revokedKey(await hashIdentifier(userId)), String(nowSeconds), {
         ex: REVOKED_TTL_S,
     });
 }
 
 async function readRevokedAt(env: Env, userId: string, known: number): Promise<number> {
-    const redis = getRateLimitRedis(env);
+    const redis = getRedis(env);
     if (!redis) return known;
     const now = Date.now();
     let revokedAt = known;
@@ -199,7 +199,7 @@ export async function isSessionRevoked(
 }
 
 export async function ensureUserExists(env: Env, userId: string, authorization?: string) {
-    const deleted = await getRateLimitRedis(env)
+    const deleted = await getRedis(env)
         ?.get(deletedKey(await hashIdentifier(userId)))
         .catch(() => null);
     if (deleted) {

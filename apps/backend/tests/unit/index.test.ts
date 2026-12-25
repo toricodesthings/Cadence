@@ -5,7 +5,7 @@ const { jwtVerifyMock, redisMock } = vi.hoisted(() => ({
     redisMock: { current: null as unknown },
 }));
 
-vi.mock("../../src/platform/redis", () => ({ getRedis: () => null, getRateLimitRedis: () => redisMock.current }));
+vi.mock("../../src/platform/redis", () => ({ getRedis: () => redisMock.current }));
 
 vi.mock("jose", () => ({
     createRemoteJWKSet: vi.fn(() => ({ jwks: true })),

@@ -42,7 +42,7 @@ const redisMock = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../src/platform/redis", () => ({
-    getRateLimitRedis: () => redisMock,
+    getRedis: () => redisMock,
 }));
 
 import {

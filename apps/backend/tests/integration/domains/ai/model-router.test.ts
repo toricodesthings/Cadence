@@ -2,9 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { agentOf, textModel } from "../../../support/ai";
 import { apiAs, TEST_USER_ID } from "../../../support/app";
 
-const { getDbClientMock, getRedisMock, getRateLimitRedisMock } = vi.hoisted(() => ({
+const { getDbClientMock, getRateLimitRedisMock } = vi.hoisted(() => ({
     getDbClientMock: vi.fn(() => ({})),
-    getRedisMock: vi.fn(() => null),
     getRateLimitRedisMock: vi.fn(() => null),
 }));
 
@@ -17,7 +16,7 @@ vi.mock("../../../../src/platform/rls", () => ({
 vi.mock("../../../../src/platform/user-zone", () => ({
     syncUserZoneWithSettings: async (_tx: unknown, _userId: string, zone: string) => ({ timezone: zone, settings: {} }),
 }));
-vi.mock("../../../../src/platform/redis", () => ({ getRedis: getRedisMock, getRateLimitRedis: getRateLimitRedisMock }));
+vi.mock("../../../../src/platform/redis", () => ({ getRedis: getRateLimitRedisMock }));
 vi.mock("../../../../src/domains/ai/persistence/conversation-repo");
 vi.mock("../../../../src/domains/ai/agent");
 

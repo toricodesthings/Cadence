@@ -10,7 +10,6 @@ vi.mock("../../../src/platform/db", async (orig) => ({
 }));
 vi.mock("../../../src/platform/redis", () => ({
     getRedis: () => null,
-    getRateLimitRedis: () => null,
 }));
 
 import { eraseRoutes } from "../../../src/domains/account/erase.route";
