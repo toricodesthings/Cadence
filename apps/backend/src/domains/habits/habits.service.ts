@@ -612,14 +612,11 @@ export async function moveHabit(tx: Tx, userId: string, id: string, position: nu
     if (!rows.some((row) => row.id === id)) throwIfNotFound(undefined, "Habit");
     const order = rows.map((row) => row.id).filter((rowId) => rowId !== id);
     order.splice(Math.min(position - 1, order.length), 0, id);
-    await Promise.all(
-        order.map((rowId, sortOrder) =>
-            tx
-                .update(habits)
-                .set({ sortOrder })
-                .where(and(eq(habits.id, rowId), eq(habits.userId, userId))),
-        ),
-    );
+    const places = order.map((rowId, sortOrder) => sql`when ${rowId} then ${sortOrder}::int`);
+    await tx
+        .update(habits)
+        .set({ sortOrder: sql`case ${habits.id} ${sql.join(places, sql` `)} end` })
+        .where(and(eq(habits.userId, userId), inArray(habits.id, order)));
 }
 
 export async function deleteHabit(tx: Tx, userId: string, id: string) {
