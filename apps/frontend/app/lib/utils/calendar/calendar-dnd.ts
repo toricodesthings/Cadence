@@ -23,6 +23,12 @@ export function buildCalendarAllDayDropId(dateStr: LocalDate) {
     return `allday-${dateStr}`;
 }
 
+export const CALENDAR_COLUMN_DROP_PREFIX = "column-";
+
+export function buildCalendarColumnDropId(dateStr: LocalDate) {
+    return `${CALENDAR_COLUMN_DROP_PREFIX}${dateStr}`;
+}
+
 export function parseCalendarTimedDropId(dropId: string) {
     const match = /^slot-(\d{4}-\d{2}-\d{2})__(\d{1,4})$/.exec(dropId);
     if (!match) return null;

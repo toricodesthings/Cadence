@@ -1,49 +1,12 @@
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import {
-    CALENDAR_SLOT_COUNT,
-    CALENDAR_SLOT_MINUTES,
     type CalendarDropPreview,
     buildCalendarAllDayDropId,
-    buildCalendarTimedDropId,
+    buildCalendarColumnDropId,
     getDropMinutesLabel,
 } from "../../lib/utils/calendar/calendar-dnd";
 import { DAY_GRID_HEIGHT, SLOT_PX, minuteToPx } from "../../lib/utils/calendar/calendar-utils";
-
-function TimeSlotDropZone({
-    dropId,
-    minutes,
-    isActive = false,
-}: {
-    dropId: string;
-    minutes: number;
-    isActive?: boolean;
-}) {
-    const { setNodeRef, isOver } = useDroppable({ id: dropId });
-    const top = minuteToPx(minutes);
-    const isHighlighted = isOver || isActive;
-
-    return (
-        <div ref={setNodeRef} className="absolute inset-x-0 z-30" style={{ top, height: SLOT_PX }} aria-hidden="true">
-            <div
-                className={`
-                    absolute inset-x-1.5 top-1/2 -translate-y-1/2 rounded-full border transition-[opacity,transform,box-shadow,background-color] duration-150
-                    ${
-                        isHighlighted
-                            ? "opacity-100 scale-100 border-moonlit/50 bg-moonlit/10 shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-moonlit)_12%,transparent),0_0_18px_color-mix(in_srgb,var(--color-moonlit)_16%,transparent)]"
-                            : "opacity-0 scale-95 border-transparent bg-transparent"
-                    }
-                `}
-                style={{ height: Math.max(12, SLOT_PX - 8) }}
-            />
-            {isHighlighted && (
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-moonlit/35 bg-panel/90 px-2 py-0.5 text-[10px] font-medium tracking-[0.08em] text-moonlit shadow-[0_8px_20px_rgba(0,0,0,0.22)]">
-                    {getDropMinutesLabel(minutes)}
-                </span>
-            )}
-        </div>
-    );
-}
 
 export function TimeSlotDropLayer({
     dateStr,
@@ -52,33 +15,30 @@ export function TimeSlotDropLayer({
     dateStr: string;
     activeMinutes?: number | null;
 }) {
-    const slots = useMemo(
-        () =>
-            Array.from({ length: CALENDAR_SLOT_COUNT }, (_, index) => {
-                const minutes = index * CALENDAR_SLOT_MINUTES;
-                return {
-                    key: `${dateStr}-${minutes}`,
-                    dropId: buildCalendarTimedDropId(dateStr, minutes),
-                    minutes,
-                };
-            }),
-        [dateStr],
-    );
+    const { setNodeRef } = useDroppable({ id: buildCalendarColumnDropId(dateStr) });
 
     return (
         <div
+            ref={setNodeRef}
             className="absolute inset-0 z-30 pointer-events-none"
             style={{ height: DAY_GRID_HEIGHT }}
             aria-hidden="true"
         >
-            {slots.map((slot) => (
-                <TimeSlotDropZone
-                    key={slot.key}
-                    dropId={slot.dropId}
-                    minutes={slot.minutes}
-                    isActive={activeMinutes === slot.minutes}
-                />
-            ))}
+            {activeMinutes != null && <TimeSlotHighlight minutes={activeMinutes} />}
+        </div>
+    );
+}
+
+function TimeSlotHighlight({ minutes }: { minutes: number }) {
+    return (
+        <div className="absolute inset-x-0" style={{ top: minuteToPx(minutes), height: SLOT_PX }}>
+            <div
+                className="absolute inset-x-1.5 top-1/2 -translate-y-1/2 rounded-full border border-moonlit/50 bg-moonlit/10 shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-moonlit)_12%,transparent),0_0_18px_color-mix(in_srgb,var(--color-moonlit)_16%,transparent)]"
+                style={{ height: Math.max(12, SLOT_PX - 8) }}
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-moonlit/35 bg-panel/90 px-2 py-0.5 text-[10px] font-medium tracking-[0.08em] text-moonlit shadow-[0_8px_20px_rgba(0,0,0,0.22)]">
+                {getDropMinutesLabel(minutes)}
+            </span>
         </div>
     );
 }

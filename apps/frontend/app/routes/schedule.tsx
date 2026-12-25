@@ -1,4 +1,5 @@
-import { DndContext, DragOverlay, closestCorners, pointerWithin } from "@dnd-kit/core";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
+import { scheduleCollision } from "../lib/utils/calendar/schedule-collision";
 import { AnimatePresence } from "framer-motion";
 import { Plus } from "lucide-react";
 import { MainLayout } from "../components/layout/MainLayout";
@@ -80,11 +81,9 @@ export default function Schedule() {
         >
             <DndContext
                 sensors={drag.sensors}
-                collisionDetection={(args) => {
-                    const pointerCollisions = pointerWithin(args);
-                    return pointerCollisions.length > 0 ? pointerCollisions : closestCorners(args);
-                }}
+                collisionDetection={scheduleCollision}
                 onDragStart={drag.handleDragStart}
+                onDragMove={drag.handleDragOver}
                 onDragOver={drag.handleDragOver}
                 onDragCancel={drag.handleDragCancel}
                 onDragEnd={drag.handleDragEnd}

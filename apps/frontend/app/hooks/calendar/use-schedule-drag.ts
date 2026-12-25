@@ -9,6 +9,12 @@ import { trackUsageEvent } from "../../lib/api/track-event";
 import { useUpdateTask } from "../tasks/use-update-task";
 import { useDurationGuesser } from "../ai/use-duration-guess";
 
+function dropIdOf({ collisions, over }: DragOverEvent | DragEndEvent) {
+    const dropId: unknown = collisions?.[0]?.data?.dropId;
+    if (!over) return null;
+    return typeof dropId === "string" ? dropId : String(over.id);
+}
+
 export function useScheduleDrag(tasks: ReadonlyMap<string, Task>) {
     const { mutate: updateTask } = useUpdateTask();
     const guessOf = useDurationGuesser();
@@ -30,7 +36,7 @@ export function useScheduleDrag(tasks: ReadonlyMap<string, Task>) {
         (event: DragOverEvent) => {
             const taskId = event.active.data.current?.taskId;
             const task = typeof taskId === "string" ? findDraggedTask(taskId) : undefined;
-            setActiveDropId(task && canDragScheduleTask(task) && event.over ? String(event.over.id) : null);
+            setActiveDropId(task && canDragScheduleTask(task) ? dropIdOf(event) : null);
         },
         [findDraggedTask],
     );
@@ -49,10 +55,11 @@ export function useScheduleDrag(tasks: ReadonlyMap<string, Task>) {
         (event: DragEndEvent) => {
             handleDragCancel();
             const taskId = event.active.data.current?.taskId;
-            if (typeof taskId !== "string" || !event.over) return;
+            const dropId = dropIdOf(event);
+            if (typeof taskId !== "string" || !dropId) return;
             const task = findDraggedTask(taskId);
             if (!task) return;
-            const drop = resolveScheduleDrop(task, String(event.over.id), guessOf(task));
+            const drop = resolveScheduleDrop(task, dropId, guessOf(task));
             if (!drop) return;
             const previous = temporalOf(task);
             updateTask({ id: taskId, ...drop.patch });
