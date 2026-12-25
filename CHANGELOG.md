@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.2.3] - 2026-12-25
+
 Snappier, smoother animations across the app and landing page, with gentler reduced motion.
 
 ### Changed
