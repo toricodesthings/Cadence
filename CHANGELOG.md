@@ -24,6 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Routine invitations now describe how often the routine repeats correctly.
 - Phone search no longer jumps back to the top while you scroll.
 - The right-click menu on a task now offers Add subtask.
+- A routine turned into a task keeps its linked app or link.
 - Completed tasks are readable again instead of nearly invisible.
 - The time shown while dragging on the calendar follows your 12 or 24 hour setting.
 - Next week now means next Monday when moving several tasks, as it does for one.
