@@ -1,4 +1,5 @@
 import { formatDateSpan, formatShortDate, formatShortDateTime, formatTime, dayOfInstant } from "../date-format";
+import { ruleParts } from "@cadence/domain/time";
 import { getUserZone, today } from "../user-zone";
 import {
     classifyTaskReadShape,
@@ -54,17 +55,6 @@ export interface TaskRecurrenceSummary {
     endLabel: string | null;
 }
 
-function parseRRuleParts(rule: string | null | undefined) {
-    if (!rule) return new Map<string, string>();
-
-    return new Map(
-        rule
-            .split(";")
-            .map((part) => part.split("="))
-            .filter((part): part is [string, string] => part.length === 2),
-    );
-}
-
 function formatWeekdayLabel(byDay: string | null | undefined) {
     if (!byDay) return null;
     const labels = byDay
@@ -97,7 +87,7 @@ export function getTaskRecurrenceSummary(
 ): TaskRecurrenceSummary | null {
     if (!task.recurrenceRule) return null;
 
-    const parts = parseRRuleParts(task.recurrenceRule);
+    const parts = ruleParts(task.recurrenceRule);
     const freq = parts.get("FREQ");
     const weekdayLabel = formatWeekdayLabel(parts.get("BYDAY"));
     const until = untilOf(task.recurrenceRule, getUserZone());

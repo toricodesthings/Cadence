@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ruleParts } from "@cadence/domain/time";
 import { Minus, Plus, Repeat, Repeat2 } from "lucide-react";
 import { FieldRow, ValueSelect } from "../shared/DetailPanelSections";
 import { ComposerTabs, ComposerToggle, WeekdayPicker, WEEKDAY_ORDER, type WeekdayCode } from "../shared/Composer";
@@ -30,7 +31,7 @@ const STEP_BUTTON =
     "flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-twilight-border/40 text-twilight-text-soft transition-colors hover:bg-wash/[0.05] hover:text-twilight-text disabled:cursor-default disabled:opacity-30";
 
 function parse(rrule: string) {
-    const parts = new Map(rrule.split(";").map((part) => part.split("=") as [string, string]));
+    const parts = ruleParts(rrule);
     const days = (parts.get("BYDAY") ?? "")
         .split(",")
         .filter((d): d is WeekdayCode => (WEEKDAY_ORDER as string[]).includes(d));

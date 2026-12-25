@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
+import { joinRule, ruleParts } from "@cadence/domain/time";
 import { formatDuration } from "../../lib/utils/calendar/schedule-day";
 import { CalendarCheck, CalendarRange, CalendarX, Clock, Play, X } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
@@ -13,19 +14,6 @@ import { getUserZone } from "../../lib/utils/user-zone";
 
 const DAY_ORDER = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"] as const;
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"] as const;
-
-type RRulePart = [string, string];
-
-function parseRuleParts(rule: string): RRulePart[] {
-    return rule
-        .split(";")
-        .map((part) => part.split("="))
-        .filter((part): part is RRulePart => part.length === 2);
-}
-
-function joinRuleParts(parts: RRulePart[]): string {
-    return parts.map(([key, value]) => `${key}=${value}`).join(";");
-}
 
 function alignEndToStart(startIso: Instant, endTime: WallTime): Instant {
     const day = dayOfInstant(startIso);
@@ -118,20 +106,16 @@ function EndControl({
     );
 }
 
-type RuleParts = ReturnType<typeof parseRuleParts>;
+type RuleParts = ReturnType<typeof ruleParts>;
 
-function repeatDaysOf(ruleParts: RuleParts | null, scheduledStart: Instant | null | undefined) {
-    const freq = ruleParts?.find(([key]) => key === "FREQ")?.[1] ?? null;
-    const explicitDays =
-        ruleParts
-            ?.find(([key]) => key === "BYDAY")?.[1]
-            ?.split(",")
-            .filter(Boolean) ?? null;
+function repeatDaysOf(parts: RuleParts | null, scheduledStart: Instant | null | undefined) {
+    const freq = parts?.get("FREQ") ?? null;
+    const explicitDays = parts?.get("BYDAY")?.split(",").filter(Boolean) ?? null;
     const anchorDay = scheduledStart ? DAY_ORDER[(weekdayOf(dayOfInstant(scheduledStart)) + 6) % 7] : "MO";
     return { freq, activeDays: new Set(explicitDays ?? [anchorDay]) };
 }
 
-function withDayToggled(ruleParts: RuleParts, activeDays: Set<string>, day: string): RuleParts | null {
+function withDayToggled(parts: RuleParts, activeDays: Set<string>, day: string): RuleParts | null {
     const next = new Set(activeDays);
     if (next.has(day)) {
         if (next.size === 1) return null;
@@ -140,11 +124,7 @@ function withDayToggled(ruleParts: RuleParts, activeDays: Set<string>, day: stri
         next.add(day);
     }
     const value = DAY_ORDER.filter((d) => next.has(d)).join(",");
-    const index = ruleParts.findIndex(([key]) => key === "BYDAY");
-    const parts = [...ruleParts];
-    if (index >= 0) parts[index] = ["BYDAY", value];
-    else parts.push(["BYDAY", value]);
-    return parts;
+    return new Map(parts).set("BYDAY", value);
 }
 
 export const TimetableBlockEditor: React.FC<TimetableBlockEditorProps> = ({ task }) => {
@@ -220,22 +200,20 @@ export const TimetableBlockEditor: React.FC<TimetableBlockEditorProps> = ({ task
     };
 
     const handleSeriesEndDate = (day: LocalDate | null) => {
-        if (!ruleParts || !task.recurrenceRule) return;
-        const parts = ruleParts.filter(([key]) => key !== "UNTIL");
-        if (day) parts.push(["UNTIL", day.replaceAll("-", "")]);
-        updateTask.mutate({ id: task.id, recurrenceRule: joinRuleParts(parts) });
+        if (!parts || !task.recurrenceRule) return;
+        const next = new Map(parts);
+        next.delete("UNTIL");
+        if (day) next.set("UNTIL", day.replaceAll("-", ""));
+        updateTask.mutate({ id: task.id, recurrenceRule: joinRule(next) });
     };
 
-    const ruleParts = useMemo(
-        () => (task.recurrenceRule ? parseRuleParts(task.recurrenceRule) : null),
-        [task.recurrenceRule],
-    );
-    const { freq, activeDays } = repeatDaysOf(ruleParts, task.scheduledStart);
+    const parts = useMemo(() => (task.recurrenceRule ? ruleParts(task.recurrenceRule) : null), [task.recurrenceRule]);
+    const { freq, activeDays } = repeatDaysOf(parts, task.scheduledStart);
 
     const toggleDay = (day: string) => {
-        if (!ruleParts || !task.recurrenceRule) return;
-        const parts = withDayToggled(ruleParts, activeDays, day);
-        if (parts) updateTask.mutate({ id: task.id, recurrenceRule: joinRuleParts(parts) });
+        if (!parts || !task.recurrenceRule) return;
+        const next = withDayToggled(parts, activeDays, day);
+        if (next) updateTask.mutate({ id: task.id, recurrenceRule: joinRule(next) });
     };
 
     if (!task.scheduledStart) return null;

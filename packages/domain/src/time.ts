@@ -291,6 +291,15 @@ const RRULE_FIELDS: Record<string, (value: string, freq: string) => boolean> = {
     WKST: (value) => /^(MO|TU|WE|TH|FR|SA|SU)$/.test(value),
 };
 
+export function ruleParts(rule: string | null | undefined): Map<string, string> {
+    const pairs = (rule ?? "").split(";").map((part) => part.split("="));
+    return new Map(pairs.filter((part): part is [string, string] => part.length === 2));
+}
+
+export function joinRule(parts: Map<string, string>): string {
+    return [...parts].map(([key, value]) => `${key}=${value}`).join(";");
+}
+
 export function parseRecurrenceRule(rule: string, zone: Zone = "UTC") {
     if (rule.length > 500) invalidRule();
     const normalized = rule
