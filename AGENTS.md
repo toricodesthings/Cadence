@@ -21,6 +21,7 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
 - Instant = `instantSchema` / `timestamptz` (_Avoid_: bare `Date`, local ISO). Timed starts/ends, reminders, and audit times.
 - LocalDate = `localDateSchema` / `date` (_Avoid_: Instant, UTC midnight timestamp). All-day days, deadlines, multi-day ends, hide-until, and routine days.
 - WallTime = `HH:MM` (_Avoid_: bare time without day and zone). Always paired with a day and `users.time_zone` (server-read only via `userZone`).
+- Reveal gate = anything that keeps the loading screen up at startup (_Avoid_: blocker, preload).
 
 ## Principles
 
@@ -30,7 +31,7 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
 ## Gotchas
 
 - **Help prompts:** the assistant answers how-to questions from `apps/backend/src/prompts/help/`; edit them with any user-visible change.
-- **Videos:** `videos/` (Remotion) is outside pnpm and gates; render via `videos/render.sh <Composition> "<out folder>"` (`videos/src/stage.tsx`). It is git-ignored, so it exists only on this machine.
+- **Videos:** `videos/` (Remotion) is outside pnpm and gates; render via `videos/render.sh <Composition> "<out folder>"` (`videos/src/stage.tsx`). It is git-ignored, so local only.
 
 ## Commands and gates
 
@@ -39,8 +40,6 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
   - `pnpm dev:desktop`: Tauri window, desktop frontend (8790), web app (8788, for the sign-in hand-off) and API. `pnpm test:desktop`: builds the debug app and runs its WebView smoke suite; no `ready` needed.
 - Never start the pieces one by one or call an app's own `dev` script, because nothing then waits for the API. Ports are strict, so a leftover server fails the run: stop the old task by id, because `pkill` misses wrangler's `workerd` children. Give `curl` a `--max-time`; a wedged Worker hangs it.
 - Gates: `pnpm format`, `pnpm typecheck`, `pnpm lint`, `pnpm test`; `pre-commit` runs lint, typecheck and test on every commit. On duplication failure, extract to the nearest shared home (`@cadence/geometry` for app/landing scene math).
-- **Memory:** `pnpm mem` lists its modes (browser, desktop, windows, sample, diff) and saves to `output/mem/`; compare only runs of one mode on the same data.
-- Version lives in root `package.json`; release via `pnpm release`.
 
 ## Working rules
 
@@ -49,7 +48,7 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
 - **Commits:** commit each concern alone; undo with `git revert` or a new commit. `.claude/settings.json` denies force-push and discarding uncommitted work.
 - **Proof:** prove each change works: a deterministic test where one gives a clear yes or no (reuse one, or add it in `<area>/tests/`, mirroring the source), else real-surface output. Trivial changes need none; a fresh reviewer judges design work.
 - **Outside facts:** check library and platform behavior in the installed version's docs or source before coding on it, because training data is older than the lockfile.
-- **Gates:** fix lint, `jscpd` and complexity failures by splitting or extracting code; thresholds only ever go down. `.codacy.yaml` skips static data (debug scenarios, loading art, `branch.ts`) from Lizard: long by nature, not complex.
+- **Gates:** fix lint, `jscpd` and complexity failures by splitting or extracting code; thresholds only ever go down.
 - **Comments:** let types and contracts explain the code. Comment only an unchangeable external constraint, a legal header, or `shortcut: <limit>, <when to upgrade>`; encode internal rules in types, tests or lint.
 - **Report:** end with one or two lines: what you assumed, skipped or couldn't check, and any user risk.
 

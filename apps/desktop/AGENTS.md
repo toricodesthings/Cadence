@@ -60,7 +60,7 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 
 ## Profiling memory
 
-- Start with the root `pnpm mem`: `desktop` samples a freshly launched release binary, `windows` the app running on the Windows host.
+- Start with the root `pnpm mem` (no mode lists them; results land in `output/mem/`; compare only runs of one mode on the same data): `desktop` samples a freshly launched release binary, `windows` the app running on the Windows host.
 - Build that binary with `pnpm --filter @cadence/desktop exec tauri build --no-bundle`; a plain `cargo build` loads `devUrl` instead.
 - Add `-- --profile profiling` for release plus symbols (heaptrack, Instruments); the binary lands in the `profiling` folder of the Cargo target directory.
 - The Rust side has two profiling-only features, passed as `--features`; neither is in shipped builds.
