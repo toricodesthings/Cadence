@@ -24,9 +24,10 @@ export function RenameTaskDialog({ taskId, currentName, onClose }: RenameTaskDia
         row.focus();
     };
 
+    // Every opening starts from the stored title, not from an abandoned edit.
     useEffect(() => {
         setName(currentName);
-    }, [currentName]);
+    }, [currentName, taskId]);
 
     useEffect(() => {
         if (taskId) {

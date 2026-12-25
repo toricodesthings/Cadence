@@ -28,4 +28,14 @@ describe("RenameTaskDialog", () => {
 
         await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Open Call" })));
     });
+
+    it("forgets an abandoned name when opened again", async () => {
+        render(<Row />);
+        fireEvent.click(screen.getByRole("button", { name: "Rename from menu" }));
+        fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Abandoned" } });
+        fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+        fireEvent.click(screen.getByRole("button", { name: "Rename from menu" }));
+
+        expect((await screen.findByRole<HTMLInputElement>("textbox")).value).toBe("Call");
+    });
 });
