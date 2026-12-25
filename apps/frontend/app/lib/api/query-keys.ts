@@ -7,7 +7,7 @@ export const queryKeys = {
     },
     notes: {
         search: ["search-notes"] as const,
-        detail: (ownerId: string) => ["tasks", ownerId, "note"] as const,
+        detail: (ownerId: string) => ["notes", ownerId] as const,
     },
     projects: {
         all: ["projects"] as const,

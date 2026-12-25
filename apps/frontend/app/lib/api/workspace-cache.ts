@@ -5,6 +5,7 @@ const WORKSPACE_QUERY_PREFIXES: readonly QueryKey[] = [
     queryKeys.tasks.all,
     queryKeys.notes.search,
     ["subtasks"],
+    ["notes"],
     queryKeys.habits.all,
     queryKeys.projects.all,
     queryKeys.tags.all,

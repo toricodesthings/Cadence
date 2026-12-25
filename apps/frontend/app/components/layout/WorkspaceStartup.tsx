@@ -20,7 +20,7 @@ function cacheClassOf(client: QueryClient): "warm" | "cold" {
         .some(
             (q) =>
                 q.isActive() &&
-                ["tasks", "projects", "tags", "inbox", "habits", "subtasks"].includes(String(q.queryKey[0])) &&
+                ["tasks", "projects", "tags", "inbox", "habits", "subtasks", "notes"].includes(String(q.queryKey[0])) &&
                 q.state.data !== undefined &&
                 q.state.dataUpdatedAt < performance.timeOrigin,
         )

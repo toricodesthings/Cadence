@@ -12,7 +12,7 @@ import { toastError } from "../../lib/utils/error-toast";
 import { queryKeys } from "../../lib/api/query-keys";
 import { useTaskDetailIntentStore } from "../../stores/task-detail-intent-store";
 
-const SUBTASKS_KEY = (taskId: string) => ["tasks", taskId, "subtasks"] as const;
+const SUBTASKS_KEY = (taskId: string) => ["subtasks", taskId] as const;
 const BULK_SUBTASKS_KEY = (taskIds: string[]) => ["subtasks", "bulk", taskIds] as const;
 
 type BulkSubtasksMap = Record<string, Subtask[]>;

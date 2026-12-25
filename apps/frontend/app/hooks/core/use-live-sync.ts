@@ -25,6 +25,7 @@ const LIVE_ROOTS = new Set([
     "habits",
     "sections",
     "subtasks",
+    "notes",
     "settings",
 ]);
 const PING_MS = 45_000;
