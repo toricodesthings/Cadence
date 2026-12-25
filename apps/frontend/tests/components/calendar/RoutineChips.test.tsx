@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "@cadence/contracts/task";
 import { RoutineBadge, RoutineRow, RoutineStrip } from "../../../app/components/calendar/RoutineChips";
-import { CalendarChipActionsContext, CalendarHoverContext } from "../../../app/components/calendar/CalendarItem";
+import { CalendarChipActionsContext, hoveredSeries } from "../../../app/components/calendar/CalendarItem";
 import { Provider } from "../../../app/components/primitives/Tooltip";
 import type { TimedPointLayout } from "../../../app/lib/utils/calendar/calendar-utils";
 
@@ -32,15 +32,16 @@ const layout = (points: [Task, ...Task[]], marker: "row" | "badge" = "badge"): T
     column: 0,
     columns: 1,
 });
-const wrap = (ui: React.ReactNode, resolveRoutine = vi.fn(), series: string | null = null) => (
+const wrap = (ui: React.ReactNode, resolveRoutine = vi.fn()) => (
     <Provider>
-        <CalendarChipActionsContext.Provider value={{ resolveRoutine }}>
-            <CalendarHoverContext.Provider value={{ series, setSeries: vi.fn() }}>{ui}</CalendarHoverContext.Provider>
-        </CalendarChipActionsContext.Provider>
+        <CalendarChipActionsContext.Provider value={{ resolveRoutine }}>{ui}</CalendarChipActionsContext.Provider>
     </Provider>
 );
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+    vi.clearAllMocks();
+    hoveredSeries.set(null);
+});
 describe("routine calendar interactions", () => {
     it("keeps badge check-off separate from its visible in-place details action and menu", () => {
         const task = routine("Medication"),
@@ -84,10 +85,9 @@ describe("routine calendar interactions", () => {
                     <RoutineBadge layout={layout([done])} onSelect={vi.fn()} tipSide="right" />
                     <RoutineStrip tasks={[done, other]} onSelect={vi.fn()} />
                 </>,
-                vi.fn(),
-                "done",
             ),
         );
+        act(() => hoveredSeries.set("done"));
         const items = [...container.querySelectorAll<HTMLElement>("[data-task-chip]")];
         expect(items.map((item) => item.style.opacity)).toEqual(["0.5", "0.5", "0.6"]);
         expect(items[0].className).toContain("ring-1");

@@ -4,7 +4,7 @@ import type { Task } from "@cadence/contracts/task";
 import {
     CalendarItem,
     useCalendarItemPresentation,
-    CalendarHoverContext,
+    hoveredSeries,
 } from "../../../app/components/calendar/CalendarItem";
 import { Provider } from "../../../app/components/primitives/Tooltip";
 
@@ -69,20 +69,20 @@ describe("shared calendar presentation", () => {
             { ...past, id: "fixed", title: "Fixed", isHabit: false, interactionMode: "timetable" },
             { ...past, id: "owed", title: "Owed", isHabit: false, interactionMode: "task" },
         ] as Task[];
-        const ui = (series: string | null) => (
-            <CalendarHoverContext.Provider value={{ series, setSeries: vi.fn() }}>
+        render(
+            <>
                 {items.map((item) => (
                     <Presentation key={item.id} task={item} />
                 ))}
-            </CalendarHoverContext.Provider>
+            </>,
         );
-        const { rerender } = render(ui(null));
         expect(screen.getByTestId("Medication").style.opacity).toBe("0.7");
         expect(screen.getByTestId("Fixed").style.opacity).toBe("0.7");
         expect(screen.getByTestId("Owed").style.opacity).toBe("1");
-        rerender(ui("other"));
+        act(() => hoveredSeries.set("other"));
         expect(screen.getByTestId("Medication").style.opacity).toBe("0.5");
         expect(screen.getByTestId("Fixed").style.opacity).toBe("0.5");
         expect(screen.getByTestId("Owed").style.opacity).toBe("0.6");
+        act(() => hoveredSeries.set(null));
     });
 });

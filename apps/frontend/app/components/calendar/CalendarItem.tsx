@@ -1,6 +1,7 @@
 import {
     createContext,
     useContext,
+    useSyncExternalStore,
     useEffect,
     type ButtonHTMLAttributes,
     type CSSProperties,
@@ -27,6 +28,7 @@ import { formatChipTime, formatShortDateLabel } from "../../lib/utils/date-forma
 import { weekdayName } from "../../lib/utils/calendar/calendar-math";
 import { getUserZone } from "../../lib/utils/user-zone";
 import { routineTone } from "../../lib/utils/habits";
+import { createExternalStore } from "../../lib/utils/external-store";
 
 export interface CalendarChipActions {
     complete?: (task: Task) => void;
@@ -36,10 +38,7 @@ export interface CalendarChipActions {
     openInRoutines?: (habitId: string) => void;
 }
 export const CalendarChipActionsContext = createContext<CalendarChipActions>({});
-export const CalendarHoverContext = createContext<{
-    series: string | null;
-    setSeries: (series: string | null) => void;
-}>({ series: null, setSeries: () => {} });
+export const hoveredSeries = createExternalStore<string | null>(null);
 
 export function seriesKeyOf(task: Task): string {
     return (task.isHabit ? parseVirtualHabitId(task.id)?.habitId : null) ?? getTaskSeriesId(task);
@@ -54,13 +53,17 @@ export function calendarTone(task: Task): string {
 }
 
 export function useCalendarItemPresentation(tasks: readonly Task[]) {
-    const { series } = useContext(CalendarHoverContext);
+    const hover = useSyncExternalStore(hoveredSeries.subscribe, () => {
+        const series = hoveredSeries.get();
+        if (series === null) return "none";
+        return tasks.some((task) => seriesKeyOf(task) === series) ? "match" : "other";
+    });
     const done = tasks.every((task) => task.state === "COMPLETE");
     const past = tasks.every(
         (task) => scheduleKind(task) !== "task" && task.scheduledStart && itemEnd(task).getTime() < Date.now(),
     );
-    const matching = series !== null && tasks.some((task) => seriesKeyOf(task) === series);
-    const dim = series !== null && !matching;
+    const matching = hover === "match";
+    const dim = hover === "other";
     const opacity = Math.max(0.5, (done ? 0.5 : past ? 0.7 : 1) * (dim ? 0.6 : 1));
     return {
         className: matching ? "ring-1 ring-[var(--calendar-tone)]" : "",
@@ -136,14 +139,13 @@ function chipKindLine(task: Task) {
 }
 
 function ChipHoverCard({ task, tasks }: { task: Task; tasks: readonly Task[] }) {
-    const { setSeries } = useContext(CalendarHoverContext);
     const { data: projects } = useProjects();
     const sections = useAllSections(task.projectId && task.sectionId ? [task.projectId] : []);
     const key = seriesKeyOf(task);
     useEffect(() => {
-        setSeries(key);
-        return () => setSeries(null);
-    }, [key, setSeries]);
+        hoveredSeries.set(key);
+        return () => hoveredSeries.set(null);
+    }, [key]);
     const kindLine = chipKindLine(task);
     const repeat = getTaskRecurrenceSummary(task)?.cadenceLabel;
     const list = projects?.find((project) => project.id === task.projectId)?.name;

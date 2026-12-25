@@ -1,6 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { TimeGutter } from "./TimeGutter";
-import { CalendarHoverContext } from "./CalendarItem";
 import { TimedCalendarColumn, useOpenAtHour, type TimelineProps } from "./TimedCalendarColumn";
 import { AllDayWeekLane } from "./AllDayWeekLane";
 import { Tip } from "../primitives";
@@ -133,9 +132,6 @@ export function WeekView({
     const todayStr = useToday();
     const scrollRef = useOpenAtHour(startHour);
 
-    const [hoveredSeries, setHoveredSeries] = useState<string | null>(null);
-    const hover = useMemo(() => ({ series: hoveredSeries, setSeries: setHoveredSeries }), [hoveredSeries]);
-
     const timedByDate = useMemo(() => {
         const map: Record<string, Task[]> = {};
         weekDates.forEach((ds) => {
@@ -145,63 +141,61 @@ export function WeekView({
     }, [weekDates, tasksByDate]);
 
     return (
-        <CalendarHoverContext.Provider value={hover}>
-            <div className="surface-card m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:m-3">
-                <div className="shrink-0 flex">
-                    <div className="w-14 shrink-0" />
-                    {weekDates.map((ds) => (
-                        <WeekDayHeader
-                            key={ds}
-                            ds={ds}
-                            isToday={ds === todayStr}
-                            holidays={holidaysByDate?.get(ds)}
-                            isBirthday={birthdayDate === ds}
-                            events={personalEventsByDate?.get(ds)}
-                        />
-                    ))}
-                </div>
-
-                <div className="shrink-0 flex border-b border-twilight-border/30">
-                    <div className="w-14 shrink-0 pr-2.5 pt-1">
-                        <span className="block text-right text-[10px] uppercase tracking-widest text-twilight-text-muted/90 select-none">
-                            All day
-                        </span>
-                    </div>
-                    <AllDayWeekLane
-                        weekDates={weekDates}
-                        tasksByDate={tasksByDate}
-                        todayStr={todayStr}
-                        activeDropPreview={activeDropPreview}
-                        onSelectTask={onSelectTask}
+        <div className="surface-card m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:m-3">
+            <div className="shrink-0 flex">
+                <div className="w-14 shrink-0" />
+                {weekDates.map((ds) => (
+                    <WeekDayHeader
+                        key={ds}
+                        ds={ds}
+                        isToday={ds === todayStr}
+                        holidays={holidaysByDate?.get(ds)}
+                        isBirthday={birthdayDate === ds}
+                        events={personalEventsByDate?.get(ds)}
                     />
+                ))}
+            </div>
+
+            <div className="shrink-0 flex border-b border-twilight-border/30">
+                <div className="w-14 shrink-0 pr-2.5 pt-1">
+                    <span className="block text-right text-[10px] uppercase tracking-widest text-twilight-text-muted/90 select-none">
+                        All day
+                    </span>
                 </div>
+                <AllDayWeekLane
+                    weekDates={weekDates}
+                    tasksByDate={tasksByDate}
+                    todayStr={todayStr}
+                    activeDropPreview={activeDropPreview}
+                    onSelectTask={onSelectTask}
+                />
+            </div>
 
-                <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20">
-                    <div className="flex" style={{ height: DAY_GRID_HEIGHT }}>
-                        <TimeGutter hourHeight={HOUR_HEIGHT} />
+            <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20">
+                <div className="flex" style={{ height: DAY_GRID_HEIGHT }}>
+                    <TimeGutter hourHeight={HOUR_HEIGHT} />
 
-                        {weekDates.map((ds, index) => {
-                            return (
-                                <div key={ds} className="relative flex-1 min-w-0">
-                                    <TimedCalendarColumn
-                                        className="border-l border-twilight-border/25"
-                                        dateStr={ds}
-                                        tasks={timedByDate[ds] ?? []}
-                                        isToday={ds === todayStr}
-                                        activeDropPreview={activeDropPreview}
-                                        draftPlacement={draftPlacement}
-                                        tipSide={index >= 5 ? "left" : "right"}
-                                        onSelectTask={onSelectTask}
-                                        onResizeTask={onResizeTask}
-                                        onGridClick={onGridClick}
-                                        onJumpToDay={onJumpToDay}
-                                    />
-                                </div>
-                            );
-                        })}
-                    </div>
+                    {weekDates.map((ds, index) => {
+                        return (
+                            <div key={ds} className="relative flex-1 min-w-0">
+                                <TimedCalendarColumn
+                                    className="border-l border-twilight-border/25"
+                                    dateStr={ds}
+                                    tasks={timedByDate[ds] ?? []}
+                                    isToday={ds === todayStr}
+                                    activeDropPreview={activeDropPreview}
+                                    draftPlacement={draftPlacement}
+                                    tipSide={index >= 5 ? "left" : "right"}
+                                    onSelectTask={onSelectTask}
+                                    onResizeTask={onResizeTask}
+                                    onGridClick={onGridClick}
+                                    onJumpToDay={onJumpToDay}
+                                />
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
-        </CalendarHoverContext.Provider>
+        </div>
     );
 }
