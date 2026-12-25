@@ -30,7 +30,8 @@ import { useAddTaskTag } from "../../hooks/tags/use-task-tags";
 import * as Popover from "../primitives/Popover";
 import { Button } from "../primitives/Button";
 import { DeadlinePickerPopover } from "./DeadlinePickerPopover";
-import { addDays } from "@cadence/domain/time";
+import { addDays, type LocalDate } from "@cadence/domain/time";
+import { nextMonday } from "../../lib/utils/date-format";
 import { today } from "../../lib/utils/user-zone";
 import type { ScheduleUpdates } from "./QuickScheduleSurface";
 import { PickerChoice } from "./QuickAddActionTray";
@@ -95,12 +96,8 @@ export function FloatingActionBar() {
         batchReschedule.mutate({ taskIds: selectedArray, ...when }, { onSuccess: clearSelection });
     };
 
-    const handleQuickReschedule = (daysFromNow: number) => {
-        batchReschedule.mutate(
-            { taskIds: selectedArray, date: addDays(today(), daysFromNow) },
-            { onSuccess: clearSelection },
-        );
-    };
+    const rescheduleTo = (date: LocalDate) =>
+        batchReschedule.mutate({ taskIds: selectedArray, date }, { onSuccess: clearSelection });
 
     const access = selectedArray.map((id) => {
         const projectId = lookupTask(id)?.projectId;
@@ -144,14 +141,14 @@ export function FloatingActionBar() {
 
                 <BarButton icon={Trash2} label="Trash" onClick={handleArchive} />
 
-                <BarButton icon={Sun} label="Today" onClick={() => handleQuickReschedule(0)} />
+                <BarButton icon={Sun} label="Today" onClick={() => rescheduleTo(today())} />
 
-                <BarButton icon={Sunrise} label="Tomorrow" onClick={() => handleQuickReschedule(1)} />
+                <BarButton icon={Sunrise} label="Tomorrow" onClick={() => rescheduleTo(addDays(today(), 1))} />
 
                 <BarButton
                     icon={ArrowRight}
                     label="Next week"
-                    onClick={() => handleQuickReschedule(7)}
+                    onClick={() => rescheduleTo(nextMonday(today()))}
                     className="hidden sm:flex"
                 />
 

@@ -1,3 +1,4 @@
+import { nextMonday } from "../../lib/utils/date-format";
 import { useContext, useRef, useState, type ReactNode } from "react";
 import {
     EllipsisVertical,
@@ -470,7 +471,7 @@ const PRESETS: Preset[] = [
         label: "Next week",
         icon: ArrowRight,
         outcome: "reschedule_next_week",
-        day: (now) => addDays(now, (8 - weekdayOf(now)) % 7 || 7),
+        day: nextMonday,
     },
     {
         label: "Weekend",

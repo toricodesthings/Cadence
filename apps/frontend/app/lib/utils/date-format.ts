@@ -1,5 +1,6 @@
 import {
     addDays,
+    weekdayOf,
     atLocal,
     blockEnd as blockEndInZone,
     dayOf,
@@ -192,3 +193,5 @@ export const nlpClock = (): NlpClock => ({
     now: wallTimeOf(new Date(), getUserZone()),
     weekStart: WEEK_START_NAME[_config.weekStartsOn],
 });
+
+export const nextMonday = (day: LocalDate) => addDays(day, (8 - weekdayOf(day)) % 7 || 7);
