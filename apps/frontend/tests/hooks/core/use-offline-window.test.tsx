@@ -186,6 +186,7 @@ describe("offline window background requests", () => {
         // Tomorrow's Today keys, so a saved workspace still covers the first screen the next morning.
         expect(filters("tasks")).toContainEqual({ state: "ACTIVE", effectiveOnOrBeforeDate: "2026-03-26" });
         expect(filters("habits")).toContainEqual({ start: "2026-03-26", end: "2026-03-26" });
+        expect(filters("tasks")).toContainEqual({ range: { from: "2026-03-26", to: "2026-03-26" } });
         expect(JSON.stringify(filters("habits"))).not.toMatch(/timezone|T\d\d:/);
         unmount();
         queryClient.clear();

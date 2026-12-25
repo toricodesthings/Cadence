@@ -8,6 +8,7 @@ import { useSettings } from "./use-settings";
 import { STALE_TIMES } from "../../lib/api/query-keys";
 import { prefetchTaskBatch } from "../../lib/api/task-batch";
 import { habitsRangeQueryOptions } from "../habits/use-habits";
+import { tasksQueryOptions } from "../tasks/use-tasks";
 import { inboxQueryOptions } from "../inbox/use-inbox";
 import { projectsQueryOptions } from "../projects/use-projects";
 import { tagsQueryOptions } from "../tags/use-tags";
@@ -59,6 +60,7 @@ export function useOfflineWindow() {
                 ...weeks.map((day) => habitsRangeQueryOptions(client, getWeekDateRange(day))),
                 ...routineWeeks.map((days) => habitsRangeQueryOptions(client, { start: days[0], end: days[6] })),
                 habitsRangeQueryOptions(client, monthRange(today)),
+                tasksQueryOptions(client, { range: { from: addDays(today, 1), to: addDays(today, 1) } }),
                 inboxQueryOptions(client),
                 projectsQueryOptions(client),
                 tagsQueryOptions(client),
