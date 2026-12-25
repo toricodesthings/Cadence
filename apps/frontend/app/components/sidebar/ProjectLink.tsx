@@ -1,6 +1,6 @@
 import { PlainNavCount } from "./PlainNavCount";
 import { EditListDialog } from "../shared/EditListDialog";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { EllipsisVertical, Pencil, Trash2, Users } from "lucide-react";
 import type { Project } from "@cadence/contracts/project";
@@ -56,6 +56,32 @@ export function ProjectLink({ id, label, color, href, emoji, count, project, ava
         if (active) navigate("/");
     };
 
+    const actions = [
+        ...(project
+            ? [{ key: "share", icon: Users, label: shareLabel, long: shareLabel, run: openShare, danger: false }]
+            : []),
+        ...(owner
+            ? [
+                  {
+                      key: "rename",
+                      icon: Pencil,
+                      label: "Rename",
+                      long: "Rename / Edit",
+                      run: openRename,
+                      danger: false,
+                  },
+                  {
+                      key: "delete",
+                      icon: Trash2,
+                      label: "Delete",
+                      long: "Delete list",
+                      run: handleDelete,
+                      danger: true,
+                  },
+              ]
+            : []),
+    ];
+
     return (
         <>
             {owner && (
@@ -107,59 +133,34 @@ export function ProjectLink({ id, label, color, href, emoji, count, project, ava
                                 </button>
                             </DropdownMenu.Trigger>
                             <DropdownMenu.Content align="end" side="right">
-                                {project && (
-                                    <DropdownMenu.Item className="text-[13px]" onSelect={openShare}>
-                                        <Users size={12} aria-hidden="true" />
-                                        {shareLabel}
-                                    </DropdownMenu.Item>
-                                )}
-                                {owner && (
-                                    <>
-                                        <DropdownMenu.Item className="text-[13px]" onSelect={openRename}>
-                                            <Pencil size={12} aria-hidden="true" />
-                                            Rename
-                                        </DropdownMenu.Item>
-                                        <DropdownMenu.Separator />
+                                {actions.map(({ key, icon: Icon, label, run, danger }) => (
+                                    <Fragment key={key}>
+                                        {danger && <DropdownMenu.Separator />}
                                         <DropdownMenu.Item
-                                            className="text-[13px] text-feedback-error focus:text-feedback-error focus:bg-feedback-error/10"
-                                            onSelect={handleDelete}
+                                            className={`text-[13px] ${danger ? "text-feedback-error focus:text-feedback-error focus:bg-feedback-error/10" : ""}`}
+                                            onSelect={run}
                                         >
-                                            <Trash2 size={12} aria-hidden="true" />
-                                            Delete
+                                            <Icon size={12} aria-hidden="true" />
+                                            {label}
                                         </DropdownMenu.Item>
-                                    </>
-                                )}
+                                    </Fragment>
+                                ))}
                             </DropdownMenu.Content>
                         </DropdownMenu.Root>
                     </div>
                 </ContextMenu.Trigger>
                 <ContextMenu.Content>
-                    {project && (
-                        <ContextMenu.Item onSelect={openShare}>
-                            <div className="flex items-center gap-2">
-                                <Users size={16} />
-                                <span>{shareLabel}</span>
-                            </div>
-                        </ContextMenu.Item>
-                    )}
-                    {owner && (
-                        <>
-                            <ContextMenu.Item onSelect={openRename}>
+                    {actions.map(({ key, icon: Icon, long, run, danger }) => (
+                        <Fragment key={key}>
+                            {danger && <ContextMenu.Separator />}
+                            <ContextMenu.Item variant={danger ? "danger" : undefined} onSelect={run}>
                                 <div className="flex items-center gap-2">
-                                    <Pencil size={16} />
-                                    <span>Rename / Edit</span>
-                                    <kbd className="ml-auto text-[10px] opacity-40 font-mono">e</kbd>
+                                    <Icon size={16} />
+                                    <span>{long}</span>
                                 </div>
                             </ContextMenu.Item>
-                            <ContextMenu.Separator />
-                            <ContextMenu.Item variant="danger" onSelect={handleDelete}>
-                                <div className="flex items-center gap-2">
-                                    <Trash2 size={16} />
-                                    <span>Delete list</span>
-                                </div>
-                            </ContextMenu.Item>
-                        </>
-                    )}
+                        </Fragment>
+                    ))}
                 </ContextMenu.Content>
             </ContextMenu.Root>
         </>
