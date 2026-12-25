@@ -15,7 +15,6 @@ export const listPeopleQuery = (client: ApiClient, project: Project | undefined)
     queryOptions({
         queryKey: queryKeys.listPeople(project?.id ?? "", project ? memberIdsOf(project) : []),
         staleTime: STALE_TIMES.PEOPLE,
-        meta: { persist: false },
         queryFn: async () => {
             const res = await client.api.lists[":id"].people.$get({ param: { id: project!.id } });
             return unwrapResponse(res);

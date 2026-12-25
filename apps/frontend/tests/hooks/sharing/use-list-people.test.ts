@@ -15,7 +15,7 @@ vi.mock("../../../app/hooks/auth/use-authed-query", () => ({
 }));
 vi.mock("../../../app/hooks/projects/use-projects", () => ({ useProjects: () => ({ data: [] }) }));
 
-import { useListPeople } from "../../../app/hooks/sharing/use-list-people";
+import { listPeopleQuery, useListPeople } from "../../../app/hooks/sharing/use-list-people";
 
 describe("the people in a shared list", () => {
     it("shows a role the owner just changed, though the cached people still hold the old one", () => {
@@ -28,5 +28,9 @@ describe("the people in a shared list", () => {
         const { data } = useListPeople(project) as { data: { userId: string; role: string }[] };
         expect(data.find((person) => person.userId === BEN)?.role).toBe("edit");
         expect(data.find((person) => person.userId === OWNER)?.role).toBe("owner");
+    });
+
+    it("saves them with the workspace, so a warm start never waits on the network for faces", () => {
+        expect(listPeopleQuery({} as never, undefined).meta?.persist).not.toBe(false);
     });
 });
