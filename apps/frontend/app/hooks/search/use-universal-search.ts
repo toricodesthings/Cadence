@@ -436,12 +436,5 @@ export function useUniversalSearch(rawQuery: string, enabled: boolean) {
         return grouped;
     }, [query, indexed]);
 
-    const allResults = useMemo(
-        () =>
-            Object.values(results)
-                .flat()
-                .sort((a, b) => b.score - a.score),
-        [results],
-    );
-    return { results, allResults, query };
+    return { results, query };
 }

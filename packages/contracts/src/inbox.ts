@@ -6,7 +6,6 @@ export const inboxQuerySchema = z.object({ status: z.enum(["clarifying", "kept"]
 
 export const captureKindSchema = z.enum(["task", "thought", "reference", "unknown"]);
 export const captureStatusSchema = z.enum(["clarifying", "placed", "kept", "discarded"]);
-export const inboxAnalysisStatusSchema = z.enum(["pending", "parsed", "reviewed", "applied"]);
 
 export const insertInboxItemSchema = z.object({
     id: z.uuid().optional(),

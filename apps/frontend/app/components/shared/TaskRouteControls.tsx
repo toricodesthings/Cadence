@@ -177,7 +177,7 @@ export function TaskRouteControls({
     return (
         <div className="flex items-center gap-2">
             {focusViews}
-            <ControlsSheet routeKey={routeKey} title={title} sections={sections} />
+            <ControlsSheet title={title} sections={sections} />
         </div>
     );
 }

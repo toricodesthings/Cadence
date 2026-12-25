@@ -29,7 +29,7 @@ vi.mock("../../../app/components/assistant/widgets/card-lookups", () => ({
 }));
 
 function openMove() {
-    useTaskSelectionStore.getState().selectAll(["t1", "t2"]);
+    useTaskSelectionStore.setState({ selectedTaskIds: new Set(["t1", "t2"]) });
     render(
         <>
             <FloatingActionBar />

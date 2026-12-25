@@ -60,23 +60,6 @@ const FACT_COLUMNS = {
     conversationId: aiMemories.sourceConversationId,
 };
 
-export const toFact = (
-    row: Pick<FactRow, Exclude<keyof MemoryFact, "conversationId"> | "sourceConversationId">,
-): MemoryFact => ({
-    id: row.id,
-    kind: row.kind,
-    content: row.content,
-    saidOn: row.saidOn,
-    lastSeenOn: row.lastSeenOn,
-    seenCount: row.seenCount,
-    validThrough: row.validThrough,
-    source: row.source,
-    confidence: row.confidence,
-    sensitive: row.sensitive,
-    pinned: row.pinned,
-    conversationId: row.sourceConversationId,
-});
-
 const active = (userId: string) => and(eq(aiMemories.userId, userId), eq(aiMemories.status, "active"));
 
 const BASIC_SOURCES = ["explicit", "chat"] as const;
@@ -791,15 +774,6 @@ export interface ProfileLine {
     saidOn: string;
     sensitive: boolean;
     stale?: boolean;
-}
-
-export async function loadProfile(
-    tx: Tx,
-    userId: string,
-    today: string,
-    mode: MemoryMode | null,
-): Promise<ProfileLine[]> {
-    return (await loadProfileCoverage(tx, userId, today, mode)).lines;
 }
 
 type ProfileRow = Pick<FactRow, "id" | "content" | "saidOn" | "lastSeenOn" | "sensitive">;

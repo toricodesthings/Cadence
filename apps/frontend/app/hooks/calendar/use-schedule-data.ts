@@ -39,7 +39,7 @@ export function useScheduleData({
     todayIso: LocalDate;
     isPhone: boolean;
 }) {
-    const { y: year, m: month } = parseYMD(currentDate);
+    const { y: year } = parseYMD(currentDate);
     const isPhoneDay = isPhone && viewMode === "day";
     const { data: userSettings } = useSettings();
     const { weekStartsOn, calendarClutter, birthday } = scheduleSettings(userSettings);
@@ -58,7 +58,7 @@ export function useScheduleData({
         return isoDay(year, m, Math.min(d, getDaysInMonth(year, m)));
     }, [birthday, year]);
 
-    const personalEvents = usePersonalEvents(year, month);
+    const personalEvents = usePersonalEvents(year);
 
     const personalEventsByDateRecord = useMemo<
         Record<string, import("@cadence/contracts/personal-event").PersonalEvent[]>

@@ -40,7 +40,7 @@ interface ClarifySheetProps {
     onDetailModeChange?: (mode: "peek" | "focus") => void;
 }
 function dismissedIdsOf(item: InboxItem) {
-    return (item.analysis?.dismissedEntityIds ?? []) as string[];
+    return item.analysis?.dismissedEntityIds ?? [];
 }
 
 function useThoughtPlacement(item: InboxItem) {

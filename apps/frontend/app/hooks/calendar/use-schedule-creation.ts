@@ -10,7 +10,6 @@ interface ScheduleCreationState {
     tab: "task" | "event";
     draftPlacement: { dateStr: LocalDate; startMinute: number; endMinute: number } | null;
 }
-const anchor = () => ({ anchorX: window.innerWidth / 2, anchorY: 140 });
 
 export function useScheduleCreation(currentDate: LocalDate) {
     const [popover, setPopover] = useState<ScheduleCreationState | null>(null);
@@ -34,7 +33,6 @@ export function useScheduleCreation(currentDate: LocalDate) {
                 startHour: hour,
                 startMinute: minute,
                 durationMinutes: minutes,
-                ...anchor(),
             },
         });
     }, []);
@@ -49,7 +47,6 @@ export function useScheduleCreation(currentDate: LocalDate) {
                     date: currentDate,
                     startHour: Math.min(23, hour + 1),
                     startMinute: 0,
-                    ...anchor(),
                 },
             }));
         },

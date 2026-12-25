@@ -54,7 +54,7 @@ export function removedReason(removed: string[]): string | undefined {
 
 type ShellProps = Omit<
     ComponentProps<typeof ProposalCard>,
-    "state" | "resolving" | "writeError" | "resolvedCommitted" | "resolvedText" | "onPrimary" | "onDecline"
+    "state" | "resolving" | "resolvedCommitted" | "resolvedText" | "onPrimary" | "onDecline"
 >;
 
 export function ApprovalCard({

@@ -14,7 +14,7 @@ beforeEach(() => {
 describe("schedule creation", () => {
     it("opens an event context action on Event without a task draft, then restores Task for a grid click", () => {
         const { result } = renderHook(() => useScheduleCreation("2026-11-02"));
-        const info = { date: "2026-11-02", startHour: 9, startMinute: 30, anchorX: 100, anchorY: 140 };
+        const info = { date: "2026-11-02", startHour: 9, startMinute: 30 };
         act(() => result.current.handleGridClick({ ...info, tab: "event" }));
         expect(result.current.popover).toMatchObject({ tab: "event", info, draftPlacement: null });
         act(() => result.current.handleGridClick(info));
@@ -27,8 +27,6 @@ describe("schedule creation", () => {
                 date: "2026-11-02",
                 startHour: 9,
                 startMinute: 30,
-                anchorX: 100,
-                anchorY: 140,
             }),
         );
         expect(result.current.popover).toMatchObject({

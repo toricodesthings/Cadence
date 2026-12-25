@@ -1,60 +1,9 @@
 import type { AppContext } from "./types";
 import { tracing } from "cloudflare:workers";
 import { routePath } from "hono/route";
-import { logger, hashIdentifier, shorten, issuesFromError, type IssueSummary, type LogLevel } from "./log";
+import { logger, hashIdentifier, issuesFromError, type IssueSummary, type LogLevel } from "./log";
 
 const REQUEST_ID_HEADER = "x-request-id";
-
-const QUERY_SUMMARY_KEYS = new Set([
-    "state",
-    "projectId",
-    "priority",
-    "isPinned",
-    "effort",
-    "archived",
-    "limit",
-    "offset",
-]);
-
-const JSON_SUMMARY_KEYS = new Set([
-    "state",
-    "projectId",
-    "priority",
-    "isPinned",
-    "archived",
-    "status",
-    "orderIndex",
-    "taskIds",
-]);
-
-const PARAM_SUMMARY_KEYS = new Set(["id", "tagId"]);
-
-function summarizeValue(key: string, value: unknown) {
-    if (value === undefined) return undefined;
-
-    if (typeof value === "string") {
-        if (key === "title") return value.length;
-        return shorten(value);
-    }
-
-    if (Array.isArray(value)) {
-        return value.length;
-    }
-
-    return value;
-}
-
-function sanitizeRecord(data: Record<string, unknown>, allowedKeys: Set<string>) {
-    const summary: Record<string, unknown> = {};
-
-    for (const [key, value] of Object.entries(data)) {
-        if (!allowedKeys.has(key)) continue;
-        const nextKey = key === "taskIds" ? "taskIdsCount" : key;
-        summary[nextKey] = summarizeValue(key, value);
-    }
-
-    return summary;
-}
 
 function levelForStatus(status: number): LogLevel {
     if (status >= 500) return "error";
@@ -135,12 +84,8 @@ export function createRequestContext() {
     };
 }
 
-export async function logValidationFailure(c: AppContext, target: string, issues: IssueSummary[], rawData: unknown) {
+export async function logValidationFailure(c: AppContext, target: string, issues: IssueSummary[]) {
     const requestId = getRequestId(c);
-    const record = rawData && typeof rawData === "object" ? (rawData as Record<string, unknown>) : {};
-    const allowedKeys =
-        target === "json" ? JSON_SUMMARY_KEYS : target === "param" ? PARAM_SUMMARY_KEYS : QUERY_SUMMARY_KEYS;
-
     markLogged(c);
     logger.warn("http", "validation_failed", {
         ...(await baseLogFields(c, requestId)),
@@ -148,7 +93,6 @@ export async function logValidationFailure(c: AppContext, target: string, issues
         errorCode: "INVALID_REQUEST",
         issues,
         target,
-        input: sanitizeRecord(record, allowedKeys),
     });
 }
 

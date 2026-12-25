@@ -1,12 +1,8 @@
 import { useState } from "react";
-import { ChipScroller } from "./ChipScroller";
 import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { ChevronLeft, ChevronRight, EllipsisVertical } from "lucide-react";
-import { useShellMode } from "../../hooks/ui/use-shell-mode";
-import { useDeviceValue } from "../../hooks/ui/use-device-flag";
 import { Tip } from "../primitives/Tooltip";
 import * as Popover from "../primitives/Popover";
-import * as Dialog from "../primitives/Dialog";
 
 export interface ControlsSheetSection {
     id: string;
@@ -17,12 +13,10 @@ export interface ControlsSheetSection {
 }
 
 interface ControlsSheetProps {
-    routeKey: string;
     title: string;
     description?: string;
     sections: ControlsSheetSection[];
     triggerLabel?: string;
-    triggerClassName?: string;
 }
 
 const SECTION_LABEL = "px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-twilight-text-muted";
@@ -61,130 +55,65 @@ function sectionList(description: string | undefined, sections: ControlsSheetSec
     );
 }
 
-export function ControlsSheet({
-    routeKey,
-    title,
-    description,
-    sections,
-    triggerLabel = "Page options",
-    triggerClassName = "",
-}: ControlsSheetProps) {
-    const shell = useShellMode();
+export function ControlsSheet({ title, description, sections, triggerLabel = "Page options" }: ControlsSheetProps) {
     const [open, setOpen] = useState(false);
-    const [persisted, setActiveSectionId] = useDeviceValue(`cadence-controls-sheet:${routeKey}`);
     const [drillId, setDrillId] = useState<string | null>(null);
     const reduceMotion = useReducedMotionConfig();
 
-    const activeSection = sections.find((section) => section.id === persisted) ?? sections[0];
-
-    if (shell.isCompact) {
-        const drillSection = sections.find((section) => section.id === drillId);
-        const duration = reduceMotion ? 0 : 0.18;
-        const slide = (from: number) =>
-            reduceMotion
-                ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
-                : { initial: { opacity: 0, x: from }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -from } };
-
-        return (
-            <Popover.Root
-                open={open}
-                onOpenChange={(next) => {
-                    setOpen(next);
-                    if (!next) setDrillId(null);
-                }}
-            >
-                <Tip label={triggerLabel}>
-                    <Popover.Trigger asChild>
-                        <button type="button" className="mobile-icon-button" aria-label={triggerLabel}>
-                            <EllipsisVertical size={20} aria-hidden="true" />
-                        </button>
-                    </Popover.Trigger>
-                </Tip>
-
-                <Popover.Content
-                    side="bottom"
-                    align="end"
-                    aria-label={title}
-                    className="w-[min(20rem,calc(100vw-1.5rem))] max-h-[70dvh] overflow-y-auto overscroll-contain p-3"
-                >
-                    <AnimatePresence initial={false} mode="wait">
-                        {drillSection ? (
-                            <motion.div
-                                key={drillSection.id}
-                                {...slide(18)}
-                                transition={{ duration }}
-                                className="space-y-2"
-                            >
-                                <button
-                                    type="button"
-                                    onClick={() => setDrillId(null)}
-                                    className="touch-target flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-twilight-text hover:bg-wash/[0.05]"
-                                >
-                                    <ChevronLeft size={18} aria-hidden="true" />
-                                    {drillSection.label}
-                                </button>
-                                <div className="px-1 pb-1">{drillSection.content}</div>
-                            </motion.div>
-                        ) : (
-                            <motion.div key="root" {...slide(-18)} transition={{ duration }} className="space-y-3">
-                                {sectionList(description, sections, setDrillId)}
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </Popover.Content>
-            </Popover.Root>
-        );
-    }
+    const drillSection = sections.find((section) => section.id === drillId);
+    const duration = reduceMotion ? 0 : 0.18;
+    const slide = (from: number) =>
+        reduceMotion
+            ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+            : { initial: { opacity: 0, x: from }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -from } };
 
     return (
-        <Dialog.Dialog open={open} onOpenChange={setOpen}>
-            <Dialog.DialogTrigger asChild>
-                <button
-                    type="button"
-                    className={[
-                        "touch-target inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-twilight-border/45 bg-wash/[0.03] px-4 text-sm font-medium text-twilight-text-soft",
-                        "hover:bg-wash/[0.06] hover:text-twilight-text",
-                        triggerClassName,
-                    ]
-                        .join(" ")
-                        .trim()}
-                >
-                    <EllipsisVertical size={15} aria-hidden="true" />
-                    {triggerLabel}
-                </button>
-            </Dialog.DialogTrigger>
+        <Popover.Root
+            open={open}
+            onOpenChange={(next) => {
+                setOpen(next);
+                if (!next) setDrillId(null);
+            }}
+        >
+            <Tip label={triggerLabel}>
+                <Popover.Trigger asChild>
+                    <button type="button" className="mobile-icon-button" aria-label={triggerLabel}>
+                        <EllipsisVertical size={20} aria-hidden="true" />
+                    </button>
+                </Popover.Trigger>
+            </Tip>
 
-            <Dialog.DialogContent size="xl" className="gap-0 overflow-hidden p-0">
-                <div className="border-b border-twilight-border/50 px-5 pb-4 pt-5">
-                    <Dialog.DialogHeader className="space-y-1 text-left">
-                        <Dialog.DialogTitle>{title}</Dialog.DialogTitle>
-                        {description ? <Dialog.DialogDescription>{description}</Dialog.DialogDescription> : null}
-                    </Dialog.DialogHeader>
-
-                    {sections.length > 1 ? (
-                        <ChipScroller className="mt-4 pb-1">
-                            {sections.map((section) => (
-                                <button
-                                    key={section.id}
-                                    type="button"
-                                    onClick={() => setActiveSectionId(section.id)}
-                                    className={`touch-target inline-flex min-h-10 shrink-0 items-center rounded-2xl border px-3.5 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
-                                        activeSection?.id === section.id
-                                            ? "border-accent-primary/30 bg-accent-primary/14 text-accent-primary"
-                                            : "border-twilight-border/45 bg-wash/[0.03] text-twilight-text-soft"
-                                    }`}
-                                >
-                                    {section.label}
-                                </button>
-                            ))}
-                        </ChipScroller>
-                    ) : null}
-                </div>
-
-                <div className="max-h-[min(70svh,36rem)] overflow-y-auto px-5 py-5 scrollbar-thin">
-                    {activeSection?.content}
-                </div>
-            </Dialog.DialogContent>
-        </Dialog.Dialog>
+            <Popover.Content
+                side="bottom"
+                align="end"
+                aria-label={title}
+                className="w-[min(20rem,calc(100vw-1.5rem))] max-h-[70dvh] overflow-y-auto overscroll-contain p-3"
+            >
+                <AnimatePresence initial={false} mode="wait">
+                    {drillSection ? (
+                        <motion.div
+                            key={drillSection.id}
+                            {...slide(18)}
+                            transition={{ duration }}
+                            className="space-y-2"
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setDrillId(null)}
+                                className="touch-target flex min-h-11 w-full items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-twilight-text hover:bg-wash/[0.05]"
+                            >
+                                <ChevronLeft size={18} aria-hidden="true" />
+                                {drillSection.label}
+                            </button>
+                            <div className="px-1 pb-1">{drillSection.content}</div>
+                        </motion.div>
+                    ) : (
+                        <motion.div key="root" {...slide(-18)} transition={{ duration }} className="space-y-3">
+                            {sectionList(description, sections, setDrillId)}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </Popover.Content>
+        </Popover.Root>
     );
 }

@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, X, CircleAlert, LoaderCircle, Plus, Minus, type LucideIcon } from "lucide-react";
+import { Check, X, LoaderCircle, Plus, Minus, type LucideIcon } from "lucide-react";
 import type { Tag } from "@cadence/contracts/tag";
 import { resolveTagColor } from "../../../lib/utils/color-resolver";
 import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
@@ -7,7 +7,7 @@ import { Button, type ButtonVariant } from "../../primitives/Button";
 import { Skeleton } from "../../primitives/Skeleton";
 import { EASE_OUT_EXPO } from "../../../lib/constants/motion";
 
-export type ProposalCardState = "input-streaming" | "input-available" | "resolving" | "output-available";
+export type ProposalCardState = "input-streaming" | "input-available" | "output-available";
 
 export type CardTone = "accent" | "danger" | "success";
 
@@ -67,7 +67,6 @@ function ProposalBody({
     primaryVariant,
     declineLabel,
     resolving,
-    writeError,
     onPrimary,
     onDecline,
 }: {
@@ -80,7 +79,6 @@ function ProposalBody({
     primaryVariant: ButtonVariant;
     declineLabel: string;
     resolving?: boolean;
-    writeError?: string | null;
     onPrimary?: () => void;
     onDecline?: () => void;
 }) {
@@ -94,13 +92,6 @@ function ProposalBody({
             </div>
 
             <div className="space-y-2 text-xs text-twilight-text-soft">{children}</div>
-
-            {writeError ? (
-                <p className="mt-2.5 flex items-center gap-1 text-[11px] text-feedback-error">
-                    <CircleAlert size={12} className="shrink-0" />
-                    {writeError}
-                </p>
-            ) : null}
 
             <div className="mt-3 flex gap-2">
                 <Button
@@ -118,7 +109,7 @@ function ProposalBody({
                     ) : (
                         <>
                             {PrimaryGlyph ? <PrimaryGlyph size={12} /> : null}
-                            {writeError ? "Try again" : primaryLabel}
+                            {primaryLabel}
                         </>
                     )}
                 </Button>
@@ -148,7 +139,6 @@ export function ProposalCard({
     primaryVariant = "cardPrimary",
     declineLabel = "Not now",
     resolving,
-    writeError,
     resolvedCommitted,
     resolvedText,
     onPrimary,
@@ -165,7 +155,6 @@ export function ProposalCard({
     primaryVariant?: ButtonVariant;
     declineLabel?: string;
     resolving?: boolean;
-    writeError?: string | null;
     resolvedCommitted?: boolean;
     resolvedText?: string;
     onPrimary?: () => void;
@@ -209,7 +198,6 @@ export function ProposalCard({
                             primaryVariant={primaryVariant}
                             declineLabel={declineLabel}
                             resolving={resolving}
-                            writeError={writeError}
                             onPrimary={onPrimary}
                             onDecline={onDecline}
                         >

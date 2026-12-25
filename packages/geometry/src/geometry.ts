@@ -40,28 +40,6 @@ export function polyline(points: readonly Pt[]): string {
     return points.map(([x, y], i) => `${i ? "L" : "M"}${pt(x, y)}`).join("");
 }
 
-export function quadChain(start: Pt, control: Pt, ends: readonly Pt[], step: number): Pt[] {
-    const out: Pt[] = [start];
-    let p0: Pt = start;
-    let c: Pt = control;
-    ends.forEach((p1, i) => {
-        if (i > 0) c = [2 * p0[0] - c[0], 2 * p0[1] - c[1]];
-        const dx = p1[0] - p0[0];
-        const dy = p1[1] - p0[1];
-        const n = Math.max(2, Math.round(Math.sqrt(dx * dx + dy * dy) / step));
-        for (let k = 1; k <= n; k++) {
-            const t = k / n;
-            const u = 1 - t;
-            out.push([
-                u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0],
-                u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1],
-            ]);
-        }
-        p0 = p1;
-    });
-    return out;
-}
-
 export function smoothThrough(keys: readonly Pt[], n: number): Pt[] {
     const out: Pt[] = [keys[0]];
     for (let i = 0; i < keys.length - 1; i++) {

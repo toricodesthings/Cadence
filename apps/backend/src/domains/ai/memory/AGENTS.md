@@ -8,7 +8,7 @@ Part of the AI domain: see `apps/backend/AGENTS.md` and `../AGENTS.md` for assis
 - **Facts (`ai_memories`):** `halfvec(512)` exact per-user scan (no ANN), generated `search` tsvector, and `content_hash` (unique among active rows; forgotten rows stay as tombstones).
   - Single read predicate `usableBy(userId, mode)` (`memory-store.ts`): Full reads all active facts, Basic reads only `explicit`/`chat` outside `FULL_ONLY_KINDS`.
   - Full facts stay stored, unused, until Full returns.
-- **Turn reads:** `loadProfile` (2,000-char budget; never patterns/durations) and `recallFacts` (hybrid FTS + cosine RRF k=60; skipped when `loadProfileCoverage` shows full coverage or on bare commands; never hold a DB transaction during HTTP).
+- **Turn reads:** `loadProfileCoverage` (2,000-char budget; never patterns/durations) and `recallFacts` (hybrid FTS + cosine RRF k=60; skipped when `loadProfileCoverage` shows full coverage or on bare commands; never hold a DB transaction during HTTP).
   - Replayed `recall`/`search_past_chats` results redact disallowed facts (`redactMemoryReads`) without mutating history.
 - **Tools (`isMemoryTool`, gated on memory on):** `remember` writes immediately with Undo (≤ 50/day/person, checked before model call; within `FORGOTTEN_DISTANCE` 0.15 of a forgotten same-kind fact returns `kept`), `recall`, and `search_past_chats` (FTS over `ai_messages.search_text`, never embedded).
 - **Learning & forget (`learn.ts`, `MEMORY_QUEUE`):** chats idle 10 min read from `metadata.memoryCursor` (≤ 6k tokens, `extract.md` → `candidates.ts` → `consolidate.ts`).

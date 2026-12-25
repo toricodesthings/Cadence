@@ -161,7 +161,6 @@ export function useNotificationCenter() {
     const { data: settings } = useSettings();
     const notif = settings?.notifications;
     const prefs = useMemo(() => ({ ...SETTINGS_DEFAULTS.notifications, ...notif }), [notif]);
-    const { quietHoursEnabled, quietHoursStart, quietHoursEnd } = prefs;
     const bundleMissedHabits = notif?.bundleMissedRoutinePrompts !== false;
     const { enabled: eventsEnabled, items: eventItems } = usePersonalEvents(new Date().getFullYear());
     const notifiedEvents = useMemo(() => (eventsEnabled ? eventItems : []), [eventsEnabled, eventItems]);
@@ -390,6 +389,5 @@ export function useNotificationCenter() {
         dismissMany,
         defer,
         allNotifications,
-        quietHoursActive: quietHoursEnabled && !!quietHoursStart && !!quietHoursEnd,
     };
 }

@@ -50,17 +50,11 @@ describe("request logging", () => {
         expect(info).not.toHaveBeenCalled();
     });
 
-    it("emits structured validation logs with redacted summaries", async () => {
+    it("emits structured validation logs without request input", async () => {
         const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
         const ctx = createFakeContext();
 
-        await logValidationFailure(ctx, "json", [{ code: "invalid_type", message: "Expected string", path: "state" }], {
-            title: "Do not leak me",
-            taskIds: ["a", "b", "c"],
-            scheduledStart: "2026-03-10",
-            state: "ACTIVE",
-            Authorization: "Bearer secret",
-        });
+        await logValidationFailure(ctx, "json", [{ code: "invalid_type", message: "Expected string", path: "state" }]);
 
         expect(warnSpy).toHaveBeenCalledTimes(1);
         const payload = warnSpy.mock.calls[0][0] as Record<string, any>;
@@ -79,14 +73,6 @@ describe("request logging", () => {
         });
         expect(payload.userHash).toHaveLength(16);
         expect(payload.userHash).not.toBe("user-123");
-        expect(payload.input).toEqual({
-            taskIdsCount: 3,
-            state: "ACTIVE",
-        });
         expect(ctx.get("logged")).toBe(true);
-        expect(JSON.stringify(payload)).not.toContain("Bearer secret");
-        expect(JSON.stringify(payload)).not.toContain("Do not leak me");
-        expect(JSON.stringify(payload)).not.toContain("scheduledStart");
-        expect(JSON.stringify(payload)).not.toContain("2026-03-10");
     });
 });

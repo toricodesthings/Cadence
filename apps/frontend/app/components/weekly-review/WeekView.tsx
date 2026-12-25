@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { formatDuration } from "../../lib/utils/calendar/schedule-day";
 import { AnimatePresence, motion } from "framer-motion";
 import { CalendarClock, ChevronRight, Flag, Flame, Sun } from "lucide-react";
 import type { useWeekRoom } from "../../hooks/core/use-week-room";
@@ -19,12 +20,6 @@ import { RoutineMark } from "../habits/RoutineMark";
 
 type Day = ReturnType<typeof useWeekRoom>["room"][number];
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-
-function hm(minutes: number) {
-    const h = Math.floor(minutes / 60);
-    const m = Math.round(minutes % 60);
-    return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
-}
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -48,7 +43,7 @@ function DayTile({
 }) {
     const due = day.deadlines.length;
     const label = [
-        `${formatWeekdayLong(day.day)}, ${hm(day.openMinutes)} free`,
+        `${formatWeekdayLong(day.day)}, ${formatDuration(day.openMinutes)} free`,
         day.blocks.length && `${day.blocks.length} planned`,
         due && `${due} due`,
         day.routinesDue && plural(day.routinesDue, "routine"),
@@ -115,7 +110,7 @@ function FreeRing({ day, fullDay }: { day: Day; fullDay: number }) {
             </svg>
             <span className="flex flex-col items-center leading-none">
                 <span className="font-display text-xl font-semibold tabular-nums text-twilight-text">
-                    {hm(day.openMinutes)}
+                    {formatDuration(day.openMinutes)}
                 </span>
                 <span className="mt-1 text-xs text-twilight-text-soft">free</span>
             </span>
@@ -177,7 +172,7 @@ function DayPills({ day }: { day: Day }) {
         <div className="flex flex-wrap gap-1.5">
             {day.blocks.length ? (
                 <Pill icon={CalendarClock} tone="bg-accent-primary/12 text-accent-primary">
-                    {day.blocks.length} planned · {hm(day.bookedMinutes)}
+                    {day.blocks.length} planned · {formatDuration(day.bookedMinutes)}
                 </Pill>
             ) : null}
             {day.due.length ? (

@@ -53,8 +53,6 @@ export interface CalendarEventInfo {
     startMinute: number;
     isAllDay?: boolean;
     durationMinutes?: number;
-    anchorX: number;
-    anchorY: number;
 }
 
 interface CalendarEventPopoverProps {

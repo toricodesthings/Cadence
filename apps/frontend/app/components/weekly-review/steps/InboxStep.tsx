@@ -79,7 +79,7 @@ export function CaptureReviewRow({
     dayFor: ReturnType<typeof useWeekRoom>["dayFor"];
     review: ReviewActions;
 }) {
-    const parse = useThoughtParse(item.rawText, (item.analysis?.dismissedEntityIds ?? []) as string[]);
+    const parse = useThoughtParse(item.rawText, item.analysis?.dismissedEntityIds ?? []);
     const { data: projects = [] } = useEditableProjects();
     const suggestion = storedSuggestion(item);
     const list = suggestion ? projects.find((p) => p.id === suggestion.projectId) : undefined;

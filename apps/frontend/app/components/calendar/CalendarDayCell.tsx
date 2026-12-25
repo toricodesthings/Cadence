@@ -286,8 +286,6 @@ function FullDayCell({
             startHour: 9,
             startMinute: 0,
             isAllDay: true,
-            anchorX: e.clientX,
-            anchorY: e.clientY,
         });
     };
 

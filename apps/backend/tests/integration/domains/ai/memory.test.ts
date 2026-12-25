@@ -52,7 +52,7 @@ import { nightlyForUser } from "../../../../src/domains/ai/memory/nightly";
 import { learnFromNote } from "../../../../src/domains/ai/memory/learn";
 import { taskRoutes } from "../../../../src/domains/tasks/tasks.route";
 import { habitRoutes } from "../../../../src/domains/habits/habits.route";
-import { loadProfile, loadProfileCoverage, recallFacts } from "../../../../src/domains/ai/memory/memory-store";
+import { loadProfileCoverage, recallFacts } from "../../../../src/domains/ai/memory/memory-store";
 import { withRls } from "../../../../src/platform/rls";
 import { getTestDb } from "../../../support/db";
 
@@ -668,7 +668,8 @@ describe("the remember tool", () => {
 
 describe("recall", () => {
     const today = "2026-10-12";
-    const profile = () => withRls(getTestDb(), userId, (tx) => loadProfile(tx, userId, today, "full"));
+    const profile = () =>
+        withRls(getTestDb(), userId, (tx) => loadProfileCoverage(tx, userId, today, "full").then((c) => c.lines));
     const coverage = () => withRls(getTestDb(), userId, (tx) => loadProfileCoverage(tx, userId, today, "full"));
     const recall = (text: string, exclude: string[] = []) =>
         withRls(getTestDb(), userId, (tx) =>
@@ -718,9 +719,9 @@ describe("recall", () => {
             [userId],
         );
         const lines = (mode: "basic" | "full") =>
-            withRls(getTestDb(), userId, (tx) => loadProfile(tx, userId, today, mode)).then((l) =>
-                l.map((x) => x.content).sort(),
-            );
+            withRls(getTestDb(), userId, (tx) =>
+                loadProfileCoverage(tx, userId, today, mode).then((c) => c.lines),
+            ).then((l) => l.map((x) => x.content).sort());
         expect(await lines("basic")).toEqual(["Said in chat", "Said outright"]);
         expect(await lines("full")).toEqual([
             "Learned from activity",
@@ -1283,7 +1284,9 @@ describe("0.37.0: Basic by default and consent", () => {
             inactive: false,
             facts: [expect.objectContaining({ content: "Works night shifts" })],
         });
-        const profile = await withRls(getTestDb(), userId, (tx) => loadProfile(tx, userId, "2026-10-12", "basic"));
+        const profile = await withRls(getTestDb(), userId, (tx) =>
+            loadProfileCoverage(tx, userId, "2026-10-12", "basic").then((c) => c.lines),
+        );
         expect(profile.map((l) => l.content)).toEqual(["Works night shifts"]);
     });
 

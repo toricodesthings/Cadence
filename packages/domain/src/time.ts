@@ -53,10 +53,6 @@ export function isLocalDate(value: unknown): value is LocalDate {
     return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
-export function isWallTime(value: unknown): value is WallTime {
-    return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
-}
-
 export function dayOf(instant: Instant | Date, zone: Zone): LocalDate {
     const p = wallParts(toMs(instant), zone);
     return `${pad(p.year, 4)}-${pad(p.month)}-${pad(p.day)}`;

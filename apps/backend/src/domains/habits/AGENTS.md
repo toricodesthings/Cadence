@@ -8,7 +8,7 @@ Routines, their logs, streaks and sharing. Pure streak and turn math lives in `@
   - reads include shared routines resolved per caller (`loadHabitsForCaller`);
   - logs are per person (`habit_logs.user_id` = who logged);
   - resolve (streak in the user's zone: due days done back from today; skipped days neutral; only today is grace; in turns mode one resolving log closes the day for everyone, `turnFor` picks the holder from `turns_from`, only the logger or owner can clear; supporters see COMPLETED only and can't log);
-  - every read returns `withLiveStreaks` (stored streak while today is done or the latest due day before today is done/skipped, else 0).
+  - every read computes streaks live from the logs (`computeHabitStatsMap`).
 - Steps: `stepStatus` sets the day via `stepDayStatus` (a partial day stays PENDING).
 - Set times: one `time` + `at` per resolve, merged into `timeMarks` via `applyTimeMark` with the routine row locked;
   - a whole-day done takes `likelyOpenTime` (nearest open within 90 min today, the only open one on another day) or is refused naming the open times;

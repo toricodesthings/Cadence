@@ -89,14 +89,12 @@ export function TimedCalendarColumn({
         if (!rect) return 9 * 60;
         return snapMinute(e.clientY - rect.top);
     };
-    const create = (minute: number, tab: "task" | "event", anchorX = 0, anchorY = 0) =>
+    const create = (minute: number, tab: "task" | "event") =>
         onGridClick?.({
             date: dateStr,
             startHour: Math.floor(minute / 60),
             startMinute: minute % 60,
             tab,
-            anchorX,
-            anchorY,
         });
     const onGridClickRef = useRef(onGridClick);
     onGridClickRef.current = onGridClick;
@@ -111,8 +109,6 @@ export function TimedCalendarColumn({
                 startHour: Math.floor(minute / 60),
                 startMinute: minute % 60,
                 tab: "task",
-                anchorX: e.clientX,
-                anchorY: e.clientY,
             });
         };
         node.addEventListener("click", onClick);
@@ -142,7 +138,7 @@ export function TimedCalendarColumn({
                     <button
                         type="button"
                         aria-label={`Add to schedule on ${dateStr}`}
-                        onClick={(e) => create(e.detail === 0 ? 9 * 60 : minuteAt(e), "task", e.clientX, e.clientY)}
+                        onClick={(e) => create(e.detail === 0 ? 9 * 60 : minuteAt(e), "task")}
                         className="absolute inset-0 cursor-pointer bg-transparent"
                     />
                     <TimeSlotDropLayer dateStr={dateStr} activeMinutes={dropPreview?.startMinutes ?? null} />

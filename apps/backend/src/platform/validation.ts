@@ -24,7 +24,7 @@ export function apiValidator<T extends keyof ValidationTargets, S extends ZodSch
         const ctx = c as unknown as AppContext;
         const issues = formatIssues(result.error.issues);
         setRequestErrorCode(ctx, "INVALID_REQUEST");
-        await logValidationFailure(ctx, target, issues, result.data);
+        await logValidationFailure(ctx, target, issues);
 
         return c.json(
             createErrorBody({

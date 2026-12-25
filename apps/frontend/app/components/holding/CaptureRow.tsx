@@ -81,7 +81,7 @@ function rowSubject(item: InboxItem | undefined, task: Task | undefined) {
         object: (item ?? task)!,
         overrides,
         title: subjectTitle(item, task, overrides),
-        dismissedIds: (item?.analysis?.dismissedEntityIds ?? []) as string[],
+        dismissedIds: item?.analysis?.dismissedEntityIds ?? [],
         rawText: item?.rawText ?? "",
         taskId: task?.id ?? "",
     };

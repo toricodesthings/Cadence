@@ -8,7 +8,7 @@ import type {
     UpdateHabit,
 } from "@cadence/contracts/habit";
 import type { ListMember, ListRole } from "@cadence/contracts/sharing";
-import { habitDays, stepDayStatus, timeDayStatus, timeMarksOn } from "@cadence/domain/repeats";
+import { stepDayStatus, timeDayStatus, timeMarksOn } from "@cadence/domain/repeats";
 import {
     assertStepsOrTimes,
     computeCurrentStreak,
@@ -18,7 +18,7 @@ import {
     scanStreak,
 } from "@cadence/domain/routine-streaks";
 import { reanchoredOrder, turnFor, turnOrderOf } from "@cadence/domain/routine-turns";
-import { addDays, parseRecurrenceRule, todayIn, type LocalDate, type Zone } from "@cadence/domain/time";
+import { parseRecurrenceRule, todayIn, type LocalDate, type Zone } from "@cadence/domain/time";
 import { habits, habitLogs, habitTags, routineCheers, routineMembers } from "../../db/schema";
 import { AppError, assertNoConflict, throwIfNotFound } from "../../platform/errors";
 import { createOnceIn } from "../../platform/idempotency";
@@ -42,7 +42,6 @@ import {
     writeHabitLogChildren,
     type HydratedHabitLog,
     type HydratedHabitRow,
-    logResultColumns,
 } from "./habit-children";
 import { reorderTurns, turnHabitFrom } from "./routine-turns";
 
@@ -294,55 +293,6 @@ export async function loadHabitsForCaller(
         return b.createdAt.localeCompare(a.createdAt);
     });
     return { rows: baseRows, zone, today };
-}
-
-export async function withLiveStreaks<
-    T extends {
-        id: string;
-        recurrenceRule: string;
-        createdAt: string;
-        pausedUntil: string | null;
-        currentStreak: number;
-        shareMode?: "together" | "turns" | null;
-        access?: ListRole;
-    },
->(tx: Tx, userId: string, rows: T[], zone: Zone, today: LocalDate = todayIn(zone)): Promise<T[]> {
-    const lasts = new Map<string, string>();
-    for (const row of rows) {
-        if (row.access === "view") continue;
-        const last = habitDays(row, new Map(), addDays(today, -400), addDays(today, -1), zone, today).at(-1)?.date;
-        if (last) lasts.set(row.id, last);
-    }
-    if (lasts.size === 0) return rows;
-    const resolved = await tx
-        .select(logResultColumns)
-        .from(habitLogs)
-        .where(
-            and(
-                inArray(habitLogs.habitId, [...lasts.keys()]),
-                inArray(habitLogs.targetDate, [...new Set([...lasts.values(), today])]),
-                inArray(habitLogs.status, ["COMPLETED", "SKIPPED"]),
-            ),
-        );
-    const okAny = new Set(resolved.map((r) => `${r.habitId}|${r.targetDate}`));
-    const okMine = new Set(resolved.filter((r) => r.userId === userId).map((r) => `${r.habitId}|${r.targetDate}`));
-    const doneTodayAny = new Set(
-        resolved.filter((r) => r.targetDate === today && r.status === "COMPLETED").map((r) => r.habitId),
-    );
-    const doneTodayMine = new Set(
-        resolved
-            .filter((r) => r.userId === userId && r.targetDate === today && r.status === "COMPLETED")
-            .map((r) => r.habitId),
-    );
-    return rows.map((row) => {
-        if (row.access === "view") return { ...row, currentStreak: 0 };
-        const last = lasts.get(row.id);
-        const isTurns = row.shareMode === "turns";
-        const set = isTurns ? okAny : okMine;
-        const doneToday = isTurns ? doneTodayAny : doneTodayMine;
-        if (doneToday.has(row.id)) return row;
-        return last && !set.has(`${row.id}|${last}`) ? { ...row, currentStreak: 0 } : row;
-    });
 }
 
 async function hydrateHabitWithStats(

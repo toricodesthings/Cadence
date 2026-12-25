@@ -10,7 +10,7 @@ import { acceptCandidates } from "../../src/domains/ai/memory/candidates";
 import { buildReading, extract } from "../../src/domains/ai/memory/learn";
 import { consolidate } from "../../src/domains/ai/memory/consolidate";
 import { embedTexts, getEmbeddingModelId } from "../../src/domains/ai/memory/embedding";
-import { insertFact, loadProfile, recallFacts } from "../../src/domains/ai/memory/memory-store";
+import { insertFact, loadProfileCoverage, recallFacts } from "../../src/domains/ai/memory/memory-store";
 import { getAgentInstance } from "../../src/domains/ai/agent";
 import { optimizationOptions } from "./optimization-options";
 import { withRls } from "../../src/platform/rls";
@@ -209,7 +209,9 @@ describe.skipIf(!live)("memory · recall over 300 facts", () => {
     it(`${RECALL_CASES.length} requests: the required fact reaches the context`, async () => {
         const named = RECALL_CASES.map((c) => ({ content: c.fact, kind: c.kind, saidOn: "2026-06-01" }));
         const { userId, model } = await seedPerson(named);
-        const profile = await withRls(getTestDb(), userId, (tx: any) => loadProfile(tx, userId, TODAY, "full"));
+        const profile = await withRls(getTestDb(), userId, (tx: any) =>
+            loadProfileCoverage(tx, userId, TODAY, "full").then((c) => c.lines),
+        );
         const results = await Promise.all(
             RECALL_CASES.map(async (c) => {
                 const [embedding] = await embedTexts(env, [c.request]);
@@ -474,7 +476,9 @@ describe("memory · capacity (no model)", () => {
         const timings: number[] = [];
         for (const userId of people.slice(0, 30)) {
             const started = performance.now();
-            const profile = await withRls(getTestDb(), userId, (tx: any) => loadProfile(tx, userId, TODAY, "full"));
+            const profile = await withRls(getTestDb(), userId, (tx: any) =>
+                loadProfileCoverage(tx, userId, TODAY, "full").then((c) => c.lines),
+            );
             await withRls(getTestDb(), userId, (tx: any) =>
                 recallFacts(tx, userId, {
                     text: "plan my weekend and the wedding",

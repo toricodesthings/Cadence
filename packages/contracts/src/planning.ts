@@ -55,7 +55,6 @@ export const suggestStepsSchema = z.object({
     smaller: z.array(z.string().max(STEP_MAX_CHARS)).min(1).max(7).optional(),
 });
 export type SuggestStepsInput = z.infer<typeof suggestStepsSchema>;
-export const suggestedStepsSchema = z.object({ steps: z.array(z.string().max(STEP_MAX_CHARS)).min(1).max(7) });
 
 export const RESET_SUGGESTION_MAX = 30;
 

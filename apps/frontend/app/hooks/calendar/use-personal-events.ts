@@ -26,7 +26,7 @@ export function personalEventsQueryOptions(client: ApiClient) {
     });
 }
 
-export function usePersonalEvents(year: number, month?: number) {
+export function usePersonalEvents(year: number) {
     const { data: settings } = useSettings();
     const updateSettings = useUpdateSettings();
     const { data, isLoading } = useAuthedQuery(personalEventsQueryOptions);
@@ -79,19 +79,6 @@ export function usePersonalEvents(year: number, month?: number) {
         }
         return map;
     }, [enabled, items, year]);
-
-    const eventDays = useMemo(() => {
-        const days = new Set<number>();
-        if (!enabled || month === undefined) return days;
-        const monthStr = String(month + 1).padStart(2, "0");
-        for (const event of items) {
-            const [mm, dd] = event.monthDay.split("-");
-            if (mm === monthStr) {
-                days.add(parseInt(dd, 10));
-            }
-        }
-        return days;
-    }, [enabled, items, month]);
 
     const eventDateSet = useMemo(() => {
         const set = new Set<string>();
@@ -150,7 +137,6 @@ export function usePersonalEvents(year: number, month?: number) {
         items,
         isLoading,
         eventsByDate,
-        eventDays,
         eventDateSet,
         getEventsForDate,
         hasEvents: items.length > 0,

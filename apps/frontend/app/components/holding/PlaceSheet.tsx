@@ -179,7 +179,7 @@ export function useThoughtAsTask() {
     const { data: projects = [] } = useEditableProjects();
     return (item: InboxItem, parseText: ParseFn) => {
         const overrides = overridesOf(item);
-        const dismissedEntityIds = (item.analysis?.dismissedEntityIds ?? []) as string[];
+        const dismissedEntityIds = item.analysis?.dismissedEntityIds ?? [];
         const dateStyle = settings?.dateTime.dateStyle ?? "mdy";
         const draft = computeNlp(parseText, {
             input: item.rawText,
