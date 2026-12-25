@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { LIVE_MAX_BYTES, LIVE_MAX_CHANGES, type LiveChange } from "@cadence/contracts/live";
-import { ReminderClock } from "../../../../src/domains/push/reminder-clock";
+import { Hono } from "hono";
+import { ReminderClock, replanAfterWrites } from "../../../../src/domains/push/reminder-clock";
+import type { AuthVariables } from "../../../../src/platform/auth";
 
 function clock() {
     vi.stubGlobal("WebSocketRequestResponsePair", class {});
@@ -45,5 +47,35 @@ describe("a live message", () => {
         const big = { type: "task", task: { title: "x".repeat(LIVE_MAX_BYTES) } } as unknown as LiveChange;
         await c.ping(undefined, [big]);
         expect(socket.send.mock.calls[0][0]).toBe('{"v":1}');
+    });
+});
+
+describe("replanAfterWrites", () => {
+    async function write(method: string, path: string) {
+        const stub = { replan: vi.fn(async () => {}), ping: vi.fn(async () => {}) };
+        const work: Promise<unknown>[] = [];
+        const app = new Hono<{ Variables: AuthVariables }>();
+        app.use(async (c, next) => {
+            c.set("userId", "user-1");
+            await next();
+        });
+        app.use("/api/v1/*", replanAfterWrites as never);
+        app.on(method, path, (c) => c.body(null, 204));
+        const env = { REMINDER_CLOCK: { idFromName: () => "id", get: () => stub } };
+        const ctx = { waitUntil: (p: Promise<unknown>) => void work.push(p), passThroughOnException: () => {} };
+        await app.request(path, { method }, env, ctx as never);
+        await Promise.all(work);
+        return stub;
+    }
+
+    it("only pings for a note autosave", async () => {
+        const stub = await write("PATCH", "/api/v1/tasks/t1/note");
+        expect(stub.ping).toHaveBeenCalledTimes(1);
+        expect(stub.replan).not.toHaveBeenCalled();
+    });
+
+    it("replans for a time change", async () => {
+        const stub = await write("PATCH", "/api/v1/tasks/t1");
+        expect(stub.replan).toHaveBeenCalledTimes(1);
     });
 });

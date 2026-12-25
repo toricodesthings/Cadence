@@ -8,7 +8,7 @@ import {
     type SessionRevokedReason,
 } from "@cadence/contracts/live";
 import { DurableObject } from "cloudflare:workers";
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import { LATE_ALERT_MS } from "@cadence/domain/reminders";
@@ -344,12 +344,26 @@ export async function pingLive(
     }
 }
 
+function changesNothing(path: string) {
+    if (path.startsWith("/api/v1/ai/") && !path.startsWith("/api/v1/ai/memory/")) return true;
+    return ["/api/v1/events", "/api/v1/search"].some((prefix) => path.startsWith(prefix));
+}
+
+// Note text is in no reminder, so its autosave only pings.
+function pingEditors(c: Context<{ Bindings: Env; Variables: AuthVariables }>) {
+    const people = new Set([c.get("userId"), ...(c.get("liveAudience") ?? [])]);
+    const origin = originOf(c.req.header(ORIGIN_HEADER));
+    c.executionCtx.waitUntil(Promise.all([...people].map((id) => pingLive(c.env, id, { origin }))));
+}
+
+const NOTE_WRITE_PATH = /^\/api\/v1\/tasks\/[^/]+\/note$/;
+
 export const replanAfterWrites: MiddlewareHandler<{ Bindings: Env; Variables: AuthVariables }> = async (c, next) => {
     await next();
     if (c.req.method === "GET" || c.req.method === "OPTIONS" || c.res.status >= 300) return;
     const path = c.req.path;
-    if (path.startsWith("/api/v1/ai/") && !path.startsWith("/api/v1/ai/memory/")) return;
-    if (["/api/v1/events", "/api/v1/search"].some((prefix) => path.startsWith(prefix))) return;
+    if (changesNothing(path)) return;
+    if (NOTE_WRITE_PATH.test(path)) return pingEditors(c);
     const quiet = c.req.method === "PUT" && path === "/api/v1/push/devices";
     c.executionCtx.waitUntil(
         broadcastLive(
