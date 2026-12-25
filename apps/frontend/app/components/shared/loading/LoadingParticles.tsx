@@ -117,7 +117,7 @@ const DROPS = (() => {
 
 const FLAKES = (() => {
     const rand = rng(37);
-    return Array.from({ length: 44 }, () => {
+    return Array.from({ length: 29 }, () => {
         const depth = rand() ** 1.6;
         const dur = lerp(18, 4, depth);
         return cssVars({
