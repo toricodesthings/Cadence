@@ -14,9 +14,9 @@ import {
 } from "../../platform/list-access";
 import { AppError, assertNoConflict, throwIfNotFound } from "../../platform/errors";
 import { hasTaskTemporalMutation } from "@cadence/domain/task-temporal";
-import { computeGappedOrderIndex } from "@cadence/domain/ordering";
+import { reorderSlots } from "@cadence/domain/ordering";
 import { apiValidator, idParam } from "../../platform/validation";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { parseCanonicalNlpEnvelope, type CanonicalNlpEnvelope } from "@cadence/nlp";
 import { tasks, tags, taskTags, taskNlpMetadata } from "../../db/schema";
 import { getDbClient } from "../../platform/db";
@@ -638,9 +638,15 @@ export const taskRoutes = new Hono<AppEnv>()
             const [{ access }] = await tasksByOwner(tx, callerId, [id]);
             const { ownerId: userId } = actingAs(access, callerId);
             if (orderedTaskIds && orderedTaskIds.length > 1) {
-                const caseChunks = orderedTaskIds.map(
-                    (taskId, idx) => sql`WHEN ${taskId} THEN ${computeGappedOrderIndex(idx)}::double precision`,
-                );
+                const listed = await tx
+                    .select({ id: tasks.id, orderIndex: tasks.orderIndex })
+                    .from(tasks)
+                    .where(and(inArray(tasks.id, orderedTaskIds), eq(tasks.userId, userId)));
+                const found = new Set(listed.map((row) => row.id));
+                const slots = reorderSlots(listed.map((row) => row.orderIndex));
+                const caseChunks = orderedTaskIds
+                    .filter((taskId) => found.has(taskId))
+                    .map((taskId, idx) => sql`WHEN ${taskId} THEN ${slots[idx]}::double precision`);
                 await tx.execute(sql`
                     UPDATE tasks
                     SET order_index = CASE id ${sql.join(caseChunks, sql` `)} END,

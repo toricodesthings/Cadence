@@ -7,22 +7,21 @@ import { reconcileTaskInCaches } from "../../lib/api/cache-sync";
 import { transformListCache } from "../../lib/api/cache-guards";
 import { withOfflineSupport } from "../../lib/api/offline-mutation";
 
-type ReorderTask = { id: string; orderIndex: number; orderedTaskIds: string[]; onlyMoved?: boolean };
-
-const saved = ({ orderIndex, orderedTaskIds, onlyMoved }: ReorderTask) =>
-    onlyMoved ? { orderIndex } : { orderIndex, orderedTaskIds };
-
 export function useReorderTask() {
     const client = useApiClient();
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: withOfflineSupport<ReorderTask, Task>(
-            (move) => ({ type: "reorder_task", id: move.id, payload: saved(move) }),
-            async (move) => {
+        mutationFn: withOfflineSupport<{ id: string; orderIndex: number; orderedTaskIds: string[] }, Task>(
+            ({ id, orderIndex, orderedTaskIds }) => ({
+                type: "reorder_task",
+                id,
+                payload: { orderIndex, orderedTaskIds },
+            }),
+            async ({ id, orderIndex, orderedTaskIds }) => {
                 const res = await client.api.tasks[":id"].reorder.$patch({
-                    param: { id: move.id },
-                    json: saved(move),
+                    param: { id },
+                    json: { orderIndex, orderedTaskIds },
                 });
                 return unwrapResponse(res);
             },

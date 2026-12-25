@@ -402,6 +402,22 @@ describe("updating tasks", () => {
     });
 });
 
+describe("reordering a filtered view", () => {
+    it("moves only the tasks sent among their own places, leaving hidden ones where they were", async () => {
+        const at = (title: string, orderIndex: number) => create({ title, orderIndex });
+        await at("hidden first", 0);
+        const a = await at("A", 1);
+        await at("hidden middle", 2);
+        const b = await at("B", 3);
+        const c = await at("C", 4);
+
+        await tasks("PATCH", `/${c.id}/reorder`, { orderIndex: 0, orderedTaskIds: [c.id, a.id, b.id] });
+
+        const listed = (await tasks("GET", "")).body.data;
+        expect(titles(listed)).toEqual(["hidden first", "C", "hidden middle", "A", "B"]);
+    });
+});
+
 describe("batch operations", () => {
     it("reschedules many tasks at once, recording a reschedule for each, and skips other users' tasks", async () => {
         const [a, b] = [await create({ title: "A" }), await create({ title: "B" })];

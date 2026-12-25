@@ -79,3 +79,12 @@ export function reorderWrites(
         .map((item, index) => ({ id: item.id, order: computeGappedOrderIndex(index + 1) }))
         .filter((write, index) => next[index].order !== write.order);
 }
+
+const SLOT_STEP = 0.001;
+
+export function reorderSlots(current: readonly number[]): number[] {
+    const slots: number[] = [];
+    for (const value of [...current].sort((a, b) => a - b))
+        slots.push(Math.max(value, (slots.at(-1) ?? -Infinity) + SLOT_STEP));
+    return slots;
+}

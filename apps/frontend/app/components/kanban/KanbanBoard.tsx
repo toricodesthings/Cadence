@@ -449,7 +449,7 @@ export function KanbanBoard({
             .map((task) => (task.id === id ? { ...task, orderIndex: drop.orderIndex } : task))
             .sort((a, b) => a.orderIndex - b.orderIndex)
             .map((task) => task.id);
-        reorderTask.mutate({ id, orderIndex: drop.orderIndex, orderedTaskIds, onlyMoved: true });
+        reorderTask.mutate({ id, orderIndex: drop.orderIndex, orderedTaskIds });
     };
 
     const handleDragEnd = (e: DragEndEvent) => {
