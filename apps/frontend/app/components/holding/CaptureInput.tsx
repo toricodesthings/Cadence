@@ -1,3 +1,4 @@
+import { fitHeight } from "../../lib/utils/dom";
 import { newRowId } from "../../lib/api/optimistic-id";
 import { TASK_FIELDS, useNlpParse } from "../../hooks/use-nlp-parse";
 import { resolvedNlp } from "../../lib/utils/task/resolved-nlp";
@@ -428,8 +429,7 @@ export function CaptureInput() {
         if (!el) return;
         const cap = focused ? 240 : 56;
         const fit = () => {
-            el.style.height = "auto";
-            el.style.height = `${Math.min(el.scrollHeight, cap)}px`;
+            fitHeight(el, cap);
             el.toggleAttribute("data-overflow", el.scrollHeight > cap);
         };
         fit();

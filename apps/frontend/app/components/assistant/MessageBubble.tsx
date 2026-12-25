@@ -1,3 +1,4 @@
+import { fitHeight } from "../../lib/utils/dom";
 import React, { useEffect, useRef, useState } from "react";
 import { Copy, Pencil, RotateCcw } from "lucide-react";
 import { motion, useReducedMotionConfig } from "framer-motion";
@@ -64,9 +65,7 @@ function useBubbleEdit(text: string, onSaveEdit: ((next: string) => void) | unde
 
     useEffect(() => {
         const el = editRef.current;
-        if (!el || !editing) return;
-        el.style.height = "auto";
-        el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+        if (el && editing) fitHeight(el, 200);
     }, [draft, editing]);
 
     const commitEdit = () => {

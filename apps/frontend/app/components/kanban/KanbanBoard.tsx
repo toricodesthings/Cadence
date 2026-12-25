@@ -1,3 +1,4 @@
+import { nextSectionOrder } from "../../lib/utils/order-index";
 import { useSectionEditing } from "../../hooks/sections/use-section-editing";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { EmptyState } from "../tasks/EmptyState";
@@ -495,7 +496,7 @@ export function KanbanBoard({
     const handleCreateColumn = () => {
         const name = newColumnName.trim();
         if (!name) return;
-        const nextOrder = sections.length > 0 ? Math.max(...sections.map((s) => s.orderIndex)) + 1 : 1;
+        const nextOrder = nextSectionOrder(sections);
         createSection.mutate(
             { name, orderIndex: nextOrder },
             {

@@ -1,3 +1,4 @@
+import { fitHeight } from "../../lib/utils/dom";
 import { useEffect, useRef, useState, type RefObject, type ReactNode } from "react";
 
 export function DetailTitle({
@@ -29,8 +30,7 @@ export function DetailTitle({
         let active = true;
         const fit = () => {
             if (!active) return;
-            el.style.height = "0px";
-            el.style.height = `${el.scrollHeight}px`;
+            fitHeight(el, Infinity, "0px");
         };
         fit();
         const observer = new ResizeObserver(fit);

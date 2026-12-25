@@ -133,23 +133,22 @@ export function publishSessionRevoked(reason: SessionRevokeReason) {
     revokeListeners.forEach((listener) => listener(reason));
 }
 
-export function jwtSubject(token: unknown): string | null {
+function jwtPayload(token: unknown) {
     if (typeof token !== "string" || token.split(".").length !== 3) return null;
     try {
-        const payload = JSON.parse(atob(token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/")));
-        return typeof payload.sub === "string" && payload.sub ? payload.sub : null;
+        return JSON.parse(atob(token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/")));
     } catch {
         return null;
     }
 }
 
+export function jwtSubject(token: unknown): string | null {
+    const sub = jwtPayload(token)?.sub;
+    return typeof sub === "string" && sub ? sub : null;
+}
+
 export function jwtExpiry(token: unknown, userId?: string): number {
-    if (typeof token !== "string" || token.split(".").length !== 3) return 0;
-    try {
-        const payload = JSON.parse(atob(token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/")));
-        if (userId !== undefined && payload.sub !== userId) return 0;
-        return typeof payload.exp === "number" && Number.isFinite(payload.exp) ? payload.exp * 1000 - 5_000 : 0;
-    } catch {
-        return 0;
-    }
+    const payload = jwtPayload(token);
+    if (!payload || (userId !== undefined && payload.sub !== userId)) return 0;
+    return typeof payload.exp === "number" && Number.isFinite(payload.exp) ? payload.exp * 1000 - 5_000 : 0;
 }

@@ -1,3 +1,4 @@
+import { nextSectionOrder } from "../../lib/utils/order-index";
 import { useSectionEditing } from "../../hooks/sections/use-section-editing";
 import { useState, useMemo, useCallback } from "react";
 import { EmptyState } from "./EmptyState";
@@ -116,7 +117,7 @@ export function SectionedTaskList({
     const { ungroupedTasks, sectionTaskMap } = useMemo(() => groupTasksBySection(tasks), [tasks]);
 
     const handleCreateSection = (name: string) => {
-        const nextOrder = sections.length > 0 ? Math.max(...sections.map((s) => s.orderIndex)) + 1 : 1;
+        const nextOrder = nextSectionOrder(sections);
         createSection.mutate({ name, orderIndex: nextOrder });
     };
 

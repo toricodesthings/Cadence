@@ -20,3 +20,7 @@ export function cachedNextOrderIndex(queryClient: QueryClient): number {
         lists.flatMap(([, list]) => (Array.isArray(list) ? list.filter((t) => "orderIndex" in t) : [])),
     );
 }
+
+export function nextSectionOrder(sections: ReadonlyArray<{ orderIndex: number }>): number {
+    return Math.max(0, ...sections.map((section) => section.orderIndex)) + 1;
+}

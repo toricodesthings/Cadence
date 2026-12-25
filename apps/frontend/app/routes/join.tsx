@@ -1,3 +1,4 @@
+import { MONTH_NAMES } from "../lib/utils/date-format";
 import { getTaskRecurrenceSummary } from "../lib/utils/task/task-scheduling";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
@@ -21,21 +22,6 @@ import { toastError } from "../lib/utils/error-toast";
 import { resolveAccentColor } from "../lib/utils/color-resolver";
 import { eventToneColor } from "../lib/utils/personal-events";
 import { useToday } from "../lib/utils/user-zone";
-
-const MONTH_NAMES = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-];
 
 function formatEveryMonthDay(monthDay: string): string {
     const [mm, dd] = monthDay.split("-").map(Number);

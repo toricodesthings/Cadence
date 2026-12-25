@@ -1,3 +1,4 @@
+import { nextSectionOrder } from "../../lib/utils/order-index";
 import { useSectionEditing } from "../../hooks/sections/use-section-editing";
 import { TaskComposerSheet } from "./TaskComposerSheet";
 import { useState } from "react";
@@ -199,7 +200,7 @@ export function ProjectSectionsSheet({
     const add = () => {
         const name = newName.trim();
         if (!name) return;
-        const orderIndex = sections.length > 0 ? Math.max(...sections.map((s) => s.orderIndex)) + 1 : 1;
+        const orderIndex = nextSectionOrder(sections);
         createSection.mutate({ name, orderIndex });
         setNewName("");
     };

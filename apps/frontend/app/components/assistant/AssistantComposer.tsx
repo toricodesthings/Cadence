@@ -1,3 +1,4 @@
+import { fitHeight } from "../../lib/utils/dom";
 import React, { useEffect, useRef, useState, type RefObject } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -240,9 +241,7 @@ export function AssistantComposer({
 
     useEffect(() => {
         const el = textareaRef.current;
-        if (!el) return;
-        el.style.height = "auto";
-        el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+        if (el) fitHeight(el, 140);
     }, [input, textareaRef]);
 
     return (
