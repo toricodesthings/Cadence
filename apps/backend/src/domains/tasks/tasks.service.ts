@@ -214,6 +214,25 @@ export async function hydrateTasks(tx: Tx, callerId: string, rows: TaskRow[]): P
     return withTagIds(tx, await overlayPersonalReminders(tx, callerId, rows));
 }
 
+async function taskInsert(tx: Tx, userId: string, values: NewTask, tagIds: string[], tagOwnerId: string) {
+    validateTaskRecurrenceRule(values.recurrenceRule, values.zone ?? "UTC");
+    await assertOwnership(tx, userId, { projectId: values.projectId ?? null, sectionId: values.sectionId });
+    if (tagIds.length) await assertOwnership(tx, tagOwnerId, { tagIds });
+    const allTagIds = [...new Set([...tagIds, ...(await placeTagIds(tx, tagOwnerId, values))])];
+
+    const interactionMode = values.interactionMode ?? suggestInteractionMode(values);
+    return {
+        values: {
+            ...values,
+            ...(isTimedFixedSeries({ ...values, interactionMode }) && { dueDate: null, endDate: null }),
+            interactionMode,
+            userId,
+            ...effortProvenance(values.effort, values.effortOrigin),
+        },
+        tagIds: allTagIds,
+    };
+}
+
 export async function createTask(
     tx: Tx,
     userId: string,
@@ -221,39 +240,21 @@ export async function createTask(
     tagIds: string[] = [],
     tagOwnerId: string = userId,
 ) {
-    validateTaskRecurrenceRule(values.recurrenceRule, values.zone ?? "UTC");
-    await assertOwnership(tx, userId, { projectId: values.projectId ?? null, sectionId: values.sectionId });
-    if (tagIds.length) await assertOwnership(tx, tagOwnerId, { tagIds });
-    const allTagIds = [...new Set([...tagIds, ...(await placeTagIds(tx, tagOwnerId, values))])];
+    const made = await taskInsert(tx, userId, values, tagIds, tagOwnerId);
     await assertRowRoom(tx, userId, "tasks");
-
-    const interactionMode = values.interactionMode ?? suggestInteractionMode(values);
-    const [row] = await insertWithClientId(() =>
-        tx
-            .insert(tasks)
-            .values({
-                ...values,
-                ...(isTimedFixedSeries({ ...values, interactionMode }) && { dueDate: null, endDate: null }),
-                interactionMode,
-                userId,
-                ...effortProvenance(values.effort, values.effortOrigin),
-            })
-            .returning(),
-    );
-    if (allTagIds.length > 0) {
-        await tx.insert(taskTags).values(allTagIds.map((tagId) => ({ taskId: row.id, tagId })));
+    const [row] = await insertWithClientId(() => tx.insert(tasks).values(made.values).returning());
+    if (made.tagIds.length > 0) {
+        await tx.insert(taskTags).values(made.tagIds.map((tagId) => ({ taskId: row.id, tagId })));
     }
-    return { row, tagIds: allTagIds };
+    return { row, tagIds: made.tagIds };
 }
 
-async function createFromDraft(
-    tx: Tx,
-    userId: string,
+function draftValues(
     {
-        subtasks: steps = [],
+        subtasks: _steps,
         fixed,
-        note,
-        tagIds = [],
+        note: _note,
+        tagIds: _tags,
         dueDate,
         endDate,
         scheduledStart,
@@ -262,42 +263,18 @@ async function createFromDraft(
         reminderAt,
         ...draft
     }: TaskDraft,
-    { createdBy, tagOwnerId, zone }: { createdBy: string; tagOwnerId: string; zone: string },
-) {
-    const guest = createdBy !== userId;
-    const { row, tagIds: linkedTags } = await createTask(
-        tx,
-        userId,
-        {
-            ...draft,
-            createdBy,
-            orderIndex: 0,
-            ...(guest ? {} : { reminderAt }),
-            ...temporalColumns(
-                { dueDate, endDate, scheduledStart, scheduledEnd, ...(notBefore !== undefined && { notBefore }) },
-                zone,
-            ),
-            ...(fixed && { interactionMode: "timetable" as const }),
-        },
-        [...new Set(tagIds)],
-        tagOwnerId,
-    );
-    if (guest && reminderAt) {
-        await upsertPersonalReminder(tx, createdBy, row.id, { reminderAt });
-    }
-    const stepRows = steps.length
-        ? await tx
-              .insert(subtasks)
-              .values(steps.map((title, orderIndex) => ({ taskId: row.id, userId, title, orderIndex })))
-              .returning({ id: subtasks.id })
-        : [];
-    if (note) await writeNote(tx, userId, row.id, note, { expectedVersion: 0 });
+    { createdBy, guest, zone }: { createdBy: string; guest: boolean; zone: string },
+): NewTask {
     return {
-        taskId: row.id,
-        title: row.title,
-        subtaskIds: stepRows.map((step) => step.id),
-        row,
-        tagIds: linkedTags,
+        ...draft,
+        createdBy,
+        orderIndex: 0,
+        ...(guest ? {} : { reminderAt }),
+        ...temporalColumns(
+            { dueDate, endDate, scheduledStart, scheduledEnd, ...(notBefore !== undefined && { notBefore }) },
+            zone,
+        ),
+        ...(fixed && { interactionMode: "timetable" as const }),
     };
 }
 
@@ -307,14 +284,51 @@ export async function createTasks(
     drafts: TaskDraft[],
     actor?: { createdBy?: string; tagOwnerId?: string },
 ) {
-    const created: Awaited<ReturnType<typeof createFromDraft>>[] = [];
+    if (!drafts.length) return [];
     const createdBy = actor?.createdBy ?? userId;
     const tagOwnerId = actor?.tagOwnerId ?? userId;
+    const guest = createdBy !== userId;
     const zone = await userZone(tx, createdBy);
-    for (const draft of drafts) {
-        created.push(await createFromDraft(tx, userId, draft, { createdBy, tagOwnerId, zone }));
-    }
-    return created;
+    await assertRowRoom(tx, userId, "tasks", drafts.length);
+    const made = await Promise.all(
+        drafts.map((draft) =>
+            taskInsert(
+                tx,
+                userId,
+                draftValues(draft, { createdBy, guest, zone }),
+                [...new Set(draft.tagIds)],
+                tagOwnerId,
+            ),
+        ),
+    );
+    // Postgres returns a multi-row insert in the order of its VALUES.
+    const rows = await tx
+        .insert(tasks)
+        .values(made.map((task) => task.values))
+        .returning();
+
+    const links = rows.flatMap((row, i) => made[i].tagIds.map((tagId) => ({ taskId: row.id, tagId })));
+    if (links.length) await tx.insert(taskTags).values(links);
+    const steps = rows.flatMap((row, i) =>
+        (drafts[i].subtasks ?? []).map((title, orderIndex) => ({ taskId: row.id, userId, title, orderIndex })),
+    );
+    const stepRows = steps.length
+        ? await tx.insert(subtasks).values(steps).returning({ id: subtasks.id, taskId: subtasks.taskId })
+        : [];
+    await Promise.all(
+        rows.map(async (row, i) => {
+            const { note, reminderAt } = drafts[i];
+            if (guest && reminderAt) await upsertPersonalReminder(tx, createdBy, row.id, { reminderAt });
+            if (note) await writeNote(tx, userId, row.id, note, { expectedVersion: 0 });
+        }),
+    );
+    return rows.map((row, i) => ({
+        taskId: row.id,
+        title: row.title,
+        subtaskIds: stepRows.filter((step) => step.taskId === row.id).map((step) => step.id),
+        row,
+        tagIds: made[i].tagIds,
+    }));
 }
 
 export async function duplicateTask(tx: Tx, userId: string, id: string, title?: string) {
