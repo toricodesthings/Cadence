@@ -6,19 +6,40 @@ import { SegmentDrawing, StrandBody } from "./BoughSegmentScene";
 export { mobileBoughSide, segmentHeight } from "./boughSpecs";
 export type { SegmentName } from "./boughSpecs";
 
-function boughVariant(crossing: boolean, crown: boolean, entrance: boolean, mobile: boolean) {
-    if (crossing) return "";
-    if (crown) return mobile ? " bough-crown-mobile" : " bough-crown-wide";
-    if (entrance) return mobile ? " bough-prelude-mobile" : " bough-prelude-wide";
-    return " bough-feature-wide";
+type BoughRole =
+    | { kind: "crossing" }
+    | { kind: "crown"; mobile: boolean }
+    | { kind: "prelude"; mobile: boolean }
+    | { kind: "feature" };
+
+function boughRole(name: SegmentName, crossing: boolean): BoughRole {
+    if (crossing) return { kind: "crossing" };
+    if (name === "finale" || name === "finale-mobile") return { kind: "crown", mobile: name === "finale-mobile" };
+    if (name === "prelude" || name === "prelude-mobile") return { kind: "prelude", mobile: name === "prelude-mobile" };
+    return { kind: "feature" };
+}
+
+function boughVariant(role: BoughRole): string {
+    switch (role.kind) {
+        case "crossing":
+            return "";
+        case "crown":
+            return role.mobile ? " bough-crown-mobile" : " bough-crown-wide";
+        case "prelude":
+            return role.mobile ? " bough-prelude-mobile" : " bough-prelude-wide";
+        case "feature":
+            return " bough-feature-wide";
+        default: {
+            const _exhaustive: never = role;
+            return _exhaustive;
+        }
+    }
 }
 
 function Drawing({ name, crossing = false }: { name: SegmentName; crossing?: boolean }) {
-    const mobile = crossing || name.endsWith("-mobile");
-    const crown = name === "finale" || name === "finale-mobile";
-    const entrance = name === "prelude" || name === "prelude-mobile";
+    const role = boughRole(name, crossing);
     return (
-        <StaticSvg as="div" className={`bough${boughVariant(crossing, crown, entrance, mobile)}`} aria-hidden="true">
+        <StaticSvg as="div" className={`bough${boughVariant(role)}`} aria-hidden="true">
             {import.meta.env.SSR ? <SegmentDrawing name={name} crossing={crossing} /> : null}
         </StaticSvg>
     );

@@ -21,7 +21,6 @@ const BUILT = Object.fromEntries(
     Object.entries(SEGMENTS).map(([name, { h, ...spec }]) => [
         name,
         generateBough({
-            joint: "both",
             ...spec,
             strokeTrunk: name.endsWith("-mobile"),
             viewBox: [W, h],
@@ -55,8 +54,7 @@ const CROSSINGS = Object.fromEntries(
                 viewBox: [W, 500],
                 keys: CROSSING_KEYS.map(([x, y]) => [right ? W - x : x, y] as Pt),
                 w0: 14,
-                wEnd: 14,
-                joint: "both",
+                joint: { kind: "both", wEnd: 14 },
                 strokeTrunk: true,
                 start: 0,
                 dur: CLOCK,

@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef } from "react";
 import { StaticSvg } from "~/components/StaticSvg";
 import { cssVars } from "~/lib/geometry";
 import { CHAPTERS, PRELUDE } from "~/lib/site";
-import { tendClip } from "~/lib/clip";
+import { releaseClip, tendClip } from "~/lib/clip";
 import { watchViewport } from "~/lib/viewport";
 
 import { BoughSegment, segmentHeight } from "./BoughSegment";
@@ -26,6 +26,12 @@ const YEAR_SPARKS: readonly (readonly [number, number, number])[] = [
     [62, -34, 3.7],
 ];
 
+type CrownWatch =
+    | { kind: "idle" }
+    | { kind: "scheduled"; raf: number }
+    | { kind: "watching"; stop: () => void }
+    | { kind: "disposed" };
+
 export function Journey() {
     const ref = useRef<HTMLElement>(null);
 
@@ -36,16 +42,21 @@ export function Journey() {
         if (!scrubs) root.classList.add("is-live");
         const finale = root.querySelector(".finale");
         const crown = root.querySelector(".finale-crown");
-        let stopCrown: (() => void) | undefined;
+        let crownWatch: CrownWatch = { kind: "idle" };
         const onSection = (section: Element, share: number, near: boolean) => {
             section.classList.toggle("is-offscreen", share === 0);
             section.classList.toggle("is-far", !near);
             if (!scrubs && share >= 0.2) section.classList.add("is-grown");
-            if (section === finale && near && !stopCrown && crown) {
+            if (section === finale && near && crownWatch.kind === "idle" && crown) {
                 // The crown lives inside the finale, which the browser skips until it is near (content-visibility).
-                requestAnimationFrame(() => {
-                    stopCrown ??= watchViewport([crown], onSection, { steps: [0.2], margin: 0.25 });
+                const raf = requestAnimationFrame(() => {
+                    if (crownWatch.kind !== "scheduled") return;
+                    crownWatch = {
+                        kind: "watching",
+                        stop: watchViewport([crown], onSection, { steps: [0.2], margin: 0.25 }),
+                    };
                 });
+                crownWatch = { kind: "scheduled", raf };
             }
         };
         const stopSections = watchViewport(
@@ -63,16 +74,18 @@ export function Journey() {
                   { steps: [0.2] },
               )
             : undefined;
-        const stopClips = watchViewport(
-            Array.from(root.querySelectorAll<HTMLVideoElement>(".panel-clip")),
-            (el, share, near) => tendClip(el as HTMLVideoElement, near, share > 0),
-            { margin: 1 },
-        );
+        const clips = Array.from(root.querySelectorAll<HTMLVideoElement>(".panel-clip"));
+        const stopClips = watchViewport(clips, (el, share, near) => tendClip(el as HTMLVideoElement, near, share > 0), {
+            margin: 1,
+        });
         return () => {
             stopSections();
-            stopCrown?.();
+            if (crownWatch.kind === "scheduled") cancelAnimationFrame(crownWatch.raf);
+            else if (crownWatch.kind === "watching") crownWatch.stop();
+            crownWatch = { kind: "disposed" };
             stopBranches?.();
             stopClips();
+            clips.forEach(releaseClip);
         };
     }, []);
 

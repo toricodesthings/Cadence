@@ -21,22 +21,30 @@ const SPARKS: readonly (readonly [number, number, number, number, number])[] = [
     [86, 54, 9, -26, 10.5],
 ];
 
+type IntroPhase = { kind: "holding" } | { kind: "playing"; timer: number } | { kind: "settled" };
+
+type ParallaxState =
+    | { kind: "pending"; timer: number }
+    | { kind: "idle" }
+    | { kind: "running"; raf: number; last: number };
+
 export function Hero() {
     const ref = useRef<HTMLElement>(null);
 
     useEffect(() => {
         const hero = ref.current;
         if (!hero) return;
-        let settled = false;
-        let done = 0;
+        let phase: IntroPhase = { kind: "holding" };
         const events = ["scroll", "pointerdown", "keydown", "touchstart"] as const;
         function detach() {
             events.forEach((e) => window.removeEventListener(e, onInput));
             document.removeEventListener("visibilitychange", onVisible);
         }
         const settle = () => {
-            if (settled) return;
-            settled = true;
+            if (phase.kind === "settled") return;
+            if (phase.kind === "playing") window.clearTimeout(phase.timer);
+            phase = { kind: "settled" };
+            detach();
             hero.classList.add("is-settled");
             try {
                 sessionStorage.setItem(INTRO_KEY, "1");
@@ -54,18 +62,14 @@ export function Hero() {
         if (document.documentElement.hasAttribute("data-hero-return")) settle();
         const cancelRelease = releaseIntro();
         const cancelStart = onIntroStart(() => {
-            if (settled) detach();
-            else
-                done = window.setTimeout(() => {
-                    settle();
-                    detach();
-                }, INTRO_MS);
+            if (phase.kind !== "holding") return;
+            phase = { kind: "playing", timer: window.setTimeout(settle, INTRO_MS) };
         });
         return () => {
             cancelRelease();
             cancelStart();
             detach();
-            window.clearTimeout(done);
+            if (phase.kind === "playing") window.clearTimeout(phase.timer);
         };
     }, []);
 
@@ -81,60 +85,83 @@ export function Hero() {
         const mq = window.matchMedia(
             "(pointer: fine) and (min-width: 1024px) and (prefers-reduced-motion: no-preference)",
         );
-        if (!mq.matches) return;
         const layers = Array.from(hero.querySelectorAll<HTMLElement>("[data-depth]"), (el) => ({
             el,
             depth: Number(el.dataset.depth),
             xOnly: el.dataset.axis === "x",
         }));
-        let x = 0;
-        let y = 0;
-        let tx = 0;
-        let ty = 0;
-        let raf = 0;
-        let last = 0;
-        let enabled = false;
-        const tick = (now: number) => {
-            const k = 1 - Math.pow(0.92, last ? Math.min(4, (now - last) / 16.667) : 1);
-            last = now;
-            x += (tx - x) * k;
-            y += (ty - y) * k;
-            for (const { el, depth, xOnly } of layers) {
-                el.style.translate = `${(x * depth).toFixed(2)}px ${xOnly ? 0 : (y * depth).toFixed(2)}px`;
+
+        const attach = () => {
+            let x = 0;
+            let y = 0;
+            let tx = 0;
+            let ty = 0;
+            let state: ParallaxState = { kind: "pending", timer: 0 };
+            const tick = (now: number) => {
+                if (state.kind !== "running") return;
+                const k = 1 - Math.pow(0.92, state.last ? Math.min(4, (now - state.last) / 16.667) : 1);
+                x += (tx - x) * k;
+                y += (ty - y) * k;
+                for (const { el, depth, xOnly } of layers) {
+                    el.style.translate = `${(x * depth).toFixed(2)}px ${xOnly ? 0 : (y * depth).toFixed(2)}px`;
+                }
+                if (Math.abs(tx - x) + Math.abs(ty - y) > 0.002) {
+                    state = { kind: "running", raf: requestAnimationFrame(tick), last: now };
+                } else {
+                    state = { kind: "idle" };
+                }
+            };
+            const kick = () => {
+                if (state.kind !== "idle") return;
+                state = { kind: "running", raf: requestAnimationFrame(tick), last: 0 };
+            };
+            const onMove = (e: PointerEvent) => {
+                if (state.kind === "pending") return;
+                tx = (e.clientX / window.innerWidth) * 2 - 1;
+                ty = (e.clientY / window.innerHeight) * 2 - 1;
+                kick();
+            };
+            const onLeave = () => {
+                if (state.kind === "pending") return;
+                tx = 0;
+                ty = 0;
+                kick();
+            };
+            const cancelStart = onIntroStart(() => {
+                if (state.kind !== "pending") return;
+                const delay = hero.classList.contains("is-settled") ? 0 : PARALLAX_AT;
+                state = {
+                    kind: "pending",
+                    timer: window.setTimeout(() => {
+                        if (state.kind === "pending") state = { kind: "idle" };
+                    }, delay),
+                };
+            });
+            hero.addEventListener("pointermove", onMove);
+            hero.addEventListener("pointerleave", onLeave);
+            return () => {
+                cancelStart();
+                if (state.kind === "pending") window.clearTimeout(state.timer);
+                else if (state.kind === "running") cancelAnimationFrame(state.raf);
+                hero.removeEventListener("pointermove", onMove);
+                hero.removeEventListener("pointerleave", onLeave);
+                for (const { el } of layers) el.style.translate = "";
+            };
+        };
+
+        let detach: (() => void) | undefined;
+        const sync = () => {
+            if (mq.matches && !detach) detach = attach();
+            else if (!mq.matches && detach) {
+                detach();
+                detach = undefined;
             }
-            if (Math.abs(tx - x) + Math.abs(ty - y) > 0.002) {
-                raf = requestAnimationFrame(tick);
-            } else {
-                raf = 0;
-                last = 0;
-            }
         };
-        const kick = () => {
-            if (!raf) raf = requestAnimationFrame(tick);
-        };
-        const onMove = (e: PointerEvent) => {
-            if (!enabled) return;
-            tx = (e.clientX / window.innerWidth) * 2 - 1;
-            ty = (e.clientY / window.innerHeight) * 2 - 1;
-            kick();
-        };
-        const onLeave = () => {
-            tx = 0;
-            ty = 0;
-            kick();
-        };
-        let start = 0;
-        const cancelStart = onIntroStart(() => {
-            start = window.setTimeout(() => (enabled = true), hero.classList.contains("is-settled") ? 0 : PARALLAX_AT);
-        });
-        hero.addEventListener("pointermove", onMove);
-        hero.addEventListener("pointerleave", onLeave);
+        sync();
+        mq.addEventListener("change", sync);
         return () => {
-            cancelStart();
-            window.clearTimeout(start);
-            cancelAnimationFrame(raf);
-            hero.removeEventListener("pointermove", onMove);
-            hero.removeEventListener("pointerleave", onLeave);
+            mq.removeEventListener("change", sync);
+            detach?.();
         };
     }, []);
 

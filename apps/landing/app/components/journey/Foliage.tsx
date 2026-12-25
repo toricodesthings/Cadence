@@ -24,84 +24,91 @@ const LEAF_TONE = "color-mix(in srgb, var(--accent-primary) 72%, var(--hero-lamp
 const LEAF_SHADE = "color-mix(in srgb, var(--accent-primary) 62%, var(--hero-bark))";
 
 export function Foliage({ id, kind }: { id: string; kind: FoliageKind }) {
-    if (kind === "ume") return <Ume id={id} />;
-
-    if (kind === "wisteria") {
-        return (
-            <symbol id={id} viewBox="-20 -20 40 40" overflow="visible">
-                <path
-                    d="M0,-15C1.5,-8 -1.5,0 0.5,14"
-                    fill="none"
-                    stroke={LEAF_SHADE}
-                    strokeWidth=".9"
-                    strokeLinecap="round"
-                />
-                {RACEME.map(([y, r, side], i) => (
-                    <g key={y} transform={`translate(${(side * r) / 2.2} ${y})`}>
-                        <circle
-                            r={r}
-                            fill="color-mix(in srgb, var(--accent-primary) 58%, white)"
-                            opacity={i > 6 ? 0.8 : 1}
+    switch (kind) {
+        case "ume":
+            return <Ume id={id} />;
+        case "wisteria":
+            return (
+                <symbol id={id} viewBox="-20 -20 40 40" overflow="visible">
+                    <path
+                        d="M0,-15C1.5,-8 -1.5,0 0.5,14"
+                        fill="none"
+                        stroke={LEAF_SHADE}
+                        strokeWidth=".9"
+                        strokeLinecap="round"
+                    />
+                    {RACEME.map(([y, r, side], i) => (
+                        <g key={y} transform={`translate(${(side * r) / 2.2} ${y})`}>
+                            <circle
+                                r={r}
+                                fill="color-mix(in srgb, var(--accent-primary) 58%, white)"
+                                opacity={i > 6 ? 0.8 : 1}
+                            />
+                            <path
+                                d={`M${-r},0A${r},${r} 0 0,0 ${r},0Z`}
+                                fill="color-mix(in srgb, var(--accent-primary) 72%, var(--color-twilight-deep))"
+                                opacity=".5"
+                            />
+                        </g>
+                    ))}
+                </symbol>
+            );
+        case "maple":
+            return (
+                <>
+                    <symbol id={id} viewBox="-20 -20 40 40" overflow="visible">
+                        <path d={MAPLE} fill={LEAF_TONE} transform="scale(1.5)" />
+                        <path
+                            d="M0,4L0,-8.6M0,2.6L6.8,-4.2M0,2.6L-6.8,-4.2"
+                            fill="none"
+                            stroke={LEAF_SHADE}
+                            strokeWidth=".7"
+                            strokeLinecap="round"
+                            transform="scale(1.5)"
+                            opacity=".7"
+                        />
+                    </symbol>
+                    <symbol id={`${id}-b`} viewBox="-20 -20 40 40" overflow="visible">
+                        <path
+                            d={GINKGO}
+                            fill="color-mix(in srgb, var(--accent-primary) 60%, var(--hero-lamp))"
+                            transform="scale(1.5)"
                         />
                         <path
-                            d={`M${-r},0A${r},${r} 0 0,0 ${r},0Z`}
-                            fill="color-mix(in srgb, var(--accent-primary) 72%, var(--color-twilight-deep))"
-                            opacity=".5"
+                            d="M0,2.2L-6.8,-6.4M0,2.2L0,-7M0,2.2L6.8,-6.4"
+                            fill="none"
+                            stroke={LEAF_SHADE}
+                            strokeWidth=".6"
+                            strokeLinecap="round"
+                            transform="scale(1.5)"
+                            opacity=".6"
+                        />
+                    </symbol>
+                </>
+            );
+        case "frost":
+            return (
+                <symbol id={id} viewBox="-20 -20 40 40" overflow="visible">
+                    <g
+                        fill="none"
+                        stroke="color-mix(in srgb, var(--accent-primary) 45%, white)"
+                        strokeWidth="1.1"
+                        strokeLinecap="round"
+                    >
+                        <path d="M0,-11V11M-9.5,-5.5L9.5,5.5M-9.5,5.5L9.5,-5.5" />
+                        <path
+                            d="M0,-7L-2.6,-9.6M0,-7L2.6,-9.6M0,7L-2.6,9.6M0,7L2.6,9.6"
+                            strokeWidth=".8"
+                            opacity=".8"
                         />
                     </g>
-                ))}
-            </symbol>
-        );
-    }
-
-    if (kind === "maple") {
-        return (
-            <>
-                <symbol id={id} viewBox="-20 -20 40 40" overflow="visible">
-                    <path d={MAPLE} fill={LEAF_TONE} transform="scale(1.5)" />
-                    <path
-                        d="M0,4L0,-8.6M0,2.6L6.8,-4.2M0,2.6L-6.8,-4.2"
-                        fill="none"
-                        stroke={LEAF_SHADE}
-                        strokeWidth=".7"
-                        strokeLinecap="round"
-                        transform="scale(1.5)"
-                        opacity=".7"
-                    />
+                    <circle r="2.4" fill="color-mix(in srgb, var(--accent-primary) 35%, white)" opacity=".35" />
+                    <circle r="1.1" fill="white" opacity=".8" />
                 </symbol>
-                <symbol id={`${id}-b`} viewBox="-20 -20 40 40" overflow="visible">
-                    <path
-                        d={GINKGO}
-                        fill="color-mix(in srgb, var(--accent-primary) 60%, var(--hero-lamp))"
-                        transform="scale(1.5)"
-                    />
-                    <path
-                        d="M0,2.2L-6.8,-6.4M0,2.2L0,-7M0,2.2L6.8,-6.4"
-                        fill="none"
-                        stroke={LEAF_SHADE}
-                        strokeWidth=".6"
-                        strokeLinecap="round"
-                        transform="scale(1.5)"
-                        opacity=".6"
-                    />
-                </symbol>
-            </>
-        );
+            );
+        default: {
+            const _exhaustive: never = kind;
+            return _exhaustive;
+        }
     }
-
-    return (
-        <symbol id={id} viewBox="-20 -20 40 40" overflow="visible">
-            <g
-                fill="none"
-                stroke="color-mix(in srgb, var(--accent-primary) 45%, white)"
-                strokeWidth="1.1"
-                strokeLinecap="round"
-            >
-                <path d="M0,-11V11M-9.5,-5.5L9.5,5.5M-9.5,5.5L9.5,-5.5" />
-                <path d="M0,-7L-2.6,-9.6M0,-7L2.6,-9.6M0,7L-2.6,9.6M0,7L2.6,9.6" strokeWidth=".8" opacity=".8" />
-            </g>
-            <circle r="2.4" fill="color-mix(in srgb, var(--accent-primary) 35%, white)" opacity=".35" />
-            <circle r="1.1" fill="white" opacity=".8" />
-        </symbol>
-    );
 }

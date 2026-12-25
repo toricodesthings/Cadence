@@ -697,7 +697,7 @@
 
         .button:hover .button-aura::after,
         .button:hover .button-stars > span {
-            animation-play-state: running;
+            animation-play-state: var(--hero-loop, running);
         }
 
         .button:hover .button-gem {
@@ -718,7 +718,7 @@
         }
 
         .button-lantern:hover .button-embers > span {
-            animation-play-state: running;
+            animation-play-state: var(--hero-loop, running);
         }
 
         .button-ghost:hover {
@@ -769,7 +769,7 @@
     }
 
     .button:focus-visible .button-aura::after {
-        animation-play-state: running;
+        animation-play-state: var(--hero-loop, running);
     }
 
     .button:focus-visible .button-glow {

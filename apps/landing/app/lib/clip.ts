@@ -27,31 +27,76 @@ const still = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
     (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 
-const visible = new WeakSet<HTMLVideoElement>();
-const started = new WeakSet<HTMLVideoElement>();
+type ClipLoad =
+    | { kind: "idle" }
+    | { kind: "skipped" }
+    | { kind: "loading"; controller: AbortController }
+    | { kind: "ready"; url: string }
+    | { kind: "failed" };
 
-const sync = (video: HTMLVideoElement) => {
-    if (!video.src) return;
-    if (visible.has(video)) video.play().catch(() => {});
+interface ClipEntry {
+    seen: boolean;
+    load: ClipLoad;
+}
+
+const clips = new WeakMap<HTMLVideoElement, ClipEntry>();
+
+const entryOf = (video: HTMLVideoElement): ClipEntry => {
+    let entry = clips.get(video);
+    if (!entry) {
+        entry = { seen: false, load: { kind: "idle" } };
+        clips.set(video, entry);
+    }
+    return entry;
+};
+
+const sync = (video: HTMLVideoElement, entry: ClipEntry) => {
+    if (entry.load.kind !== "ready") return;
+    if (entry.seen) video.play().catch(() => {});
     else video.pause();
 };
 
 export function tendClip(video: HTMLVideoElement, near: boolean, seen: boolean) {
-    if (seen) visible.add(video);
-    else visible.delete(video);
-    if (near && !started.has(video)) {
-        started.add(video);
-        if (still()) return;
+    const entry = entryOf(video);
+    entry.seen = seen;
+    if (near && (entry.load.kind === "idle" || entry.load.kind === "failed")) {
+        if (still()) {
+            entry.load = { kind: "skipped" };
+            return;
+        }
+        const controller = new AbortController();
+        entry.load = { kind: "loading", controller };
         void pickCodec()
-            .then((c) => fetch(video.dataset[c]!))
+            .then((c) => fetch(video.dataset[c]!, { signal: controller.signal }))
             .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
             .then((blob) => {
+                if (entry.load.kind !== "loading" || entry.load.controller !== controller) return;
+                const url = URL.createObjectURL(blob);
                 video.muted = true;
-                video.src = URL.createObjectURL(blob);
-                sync(video);
+                video.src = url;
+                entry.load = { kind: "ready", url };
+                sync(video, entry);
             })
-            .catch(() => {});
+            .catch(() => {
+                if (entry.load.kind === "loading" && entry.load.controller === controller) {
+                    entry.load = { kind: "failed" };
+                }
+            });
         return;
     }
-    sync(video);
+    sync(video, entry);
+}
+
+export function releaseClip(video: HTMLVideoElement) {
+    const entry = clips.get(video);
+    if (!entry) return;
+    if (entry.load.kind === "loading") {
+        entry.load.controller.abort();
+    } else if (entry.load.kind === "ready") {
+        video.pause();
+        URL.revokeObjectURL(entry.load.url);
+        video.removeAttribute("src");
+    }
+    entry.seen = false;
+    entry.load = { kind: "idle" };
 }

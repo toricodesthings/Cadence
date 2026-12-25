@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef } from "react";
 
 import { rng, TAU } from "~/lib/geometry";
 
 const NAVIGATE_MS = 1050;
 let preconnected = false;
 const REDUCED_MS = 260;
+const FALLBACK_RESET_MS = 5000;
 const RES = 0.5;
 
 type RGB = readonly [number, number, number];
@@ -201,38 +202,52 @@ function preconnect(href: string) {
     document.head.append(hint);
 }
 
+type CloudState = { kind: "idle" } | { kind: "warm"; sky: Sky } | { kind: "passing"; sky: Sky; href: string };
+
+type CloudEvent = { type: "warm"; sky: Sky } | { type: "pass"; sky: Sky; href: string } | { type: "reset" };
+
+function cloudReducer(state: CloudState, event: CloudEvent): CloudState {
+    switch (event.type) {
+        case "warm":
+            if (state.kind === "passing") return state;
+            if (state.kind === "warm" && state.sky.vw === event.sky.vw && state.sky.vh === event.sky.vh) return state;
+            return { kind: "warm", sky: event.sky };
+        case "pass":
+            if (state.kind === "passing") return state;
+            return { kind: "passing", sky: event.sky, href: event.href };
+        case "reset":
+            return state.kind === "passing" ? { kind: "warm", sky: state.sky } : state;
+        default: {
+            const _exhaustive: never = event;
+            return _exhaustive;
+        }
+    }
+}
+
 export function CloudPass() {
-    const [sky, setSky] = useState<Sky | null>(null);
-    const [on, setOn] = useState(false);
+    const [state, dispatch] = useReducer(cloudReducer, { kind: "idle" });
+    const skyRef = useRef<Sky | null>(null);
 
     useEffect(() => {
-        let timer = 0;
-        const warm = () =>
-            setSky((prev) =>
-                prev && prev.vw === window.innerWidth && prev.vh === window.innerHeight
-                    ? prev
-                    : { vw: window.innerWidth, vh: window.innerHeight, pal: readPalette() },
-            );
+        const readSky = (): Sky => {
+            const prev = skyRef.current;
+            if (prev && prev.vw === window.innerWidth && prev.vh === window.innerHeight) return prev;
+            const next = { vw: window.innerWidth, vh: window.innerHeight, pal: readPalette() };
+            skyRef.current = next;
+            return next;
+        };
         const onNear = (e: Event) => {
-            if (cloudLink(e.target)) warm();
+            if (cloudLink(e.target)) dispatch({ type: "warm", sky: readSky() });
         };
         const onClick = (e: MouseEvent) => {
             if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             const link = cloudLink(e.target);
             if (!link) return;
             e.preventDefault();
-            if (timer) return;
-            preconnect(link.href);
-            warm();
-            setOn(true);
-            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-            timer = window.setTimeout(() => window.location.assign(link.href), reduced ? REDUCED_MS : NAVIGATE_MS);
+            dispatch({ type: "pass", sky: readSky(), href: link.href });
         };
         const onShow = (e: PageTransitionEvent) => {
-            if (!e.persisted) return;
-            window.clearTimeout(timer);
-            timer = 0;
-            setOn(false);
+            if (e.persisted) dispatch({ type: "reset" });
         };
         document.addEventListener("pointerover", onNear, { passive: true });
         document.addEventListener("focusin", onNear);
@@ -243,20 +258,38 @@ export function CloudPass() {
             document.removeEventListener("focusin", onNear);
             document.removeEventListener("click", onClick);
             window.removeEventListener("pageshow", onShow);
-            window.clearTimeout(timer);
         };
     }, []);
 
-    if (!sky) return null;
-    const { body, shade, deep } = sky.pal;
+    const passingHref = state.kind === "passing" ? state.href : null;
+    useEffect(() => {
+        if (!passingHref) return;
+        preconnect(passingHref);
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const delay = reduced ? REDUCED_MS : NAVIGATE_MS;
+        const timer = window.setTimeout(() => window.location.assign(passingHref), delay);
+        const fallback = window.setTimeout(() => dispatch({ type: "reset" }), delay + FALLBACK_RESET_MS);
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") dispatch({ type: "reset" });
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => {
+            window.clearTimeout(timer);
+            window.clearTimeout(fallback);
+            window.removeEventListener("keydown", onKeyDown);
+        };
+    }, [passingHref]);
+
+    if (state.kind === "idle") return null;
+    const { body, shade, deep } = state.sky.pal;
     return (
-        <div className={on ? "cloud-pass is-on" : "cloud-pass"} aria-hidden="true">
+        <div className={state.kind === "passing" ? "cloud-pass is-on" : "cloud-pass"} aria-hidden="true">
             <div
                 className="cloud-veil"
                 style={{ background: `linear-gradient(180deg, ${rgba(body)}, ${rgba(shade)} 55%, ${rgba(deep)})` }}
             />
             {BANKS.map((b) => (
-                <CloudBank key={b.name} bank={b} sky={sky} />
+                <CloudBank key={b.name} bank={b} sky={state.sky} />
             ))}
         </div>
     );

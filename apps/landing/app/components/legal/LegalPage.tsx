@@ -29,8 +29,11 @@ const MONTHS = [
 ];
 
 export function formatDay(iso: string) {
-    const [y, m, d] = iso.split("-").map(Number);
-    return `${d} ${MONTHS[m - 1]} ${y}`;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    if (!match) return "";
+    const month = MONTHS[Number(match[2]) - 1];
+    if (!month) return "";
+    return `${Number(match[3])} ${month} ${Number(match[1])}`;
 }
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\))/g;
@@ -112,6 +115,10 @@ function Block({ block }: { block: LegalBlock }) {
                     </p>
                 </aside>
             );
+        default: {
+            const _exhaustive: never = block;
+            return _exhaustive;
+        }
     }
 }
 
@@ -119,10 +126,27 @@ function words(doc: LegalDoc) {
     const text = [doc.lede, ...doc.inShort];
     for (const s of doc.sections)
         for (const b of s.blocks) {
-            if (b.kind === "p") text.push(b.text);
-            else if (b.kind === "list") text.push(...b.items);
-            else if (b.kind === "gap") text.push(b.text);
-            else if (b.kind === "table") text.push(...b.rows.flat());
+            switch (b.kind) {
+                case "p":
+                    text.push(b.text);
+                    break;
+                case "sub":
+                    text.push(b.title);
+                    break;
+                case "list":
+                    text.push(...b.items);
+                    break;
+                case "gap":
+                    text.push(b.title, b.text);
+                    break;
+                case "table":
+                    text.push(...b.head, ...b.rows.flat());
+                    break;
+                default: {
+                    const _exhaustive: never = b;
+                    return _exhaustive;
+                }
+            }
         }
     return text.join(" ").split(/\s+/).length;
 }
@@ -181,6 +205,7 @@ export function LegalPage({
     }, []);
 
     const minutes = Math.max(1, Math.round(words(doc) / 220));
+    const updated = formatDay(doc.updated);
 
     return (
         <div className="ambient-backdrop legal relative flex min-h-dvh flex-col">
@@ -213,10 +238,12 @@ export function LegalPage({
                         <p className="legal-lede legal-in" style={{ "--i": 3 } as React.CSSProperties}>
                             {doc.lede}
                         </p>
-                        <p className="legal-meta legal-in" style={{ "--i": 4 } as React.CSSProperties}>
-                            <span>Updated {formatDay(doc.updated)}</span>
-                            {readTime && <span>{minutes} min read</span>}
-                        </p>
+                        {(updated || readTime) && (
+                            <p className="legal-meta legal-in" style={{ "--i": 4 } as React.CSSProperties}>
+                                {updated && <span>Updated {updated}</span>}
+                                {readTime && <span>{minutes} min read</span>}
+                            </p>
+                        )}
                     </div>
                 </div>
 

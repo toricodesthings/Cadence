@@ -9,10 +9,8 @@ const CHAPTER_H = 640;
 
 const fit = (keys: readonly Pt[]): Pt[] => keys.map(([x, y]) => [x, Math.round((y * CHAPTER_H) / 900)] as const);
 
-type SegmentSpec = Pick<
-    BoughSpec,
-    "id" | "seed" | "keys" | "w0" | "wEnd" | "forks" | "joint" | "bloomShare" | "clusterSize"
-> & {
+type SegmentSpec = Pick<BoughSpec, "id" | "seed" | "keys" | "w0" | "forks" | "bloomShare" | "clusterSize"> & {
+    joint: NonNullable<BoughSpec["joint"]>;
     h: number;
 };
 
@@ -43,7 +41,7 @@ export const SEGMENTS = {
         seed: 601,
         h: 720,
         w0: 16,
-        wEnd: 14.5,
+        joint: { kind: "both", wEnd: 14.5 },
         keys: [
             [1600, 30],
             [1380, 110],
@@ -70,7 +68,7 @@ export const SEGMENTS = {
         seed: 607,
         h: 500,
         w0: 14,
-        wEnd: 14,
+        joint: { kind: "both", wEnd: 14 },
         keys: [
             [1120, 30],
             [980, 50],
@@ -95,7 +93,7 @@ export const SEGMENTS = {
         seed: 613,
         h: CHAPTER_H,
         w0: 14.5,
-        wEnd: 12.5,
+        joint: { kind: "both", wEnd: 12.5 },
         keys: fit([
             [500, 0],
             [500, 70],
@@ -114,7 +112,7 @@ export const SEGMENTS = {
         seed: 727,
         h: CHAPTER_H,
         w0: 12.5,
-        wEnd: 11,
+        joint: { kind: "both", wEnd: 11 },
         keys: fit([
             [500, 0],
             [500, 70],
@@ -133,7 +131,7 @@ export const SEGMENTS = {
         seed: 839,
         h: CHAPTER_H,
         w0: 11,
-        wEnd: 10,
+        joint: { kind: "both", wEnd: 10 },
         keys: fit([
             [500, 0],
             [500, 70],
@@ -152,7 +150,7 @@ export const SEGMENTS = {
         seed: 911,
         h: 900,
         w0: 10,
-        wEnd: 9,
+        joint: { kind: "both", wEnd: 9 },
         keys: [
             [500, 0],
             [500, 40],
@@ -171,6 +169,7 @@ export const SEGMENTS = {
         ],
         forks: [
             {
+                kind: "path",
                 t: 0.05,
                 side: -1,
                 len: 0.7,
@@ -202,7 +201,7 @@ export const SEGMENTS = {
         seed: 953,
         h: CHAPTER_H,
         w0: 9,
-        wEnd: 8.5,
+        joint: { kind: "both", wEnd: 8.5 },
         keys: fit([
             [500, 0],
             [500, 70],
@@ -221,7 +220,7 @@ export const SEGMENTS = {
         seed: 967,
         h: CHAPTER_H,
         w0: 8.5,
-        wEnd: 8,
+        joint: { kind: "both", wEnd: 8 },
         keys: fit([
             [500, 0],
             [500, 70],
@@ -240,7 +239,7 @@ export const SEGMENTS = {
         seed: 977,
         h: 630,
         w0: 8,
-        wEnd: 7,
+        joint: { kind: "both", wEnd: 7 },
         keys: [
             [500, 0],
             [500, 58],
@@ -261,7 +260,7 @@ export const SEGMENTS = {
         seed: 991,
         h: 560,
         w0: 7,
-        joint: "start",
+        joint: { kind: "start" },
         keys: [
             [500, 0],
             [500, 60],
@@ -330,7 +329,7 @@ export const SEGMENTS = {
         seed: 997,
         h: 560,
         w0: 14,
-        joint: "start",
+        joint: { kind: "start" },
         keys: [
             [0, 0],
             [0, 60],
