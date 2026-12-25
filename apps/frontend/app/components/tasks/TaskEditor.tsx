@@ -124,6 +124,7 @@ export function TaskEditor({ taskId, onClose, detailMode, onDetailModeChange }: 
         <div className="h-full min-w-0 overflow-hidden" role="complementary" aria-label="Task details">
             {task && !canEdit ? (
                 <TaskViewPanel
+                    key={task.id}
                     task={task}
                     onClose={onClose}
                     detailMode={detailMode}

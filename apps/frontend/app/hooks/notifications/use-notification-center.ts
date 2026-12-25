@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useSyncExternalStore, useRef, useEffect, useContext } from "react";
+import { useMemo, useCallback, useSyncExternalStore, useEffect, useContext } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { NotificationState, UpsertNotificationState } from "@cadence/contracts/notification";
 import { useTasks } from "../tasks/use-tasks";
@@ -122,6 +122,26 @@ function emitChange() {
     versionStore.set(versionStore.get() + 1);
 }
 
+const TICK_MS = 60_000;
+let clock = new Date();
+let watchers = 0;
+let ticker: ReturnType<typeof setInterval> | undefined;
+
+function subscribeWithClock(listener: () => void) {
+    const unsubscribe = versionStore.subscribe(listener);
+    if (watchers++ === 0) {
+        clock = new Date();
+        ticker = setInterval(() => {
+            clock = new Date();
+            emitChange();
+        }, TICK_MS);
+    }
+    return () => {
+        unsubscribe();
+        if (--watchers === 0) clearInterval(ticker);
+    };
+}
+
 export function getDismissalState(): NotificationDismissalState {
     return { dismissedIds, deferredUntil };
 }
@@ -184,16 +204,7 @@ export function useNotificationCenter() {
         staleTime: STALE_TIMES.NOTIFICATIONS,
     });
 
-    const version = useSyncExternalStore(versionStore.subscribe, versionStore.get, versionStore.get);
-
-    const nowRef = useRef(new Date());
-    useEffect(() => {
-        const id = setInterval(() => {
-            nowRef.current = new Date();
-            emitChange();
-        }, 60_000);
-        return () => clearInterval(id);
-    }, []);
+    const version = useSyncExternalStore(subscribeWithClock, versionStore.get, versionStore.get);
 
     useEffect(() => {
         if (!persistedRows.length) return;
@@ -243,7 +254,7 @@ export function useNotificationCenter() {
     );
 
     const allNotifications = useMemo(() => {
-        const now = nowRef.current;
+        const now = clock;
         const candidates = deriveCandidates(tasks, habits, now, { personalEvents: notifiedEvents, prefs });
         const filtered = filterByBehavior(candidates, now, {
             ...prefs,
@@ -258,12 +269,12 @@ export function useNotificationCenter() {
     }, [tasks, habits, notifiedEvents, prefs, bundleMissedHabits, dismissalSnapshot.state]);
 
     const notifications = useMemo(() => {
-        const presented = applyPresentationRules(allNotifications, dismissalSnapshot.state, nowRef.current);
+        const presented = applyPresentationRules(allNotifications, dismissalSnapshot.state, clock);
         return presented.map((n) => ({ ...n, read: dismissalSnapshot.readIds.has(n.id) }));
     }, [allNotifications, dismissalSnapshot]);
 
     const grouped = useMemo(() => {
-        const now = nowRef.current;
+        const now = clock;
         const groups = new Map<NotificationGroup, AppNotification[]>();
         for (const n of notifications) {
             const g = groupNotification(n, now);
