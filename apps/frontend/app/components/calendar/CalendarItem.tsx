@@ -39,6 +39,7 @@ export interface CalendarChipActions {
 }
 export const CalendarChipActionsContext = createContext<CalendarChipActions>({});
 export const hoveredSeries = createExternalStore<string | null>(null);
+export const SeriesHoverContext = createContext(false);
 
 export function seriesKeyOf(task: Task): string {
     return (task.isHabit ? parseVirtualHabitId(task.id)?.habitId : null) ?? getTaskSeriesId(task);
@@ -142,10 +143,12 @@ function ChipHoverCard({ task, tasks }: { task: Task; tasks: readonly Task[] }) 
     const { data: projects } = useProjects();
     const sections = useAllSections(task.projectId && task.sectionId ? [task.projectId] : []);
     const key = seriesKeyOf(task);
+    const lightsSeries = useContext(SeriesHoverContext);
     useEffect(() => {
+        if (!lightsSeries) return;
         hoveredSeries.set(key);
         return () => hoveredSeries.set(null);
-    }, [key]);
+    }, [key, lightsSeries]);
     const kindLine = chipKindLine(task);
     const repeat = getTaskRecurrenceSummary(task)?.cadenceLabel;
     const list = projects?.find((project) => project.id === task.projectId)?.name;

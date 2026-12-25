@@ -13,6 +13,6 @@
   - **Desktop Week/Day:** `TimedCalendarColumn` shares their grid, drop previews and Task/Event context creation; the query, header and columns share the settings-derived week start.
   - `buildTimedTaskLayouts` lays routines out as points that never take column width (`RoutineRow`, or a `RoutineBadge` docked on the block they overlap); anytime routines are a strip of ring marks with a visible details/overflow control under the all-day lane (`AllDayWeekLane`, multi-day items are one bar).
   - Blocks use size containers (`.cal-chip` in `app.css`); chips show one kind mark (task checkbox · routine ring · none for Fixed), and checks off, opens, and offers its preview/menu through `CalendarItem` with one fade/highlight policy (`CalendarChipActionsContext`); Trash lives in that menu and the panel, never on the chip.
-  - Hovering a chip shows a read-only card and lights its series (`CalendarHoverContext`).
+  - Hovering a chip shows a read-only card and lights its series in Week and Day (`SeriesHoverContext`, `hoveredSeries`).
   - A routine opens `EditSidePanel kind="habit"` in place on every shell, with the clicked day's times; `?routine=` on `/routines` selects one.
   - Laptop moves ‹ Today › to `PeriodDock` (bottom right) on Schedule and Routines; the assistant is the icon rail's, with no floating launcher.

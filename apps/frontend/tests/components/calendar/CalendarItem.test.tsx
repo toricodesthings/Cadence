@@ -5,6 +5,7 @@ import {
     CalendarItem,
     useCalendarItemPresentation,
     hoveredSeries,
+    SeriesHoverContext,
 } from "../../../app/components/calendar/CalendarItem";
 import { Provider } from "../../../app/components/primitives/Tooltip";
 
@@ -45,6 +46,23 @@ describe("shared calendar presentation", () => {
         act(() => screen.getByRole("button", { name: "Preview" }).focus());
         await waitFor(() => expect(screen.getAllByText("Repeats daily").length).toBeGreaterThan(0));
         expect(screen.getAllByText("University › COMP3000").length).toBeGreaterThan(0);
+    });
+    it.each([
+        [false, null],
+        [true, "r"],
+    ])("lights its series only where the view asks (%s)", async (enabled, series) => {
+        render(
+            <Provider>
+                <SeriesHoverContext value={enabled}>
+                    <CalendarItem task={task} onSelect={vi.fn()}>
+                        {trigger}
+                    </CalendarItem>
+                </SeriesHoverContext>
+            </Provider>,
+        );
+        act(() => screen.getByRole("button", { name: "Preview" }).focus());
+        await waitFor(() => expect(screen.getAllByText("Repeats daily").length).toBeGreaterThan(0));
+        expect(hoveredSeries.get()).toBe(series);
     });
     it("suppresses hover details while dragging", async () => {
         const ui = (dragging: boolean) => (

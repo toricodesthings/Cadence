@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { SeriesHoverContext } from "./CalendarItem";
 import { TimeGutter } from "./TimeGutter";
 import { TimedCalendarColumn, useOpenAtHour, type TimelineProps } from "./TimedCalendarColumn";
 import { AllDayWeekLane } from "./AllDayWeekLane";
@@ -141,61 +142,63 @@ export function WeekView({
     }, [weekDates, tasksByDate]);
 
     return (
-        <div className="surface-card m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:m-3">
-            <div className="shrink-0 flex">
-                <div className="w-14 shrink-0" />
-                {weekDates.map((ds) => (
-                    <WeekDayHeader
-                        key={ds}
-                        ds={ds}
-                        isToday={ds === todayStr}
-                        holidays={holidaysByDate?.get(ds)}
-                        isBirthday={birthdayDate === ds}
-                        events={personalEventsByDate?.get(ds)}
+        <SeriesHoverContext value>
+            <div className="surface-card m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:m-3">
+                <div className="shrink-0 flex">
+                    <div className="w-14 shrink-0" />
+                    {weekDates.map((ds) => (
+                        <WeekDayHeader
+                            key={ds}
+                            ds={ds}
+                            isToday={ds === todayStr}
+                            holidays={holidaysByDate?.get(ds)}
+                            isBirthday={birthdayDate === ds}
+                            events={personalEventsByDate?.get(ds)}
+                        />
+                    ))}
+                </div>
+
+                <div className="shrink-0 flex border-b border-twilight-border/30">
+                    <div className="w-14 shrink-0 pr-2.5 pt-1">
+                        <span className="block text-right text-[10px] uppercase tracking-widest text-twilight-text-muted/90 select-none">
+                            All day
+                        </span>
+                    </div>
+                    <AllDayWeekLane
+                        weekDates={weekDates}
+                        tasksByDate={tasksByDate}
+                        todayStr={todayStr}
+                        activeDropPreview={activeDropPreview}
+                        onSelectTask={onSelectTask}
                     />
-                ))}
-            </div>
-
-            <div className="shrink-0 flex border-b border-twilight-border/30">
-                <div className="w-14 shrink-0 pr-2.5 pt-1">
-                    <span className="block text-right text-[10px] uppercase tracking-widest text-twilight-text-muted/90 select-none">
-                        All day
-                    </span>
                 </div>
-                <AllDayWeekLane
-                    weekDates={weekDates}
-                    tasksByDate={tasksByDate}
-                    todayStr={todayStr}
-                    activeDropPreview={activeDropPreview}
-                    onSelectTask={onSelectTask}
-                />
-            </div>
 
-            <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20">
-                <div className="flex" style={{ height: DAY_GRID_HEIGHT }}>
-                    <TimeGutter hourHeight={HOUR_HEIGHT} />
+                <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20">
+                    <div className="flex" style={{ height: DAY_GRID_HEIGHT }}>
+                        <TimeGutter hourHeight={HOUR_HEIGHT} />
 
-                    {weekDates.map((ds, index) => {
-                        return (
-                            <div key={ds} className="relative flex-1 min-w-0">
-                                <TimedCalendarColumn
-                                    className="border-l border-twilight-border/25"
-                                    dateStr={ds}
-                                    tasks={timedByDate[ds] ?? []}
-                                    isToday={ds === todayStr}
-                                    activeDropPreview={activeDropPreview}
-                                    draftPlacement={draftPlacement}
-                                    tipSide={index >= 5 ? "left" : "right"}
-                                    onSelectTask={onSelectTask}
-                                    onResizeTask={onResizeTask}
-                                    onGridClick={onGridClick}
-                                    onJumpToDay={onJumpToDay}
-                                />
-                            </div>
-                        );
-                    })}
+                        {weekDates.map((ds, index) => {
+                            return (
+                                <div key={ds} className="relative flex-1 min-w-0">
+                                    <TimedCalendarColumn
+                                        className="border-l border-twilight-border/25"
+                                        dateStr={ds}
+                                        tasks={timedByDate[ds] ?? []}
+                                        isToday={ds === todayStr}
+                                        activeDropPreview={activeDropPreview}
+                                        draftPlacement={draftPlacement}
+                                        tipSide={index >= 5 ? "left" : "right"}
+                                        onSelectTask={onSelectTask}
+                                        onResizeTask={onResizeTask}
+                                        onGridClick={onGridClick}
+                                        onJumpToDay={onJumpToDay}
+                                    />
+                                </div>
+                            );
+                        })}
+                    </div>
                 </div>
             </div>
-        </div>
+        </SeriesHoverContext>
     );
 }

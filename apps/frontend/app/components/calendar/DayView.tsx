@@ -1,6 +1,7 @@
 import { MorePopover } from "./MorePopover";
 import { useRef, useLayoutEffect, useMemo, useState } from "react";
 import { Flag } from "lucide-react";
+import { SeriesHoverContext } from "./CalendarItem";
 import { TimeGutter } from "./TimeGutter";
 import { CalendarTaskChip } from "./CalendarTaskChip";
 import { TimedCalendarColumn, useOpenAtHour, type TimelineProps } from "./TimedCalendarColumn";
@@ -157,44 +158,46 @@ export function DayView({
     const lanePreview = allDayPreview(activeDropPreview, currentDate);
 
     return (
-        <div className="surface-card m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:m-3">
-            <div className="shrink-0 border-b border-twilight-border/30 flex gap-0">
-                <div className="w-14 shrink-0 flex flex-col justify-end pb-2 pr-2.5">
-                    <span className="text-[10px] text-twilight-text-muted/90 uppercase tracking-widest text-right select-none">
-                        All day
-                    </span>
-                </div>
-                <AllDayDropLane dateStr={currentDate} className="flex-1 px-4 py-2" isActive={lanePreview !== null}>
-                    <div className={`flex flex-col gap-1 ${allDay.length === 0 ? "min-h-11" : ""}`}>
-                        <DayMarks holidays={holidays} isBirthday={isBirthday} personalEvents={personalEvents} />
-                        {lanePreview ? <AllDayDropPreview preview={lanePreview} /> : null}
-                        <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-                            <AllDayChips
-                                tasks={allDay}
-                                sourceId={`allday-${currentDate}`}
-                                onSelectTask={onSelectTask}
-                            />
-                            <RoutineStrip tasks={anytime} onSelect={onSelectTask} />
-                        </div>
+        <SeriesHoverContext value>
+            <div className="surface-card m-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:m-3">
+                <div className="shrink-0 border-b border-twilight-border/30 flex gap-0">
+                    <div className="w-14 shrink-0 flex flex-col justify-end pb-2 pr-2.5">
+                        <span className="text-[10px] text-twilight-text-muted/90 uppercase tracking-widest text-right select-none">
+                            All day
+                        </span>
                     </div>
-                </AllDayDropLane>
-            </div>
+                    <AllDayDropLane dateStr={currentDate} className="flex-1 px-4 py-2" isActive={lanePreview !== null}>
+                        <div className={`flex flex-col gap-1 ${allDay.length === 0 ? "min-h-11" : ""}`}>
+                            <DayMarks holidays={holidays} isBirthday={isBirthday} personalEvents={personalEvents} />
+                            {lanePreview ? <AllDayDropPreview preview={lanePreview} /> : null}
+                            <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+                                <AllDayChips
+                                    tasks={allDay}
+                                    sourceId={`allday-${currentDate}`}
+                                    onSelectTask={onSelectTask}
+                                />
+                                <RoutineStrip tasks={anytime} onSelect={onSelectTask} />
+                            </div>
+                        </div>
+                    </AllDayDropLane>
+                </div>
 
-            <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20">
-                <div className="flex" style={{ height: DAY_GRID_HEIGHT }}>
-                    <TimeGutter hourHeight={HOUR_HEIGHT} />
-                    <TimedCalendarColumn
-                        dateStr={currentDate}
-                        tasks={timed}
-                        activeDropPreview={activeDropPreview}
-                        draftPlacement={draftPlacement}
-                        onSelectTask={onSelectTask}
-                        onResizeTask={onResizeTask}
-                        isToday={isToday}
-                        onGridClick={onGridClick}
-                    />
+                <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-20">
+                    <div className="flex" style={{ height: DAY_GRID_HEIGHT }}>
+                        <TimeGutter hourHeight={HOUR_HEIGHT} />
+                        <TimedCalendarColumn
+                            dateStr={currentDate}
+                            tasks={timed}
+                            activeDropPreview={activeDropPreview}
+                            draftPlacement={draftPlacement}
+                            onSelectTask={onSelectTask}
+                            onResizeTask={onResizeTask}
+                            isToday={isToday}
+                            onGridClick={onGridClick}
+                        />
+                    </div>
                 </div>
             </div>
-        </div>
+        </SeriesHoverContext>
     );
 }
