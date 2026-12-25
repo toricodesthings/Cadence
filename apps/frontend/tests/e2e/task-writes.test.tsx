@@ -21,10 +21,6 @@ vi.mock("../../app/hooks/auth/use-api-client", () => ({
         },
     }),
 }));
-vi.mock("../../app/lib/api/offline-mutation", () => ({
-    withOfflineSupport: (_op: unknown, online: unknown) => online,
-    wasQueued: () => false,
-}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: undefined }) }));
 vi.mock("../../app/hooks/ai/use-memory", () => ({ useDurationApi: () => ({}) }));

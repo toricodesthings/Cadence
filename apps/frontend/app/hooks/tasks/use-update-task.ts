@@ -22,30 +22,11 @@ function normalizeDateRange<T extends Record<string, unknown>>(updates: T): T {
     return updates;
 }
 
-const lastWriteById = new Map<string, Promise<unknown>>();
 const savedVersionById = new Map<string, string>();
 
 function newestVersion(a: string | undefined, b: string | undefined) {
     if (!a || !b) return a ?? b;
     return Date.parse(a) > Date.parse(b) ? a : b;
-}
-
-function afterPreviousWrite(id: string, write: () => Promise<Task>) {
-    const previous = lastWriteById.get(id) ?? Promise.resolve();
-    const next = previous
-        .catch(() => undefined)
-        .then(write)
-        .then((saved) => {
-            savedVersionById.set(id, saved.updatedAt);
-            return saved;
-        });
-    lastWriteById.set(id, next);
-    void next
-        .catch(() => undefined)
-        .finally(() => {
-            if (lastWriteById.get(id) === next) lastWriteById.delete(id);
-        });
-    return next;
 }
 
 export function useUpdateTask() {
@@ -69,18 +50,19 @@ export function useUpdateTask() {
     return useMutation({
         mutationFn: withOfflineSupport<{ id: string } & UpdateTaskInput, Task>(
             ({ id, ...raw }) => ({ type: "update_task", id, payload: normalizeDateRange(raw) }),
-            ({ id, ...raw }) =>
-                afterPreviousWrite(id, async () => {
-                    const updates = normalizeDateRange(raw);
-                    const res = await client.api.tasks[":id"].$patch({
-                        param: { id },
-                        json: {
-                            ...updates,
-                            ...(updates.expectedUpdatedAt ? {} : { expectedUpdatedAt: getExpectedUpdatedAt(id) }),
-                        },
-                    });
-                    return unwrapResponse(res);
-                }),
+            async ({ id, ...raw }) => {
+                const updates = normalizeDateRange(raw);
+                const res = await client.api.tasks[":id"].$patch({
+                    param: { id },
+                    json: {
+                        ...updates,
+                        ...(updates.expectedUpdatedAt ? {} : { expectedUpdatedAt: getExpectedUpdatedAt(id) }),
+                    },
+                });
+                const saved = await unwrapResponse(res);
+                savedVersionById.set(id, saved.updatedAt);
+                return saved;
+            },
         ),
 
         onMutate: async ({ id, ...raw }) => {
