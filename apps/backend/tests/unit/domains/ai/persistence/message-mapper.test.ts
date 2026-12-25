@@ -37,6 +37,38 @@ describe("rowToUIMessage", () => {
 });
 
 describe("uiMessageToRow", () => {
+    it("stores the token and title spend the chat route saves", () => {
+        const row = uiMessageToRow(
+            {
+                id: "msg_spend",
+                role: "assistant",
+                metadata: {
+                    totalUsage: {
+                        inputTokens: 100,
+                        outputTokens: 20,
+                        totalTokens: 120,
+                        inputTokenDetails: { cacheReadTokens: 80 },
+                        outputTokenDetails: { reasoningTokens: 5 },
+                    },
+                    titleSpend: { model: "small", inputTokens: 7, outputTokens: 3, costUsd: 0.001 },
+                },
+            },
+            { conversationId: "c", userId: "u", orderIndex: 0, status: "complete" },
+        );
+
+        expect(row).toMatchObject({
+            inputTokens: 100,
+            outputTokens: 20,
+            totalTokens: 120,
+            cachedInputTokens: 80,
+            reasoningTokens: 5,
+            titleModel: "small",
+            titleInputTokens: 7,
+            titleOutputTokens: 3,
+            titleCostUsd: "0.00100000",
+        });
+    });
+
     it("maps fields and applies ctx", () => {
         const row = uiMessageToRow(
             {

@@ -189,8 +189,8 @@ function pickField(src: Record<string, unknown>, meta: Record<string, unknown>, 
 }
 
 function metadataToColumns(meta: Record<string, unknown>) {
-    const usage = asObj(meta.usage);
-    const title = asObj(meta.title);
+    const usage = asObj(meta.totalUsage ?? meta.usage);
+    const title = asObj(meta.titleSpend ?? meta.title);
     return {
         clientMessageId: asStr(meta.clientMessageId),
         turnContext: asStr(meta.turnContext),
@@ -200,8 +200,10 @@ function metadataToColumns(meta: Record<string, unknown>) {
         inputTokens: asInt(pickField(usage, meta, "inputTokens", "inputTokens")),
         outputTokens: asInt(pickField(usage, meta, "outputTokens", "outputTokens")),
         totalTokens: asInt(pickField(usage, meta, "totalTokens", "totalTokens")),
-        reasoningTokens: asInt(pickField(usage, meta, "reasoningTokens", "reasoningTokens")),
-        cachedInputTokens: asInt(pickField(usage, meta, "cachedInputTokens", "cachedInputTokens")),
+        reasoningTokens: asInt(pickField(usage, asObj(usage.outputTokenDetails), "reasoningTokens", "reasoningTokens")),
+        cachedInputTokens: asInt(
+            pickField(usage, asObj(usage.inputTokenDetails), "cachedInputTokens", "cacheReadTokens"),
+        ),
         costUsd: asCost(meta.costUsd),
         titleModel: asStr(pickField(title, meta, "model", "titleModel")),
         titleServedModel: asStr(pickField(title, meta, "servedModel", "titleServedModel")),
