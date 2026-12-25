@@ -145,6 +145,16 @@ describe("Mistwood token verification", () => {
         ]);
     });
 
+    it("asks Redis about deletion only for users it does not know yet", async () => {
+        const userId = "66666666-6666-4666-8666-666666666666";
+        redisMock.get.mockResolvedValueOnce("1");
+        await expect(ensureUserExists(prodEnv, userId)).rejects.toMatchObject({ statusCode: 401 });
+        await ensureUserExists(prodEnv, userId, "Bearer test-access-token");
+        redisMock.get.mockClear();
+        await ensureUserExists(prodEnv, userId);
+        expect(redisMock.get).not.toHaveBeenCalled();
+    });
+
     it("caches Redis revocation lookups per isolate for 30s unless fresh is requested", async () => {
         const userId = "44444444-4444-4444-8444-444444444444";
         const now = Math.floor(Date.now() / 1000);

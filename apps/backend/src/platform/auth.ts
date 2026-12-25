@@ -199,14 +199,13 @@ export async function isSessionRevoked(
 }
 
 export async function ensureUserExists(env: Env, userId: string, authorization?: string) {
+    if (ensuredUsers.has(userId)) return;
     const deleted = await getRateLimitRedis(env)
         ?.get(deletedKey(await hashIdentifier(userId)))
         .catch(() => null);
     if (deleted) {
-        ensuredUsers.delete(userId);
         throw new AppError(401, "UNAUTHORIZED", "This account was deleted");
     }
-    if (ensuredUsers.has(userId)) return;
     const db = getDbClient(env);
     const existing = await withRls(db, userId, async (tx) =>
         tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1),
