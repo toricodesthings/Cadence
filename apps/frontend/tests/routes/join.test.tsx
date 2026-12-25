@@ -184,6 +184,30 @@ describe("the join screen", () => {
         expect(state.toastError).not.toHaveBeenCalled();
     });
 
+    it("names an every-other-week routine as such", () => {
+        state.preview = {
+            data: {
+                kind: "routine",
+                routineId: "55555555-5555-4555-8555-555555555555",
+                title: "Bins",
+                emoji: "🗑",
+                colorAccent: "emerald",
+                recurrenceRule: "FREQ=WEEKLY;INTERVAL=2",
+                targetTime: null,
+                times: null,
+                way: "together",
+                ownerId: "22222222-2222-4222-8222-222222222222",
+                ownerName: "Tori",
+                ownerImage: null,
+                people: [],
+            },
+            isPending: false,
+            isError: false,
+        };
+        renderJoin();
+        expect(screen.getByText(/every other week/)).toBeTruthy();
+    });
+
     it.each([
         [
             "together",

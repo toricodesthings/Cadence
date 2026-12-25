@@ -1,3 +1,4 @@
+import { getTaskRecurrenceSummary } from "../lib/utils/task/task-scheduling";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { CalendarHeart, Flame, FolderOpen, LoaderCircle, Link2Off, Users, type LucideIcon } from "lucide-react";
@@ -205,13 +206,8 @@ function AcceptEvent({
 }
 
 function formatRoutineCadence(rule: string, targetTime: string | null, times: string[] | null): string {
-    const base = rule.includes("BYDAY=MO,TU,WE,TH,FR")
-        ? "Every weekday"
-        : rule.includes("INTERVAL=")
-          ? `Every ${rule.match(/INTERVAL=(\d+)/)?.[1] ?? "few"} days`
-          : rule.includes("FREQ=WEEKLY")
-            ? "Every week"
-            : "Every day";
+    const summary = getTaskRecurrenceSummary({ recurrenceRule: rule, scheduledStart: null, scheduledEnd: null });
+    const base = summary?.cadenceLabel ?? "Repeats";
     if (times && times.length > 0) return `${base} at ${times.join(", ")}`;
     if (targetTime) return `${base} at ${targetTime}`;
     return base;
