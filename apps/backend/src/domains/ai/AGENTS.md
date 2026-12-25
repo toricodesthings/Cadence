@@ -14,7 +14,7 @@ The in-app assistant: chat turns, approvals, prompts, attachments and spend. Its
 
 ## Core invariants
 
-- **Turn lifecycle (`ai.route.ts`):** `approvals` apply to the stored last reply (`applyApprovals`, never a client copy) and continue that reply; replayed history settles open calls as declined (`settleUnanswered`).
+- **Turn lifecycle (`chat-turn.ts`: prepare, stream, finalize; admission stays in `ai.route.ts`):** `approvals` apply to the stored last reply (`applyApprovals`, never a client copy) and continue that reply; replayed history settles open calls as declined (`settleUnanswered`).
 - **Logging & spend:** every turn logs one content-free `ai_turn` line with model, tokens, `costUsd`, `servedModel`; every OpenRouter call sends `user` = hashed user id. `costUsd` and `servedModel` save to assistant row metadata (never streamed); continued replies overwrite it (not cumulative billing).
 - **Models & caching (`agent.ts`, `model-router.ts`):** fixed `REASONING_EFFORT` (changes bust cache; no temperature override). `pickChatModel` uses `AI_CHAT_MODEL_BASIC` only for short, single-line, attachment-free `BASIC_INTENT` messages while the thread has used nothing else; a thread never drops back and failing basic falls over to standard.
   - `chatModelSettings` pins provider order (`Anthropic` for `anthropic/*`, else `DeepInfra`), never `:nitro`. Claude caches only behind explicit breakpoints (top-level + `chatInstructions`); `DEFAULT_CACHE_VARIANT` is `5m-5m` (`1h` variants are eval-only).
