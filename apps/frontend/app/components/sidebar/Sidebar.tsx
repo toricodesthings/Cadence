@@ -19,6 +19,12 @@ function isPanelOpen(panel: ReturnType<typeof useNavPanel>, persistent: boolean)
     return panel.overlay ? panel.open : persistent && panel.open;
 }
 
+// The store is written on release; this is what shows meanwhile.
+function useDragWidth(width: number) {
+    const [dragWidth, setDragWidth] = useState<number | null>(null);
+    return { dragWidth, setDragWidth, shownWidth: dragWidth ?? width };
+}
+
 export function Sidebar({
     mode,
     onSearchOpen,
@@ -34,7 +40,7 @@ export function Sidebar({
     );
     const panel = useNavPanel();
     const [isResizing, setIsResizing] = useState(false);
-    const [dragWidth, setDragWidth] = useState<number | null>(null);
+    const { dragWidth, setDragWidth, shownWidth } = useDragWidth(width);
     const showPersistentPanel = showsPersistentPanel(location.pathname);
     const sidebarMotionTransition = isResizing ? { duration: 0 } : { duration: 0.26, ease: [0.16, 1, 0.3, 1] as const };
 
@@ -65,7 +71,7 @@ export function Sidebar({
         setIsResizing(false);
         if (dragWidth !== null) setWidth(dragWidth);
         setDragWidth(null);
-    }, [dragWidth, setWidth]);
+    }, [dragWidth, setDragWidth, setWidth]);
 
     const resize = useCallback(
         (e: MouseEvent) => {
@@ -76,7 +82,7 @@ export function Sidebar({
                 }
             }
         },
-        [isResizing],
+        [isResizing, setDragWidth],
     );
 
     useEffect(() => {
@@ -118,7 +124,7 @@ export function Sidebar({
                         id="sidebar-panel"
                         key="sidebar-panel"
                         initial={{ width: 0 }}
-                        animate={{ width: Math.max(SIDEBAR_MIN_WIDTH, width) }}
+                        animate={{ width: Math.max(SIDEBAR_MIN_WIDTH, shownWidth) }}
                         exit={{ width: 0 }}
                         transition={sidebarMotionTransition}
                         style={{ overflow: "hidden", willChange: "width" }}
@@ -142,7 +148,7 @@ export function Sidebar({
                                 role="separator"
                                 aria-orientation="vertical"
                                 aria-label="Resize sidebar"
-                                aria-valuenow={width}
+                                aria-valuenow={shownWidth}
                                 aria-valuemin={SIDEBAR_MIN_WIDTH}
                                 aria-valuemax={SIDEBAR_MAX_WIDTH}
                                 tabIndex={0}
