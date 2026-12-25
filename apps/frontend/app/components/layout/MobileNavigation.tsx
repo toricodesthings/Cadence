@@ -44,7 +44,7 @@ export function MobileTabBar() {
                 <motion.span
                     aria-hidden="true"
                     className="dock-lens glass-edge pointer-events-none absolute inset-y-1.5 left-0 rounded-full"
-                    style={{ x: lens.x, width: lens.width, scale: lens.scale }}
+                    style={{ x: lens.x, width: lens.width, scaleX: lens.scaleX, scaleY: lens.scaleY }}
                 />
                 {[...TABS.slice(0, 2), null, ...TABS.slice(2)].map((tab) => {
                     if (!tab)

@@ -67,6 +67,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             <DialogContent
                 size="wide"
                 hideCloseButton
+                instant
                 className="top-[min(14svh,8rem)] flex translate-y-0 flex-col gap-0 overflow-hidden p-0"
                 onKeyDown={handleKeyDown}
             >

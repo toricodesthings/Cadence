@@ -92,8 +92,8 @@ export function SubtaskChip({
                     aria-hidden="true"
                 >
                     <span
-                        className="h-full rounded-full bg-feedback-success/60 transition-all duration-300"
-                        style={{ width: `${(done / subtasks.length) * 100}%` }}
+                        className="h-full w-full origin-left rounded-full bg-feedback-success/60 transition-transform duration-300"
+                        style={{ transform: `scaleX(${done / subtasks.length})` }}
                     />
                 </span>
             )}

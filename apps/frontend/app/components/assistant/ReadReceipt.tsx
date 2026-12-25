@@ -34,9 +34,9 @@ export function ReadReceipt({ state: target }: { state: ReceiptState }) {
                 <AnimatePresence mode="popLayout" initial={false}>
                     <motion.span
                         key={state}
-                        initial={{ opacity: 0, y: 3, scale: 0.85 }}
+                        initial={{ opacity: 0, y: 3, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -3, scale: 0.85 }}
+                        exit={{ opacity: 0, y: -3, scale: 0.95 }}
                         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                         className={`inline-flex ${tint}`}
                     >

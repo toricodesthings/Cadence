@@ -3,6 +3,7 @@ import { useDraft } from "../../hooks/ui/use-draft";
 import { DeleteSharedRoutineConfirm } from "./DeleteSharedRoutineConfirm";
 import { useMemo, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import * as Popover from "../primitives/Popover";
+import { Skeleton } from "../primitives/Skeleton";
 import { Tip } from "../primitives/Tooltip";
 import { weekdayName } from "../../lib/utils/calendar/calendar-math";
 import { addDays, weekdayOf, type LocalDate, isoMonthStart } from "@cadence/domain/time";
@@ -805,7 +806,7 @@ function historySection({
                             bloom={bloom}
                         />
                     ) : (
-                        <div className="h-48 animate-pulse rounded-2xl bg-wash/[0.03]" />
+                        <Skeleton className="h-48 w-full rounded-2xl" />
                     )}
                     <dl className="space-y-2 text-sm">
                         {[

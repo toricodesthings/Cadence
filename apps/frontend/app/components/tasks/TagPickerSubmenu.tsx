@@ -71,7 +71,7 @@ export const TagPickerList: React.FC<TagPickerListProps> = ({
                                 <button
                                     key={color}
                                     onClick={() => setSelectedColor(color)}
-                                    className={`w-4 h-4 rounded-full transition-transform ${selectedColor === color ? "scale-125 ring-1 ring-offset-1 ring-offset-twilight-base ring-accent-primary" : "hover:scale-110"}`}
+                                    className={`w-4 h-4 rounded-full transition-shadow cursor-pointer ${selectedColor === color ? "ring-2 ring-offset-1 ring-offset-twilight-base ring-accent-primary" : "[@media(hover:hover)]:hover:ring-2 [@media(hover:hover)]:hover:ring-wash/30"}`}
                                     style={{
                                         backgroundColor:
                                             color === "default" ? "var(--color-twilight-text-muted)" : color,

@@ -10,6 +10,7 @@ import { useToday } from "../../../lib/utils/user-zone";
 import { dayLoad, scheduleKind, splitDay } from "../../../lib/utils/calendar/schedule-day";
 import { loadWord } from "../../../lib/utils/task/day-load";
 import { useLoadShare } from "../../../hooks/sharing/use-load-share";
+import { SPRINGS } from "../../../lib/constants/motion";
 import { ScheduleRow, type ScheduleRowHandlers } from "./ScheduleRow";
 
 const FOLD_AT = 12;
@@ -193,7 +194,7 @@ export function MonthFold({
         else onSelect(iso);
     };
 
-    const rowTransition = reducedMotion ? { duration: 0 } : { type: "spring" as const, stiffness: 420, damping: 40 };
+    const rowTransition = reducedMotion ? { duration: 0 } : SPRINGS.GLIDE;
 
     return (
         <div className="flex h-full min-h-0 flex-col" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>

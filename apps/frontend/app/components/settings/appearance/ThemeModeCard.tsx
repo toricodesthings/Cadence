@@ -77,7 +77,7 @@ export function ThemeModeCard({ mode, selected, onSelect }: ThemeModeCardProps) 
             type="button"
             onClick={onSelect}
             className={cn(
-                "group flex w-full flex-col gap-2.5 rounded-2xl border p-3 text-left transition-all duration-200",
+                "group flex w-full flex-col gap-2.5 rounded-2xl border p-3 text-left transition-[background-color,border-color] duration-200",
                 "cursor-pointer",
                 selected
                     ? "border-[color:var(--accent-primary)]/40 bg-[color:var(--accent-primary)]/[0.06]"

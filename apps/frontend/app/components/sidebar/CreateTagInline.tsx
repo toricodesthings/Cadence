@@ -47,10 +47,10 @@ export function CreateTagInline({ onCreated, onCancel }: CreateTagInlineProps) {
                         <button
                             key={color}
                             onClick={() => setSelectedColor(color)}
-                            className={`size-6 rounded-full transition-transform cursor-pointer ${
+                            className={`size-6 rounded-full transition-shadow cursor-pointer ${
                                 selectedColor === color
                                     ? "ring-1 ring-offset-1 ring-offset-twilight-surface-muted ring-accent-primary shadow-[0_0_8px_color-mix(in_srgb,var(--accent-primary)_30%,transparent)]"
-                                    : "hover:scale-110"
+                                    : "[@media(hover:hover)]:hover:ring-2 [@media(hover:hover)]:hover:ring-wash/30"
                             }`}
                             style={{
                                 backgroundColor: color === "default" ? "var(--color-twilight-text-muted)" : color,

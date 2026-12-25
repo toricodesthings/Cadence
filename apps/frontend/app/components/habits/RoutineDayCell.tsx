@@ -264,7 +264,7 @@ function cellMenuBody({
                                 className="group flex min-w-16 cursor-pointer flex-col items-center gap-1.5 rounded-2xl px-2 py-1.5 text-xs font-medium text-twilight-text-soft transition-colors hover:text-twilight-text"
                             >
                                 <span
-                                    className={`flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,border-color,transform] duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100 ${pressed ? on : off}`}
+                                    className={`flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,border-color,box-shadow] duration-200 [@media(hover:hover)]:group-hover:ring-2 [@media(hover:hover)]:group-hover:ring-wash/15 ${pressed ? on : off}`}
                                 >
                                     <Icon size={16} strokeWidth={next === "COMPLETED" ? 3 : 2} aria-hidden="true" />
                                 </span>

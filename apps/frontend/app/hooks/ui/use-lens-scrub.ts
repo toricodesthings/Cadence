@@ -1,4 +1,4 @@
-import { animate, useMotionValue, useReducedMotionConfig } from "framer-motion";
+import { animate, useMotionValue, useReducedMotionConfig, useTransform } from "framer-motion";
 import {
     useCallback,
     useEffect,
@@ -44,8 +44,11 @@ export function useLensScrub({
 }) {
     const trackRef = useRef<HTMLDivElement | null>(null);
     const x = useMotionValue(0);
-    const width = useMotionValue(0);
-    const scale = useMotionValue(1);
+    const widthScale = useMotionValue(1);
+    const heldScale = useMotionValue(1);
+    const scaleX = useTransform([widthScale, heldScale], ([w, h]: number[]) => w * h);
+    const [baseWidth, setBaseWidth] = useState(0);
+    const baseWidthRef = useRef(0);
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
     const [held, setHeld] = useState(false);
     const reduced = Boolean(useReducedMotionConfig());
@@ -65,32 +68,39 @@ export function useLensScrub({
             items: Array.from(track.querySelectorAll("[data-lens-item]"), span),
             exclude: Array.from(track.querySelectorAll("[data-lens-exclude]"), span),
         };
+        const nextBase = spans.current.items[0]?.width ?? 0;
+        if (nextBase > 0 && nextBase !== baseWidthRef.current) {
+            baseWidthRef.current = nextBase;
+            setBaseWidth(nextBase);
+        }
         return spans.current;
     }, []);
 
     const glideTo = useCallback(
         (index: number, instant = false) => {
             const target = spans.current.items[index];
-            if (!target) return;
+            const base = baseWidthRef.current;
+            if (!target || base <= 0) return;
             const transition = instant || reduced ? { duration: 0 } : SPRINGS.GLIDE;
-            void animate(x, target.left, transition);
-            void animate(width, target.width, transition);
+            void animate(x, target.left + (target.width - base) / 2, transition);
+            void animate(widthScale, target.width / base, transition);
             if (rememberAs) lastRest.set(rememberAs, target);
         },
-        [reduced, rememberAs, width, x],
+        [reduced, rememberAs, widthScale, x],
     );
 
     useLayoutEffect(() => {
         measure();
         if (press.current?.scrubbing) return;
+        const base = baseWidthRef.current;
         const from = !placed.current && rememberAs ? lastRest.get(rememberAs) : undefined;
-        if (from) {
-            x.jump(from.left);
-            width.jump(from.width);
+        if (from && base > 0) {
+            x.jump(from.left + (from.width - base) / 2);
+            widthScale.jump(from.width / base);
         }
         glideTo(activeIndex, !placed.current && !from);
         placed.current = spans.current.items.length > 0;
-    }, [activeIndex, glideTo, measure, rememberAs, width, x]);
+    }, [activeIndex, glideTo, measure, rememberAs, widthScale, x]);
 
     const [overflowing, setOverflowing] = useState(false);
     useEffect(() => {
@@ -119,7 +129,7 @@ export function useLensScrub({
             press.current = null;
             setHeld(false);
             setHoverIndex(null);
-            void animate(scale, 1, reduced ? { duration: 0 } : SPRINGS.SNAP);
+            void animate(heldScale, 1, reduced ? { duration: 0 } : SPRINGS.SNAP);
             if (!current?.scrubbing) return;
             const index = commit ? current.hover : null;
             glideTo(index ?? activeIndex);
@@ -133,7 +143,7 @@ export function useLensScrub({
             setTimeout(() => track?.removeEventListener("click", swallow, { capture: true }), 400);
             onCommit(index);
         },
-        [activeIndex, glideTo, onCommit, reduced, scale],
+        [activeIndex, glideTo, heldScale, onCommit, reduced],
     );
 
     const handlers = {
@@ -142,7 +152,7 @@ export function useLensScrub({
             measure();
             press.current = { id: event.pointerId, startX: event.clientX, scrubbing: false, hover: null };
             setHeld(true);
-            void animate(scale, HELD_SCALE, reduced ? { duration: 0 } : SPRINGS.SNAP);
+            void animate(heldScale, HELD_SCALE, reduced ? { duration: 0 } : SPRINGS.SNAP);
         },
         onPointerMove: (event: ReactPointerEvent) => {
             const current = press.current;
@@ -152,7 +162,10 @@ export function useLensScrub({
             current.scrubbing = true;
             const finger = event.clientX - track.getBoundingClientRect().left;
             const { items, exclude } = spans.current;
-            x.set(clampLens(finger, items, width.get()));
+            const base = baseWidthRef.current;
+            const visualWidth = base * widthScale.get();
+            const clampedLeft = clampLens(finger, items, visualWidth);
+            x.set(clampedLeft + (visualWidth - base) / 2);
             current.hover = nearestIndex(finger, items, exclude);
             setHoverIndex(current.hover);
         },
@@ -164,5 +177,12 @@ export function useLensScrub({
         },
     };
 
-    return { trackRef, lens: { x, width, scale }, handlers, hoverIndex, held, overflowing };
+    return {
+        trackRef,
+        lens: { x, width: baseWidth, scaleX, scaleY: heldScale },
+        handlers,
+        hoverIndex,
+        held,
+        overflowing,
+    };
 }

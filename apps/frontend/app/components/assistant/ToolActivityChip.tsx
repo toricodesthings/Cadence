@@ -87,7 +87,7 @@ export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pendin
             >
                 <AssistantSigil size={12} className={pending ? "text-accent-primary" : "text-accent-primary/60"} />
                 <ChipStatus pending={pending} failed={failed} still={reduceMotion} />
-                <span className={pending && !reduceMotion ? "animate-pulse" : undefined}>{summary}</span>
+                <span>{summary}</span>
                 {calls.length > 1 ? <span className="opacity-70">· {calls.length}</span> : null}
                 {expandable ? (
                     <ChevronRight size={11} className={`opacity-60 transition-transform ${open ? "rotate-90" : ""}`} />

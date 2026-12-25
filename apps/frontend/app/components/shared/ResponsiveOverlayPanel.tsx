@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { motion, type MotionValue } from "framer-motion";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ToasterFocusBranch } from "../primitives/Dialog";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useKeyboardInset } from "../../hooks/ui/use-keyboard-inset";
@@ -94,31 +94,29 @@ function useHeldKeyboard(open: boolean, isMobile: boolean) {
     return open ? live : held;
 }
 
-// A keyframe restarts from a fixed point, so an interrupted sheet hands its last painted offset to the next one.
+// A keyframe restarts from a fixed point, so an interrupted sheet hands its WAAPI progress to the next one without layout reads.
 function useSheetInterrupt({ panel, open, y }: { panel: HTMLElement | null; open: boolean; y: MotionValue<number> }) {
-    const painted = useRef<number | null>(null);
+    const interrupted = useRef<string | null>(null);
     useLayoutEffect(() => {
-        const offset = painted.current;
-        if (panel && offset !== null) panel.style.setProperty("--sheet-from", `${open ? offset : offset - y.get()}px`);
-    }, [open, panel, y]);
-    useEffect(() => {
         if (!panel) return;
-        let frame = 0;
-        const sample = () => {
-            const running = (panel.getAnimations?.().length ?? 0) > 0;
-            painted.current = running ? panel.getBoundingClientRect().top - panel.offsetTop : null;
-            if (running) frame = requestAnimationFrame(sample);
-        };
-        sample();
+        if (interrupted.current) {
+            panel.style.setProperty("--sheet-from", interrupted.current);
+            interrupted.current = null;
+        }
         const clear = (event: AnimationEvent) => {
             if (event.target === panel) panel.style.removeProperty("--sheet-from");
         };
         panel.addEventListener("animationend", clear);
         return () => {
-            cancelAnimationFrame(frame);
             panel.removeEventListener("animationend", clear);
+            const anim = panel.getAnimations?.().find((a) => a.playState === "running");
+            const progress = anim?.effect?.getComputedTiming().progress;
+            if (typeof progress === "number" && progress > 0 && progress < 1) {
+                const pct = open ? (1 - progress) * 100 : progress * 100;
+                interrupted.current = open ? `${pct}%` : `calc(${pct}% - ${y.get()}px)`;
+            }
         };
-    }, [panel, open]);
+    }, [open, panel, y]);
 }
 
 function sheetHandle(isPeekMobile: boolean) {

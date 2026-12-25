@@ -166,7 +166,7 @@ export function LoadingScenePicker({ value, onChange }: LoadingScenePickerProps)
                         aria-label={`${opt.label} loading scene`}
                         aria-pressed={selected}
                         className={cn(
-                            "group flex w-full flex-col gap-2.5 rounded-2xl border p-3 text-left transition-all duration-200",
+                            "group flex w-full flex-col gap-2.5 rounded-2xl border p-3 text-left transition-[background-color,border-color] duration-200",
                             "cursor-pointer",
                             opt.value === "auto" && "col-span-2 sm:col-span-1",
                             selected

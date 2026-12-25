@@ -52,7 +52,7 @@ function RoutineCheck({
                 {done ? (
                     <Check size={15} strokeWidth={3} aria-hidden="true" />
                 ) : isResolving ? (
-                    <Clock className="h-3 w-3 animate-pulse" aria-hidden="true" />
+                    <Clock className="h-3 w-3 opacity-80" aria-hidden="true" />
                 ) : (
                     <RoutineMark emoji={emoji} size={12} className="opacity-90" />
                 )}

@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { type PanInfo } from "framer-motion";
+import { SPRINGS } from "../../lib/constants/motion";
 import { useReducedMotionSetting } from "./use-reduced-motion";
 
 const COMMIT_DISTANCE = 64;
@@ -33,9 +34,10 @@ export function usePeriodSwipe({ enabled, onCommit }: UsePeriodSwipeOptions) {
             drag: (enabled ? "x" : false) as "x" | false,
             dragDirectionLock: true,
             dragMomentum: false,
+            dragSnapToOrigin: true,
             dragConstraints: { left: 0, right: 0 },
             dragElastic: reducedMotion ? 0 : 0.24,
-            dragTransition: { bounceStiffness: 420, bounceDamping: 38 },
+            transition: reducedMotion ? { duration: 0 } : SPRINGS.GLIDE,
             onDragEnd: enabled ? handleDragEnd : undefined,
         },
     };

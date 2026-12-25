@@ -52,9 +52,9 @@ export function MessageActions({
                 <AnimatePresence mode="wait" initial={false}>
                     <motion.span
                         key={copied ? "check" : "copy"}
-                        initial={{ opacity: 0, scale: 0.6 }}
+                        initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.6 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
                         transition={{ duration: 0.14 }}
                         className={copied ? "text-feedback-success" : undefined}
                     >

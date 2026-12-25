@@ -73,7 +73,8 @@ export function SegmentedControl<T extends string>({
                 style={{
                     x: lens.x,
                     width: lens.width,
-                    scale: lens.scale,
+                    scaleX: lens.scaleX,
+                    scaleY: lens.scaleY,
                     ...(options[activeIndex]?.tone ? { "--segment-tone": options[activeIndex].tone } : {}),
                 }}
             />

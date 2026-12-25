@@ -8,6 +8,7 @@ import { parseApiError, type UnwrappableResponse } from "../../lib/api/helpers";
 import type { ChatFileRef } from "../../lib/ai/messages";
 import { queryKeys } from "../../lib/api/query-keys";
 import type { ApiErrorResponse } from "../../types/api";
+import { Skeleton } from "../primitives/Skeleton";
 import { ImageViewer } from "../shared/ImageViewer";
 
 const SENT_TITLE = "Photo you sent";
@@ -99,8 +100,7 @@ function ChatThumb({ result, onOpen }: { result: UseQueryResult<Blob>; onOpen: (
             </div>
         );
     }
-    if (!url)
-        return <div className="h-24 w-24 animate-pulse rounded-2xl bg-panel-raised/60" aria-label="Loading photo" />;
+    if (!url) return <Skeleton className="h-24 w-24 rounded-2xl" aria-label="Loading photo" />;
     return (
         <button
             type="button"

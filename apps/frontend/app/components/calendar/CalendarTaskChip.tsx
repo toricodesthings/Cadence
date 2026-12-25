@@ -152,7 +152,7 @@ function ChipShell({
                 {...chip.listeners}
                 data-task-chip
                 data-dnd-draggable={chip.movable}
-                className={`${className} ${chip.movable ? "cursor-grab" : "cursor-pointer"} select-none ${chip.look.kindClasses} ${chip.presentationClass} ${chip.isSuggested ? "animate-pulse border-[var(--color-moonlit)]/50" : ""}`}
+                className={`${className} ${chip.movable ? "cursor-grab" : "cursor-pointer"} select-none ${chip.look.kindClasses} ${chip.presentationClass} ${chip.isSuggested ? "border-[var(--color-moonlit)]/60 bg-[var(--color-moonlit)]/10" : ""}`}
                 onClick={chip.open}
             >
                 {children}

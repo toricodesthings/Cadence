@@ -70,7 +70,7 @@ function LinkedHabitRow({
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-moonlit/30 text-moonlit/70 transition-colors hover:border-moonlit hover:text-moonlit disabled:cursor-wait lg:h-6 lg:w-6"
             >
                 {isResolving ? (
-                    <span className="h-2 w-2 rounded-full bg-moonlit/70 animate-pulse" />
+                    <span className="h-2 w-2 rounded-full bg-moonlit/70" />
                 ) : (
                     <Check size={12} className="opacity-0 group-hover:opacity-100 transition-opacity" />
                 )}

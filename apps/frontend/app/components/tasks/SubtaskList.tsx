@@ -83,7 +83,7 @@ export function EditableSubtaskRow<T extends EditableItem>({
                 onChange={(e) => draft.setValue(e.target.value)}
                 onBlur={draft.commit}
                 onKeyDown={inlineEditKeys(draft.cancel)}
-                className={`flex-1 min-w-0 bg-transparent text-[14px] leading-6 transition-all duration-300 ${
+                className={`flex-1 min-w-0 bg-transparent text-[14px] leading-6 transition-colors duration-200 ${
                     subtask.isComplete ? "text-twilight-text-muted/50 line-through" : "text-twilight-text"
                 }`}
             />

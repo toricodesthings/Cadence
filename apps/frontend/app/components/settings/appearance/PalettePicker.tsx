@@ -19,7 +19,7 @@ function PaletteCard({ palette, selected, onSelect, isDaylight }: PaletteCardPro
             aria-label={`${palette.name} palette`}
             aria-pressed={selected}
             className={cn(
-                "group flex flex-col gap-2 rounded-2xl border p-3 text-left transition-all duration-200",
+                "group flex flex-col gap-2 rounded-2xl border p-3 text-left transition-[background-color,border-color] duration-200",
                 "cursor-pointer w-full",
                 selected
                     ? "border-[color:var(--accent-primary)]/40 bg-[color:var(--accent-primary)]/[0.06]"

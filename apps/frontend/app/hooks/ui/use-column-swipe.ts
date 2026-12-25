@@ -1,5 +1,6 @@
 import { animate, useMotionValue, useReducedMotionConfig } from "framer-motion";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { SPRINGS } from "../../lib/constants/motion";
 
 const LOCK_SLOP = 8;
 const DIRECTION_RATIO = 1.2;
@@ -7,7 +8,6 @@ const COMMIT_SHARE = 0.35;
 const FLICK_SPEED = 0.4;
 const FLICK_MIN = 24;
 export const PAGE_GAP = 16;
-const SETTLE = { type: "spring", visualDuration: 0.38, bounce: 0 } as const;
 
 export function settleDirection(dx: number, velocity: number, width: number): -1 | 0 | 1 {
     const flick =
@@ -37,6 +37,7 @@ function ownedElsewhere(target: EventTarget | null, root: HTMLElement): boolean 
 type Gesture = {
     x: number;
     y: number;
+    baseX: number;
     lock: "x" | "y" | null;
     width: number;
     lastX: number;
@@ -67,6 +68,7 @@ export function useColumnSwipe({
     const reduced = Boolean(useReducedMotionConfig());
     const [peek, setPeek] = useState(false);
     const gesture = useRef<Gesture | null>(null);
+    const flight = useRef(0);
     const latest = useRef({ index, count, onChange, reduced });
     latest.current = { index, count, onChange, reduced };
 
@@ -79,18 +81,27 @@ export function useColumnSwipe({
             if (!root) return;
             const start = (e: TouchEvent) => {
                 const t = e.touches[0];
-                gesture.current =
-                    e.touches.length === 1 && !x.isAnimating() && !ownedElsewhere(e.target, root)
-                        ? {
-                              x: t.clientX,
-                              y: t.clientY,
-                              lock: null,
-                              width: root.clientWidth,
-                              lastX: t.clientX,
-                              lastT: e.timeStamp,
-                              velocity: 0,
-                          }
-                        : null;
+                if (e.touches.length !== 1 || ownedElsewhere(e.target, root)) {
+                    gesture.current = null;
+                    return;
+                }
+                const caught = x.isAnimating();
+                if (caught) {
+                    flight.current += 1;
+                    x.stop();
+                }
+                const baseX = caught ? x.get() : 0;
+                gesture.current = {
+                    x: t.clientX,
+                    y: t.clientY,
+                    baseX,
+                    lock: caught ? "x" : null,
+                    width: root.clientWidth,
+                    lastX: t.clientX,
+                    lastT: e.timeStamp,
+                    velocity: 0,
+                };
+                if (caught) setPeek(true);
             };
             const move = (e: TouchEvent) => {
                 const g = gesture.current;
@@ -110,12 +121,18 @@ export function useColumnSwipe({
                 }
                 e.preventDefault();
                 trackVelocity(g, t.clientX, e.timeStamp);
+                const total = g.baseX + dx;
                 const { index: i, count: n } = latest.current;
-                x.set(pastEdge(dx, i, n) ? rubberBand(dx, g.width) : dx);
+                x.set(pastEdge(total, i, n) ? rubberBand(total, g.width) : total);
             };
             const settle = (to: number, velocity: number, done: () => void) => {
+                const id = ++flight.current;
                 const { reduced: still } = latest.current;
-                void animate(x, to, still ? { duration: 0 } : { ...SETTLE, velocity: velocity * 1000 }).then(done);
+                void animate(x, to, still ? { duration: 0 } : { ...SPRINGS.GLIDE, velocity: velocity * 1000 }).then(
+                    () => {
+                        if (flight.current === id) done();
+                    },
+                );
             };
             const cancel = () => {
                 const g = gesture.current;

@@ -50,6 +50,8 @@ describe("CommandPalette", () => {
     it("opens a page result on click and has a labelled close", () => {
         const onOpenChange = vi.fn();
         render(<CommandPalette open onOpenChange={onOpenChange} />);
+        expect(screen.getByRole("dialog").className).toContain("duration-0");
+        expect(screen.getByRole("dialog").className).toContain("animate-none");
         fireEvent.change(screen.getByLabelText("Search workspace"), { target: { value: "to" } });
         fireEvent.click(screen.getByRole("option", { name: /Today/ }));
         expect(spies.navigate).toHaveBeenCalledWith("/today");

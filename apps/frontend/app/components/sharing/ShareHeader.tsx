@@ -84,9 +84,9 @@ export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () 
                                     {here && (
                                         <motion.span
                                             aria-hidden="true"
-                                            initial={{ opacity: 0, scale: 0.4 }}
+                                            initial={{ opacity: 0, scale: 0.95 }}
                                             animate={{ opacity: 1, scale: 1 }}
-                                            exit={{ opacity: 0, scale: 0.4 }}
+                                            exit={{ opacity: 0, scale: 0.95 }}
                                             transition={reduced ? { duration: 0 } : SPRINGS.SNAP}
                                             className="absolute bottom-0.5 right-0.5 size-2.5 rounded-full bg-feedback-success ring-2 ring-twilight-base"
                                         />

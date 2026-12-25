@@ -43,8 +43,14 @@ const DialogTrigger = DialogPrimitive.Trigger;
 
 const DialogPortal = DialogPrimitive.Portal;
 
-const DialogOverlay = ({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Overlay>) => (
-    <DialogPrimitive.Overlay className={cn(DIALOG_OVERLAY, className)} {...props} />
+const DIALOG_INSTANT = "duration-0 data-[state=closed]:duration-0 animate-none";
+
+const DialogOverlay = ({
+    className,
+    instant,
+    ...props
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & { instant?: boolean }) => (
+    <DialogPrimitive.Overlay className={cn(DIALOG_OVERLAY, instant && DIALOG_INSTANT, className)} {...props} />
 );
 
 const DialogCloseButton = ({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) => (
@@ -71,16 +77,55 @@ function keyboardStyle(keyboard: number, aboveKeyboard: ReturnType<typeof useKey
 
 function DialogBackdrop({
     sheet,
+    instant,
     backdropOpacity,
 }: {
     sheet: boolean;
+    instant?: boolean;
     backdropOpacity: ReturnType<typeof useSheetGesture>["backdropOpacity"];
 }) {
-    if (!sheet) return <DialogOverlay />;
+    if (!sheet) return <DialogOverlay instant={instant} />;
     return (
         <DialogPrimitive.Overlay asChild>
-            <motion.div style={{ opacity: backdropOpacity }} className={DIALOG_OVERLAY} />
+            <motion.div
+                style={{ opacity: backdropOpacity }}
+                className={cn(DIALOG_OVERLAY, instant && DIALOG_INSTANT)}
+            />
         </DialogPrimitive.Overlay>
+    );
+}
+
+function DialogInner({
+    sheet,
+    hideCloseButton,
+    capture,
+    closeRef,
+    children,
+}: {
+    sheet: boolean;
+    hideCloseButton?: boolean;
+    capture: React.ReactNode;
+    closeRef: React.RefObject<HTMLButtonElement | null>;
+    children: React.ReactNode;
+}) {
+    return (
+        <>
+            {capture}
+            {sheet ? (
+                <div className="absolute inset-x-0 top-0 flex h-8 items-center justify-center" aria-hidden="true">
+                    <div className="h-1 w-10 rounded-full bg-twilight-text-muted/40" />
+                </div>
+            ) : null}
+            {children}
+            <ToasterFocusBranch />
+            {!hideCloseButton && (
+                <DialogCloseButton
+                    data-dialog-x
+                    className={sheet ? "absolute right-4 top-7" : "absolute right-4 top-4 sm:right-6 sm:top-5"}
+                />
+            )}
+            {sheet ? <DialogPrimitive.Close ref={closeRef} hidden tabIndex={-1} aria-hidden="true" /> : null}
+        </>
     );
 }
 
@@ -88,12 +133,14 @@ const DialogContent = ({
     className,
     children,
     hideCloseButton,
+    instant = false,
     phoneSheet = true,
     size = "lg",
     onCloseAutoFocus,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
     hideCloseButton?: boolean;
+    instant?: boolean;
     phoneSheet?: boolean;
     size?: DialogSize;
 }) => {
@@ -108,33 +155,25 @@ const DialogContent = ({
     });
     const { inset: keyboard, aboveKeyboard } = useKeyboardInset(sheet);
     const content = (
-        <>
-            {openerFocus.capture}
-            {sheet ? (
-                <div className="absolute inset-x-0 top-0 flex h-8 items-center justify-center" aria-hidden="true">
-                    <div className="h-1 w-10 rounded-full bg-twilight-text-muted/40" />
-                </div>
-            ) : null}
+        <DialogInner sheet={sheet} hideCloseButton={hideCloseButton} capture={openerFocus.capture} closeRef={close}>
             {children}
-            <ToasterFocusBranch />
-            {!hideCloseButton && (
-                <DialogCloseButton
-                    data-dialog-x
-                    className={sheet ? "absolute right-4 top-7" : "absolute right-4 top-4 sm:right-6 sm:top-5"}
-                />
-            )}
-            {sheet ? <DialogPrimitive.Close ref={close} hidden tabIndex={-1} aria-hidden="true" /> : null}
-        </>
+        </DialogInner>
     );
     return (
         <DialogPortal>
-            <DialogBackdrop sheet={sheet} backdropOpacity={backdropOpacity} />
+            <DialogBackdrop sheet={sheet} instant={instant} backdropOpacity={backdropOpacity} />
             <DialogPrimitive.Content
                 data-cadence-dialog-content="true"
                 data-dialog-sheet={sheet || undefined}
                 aria-describedby={undefined}
                 asChild={sheet}
-                className={cn(DIALOG_CONTENT, DIALOG_SIZES[size], className, sheet && DIALOG_SHEET)}
+                className={cn(
+                    DIALOG_CONTENT,
+                    DIALOG_SIZES[size],
+                    className,
+                    sheet && DIALOG_SHEET,
+                    instant && DIALOG_INSTANT,
+                )}
                 onCloseAutoFocus={openerFocus.onCloseAutoFocus}
                 {...props}
             >
