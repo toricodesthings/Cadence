@@ -19,8 +19,8 @@ interface SortableTaskCardProps {
     reorderable?: boolean;
 }
 
-const cardPose = (isDragging: boolean, isComplete: boolean) => ({
-    opacity: isDragging ? 0.5 : isComplete ? 0.4 : 1,
+const cardPose = (isDragging: boolean) => ({
+    opacity: isDragging ? 0.5 : 1,
     scale: isDragging ? 1.02 : 1,
     boxShadow: isDragging
         ? "0 12px 40px rgba(0,0,0,0.3), 0 0 20px color-mix(in srgb, var(--accent-primary) 6%, transparent)"
@@ -42,8 +42,6 @@ export function SortableTaskCard({
         id: task.id,
     });
 
-    const isComplete = task.state === "COMPLETE";
-
     const style: React.CSSProperties = {
         transform: CSS.Transform.toString(transform),
         transition,
@@ -58,7 +56,7 @@ export function SortableTaskCard({
             data-dnd-draggable="true"
             layout
             initial={false}
-            animate={cardPose(isDragging, isComplete)}
+            animate={cardPose(isDragging)}
             transition={{
                 opacity: { duration: 0.3, ease: "easeOut" },
                 scale: SPRINGS.SNAP,
