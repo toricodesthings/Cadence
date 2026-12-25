@@ -24,6 +24,7 @@ import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { approvalFor } from "../safety/approval";
 import type { Tx } from "../../../types/db";
 import {
+    assertStaysInList,
     createTasks,
     deleteTasks,
     dropTaskLearningRows,
@@ -309,9 +310,7 @@ async function editAsGuest(
         return tx.select().from(tasks).where(inArray(tasks.id, group.ids));
     }
     requireEdit(group.access);
-    if (edit.fields.projectId !== undefined && edit.fields.projectId !== group.access?.listId) {
-        throw new AppError(403, "OWNER_ONLY", "Only the owner of this list can move its tasks to another list.");
-    }
+    assertStaysInList(true, group.access, edit.fields.projectId);
     const rows = await updateTasks(tx, ownerId, {
         taskIds: group.ids,
         patch: buildTaskPatch(shared, edit.extra),

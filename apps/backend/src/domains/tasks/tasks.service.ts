@@ -155,6 +155,16 @@ export function trackTaskChanges(
     logUsage(events, "backend");
 }
 
+export function assertStaysInList(
+    guest: boolean,
+    access: { listId: string } | null,
+    projectId: string | null | undefined,
+) {
+    if (guest && projectId !== undefined && projectId !== access?.listId) {
+        throw new AppError(403, "OWNER_ONLY", "Only the owner of this list can move its tasks to another list.");
+    }
+}
+
 export async function upsertPersonalReminder(
     tx: Tx,
     userId: string,

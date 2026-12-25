@@ -43,6 +43,7 @@ import { writeNote } from "../notes/notes.service";
 import { recordSlot } from "../ai/memory/planning.service";
 import { suggestEffortGuess } from "../decisions/effort-guess";
 import {
+    assertStaysInList,
     createTask,
     deleteTasks,
     deleteTrashedTasks,
@@ -298,12 +299,6 @@ async function assertTakenBy(
         .from(tasks)
         .where(and(eq(tasks.id, id), eq(tasks.userId, ownership(access, userId).ownerId)));
     if (current?.takenBy && current.takenBy !== userId) requireOwner(access);
-}
-
-function assertStaysInList(access: ListAccess | null, guest: boolean, projectId: string | null | undefined) {
-    if (guest && projectId !== undefined && projectId !== access!.listId) {
-        throw new AppError(403, "OWNER_ONLY", "Only the owner of this list can move its tasks to another list.");
-    }
 }
 
 async function moveDestination(
@@ -578,7 +573,7 @@ export const taskRoutes = new Hono<AppEnv>()
             }
 
             requireEdit(access);
-            assertStaysInList(access, guest, body.projectId);
+            assertStaysInList(guest, access, body.projectId);
             await assertTakenBy(tx, userId, id, access, body.takenBy);
 
             const destAccess = await moveDestination(tx, userId, access, guest, body.projectId);
