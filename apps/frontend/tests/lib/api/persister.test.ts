@@ -72,13 +72,12 @@ describe("workspace cache persistence", () => {
         const blocked = () => {
             throw new DOMException("blocked", "SecurityError");
         };
-        const spies = [vi.spyOn(localStorage, "setItem"), vi.spyOn(localStorage, "getItem")];
-        spies.forEach((spy) => spy.mockImplementation(blocked));
+        vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
         const own = createIDBPersister();
         await forgetSavedWorkspace();
         void own.persistClient(snapshot(1));
         await vi.advanceTimersByTimeAsync(250);
-        spies.forEach((spy) => spy.mockRestore());
+        vi.unstubAllGlobals();
         expect(storage.del).toHaveBeenCalledWith("cadence-query-cache");
         expect(storage.set).not.toHaveBeenCalled();
     });
