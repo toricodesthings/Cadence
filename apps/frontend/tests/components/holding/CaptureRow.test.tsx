@@ -72,3 +72,10 @@ it("lets Enter activate a nested button without opening details too", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "Tick off thought" }), { key: "Enter" });
     expect(open).not.toHaveBeenCalled();
 });
+it("leaves browser shortcuts alone", () => {
+    render(<CaptureRow item={item} lightest="2026-09-25" onOpen={vi.fn()} />);
+    const row = screen.getByRole("article");
+    fireEvent.keyDown(row, { key: "1", metaKey: true });
+    fireEvent.keyDown(row, { key: "x", ctrlKey: true });
+    expect(mocks.process).not.toHaveBeenCalled();
+});

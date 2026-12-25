@@ -60,6 +60,11 @@ import { DAY_PILL, DAY_PILL_PLAIN, DAY_PILL_SUGGESTED, placeFields } from "./Cap
 import { toast } from "sonner";
 import { PendingMark } from "../shared/PendingMark";
 
+const PRESS_SLOP_PX = 10;
+
+const leavesKeyAlone = (e: KeyboardEvent) =>
+    e.metaKey || e.ctrlKey || e.altKey || !!(e.target as HTMLElement).closest("[role=menu], [data-subtask-panel]");
+
 const NO_DAY = { dueDate: null, scheduledStart: null, scheduledEnd: null };
 
 function subjectTitle(
@@ -550,6 +555,7 @@ export function CaptureRow({
         [],
     );
     const longPressed = useRef(false);
+    const pressOrigin = useRef({ x: 0, y: 0 });
     const disabled = process.isPending || status.isPending;
     const place = (when?: LocalDate | Instant, complete = false) => {
         if (disabled) return;
@@ -651,10 +657,15 @@ export function CaptureRow({
         )
             return;
         longPressed.current = false;
+        pressOrigin.current = { x: e.clientX, y: e.clientY };
         timer.current = setTimeout(() => {
             longPressed.current = true;
             onToggleSelection?.();
         }, 500);
+    };
+    const movePress = (e: PointerEvent) => {
+        const { x, y } = pressOrigin.current;
+        if (Math.hypot(e.clientX - x, e.clientY - y) > PRESS_SLOP_PX) cancelPress();
     };
     const dragOver = (e: DragEvent) => {
         if (!e.dataTransfer?.types.includes(TAG_DRAG_TYPE)) return;
@@ -677,7 +688,7 @@ export function CaptureRow({
     keyDownRef.current = (e: KeyboardEvent) => {
         const currentTarget = rowRef.current;
         if (!currentTarget) return;
-        if ((e.target as HTMLElement).closest("[role=menu], [data-subtask-panel]")) return;
+        if (leavesKeyAlone(e)) return;
         if (e.target !== currentTarget && !["1", "2", "3", "x"].includes(e.key)) return;
         const actions: Record<string, () => void> = {
             "1": () => place(todayISO()),
@@ -706,6 +717,7 @@ export function CaptureRow({
         keyDown: keyDownRef.current,
         startPress,
         cancelPress,
+        movePress,
         dragOver,
         dragLeave,
         dropTag,
@@ -716,6 +728,7 @@ export function CaptureRow({
         keyDown: keyDownRef.current,
         startPress,
         cancelPress,
+        movePress,
         dragOver,
         dragLeave,
         dropTag,
@@ -728,6 +741,7 @@ export function CaptureRow({
         const onKeyDown = (e: KeyboardEvent) => rowHandlersRef.current.keyDown(e);
         const onPointerDown = (e: PointerEvent) => rowHandlersRef.current.startPress(e);
         const onCancel = () => rowHandlersRef.current.cancelPress();
+        const onPointerMove = (e: PointerEvent) => rowHandlersRef.current.movePress(e);
         const onDragOver = (e: DragEvent) => rowHandlersRef.current.dragOver(e);
         const onDragLeave = (e: DragEvent) => rowHandlersRef.current.dragLeave(e);
         const onDrop = (e: DragEvent) => rowHandlersRef.current.dropTag(e);
@@ -744,7 +758,7 @@ export function CaptureRow({
         node.addEventListener("pointerdown", onPointerDown);
         node.addEventListener("pointerup", onCancel);
         node.addEventListener("pointercancel", onCancel);
-        node.addEventListener("pointermove", onCancel);
+        node.addEventListener("pointermove", onPointerMove);
         node.addEventListener("dragover", onDragOver);
         node.addEventListener("dragleave", onDragLeave);
         node.addEventListener("drop", onDrop);
@@ -755,7 +769,7 @@ export function CaptureRow({
             node.removeEventListener("pointerdown", onPointerDown);
             node.removeEventListener("pointerup", onCancel);
             node.removeEventListener("pointercancel", onCancel);
-            node.removeEventListener("pointermove", onCancel);
+            node.removeEventListener("pointermove", onPointerMove);
             node.removeEventListener("dragover", onDragOver);
             node.removeEventListener("dragleave", onDragLeave);
             node.removeEventListener("drop", onDrop);
