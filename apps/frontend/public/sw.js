@@ -298,8 +298,16 @@ async function fetchSessionToken() {
 }
 
 function nextPending(entries) {
-    if (entries.some((e) => e.status === "failed")) return undefined;
-    return entries.find((e) => e.status === "pending");
+    const blocked = new Set();
+    let held = false;
+    for (const e of entries) {
+        if (e.status === "failed" || e.targets?.some((id) => blocked.has(id))) {
+            if (!e.targets) return undefined;
+            held = true;
+            e.targets.forEach((id) => blocked.add(id));
+        } else if (held && !e.targets) return undefined;
+        else return e;
+    }
 }
 
 async function prepareEntry(userId, entry) {

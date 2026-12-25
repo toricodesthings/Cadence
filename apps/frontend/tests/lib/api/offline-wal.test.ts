@@ -73,6 +73,19 @@ describe("offline queue", () => {
         expect(wal.getWalSnapshot().map((e) => e.status)).toEqual(["pending", "pending"]);
     });
 
+    it("sends a change another tab left half sent before later ones", async () => {
+        await wal.enqueueWalEntry({ type: "delete_task", id: TASK });
+        await wal.enqueueWalEntry({ type: "duplicate_task", id: TASK });
+        const [first] = wal.getWalSnapshot();
+        expect(first.targets).toEqual([TASK]);
+        await wal.updateWalEntry(first.id, { status: "replaying" }, true);
+
+        await replayWal(testQueryClient());
+
+        expect(fetchMock.mock.calls[0][1].method).toBe("DELETE");
+        expect(wal.getWalSnapshot()).toEqual([]);
+    });
+
     it("drops an edit to something deleted elsewhere, and holds later changes behind a failed one", async () => {
         const OTHER = "22222222-2222-4222-8222-222222222222";
         fetchMock.mockResolvedValueOnce(status(404)).mockResolvedValueOnce(status(400));

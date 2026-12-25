@@ -86,6 +86,7 @@ export type WalEntry = WalState & {
     attempted?: boolean;
     op: MutationOp;
     requests?: WalRequest[];
+    targets?: string[];
     createdAt: number;
 };
 
@@ -93,6 +94,7 @@ const withState = (e: WalEntry, state: WalState, attempted = e.attempted): WalEn
     id: e.id,
     op: e.op,
     requests: e.requests,
+    targets: e.targets,
     createdAt: e.createdAt,
     attempted,
     ...state,
@@ -240,6 +242,7 @@ export async function enqueueWalEntry(op: MutationOp, requests?: WalRequest[]): 
         id: crypto.randomUUID(),
         op,
         requests,
+        targets: walTargetIds(op),
         status: "pending",
         createdAt: Date.now(),
     };
@@ -266,7 +269,11 @@ export async function updateWalEntry(id: string, state: WalState, attempted?: bo
 
 export async function replaceWalEntryOp(id: string, op: MutationOp, requests: WalRequest[]): Promise<void> {
     await mutate((entries) =>
-        entries.map((e) => (e.id === id ? withState({ ...e, op, requests }, { status: "pending" }, false) : e)),
+        entries.map((e) =>
+            e.id === id
+                ? withState({ ...e, op, requests, targets: walTargetIds(op) }, { status: "pending" }, false)
+                : e,
+        ),
     );
 }
 

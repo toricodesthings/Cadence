@@ -121,6 +121,23 @@ describe("background replay", () => {
         expect(left).toHaveLength(2);
     });
 
+    it("sends a change left half sent before the edits queued after it", async () => {
+        const { sent, left } = await replay([entry("a", { status: "replaying", attempted: true }), entry("b")]);
+        expect(sent).toEqual(["/api/v1/tasks/a a", "/api/v1/tasks/b b"]);
+        expect(left).toEqual([]);
+    });
+
+    it("holds only the changes that depend on a failed one", async () => {
+        const { sent, left } = await replay([
+            entry("a", { status: "failed", targets: ["t1"] }),
+            entry("b", { targets: ["t1", "t2"] }),
+            entry("c", { targets: ["t2"] }),
+            entry("d", { targets: ["t3"] }),
+        ]);
+        expect(sent).toEqual(["/api/v1/tasks/d d"]);
+        expect(left.map((e: Entry) => e.id)).toEqual(["a", "b", "c"]);
+    });
+
     it("refuses entries without requests, or pointing elsewhere, after flagging a note as attempted", async () => {
         expect((await replay([entry("a", { requests: undefined })])).error).toBe("Queued by an older version");
         const note = entry("n", {

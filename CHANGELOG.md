@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- An offline edit is no longer lost when the app closes while an earlier change is still sending.
+- One change that fails to sync no longer holds back unrelated ones.
+
 ## [3.2.1] - 2026-12-25
 
 Cadence opens sooner, and its loading screen runs much more smoothly on phones.

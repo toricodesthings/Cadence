@@ -227,10 +227,10 @@ export async function replayWal(queryClient: QueryClient): Promise<ReplayOutcome
     let outcome: ReplayOutcome = "idle";
     await withReplayLock(async () => {
         let replayed = false;
-        if (getWalSnapshot().some((e) => e.status === "pending")) await cancelWorkspaceQueries(queryClient);
+        if (getWalSnapshot().some((e) => e.status !== "failed")) await cancelWorkspaceQueries(queryClient);
         for (;;) {
             const entries = getWalSnapshot();
-            const entry = entries.find((e) => e.status === "pending");
+            const entry = entries.find((e) => e.status !== "failed");
             if (!entry) break;
 
             const blocked = new Set(entries.filter((e) => e.status === "failed").flatMap((e) => walTargetIds(e.op)));
