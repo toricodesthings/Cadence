@@ -38,7 +38,7 @@ import { ThoughtMark } from "../tasks/ThoughtMark";
 import { TagSignal } from "../tasks/TagSignal";
 import { useTags } from "../../hooks/tags/use-tags";
 import { useEditableProjects } from "../../hooks/projects/use-own-projects";
-import { useMoveToSharedGuard } from "../sharing/MoveToSharedConfirm";
+import { guardMoveToShared } from "../sharing/MoveToSharedConfirm";
 import { useSections } from "../../hooks/sections/use-sections";
 import { overridesOf, placementFor } from "../../lib/utils/task/suggested-placement";
 import { useAddTaskTag } from "../../hooks/tags/use-task-tags";
@@ -584,21 +584,25 @@ export function CaptureRow({
         nlp: resolvedNlp(item!.rawText, "inbox", settings?.dateTime.dateStyle ?? "mdy", dismissedIds, overrides ?? {}),
     });
     const { data: lists = [] } = useEditableProjects();
-    const { guard: guardSharedMove, dialog: sharedMoveDialog } = useMoveToSharedGuard(task ? "task" : "capture");
     const moveToList = (projectId: string | null, sectionId: string | null) => {
         if (disabled || !projectId) return;
         const dest = lists.find((list) => list.id === projectId);
-        guardSharedMove(dest, false, () => {
-            if (!task) {
-                process.mutate({ ...capturePayload(undefined, false), projectId, sectionId });
-                return;
-            }
-            const was = { projectId: task.projectId, sectionId: task.sectionId ?? null };
-            update.mutate({ id: task.id, projectId, sectionId });
-            toastUndo(toastName(task.title), () => update.mutate({ id: task.id, ...was }), {
-                description: `In ${dest?.name ?? "a list"}`,
-            });
-        });
+        guardMoveToShared(
+            dest,
+            false,
+            () => {
+                if (!task) {
+                    process.mutate({ ...capturePayload(undefined, false), projectId, sectionId });
+                    return;
+                }
+                const was = { projectId: task.projectId, sectionId: task.sectionId ?? null };
+                update.mutate({ id: task.id, projectId, sectionId });
+                toastUndo(toastName(task.title), () => update.mutate({ id: task.id, ...was }), {
+                    description: `In ${dest?.name ?? "a list"}`,
+                });
+            },
+            task ? "task" : "capture",
+        );
     };
     const toThought = () => {
         if (disabled || !task) return;
@@ -846,7 +850,6 @@ export function CaptureRow({
                     {subtaskArea({ task, subtasks, subtaskUi, panelId: subtaskPanelId })}
                 </article>
             </RowContextMenu>
-            {sharedMoveDialog}
         </PlaceDraggable>
     );
 }

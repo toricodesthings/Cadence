@@ -32,7 +32,7 @@ import { EffortSuggestionRow } from "./TaskWeightFields";
 import { useUpdateTask } from "../../hooks/tasks/use-update-task";
 import { useArchiveTask } from "../../hooks/tasks/use-archive-task";
 import { useEditableProjects } from "../../hooks/projects/use-own-projects";
-import { useMoveToSharedGuard } from "../sharing/MoveToSharedConfirm";
+import { guardMoveToShared } from "../sharing/MoveToSharedConfirm";
 import { useTaskAccess } from "../../hooks/sharing/use-list-access";
 import { usePersonInList } from "../../hooks/sharing/use-list-people";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
@@ -843,7 +843,6 @@ function OrganizeGroup({ task }: { task: Task }) {
     const updateTask = useUpdateTask();
     const addTagAssoc = useAddTaskTag();
     const removeTagAssoc = useRemoveTaskTag();
-    const { guard: guardSharedMove, dialog: sharedMoveDialog } = useMoveToSharedGuard("task");
 
     const handlePinToggle = () => {
         updateTask.mutate({ id: task.id, isPinned: !task.isPinned });
@@ -851,7 +850,6 @@ function OrganizeGroup({ task }: { task: Task }) {
 
     return (
         <DetailGroup title="Organize">
-            {sharedMoveDialog}
             {isOwner ? (
                 <FieldRow icon={FolderOpen} label="List">
                     <ValueSelect
@@ -860,7 +858,7 @@ function OrganizeGroup({ task }: { task: Task }) {
                         onChange={(id) => {
                             const nextId = id || null;
                             const dest = projects?.find((p) => p.id === nextId);
-                            guardSharedMove(dest, isShared, () =>
+                            guardMoveToShared(dest, isShared, () =>
                                 updateTask.mutate({ id: task.id, projectId: nextId, sectionId: null }),
                             );
                         }}

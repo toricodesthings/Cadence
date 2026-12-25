@@ -1,5 +1,4 @@
 import { ConfirmFooter } from "../shared/ConfirmFooter";
-import { useState } from "react";
 import { create } from "zustand";
 import type { Project } from "@cadence/contracts/project";
 import { isSharedList } from "../../hooks/sharing/use-list-access";
@@ -32,27 +31,22 @@ export function guardMoveToShared(
     run();
 }
 
-function renderPending(pending: PendingMove | null, clear: () => void) {
+export function SharedMoveConfirmHost() {
+    const pending = usePendingSharedMove((s) => s.pending);
+    const setPending = usePendingSharedMove((s) => s.setPending);
     if (!pending) return null;
     return (
         <MoveToSharedConfirm
             open
-            onOpenChange={(open) => !open && clear()}
+            onOpenChange={(open) => !open && setPending(null)}
             listName={pending.listName}
             itemLabel={pending.itemLabel}
             onConfirm={() => {
-                const fn = pending.run;
-                clear();
-                fn();
+                setPending(null);
+                pending.run();
             }}
         />
     );
-}
-
-export function SharedMoveConfirmHost() {
-    const pending = usePendingSharedMove((s) => s.pending);
-    const setPending = usePendingSharedMove((s) => s.setPending);
-    return renderPending(pending, () => setPending(null));
 }
 
 export function MoveToSharedConfirm({
@@ -85,16 +79,4 @@ export function MoveToSharedConfirm({
             </AlertDialog.Content>
         </AlertDialog.Root>
     );
-}
-
-export function useMoveToSharedGuard(itemLabel = "task") {
-    const [pending, setPending] = useState<PendingMove | null>(null);
-    const guard = (destProject: Project | undefined, alreadyShared: boolean, run: () => void) => {
-        if (destProject && isSharedList(destProject) && !alreadyShared) {
-            setPending({ listName: destProject.name, itemLabel, run });
-            return;
-        }
-        run();
-    };
-    return { guard, dialog: renderPending(pending, () => setPending(null)) };
 }

@@ -7,7 +7,7 @@ import { useUpdateInboxItem } from "../../hooks/inbox/use-update-inbox-item";
 import { useCaptureActions } from "../../hooks/inbox/use-capture-actions";
 import { useSettings } from "../../hooks/core/use-settings";
 import { useEditableProjects } from "../../hooks/projects/use-own-projects";
-import { useMoveToSharedGuard } from "../sharing/MoveToSharedConfirm";
+import { guardMoveToShared } from "../sharing/MoveToSharedConfirm";
 import { useSections } from "../../hooks/sections/use-sections";
 import { PRIORITY_ICON, PRIORITY_OPTIONS } from "../tasks/task-choice-options";
 import {
@@ -243,7 +243,6 @@ export function ClarifySheet({
     const process = useProcessInboxToTask();
     const status = useCaptureActions();
     const { data: projects = [] } = useEditableProjects();
-    const { guard: guardSharedMove, dialog: sharedMoveDialog } = useMoveToSharedGuard("capture");
     const {
         stored,
         parse,
@@ -295,9 +294,14 @@ export function ClarifySheet({
     };
     const runPlace = (when?: LocalDate | Instant, openEditor = false, useCustom = false) => {
         const dest = projects.find((p) => p.id === projectId);
-        guardSharedMove(dest, false, () => {
-            void place(when, openEditor, useCustom).catch(() => {});
-        });
+        guardMoveToShared(
+            dest,
+            false,
+            () => {
+                void place(when, openEditor, useCustom).catch(() => {});
+            },
+            "capture",
+        );
     };
     const openCustom = () => {
         const detected = parse.scheduledStart ?? parse.dueDate;
@@ -314,7 +318,6 @@ export function ClarifySheet({
 
     return (
         <>
-            {sharedMoveDialog}
             <DetailPanelLayout
                 title={title}
                 leading={<MessageSquare size={20} aria-hidden />}
