@@ -201,7 +201,8 @@ type EntryResult = "done" | "offline" | { error: string; conflict?: boolean };
 function classify(err: unknown, entry: WalEntry): EntryResult {
     const aborted = err instanceof DOMException && err.name === "AbortError";
     if (aborted || isNetworkFailure(err) || (err instanceof ApiErrorResponse && err.isRetryable)) return "offline";
-    if (err instanceof ApiErrorResponse && err.status === 404 && !entry.op.type.startsWith("create_")) return "done";
+    const gone = err instanceof ApiErrorResponse && err.status === 404 && !entry.op.type.startsWith("create_");
+    if (gone && walNeededIds(entry.op).length === 0) return "done";
     return { error: reason(err) };
 }
 

@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - A badly formed request is rejected instead of being reported as a server fault to retry.
 - Weather, city search and holidays give up after a few seconds when a provider stalls.
 - Dragging tasks in a filtered view no longer moves the ones you can't see.
+- An offline move into a deleted list is kept for you to review instead of being dropped.
 - Clearing a tag filter now sticks, and a tag link applies with the sidebar closed.
 - Browser shortcuts no longer place or tick off a capture, and long press survives a shaky finger.
 - Text you are typing in a routine or task is no longer overwritten by a refresh.

@@ -151,6 +151,11 @@ describe("background replay", () => {
         expect(left.map((e: Entry) => e.id)).toEqual(["p", "move"]);
     });
 
+    it("keeps an edit as failed when the list it moves into is gone", async () => {
+        const { left } = await replay([entry("move", { targets: ["t1"], needs: ["p1"] })], [404]);
+        expect(left[0]).toMatchObject({ status: "failed" });
+    });
+
     it("refuses entries without requests, or pointing elsewhere, after flagging a note as attempted", async () => {
         expect((await replay([entry("a", { requests: undefined })])).error).toBe("Queued by an older version");
         const note = entry("n", {

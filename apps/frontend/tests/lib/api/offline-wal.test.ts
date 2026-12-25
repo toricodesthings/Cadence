@@ -98,6 +98,16 @@ describe("offline queue", () => {
         expect(wal.getWalSnapshot().map((e) => e.status)).toEqual(["failed", "failed"]);
     });
 
+    it("keeps an edit as failed when the list it moves into was deleted elsewhere", async () => {
+        const LIST = "33333333-3333-4333-8333-333333333333";
+        fetchMock.mockResolvedValueOnce(status(404));
+        await wal.enqueueWalEntry({ type: "update_task", id: TASK, payload: { title: "Kept", projectId: LIST } });
+
+        await replayWal(testQueryClient());
+
+        expect(wal.getWalSnapshot().map((e) => e.status)).toEqual(["failed"]);
+    });
+
     it("drops an edit to something deleted elsewhere, and holds later changes behind a failed one", async () => {
         const OTHER = "22222222-2222-4222-8222-222222222222";
         fetchMock.mockResolvedValueOnce(status(404)).mockResolvedValueOnce(status(400));

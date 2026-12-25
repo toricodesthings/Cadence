@@ -354,10 +354,14 @@ async function markFailed(userId, entry, res) {
     );
 }
 
+function alreadyGone(entry, res) {
+    return res.status === 404 && !entry.op.type.startsWith("create_") && !entry.needs?.length;
+}
+
 async function sendEntry(userId, entry, token) {
     for (const [index, request] of entry.requests.entries()) {
         const res = await sendRequest(entry, request, index, token);
-        if (res.ok || (res.status === 404 && !entry.op.type.startsWith("create_"))) continue;
+        if (res.ok || alreadyGone(entry, res)) continue;
         if (res.status === 401 || res.status === 429 || res.status >= 500)
             throw new Error(`Retry later (${res.status})`);
         if (res.status === 409) return "conflict";
