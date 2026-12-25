@@ -16,3 +16,14 @@ it("follows the saved text until edited, keeps the edit across a refetch, and re
     rerender({ saved: "c", id: "2" });
     expect(result.current[0]).toBe("c");
 });
+
+it("follows later changes after the saved text comes back trimmed", () => {
+    const { result, rerender } = renderHook(({ saved }) => useDraft(saved, "1"), { initialProps: { saved: "" } });
+
+    act(() => result.current[1]("milk "));
+    rerender({ saved: "milk" });
+    expect(result.current[0]).toBe("milk ");
+
+    rerender({ saved: "edited elsewhere" });
+    expect(result.current[0]).toBe("edited elsewhere");
+});
