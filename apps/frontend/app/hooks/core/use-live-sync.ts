@@ -38,7 +38,7 @@ const STABLE_MS = 60_000;
 const liveUrl = () => `${API_BASE_URL.replace(/^http/, "ws")}/api/v1/live`;
 const isLive = (q: { queryKey: readonly unknown[] }) => LIVE_ROOTS.has(String(q.queryKey[0]));
 const isListRead = (q: { queryKey: readonly unknown[] }) =>
-    ["projects", "sections", "tasks"].includes(String(q.queryKey[0]));
+    ["projects", "sections", "tasks", "subtasks", "notes"].includes(String(q.queryKey[0]));
 
 function revocationFor(code: number, reason: string): SessionRevokeReason | null {
     if (code === WS_CLOSE.accountGone) return "deleted";

@@ -196,16 +196,16 @@ describe("useLiveSync", () => {
             expect(invalidate).not.toHaveBeenCalled();
         });
 
-        it("a list-level change refetches the lists, sections and tasks on screen", async () => {
+        it("a list-level change refetches the lists, sections, tasks, subtasks and notes on screen", async () => {
             await mount();
             last().message({ v: 1 });
             last().message({ v: 2, changes: [{ type: "list", listId: "11111111-1111-4111-8111-111111111111" }] });
             const filters = invalidate.mock.calls[0][0] as { predicate: (q: { queryKey: unknown[] }) => boolean };
-            expect(["projects", "sections", "tasks"].map((root) => filters.predicate({ queryKey: [root] }))).toEqual([
-                true,
-                true,
-                true,
-            ]);
+            expect(
+                ["projects", "sections", "tasks", "subtasks", "notes"].map((root) =>
+                    filters.predicate({ queryKey: [root] }),
+                ),
+            ).toEqual([true, true, true, true, true]);
             expect(filters.predicate({ queryKey: ["tags"] })).toBe(false);
         });
 
