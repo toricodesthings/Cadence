@@ -20,6 +20,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Reordering a card within a board column now stays put.
 - New tasks land reliably at the top or bottom of their list.
 - Routine invitations now describe how often the routine repeats correctly.
+- Phone search no longer jumps back to the top while you scroll.
 - Archived routines no longer count against your routine statistics.
 - The assistant can no longer move a batch of tasks past a shared list's size limit.
 

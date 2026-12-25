@@ -179,6 +179,7 @@ export function UtilitySheet({
     const heading = useRef<HTMLHeadingElement>(null);
     const footerRef = useRef<HTMLDivElement>(null);
     const hasFooter = Boolean(footer);
+    const hasHeader = Boolean(header);
     useEffect(() => {
         const node = footerRef.current;
         if (!node) return;
@@ -190,11 +191,11 @@ export function UtilitySheet({
     }, [hasFooter]);
     useEffect(() => {
         if (scroll.current) scroll.current.scrollTop = 0;
-        if (open && !header)
+        if (open && !hasHeader)
             (scroll.current?.querySelector<HTMLElement>("[data-initial-focus]") ?? heading.current)?.focus({
                 preventScroll: true,
             });
-    }, [title, open, header]);
+    }, [title, open, hasHeader]);
 
     return (
         <ResponsiveOverlayPanel
