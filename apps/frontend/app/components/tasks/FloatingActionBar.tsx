@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { accessOf } from "@cadence/domain/sharing";
 import { cn } from "../../lib/utils";
 import {
     X,
@@ -21,6 +22,9 @@ import {
 } from "../../hooks/tasks/use-batch-state";
 import { useUpdateTask } from "../../hooks/tasks/use-update-task";
 import { useEditableProjects } from "../../hooks/projects/use-own-projects";
+import { useProjects } from "../../hooks/projects/use-projects";
+import { guardMoveToShared } from "../sharing/MoveToSharedConfirm";
+import { useTaskLookup } from "../assistant/widgets/card-lookups";
 import { useTags } from "../../hooks/tags/use-tags";
 import { useAddTaskTag } from "../../hooks/tags/use-task-tags";
 import * as Popover from "../primitives/Popover";
@@ -65,6 +69,8 @@ export function FloatingActionBar() {
     const addTaskTag = useAddTaskTag();
     const { data: projects = [] } = useEditableProjects();
     const { data: tags = [] } = useTags();
+    const { data: allProjects = [] } = useProjects();
+    const lookupTask = useTaskLookup();
 
     if (count === 0) return null;
 
@@ -96,12 +102,26 @@ export function FloatingActionBar() {
         );
     };
 
-    const handleMove = async (projectId: string | null) => {
+    const access = selectedArray.map((id) => {
+        const projectId = lookupTask(id)?.projectId;
+        return accessOf(allProjects.find((project) => project.id === projectId));
+    });
+    const ownsAll = access.every((entry) => entry.isOwner);
+
+    const moveSelected = async (projectId: string | null) => {
         await Promise.all(
             selectedArray.map((taskId) => updateTask.mutateAsync({ id: taskId, projectId, sectionId: null })),
         );
         clearSelection();
     };
+
+    const handleMove = (projectId: string | null) =>
+        guardMoveToShared(
+            projects.find((project) => project.id === projectId),
+            access.every((entry) => entry.isShared),
+            () => void moveSelected(projectId),
+            count > 1 ? "selection" : "task",
+        );
 
     const handleTag = async (tagId: string) => {
         await Promise.all(selectedArray.map((taskId) => addTaskTag.mutateAsync({ taskId, tagId })));
@@ -144,29 +164,31 @@ export function FloatingActionBar() {
                     <BarButton icon={Calendar} label="Reschedule" />
                 </DeadlinePickerPopover>
 
-                <Popover.Root>
-                    <Popover.Trigger asChild>
-                        <BarButton icon={FolderOpen} label="Move" />
-                    </Popover.Trigger>
-                    <Popover.Content className="w-52 p-1">
-                        <div className="space-y-1">
-                            <button
-                                type="button"
-                                onClick={() => void handleMove(null)}
-                                className="flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm text-twilight-text-soft hover:bg-wash/[0.05]"
-                            >
-                                Capture
-                            </button>
-                            {projects.map((project) => (
-                                <PickerChoice
-                                    key={project.id}
-                                    item={project}
-                                    onClick={() => void handleMove(project.id)}
-                                />
-                            ))}
-                        </div>
-                    </Popover.Content>
-                </Popover.Root>
+                {ownsAll && (
+                    <Popover.Root>
+                        <Popover.Trigger asChild>
+                            <BarButton icon={FolderOpen} label="Move" />
+                        </Popover.Trigger>
+                        <Popover.Content className="w-52 p-1">
+                            <div className="space-y-1">
+                                <button
+                                    type="button"
+                                    onClick={() => handleMove(null)}
+                                    className="flex min-h-10 w-full items-center rounded-xl px-3 text-left text-sm text-twilight-text-soft hover:bg-wash/[0.05]"
+                                >
+                                    Capture
+                                </button>
+                                {projects.map((project) => (
+                                    <PickerChoice
+                                        key={project.id}
+                                        item={project}
+                                        onClick={() => handleMove(project.id)}
+                                    />
+                                ))}
+                            </div>
+                        </Popover.Content>
+                    </Popover.Root>
+                )}
 
                 <Popover.Root>
                     <Popover.Trigger asChild>
