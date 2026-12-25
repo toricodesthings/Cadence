@@ -1,3 +1,4 @@
+import { useCopied } from "../../hooks/ui/use-copied";
 import { useState } from "react";
 import { CircleAlert, RotateCcw, Copy, ChevronDown, Send, ImageUp } from "lucide-react";
 import { motion, useReducedMotionConfig } from "framer-motion";
@@ -20,7 +21,6 @@ export function ChatErrorBubble({
 }) {
     const reduceMotion = useReducedMotionConfig();
     const [showDetails, setShowDetails] = useState(false);
-    const [copied, setCopied] = useState(false);
     const [shared, setShared] = useState<"idle" | "sending" | "done" | "failed">("idle");
 
     const share = async () => {
@@ -35,13 +35,8 @@ export function ChatErrorBubble({
 
     const canRetry = error.isRetryable && !!onRetry;
 
-    const copyDetails = async () => {
-        try {
-            await navigator.clipboard.writeText(errorRef(error));
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-        } catch {}
-    };
+    const { copied, copy } = useCopied();
+    const copyDetails = () => void copy(errorRef(error));
 
     return (
         <motion.div {...bubbleIn(reduceMotion)} className="flex items-start gap-2 pl-9" role="alert">

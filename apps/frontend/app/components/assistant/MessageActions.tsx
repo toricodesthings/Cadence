@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useCopied } from "../../hooks/ui/use-copied";
+import React from "react";
 import { Copy, Check, RotateCcw, Pencil } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
@@ -32,17 +33,11 @@ export function MessageActions({
     onRegenerate?: () => void;
     onEdit?: () => void;
 }) {
-    const [copied, setCopied] = useState(false);
+    const { copied, copy } = useCopied(1400);
 
     const handleCopy = async () => {
-        try {
-            await navigator.clipboard.writeText(text);
-            setCopied(true);
-            toast.success("Copied to clipboard");
-            window.setTimeout(() => setCopied(false), 1400);
-        } catch {
-            toast.error("Couldn’t copy message");
-        }
+        if (await copy(text)) toast.success("Copied to clipboard");
+        else toast.error("Couldn’t copy message");
     };
 
     return (

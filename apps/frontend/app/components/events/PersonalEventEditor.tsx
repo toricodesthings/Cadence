@@ -1,3 +1,4 @@
+import { DangerActionRow } from "../shared/DangerActionRow";
 import { Button } from "../primitives/Button";
 import { useState } from "react";
 import { CalendarHeart, LogOut, Palette, SlidersHorizontal, Trash2, Users } from "lucide-react";
@@ -35,24 +36,20 @@ function RemoveEventButton({
     onDelete: () => void;
     onRemoveFromMyEvents?: () => void;
 }) {
-    return (
-        <Button
-            variant="ghost"
-            size="none"
-            type="button"
-            onClick={isOwner ? onDelete : (onRemoveFromMyEvents ?? onDelete)}
-            className={`${PANEL_TRIGGER} shrink-0 font-normal text-feedback-error`}
-        >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-feedback-error/10">
-                {isOwner ? <Trash2 size={16} aria-hidden="true" /> : <LogOut size={16} aria-hidden="true" />}
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{isOwner ? "Delete event" : "Remove from my events"}</span>
-                <span className="block text-xs text-twilight-text-muted">
-                    {isOwner ? "Remove this event from every year." : "Remove this shared date from your calendar."}
-                </span>
-            </span>
-        </Button>
+    return isOwner ? (
+        <DangerActionRow
+            icon={Trash2}
+            title="Delete event"
+            hint="Remove this event from every year."
+            onClick={onDelete}
+        />
+    ) : (
+        <DangerActionRow
+            icon={LogOut}
+            title="Remove from my events"
+            hint="Remove this shared date from your calendar."
+            onClick={onRemoveFromMyEvents ?? onDelete}
+        />
     );
 }
 

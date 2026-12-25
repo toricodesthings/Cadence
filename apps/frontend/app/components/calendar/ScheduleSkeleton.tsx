@@ -1,4 +1,4 @@
-import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
+import { monthCells } from "@cadence/domain/time";
 import type { LocalDate } from "@cadence/domain/time";
 import { Skeleton, SkeletonLines } from "../primitives/Skeleton";
 import { TimeGutter } from "./TimeGutter";
@@ -56,10 +56,7 @@ export function ScheduleMonthSkeleton({
     weekStartsOn?: 0 | 1 | 6;
 }) {
     const today = useToday();
-    const total = getDaysInMonth(year, month);
-    const first = getFirstDayOfWeek(year, month, weekStartsOn);
-    const cells: (LocalDate | null)[] = Array.from({ length: first }, () => null);
-    for (let d = 1; d <= total; d++) cells.push(isoDay(year, month, d));
+    const cells: (LocalDate | null)[] = monthCells(year, month, weekStartsOn);
 
     if (phone) {
         while (cells.length % 7) cells.push(null);

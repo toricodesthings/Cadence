@@ -1,4 +1,4 @@
-import { addDays, getDaysInMonth, getFirstDayOfWeek, isoDay, isoMonthStart } from "@cadence/domain/time";
+import { addDays, isoMonthStart, monthCells } from "@cadence/domain/time";
 import { useMemo, type CSSProperties } from "react";
 import type { Habit } from "@cadence/contracts/habit";
 import { dayOfInstant, formatMonthYear, weekdayLabels } from "../../lib/utils/date-format";
@@ -44,10 +44,7 @@ export function RoutineMonthGrid({
 }) {
     const logs = useMemo(() => logsByDay(habit), [habit]);
     const weeks = useMemo(() => {
-        const cells: Array<string | null> = [
-            ...Array(getFirstDayOfWeek(year, month, weekStartsOn)).fill(null),
-            ...Array.from({ length: getDaysInMonth(year, month) }, (_, i) => isoDay(year, month, i + 1)),
-        ];
+        const cells: Array<string | null> = monthCells(year, month, weekStartsOn);
         while (cells.length % 7) cells.push(null);
         const rows = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
         if (!fromFirstWeek) return rows;

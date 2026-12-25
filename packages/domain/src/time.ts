@@ -393,3 +393,10 @@ export function nextOccurrence(
     }
     return null;
 }
+
+export function monthCells(year: number, month: number, weekStartsOn: Parameters<typeof getFirstDayOfWeek>[2]) {
+    return [
+        ...Array.from({ length: getFirstDayOfWeek(year, month, weekStartsOn) }, () => null),
+        ...Array.from({ length: getDaysInMonth(year, month) }, (_, i) => isoDay(year, month, i + 1)),
+    ];
+}

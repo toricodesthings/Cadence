@@ -1,4 +1,4 @@
-import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
+import { monthCells } from "@cadence/domain/time";
 import { useMemo } from "react";
 import type { LocalDate } from "@cadence/domain/time";
 import { getDateFormatConfig, weekdayLabels } from "../../lib/utils/date-format";
@@ -89,11 +89,7 @@ export function CalendarGrid({
     const today = useToday();
 
     const cells = useMemo(() => {
-        const total = getDaysInMonth(year, month);
-        const first = getFirstDayOfWeek(year, month, weekStartsOn);
-        const arr: (LocalDate | null)[] = [];
-        for (let i = 0; i < first; i++) arr.push(null);
-        for (let d = 1; d <= total; d++) arr.push(isoDay(year, month, d));
+        const arr: (LocalDate | null)[] = monthCells(year, month, weekStartsOn);
         if (variant === "compact") {
             while (arr.length < 42) arr.push(null);
         }

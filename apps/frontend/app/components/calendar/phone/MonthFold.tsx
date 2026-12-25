@@ -1,4 +1,4 @@
-import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
+import { getDaysInMonth, isoDay, monthCells } from "@cadence/domain/time";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -127,11 +127,7 @@ export function MonthFold({
     const direction = useRef<"up" | "down" | null>(null);
 
     const weeks = useMemo(() => {
-        const cells: (LocalDate | null)[] = Array.from(
-            { length: getFirstDayOfWeek(year, month, weekStartsOn) },
-            () => null,
-        );
-        for (let day = 1; day <= getDaysInMonth(year, month); day++) cells.push(isoDay(year, month, day));
+        const cells: (LocalDate | null)[] = monthCells(year, month, weekStartsOn);
         while (cells.length % 7) cells.push(null);
         return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
     }, [month, weekStartsOn, year]);

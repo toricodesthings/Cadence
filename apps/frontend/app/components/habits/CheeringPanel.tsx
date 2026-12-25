@@ -1,4 +1,4 @@
-import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
+import { monthCells } from "@cadence/domain/time";
 import { useMemo, type CSSProperties } from "react";
 import { Check, HandHeart } from "lucide-react";
 import type { Habit } from "@cadence/contracts/habit";
@@ -36,10 +36,7 @@ export function CheeringPanel({
         return new Set(logs.filter((l) => l.status === "COMPLETED").map((l) => l.targetDate));
     }, [monthHabits, habit]);
     const cells = useMemo(() => {
-        const days: Array<string | null> = [
-            ...Array(getFirstDayOfWeek(year, month, weekStartsOn)).fill(null),
-            ...Array.from({ length: getDaysInMonth(year, month) }, (_, i) => isoDay(year, month, i + 1)),
-        ];
+        const days: Array<string | null> = monthCells(year, month, weekStartsOn);
         while (days.length % 7) days.push(null);
         return days;
     }, [year, month, weekStartsOn]);

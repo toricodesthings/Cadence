@@ -1,20 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCopied } from "../../hooks/ui/use-copied";
+import { useEffect } from "react";
 import { Copy } from "lucide-react";
 import { errorRef, reportError } from "../../lib/log";
 
 export function ErrorDetails({ error }: { error: unknown }) {
     useEffect(() => reportError(error, "render"), [error]);
-    const [copied, setCopied] = useState(false);
     const ref = `${errorRef(error)} · ${window.location.pathname}`;
     const stack = import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
 
-    const copy = async () => {
-        try {
-            await navigator.clipboard.writeText(ref);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-        } catch {}
-    };
+    const { copied, copy: copyText } = useCopied();
+    const copy = () => void copyText(ref);
 
     return (
         <div className="space-y-3">

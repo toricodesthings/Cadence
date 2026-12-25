@@ -8,16 +8,18 @@ import type { Tag } from "@cadence/contracts/tag";
 import type { TaskSection } from "@cadence/contracts/section";
 import type { InboxItem } from "@cadence/contracts/inbox";
 
-export function useTaskLookup() {
+function useCacheFinder<T extends { id: string }>(queryKey: readonly unknown[]) {
     const queryClient = useQueryClient();
-    return (id: string): Task | undefined => {
-        for (const [, tasks] of queryClient.getQueriesData<Task[]>({ queryKey: queryKeys.tasks.all })) {
-            const found = Array.isArray(tasks) ? tasks.find((t) => t.id === id) : undefined;
+    return (id: string): T | undefined => {
+        for (const [, rows] of queryClient.getQueriesData<T[]>({ queryKey })) {
+            const found = Array.isArray(rows) ? rows.find((row) => row.id === id) : undefined;
             if (found) return found;
         }
         return undefined;
     };
 }
+
+export const useTaskLookup = () => useCacheFinder<Task>(queryKeys.tasks.all);
 
 export function useTaskTitleLookup() {
     const lookup = useTaskLookup();
@@ -32,40 +34,11 @@ export function useTagsLookup() {
     };
 }
 
-export function useSectionLookup() {
-    const queryClient = useQueryClient();
-    return (id: string): TaskSection | undefined => {
-        for (const [, sections] of queryClient.getQueriesData<TaskSection[]>({ queryKey: ["sections"] })) {
-            const found = Array.isArray(sections) ? sections.find((s) => s.id === id) : undefined;
-            if (found) return found;
-        }
-        return undefined;
-    };
-}
+export const useSectionLookup = () => useCacheFinder<TaskSection>(["sections"]);
 
-export function useCaptureLookup() {
-    const queryClient = useQueryClient();
-    return (id: string): InboxItem | undefined => {
-        for (const [, items] of queryClient.getQueriesData<InboxItem[]>({ queryKey: queryKeys.inbox.all })) {
-            const found = Array.isArray(items) ? items.find((item) => item.id === id) : undefined;
-            if (found) return found;
-        }
-        return undefined;
-    };
-}
+export const useCaptureLookup = () => useCacheFinder<InboxItem>(queryKeys.inbox.all);
 
-export function useHabitLookup() {
-    const queryClient = useQueryClient();
-    return (id: string): Habit | undefined => {
-        const caches = queryClient.getQueriesData<Habit[]>({ queryKey: queryKeys.habits.all });
-        for (const [, habits] of caches) {
-            if (!Array.isArray(habits)) continue;
-            const found = habits.find((h) => h.id === id);
-            if (found) return found;
-        }
-        return undefined;
-    };
-}
+export const useHabitLookup = () => useCacheFinder<Habit>(queryKeys.habits.all);
 
 export function formatWhen(value?: string | null): string | null {
     if (!value) return null;
