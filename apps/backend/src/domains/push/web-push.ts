@@ -1,8 +1,6 @@
 import { encryptNotification, vapidHeaders } from "@block65/webcrypto-web-push";
-import { fromBase64Url, toBase64Url } from "../../platform/auth";
+import { fromBase64Url } from "../../platform/auth";
 import { appOrigin, type Env } from "../../types/env";
-
-export { fromBase64Url, toBase64Url };
 
 const PUSH_HOSTS = [
     /^fcm\.googleapis\.com$/,

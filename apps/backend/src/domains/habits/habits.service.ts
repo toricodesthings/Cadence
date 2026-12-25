@@ -11,13 +11,10 @@ import type { ListMember, ListRole } from "@cadence/contracts/sharing";
 import { stepDayStatus, timeDayStatus, timeMarksOn } from "@cadence/domain/repeats";
 import {
     assertStepsOrTimes,
-    computeCurrentStreak,
     normalizeRoutineTimes as normalizeTimes,
-    projectHabitRange,
     resolveHabitDay,
-    scanStreak,
 } from "@cadence/domain/routine-streaks";
-import { reanchoredOrder, turnFor, turnOrderOf } from "@cadence/domain/routine-turns";
+import { turnFor, turnOrderOf } from "@cadence/domain/routine-turns";
 import { parseRecurrenceRule, todayIn, type LocalDate, type Zone } from "@cadence/domain/time";
 import { habits, habitLogs, habitTags, routineCheers, routineMembers } from "../../db/schema";
 import { AppError, assertNoConflict, throwIfNotFound } from "../../platform/errors";
@@ -33,7 +30,6 @@ import {
     computeHabitStatsMap,
     hydrateHabitLogs,
     hydrateHabitRow,
-    hydrateHabitRows,
     loadHabitChildrenMap,
     scheduleModeOf,
     syncHabitSteps,
@@ -43,25 +39,8 @@ import {
     type HydratedHabitLog,
     type HydratedHabitRow,
 } from "./habit-children";
-import { reorderTurns, turnHabitFrom } from "./routine-turns";
-
-export {
-    computeCurrentStreak,
-    computeHabitStatsMap,
-    hydrateHabitLogs,
-    hydrateHabitRow,
-    hydrateHabitRows,
-    loadHabitChildrenMap,
-    projectHabitRange,
-    reanchoredOrder,
-    reorderTurns,
-    scanStreak,
-    turnFor,
-    turnHabitFrom,
-    turnOrderOf,
-    type HydratedHabitLog,
-    type HydratedHabitRow,
-};
+export { hydrateHabitLogs, hydrateHabitRows } from "./habit-children";
+export { reorderTurns, turnHabitFrom } from "./routine-turns";
 
 function laterDate(a: string | null, b: string | null): string | null {
     if (!a) return b;

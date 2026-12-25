@@ -55,13 +55,13 @@ import {
     rescheduleTasks,
     setTaskState,
     slotsOf,
-    temporalColumns,
     trackTaskChanges,
     updateTask,
     upsertPersonalReminder,
     withTagIds,
     type TaskSlot,
 } from "./tasks.service";
+import { temporalColumns } from "@cadence/domain/task-temporal";
 import { overlayPersonalReminders, toTask } from "./task-rows";
 import { userZone } from "../../platform/user-zone";
 import type { Zone } from "@cadence/domain/time";

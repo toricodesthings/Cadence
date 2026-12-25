@@ -22,7 +22,6 @@ import { validateTaskRecurrenceRule } from "@cadence/domain/task-recurrence";
 import { suggestInteractionMode } from "@cadence/domain/repeats";
 import { computePlacementIndices, type TaskPlacement } from "@cadence/domain/ordering";
 
-export { temporalColumns, type TaskPlacement };
 import { aiMemoryNotes, subtasks, taskMetrics, taskNlpMetadata, taskPersonal, tasks, taskTags } from "../../db/schema";
 import { AppError, assertNoConflict, sameVersion, throwIfNotFound } from "../../platform/errors";
 import { insertWithClientId } from "../../platform/idempotency";
@@ -35,6 +34,8 @@ import type { Env } from "../../types/env";
 import { writeNote } from "../notes/notes.service";
 import { placeTagIds, retagForMove } from "../tags/tags.service";
 import { assertRowRoom } from "../../platform/storage-ceiling";
+export { buildTaskWhereClause, hasNoDay, inDayWindow, onOrBefore, readEffortEvidence, readTasks } from "./tasks.read";
+export { overlayPersonalReminders, toTask } from "./task-rows";
 
 const WHEN_COLUMNS = {
     dueDate: tasks.dueDate,
@@ -43,9 +44,6 @@ const WHEN_COLUMNS = {
     scheduledEnd: tasks.scheduledEnd,
     zone: tasks.zone,
 };
-
-export { buildTaskWhereClause, hasNoDay, inDayWindow, onOrBefore, readTasks } from "./tasks.read";
-export { overlayPersonalReminders, toTask };
 
 type NewTask = Omit<typeof tasks.$inferInsert, "userId"> & { effortOrigin?: "manual" | "accepted" | null };
 type TaskPatch = Omit<UpdateTask, "expectedUpdatedAt" | "findTime">;
@@ -672,4 +670,3 @@ export async function deleteTrashedTasks(tx: Tx, userId: string) {
         .returning({ id: tasks.id });
     return deleted.length;
 }
-export { readEffortEvidence } from "./tasks.read";

@@ -16,7 +16,6 @@ import { routinePeople, routinePersonNames } from "../../sharing/sharing.service
 import {
     createHabit,
     deleteHabit,
-    hydrateHabitLogs,
     loadHabitsForCaller,
     moveHabit,
     resolveHabit,
@@ -24,6 +23,7 @@ import {
     updateHabit,
     type ResolvedHabitRow,
 } from "../../habits/habits.service";
+import { hydrateHabitLogs } from "../../habits/habits.service";
 import {
     habitTargetTimesSchema,
     insertHabitSchema,

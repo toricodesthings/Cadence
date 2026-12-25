@@ -15,7 +15,8 @@ import {
 } from "../../../db/schema";
 import { seedDate, seedDateTime, type SeedClock } from "../debug-seed";
 import { createTasks, setTaskState } from "../../tasks/tasks.service";
-import { hydrateHabitRows, resolveHabit } from "../../habits/habits.service";
+import { resolveHabit } from "../../habits/habits.service";
+import { hydrateHabitRows } from "../../habits/habits.service";
 import { hydrateFocusViews } from "../../settings/focus-presets";
 import { processCapture } from "../../inbox/inbox.service";
 import { createProject } from "../../projects/projects.service";

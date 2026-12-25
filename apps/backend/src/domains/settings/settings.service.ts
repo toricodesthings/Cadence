@@ -2,7 +2,6 @@ import { storedSettings } from "../../platform/user-settings";
 import { eq } from "drizzle-orm";
 import {
     deepMerge,
-    migrateLegacySettings,
     normalizeSettings,
     sanitizeBackgroundPatch,
     type DeepPartial,
@@ -12,8 +11,6 @@ import {
 import { isZone } from "@cadence/domain/time";
 import { users } from "../../db/schema";
 import type { Tx } from "../../types/db";
-
-export { migrateLegacySettings, normalizeSettings, sanitizeBackgroundPatch };
 
 export async function patchSettings(
     tx: Tx,

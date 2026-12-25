@@ -1,3 +1,4 @@
+import * as streaks from "@cadence/domain/routine-streaks";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiAs } from "../../support/app";
 import { asOwner, createUser, getTestDb, startTestDb } from "../../support/db";
@@ -6,7 +7,6 @@ vi.mock("../../../src/platform/db", async () => ({ getDbClient: (await import(".
 
 import { habitLogSteps } from "../../../src/db/schema";
 import * as rls from "../../../src/platform/rls";
-import * as service from "../../../src/domains/habits/habits.service";
 import { habitRoutes } from "../../../src/domains/habits/habits.route";
 import { tagRoutes } from "../../../src/domains/tags/tags.route";
 
@@ -430,14 +430,14 @@ describe("views", () => {
     it("weekly: commits the SQL snapshot before projecting non-empty routines", async () => {
         await create();
         const originalCallerRls = rls.withCallerRls;
-        const originalProjection = service.projectHabitRange;
+        const originalProjection = streaks.projectHabitRange;
         let committed = false;
         vi.spyOn(rls, "withCallerRls").mockImplementation(async (c, fn) => {
             const result = await originalCallerRls(c, fn);
             committed = true;
             return result;
         });
-        const projection = vi.spyOn(service, "projectHabitRange").mockImplementation((...args) => {
+        const projection = vi.spyOn(streaks, "projectHabitRange").mockImplementation((...args) => {
             expect(committed).toBe(true);
             return originalProjection(...args);
         });

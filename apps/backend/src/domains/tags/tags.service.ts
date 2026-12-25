@@ -6,6 +6,7 @@ import { AppError, throwIfNotFound, violatedUnique } from "../../platform/errors
 import { createOnceIn } from "../../platform/idempotency";
 import type { Tx } from "../../types/db";
 import { assertRowRoom } from "../../platform/storage-ceiling";
+export { placeTagIds, retagForMove } from "./auto-tag";
 
 const randomTagColor = () => TAG_PALETTE[1 + Math.floor(Math.random() * (TAG_PALETTE.length - 1))];
 
@@ -94,5 +95,3 @@ export async function deleteTag(tx: Tx, userId: string, id: string) {
     throwIfNotFound(row, "Tag");
     return row;
 }
-
-export { placeTagIds, retagForMove } from "./auto-tag";

@@ -9,7 +9,8 @@ import { assertListRoom, listAccess, requireEdit, taskAccess, type ListAccess } 
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import type { Tx } from "../../types/db";
 import { sourceSurfaceSchema } from "@cadence/contracts/task";
-import { effortProvenance, temporalColumns, upsertPersonalReminder, withTagIds } from "../tasks/tasks.service";
+import { effortProvenance, upsertPersonalReminder, withTagIds } from "../tasks/tasks.service";
+import { temporalColumns } from "@cadence/domain/task-temporal";
 import { overlayPersonalReminders, toTask } from "../tasks/tasks.service";
 import { userZone } from "../../platform/user-zone";
 import type { Zone } from "@cadence/domain/time";
@@ -18,9 +19,7 @@ import { loadNlpRuntime, persistNlpSnapshot } from "../tasks/task-nlp";
 import { writeNote } from "../notes/notes.service";
 import { placeTagIds } from "../tags/tags.service";
 import { assertRowRoom } from "../../platform/storage-ceiling";
-import { hydrateInboxItem, hydrateInboxItems, patchInboxAnalysis } from "./inbox-children";
-
-export { hydrateInboxItem, hydrateInboxItems, patchInboxAnalysis };
+import { hydrateInboxItem, patchInboxAnalysis } from "./inbox-children";
 
 async function lockCapture(tx: Tx, userId: string, id: string) {
     const [row] = await tx

@@ -16,7 +16,8 @@ import {
 } from "@cadence/contracts/inbox";
 import { throwIfNotFound } from "../../platform/errors";
 import { apiValidator, idParam } from "../../platform/validation";
-import { hydrateInboxItem, hydrateInboxItems, processCapture, unprocessCapture, updateCapture } from "./inbox.service";
+import { processCapture, unprocessCapture, updateCapture } from "./inbox.service";
+import { hydrateInboxItem, hydrateInboxItems } from "./inbox-children";
 import { suggestPlacement } from "../decisions/placement";
 import { assertRowRoom, assertStorageRoom } from "../../platform/storage-ceiling";
 

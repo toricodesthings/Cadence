@@ -18,7 +18,7 @@ import {
     replanReminders,
 } from "../../../src/domains/push/reminder-clock";
 import { loadReminderPlan, mergeOutcomes } from "../../../src/domains/push/plan";
-import { fromBase64Url, toBase64Url } from "../../../src/domains/push/web-push";
+import { fromBase64Url, toBase64Url } from "../../../src/platform/auth";
 import type { Env } from "../../../src/types/env";
 
 beforeAll(startTestDb);

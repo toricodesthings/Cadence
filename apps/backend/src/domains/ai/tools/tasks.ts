@@ -35,11 +35,8 @@ import {
     updateTasks,
     upsertPersonalReminder,
     withTagIds,
-    buildTaskWhereClause,
-    hasNoDay,
-    inDayWindow,
-    onOrBefore,
 } from "../../tasks/tasks.service";
+import { buildTaskWhereClause, hasNoDay, inDayWindow, onOrBefore } from "../../tasks/tasks.service";
 import { toTask, overlayPersonalReminders } from "../../tasks/tasks.service";
 import { findOrCreateTags } from "../../tags/tags.service";
 import { processCapture } from "../../inbox/inbox.service";

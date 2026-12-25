@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-    fromBase64Url,
     hasValidPushKeys,
     isAllowedPushEndpoint,
     pushPayload,
     sendWebPush,
-    toBase64Url,
 } from "../../../../src/domains/push/web-push";
+import { fromBase64Url, toBase64Url } from "../../../../src/platform/auth";
 import type { Env } from "../../../../src/types/env";
 
 const concat = (...parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((part) => [...part]));

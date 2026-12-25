@@ -20,13 +20,13 @@ import { recordPersonActivity } from "../ai/memory/memory.service";
 import {
     createHabit,
     deleteHabit,
-    hydrateHabitLogs,
     loadHabitsForCaller,
-    projectHabitRange,
     resolveHabit,
     setRoutineMemberPrefs,
     updateHabit,
 } from "./habits.service";
+import { hydrateHabitLogs } from "./habit-children";
+import { projectHabitRange } from "@cadence/domain/routine-streaks";
 
 const noteSharedRoutine = (c: Parameters<typeof noteAudience>[0], access: RoutineAccess) => {
     if (access.audience.length > 1) {
