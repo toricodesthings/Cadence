@@ -1,3 +1,4 @@
+import type { Subtask } from "@cadence/contracts/subtask";
 import { useEffect, useMemo, useState } from "react";
 import { useSortSensors } from "../../hooks/ui/use-sort-sensors";
 import {
@@ -23,6 +24,7 @@ import type { Tag } from "@cadence/contracts/tag";
 import type { Task } from "@cadence/contracts/task";
 
 interface TaskListProps {
+    subtasks?: Record<string, Subtask[]>;
     tasks: Task[];
     selectedTaskId?: string | null;
     onSelectTask?: (id: string) => void;
@@ -84,6 +86,11 @@ function DragPreview(props: Omit<React.ComponentProps<typeof TaskCard>, "isDragg
     );
 }
 
+function useCardSubtasks(taskIds: string[], shared: Record<string, Subtask[]> | undefined) {
+    const { data: own = {} } = useSubtasksByTaskIds(shared ? [] : taskIds);
+    return shared ?? own;
+}
+
 export function TaskList({
     tasks: initialTasks,
     selectedTaskId,
@@ -92,6 +99,7 @@ export function TaskList({
     className = "",
     rationaleByTaskId,
     reorderable = true,
+    subtasks: sharedSubtasks,
 }: TaskListProps) {
     const [tasks, setTasks] = useState(initialTasks);
     const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
@@ -100,7 +108,7 @@ export function TaskList({
     const reorderTask = useReorderTask();
     const { data: allTags = [] } = useTags();
     const taskIds = useMemo(() => initialTasks.map((task) => task.id), [initialTasks]);
-    const { data: subtasksByTaskId = {} } = useSubtasksByTaskIds(taskIds);
+    const subtasksByTaskId = useCardSubtasks(taskIds, sharedSubtasks);
 
     const tagsByTaskId = useMemo(() => {
         const tagsById = new Map(allTags.map((tag) => [tag.id, tag] as const));

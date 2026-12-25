@@ -1,3 +1,5 @@
+import { useSubtasksByTaskIds } from "../../hooks/tasks/use-subtasks";
+import type { Subtask } from "@cadence/contracts/subtask";
 import { nextSectionOrder } from "../../lib/utils/order-index";
 import { useSectionEditing } from "../../hooks/sections/use-section-editing";
 import { useState, useMemo, useCallback } from "react";
@@ -93,6 +95,12 @@ function sectionStyles(compact: boolean) {
     };
 }
 
+function useSubtasksOf(tasks: Task[]) {
+    const taskIds = useMemo(() => tasks.map((task) => task.id), [tasks]);
+    const { data = {} } = useSubtasksByTaskIds(taskIds);
+    return data;
+}
+
 export function SectionedTaskList({
     tasks,
     projectId = null,
@@ -117,6 +125,7 @@ export function SectionedTaskList({
     const ungroupedFolded = collapsedSections.has(ungroupedKey);
 
     const { ungroupedTasks, sectionTaskMap } = useMemo(() => groupTasksBySection(tasks), [tasks]);
+    const subtasks = useSubtasksOf(tasks);
 
     const handleCreateSection = (name: string) => {
         const nextOrder = nextSectionOrder(sections);
@@ -142,6 +151,7 @@ export function SectionedTaskList({
                     selectedTaskId={selectedTaskId}
                     onSelectTask={onSelectTask}
                     rationaleByTaskId={rationaleByTaskId}
+                    subtasks={subtasks}
                 />
 
                 {inlineAdd && <AddSectionControl onCreate={handleCreateSection} />}
@@ -181,6 +191,7 @@ export function SectionedTaskList({
                 selectedTaskId={selectedTaskId}
                 onSelectTask={onSelectTask}
                 rationaleByTaskId={rationaleByTaskId}
+                subtasks={subtasks}
             />
 
             {wrapSections(
@@ -259,6 +270,7 @@ export function SectionedTaskList({
                                                     selectedTaskId={selectedTaskId}
                                                     onSelectTask={onSelectTask}
                                                     rationaleByTaskId={rationaleByTaskId}
+                                                    subtasks={subtasks}
                                                 />
                                             )}
                                         </AnimatePresence>
@@ -288,6 +300,7 @@ type UngroupedSectionProps = Pick<SectionedTaskListProps, "selectedTaskId" | "on
     projectId: string | null;
     showAddTask: boolean;
     inlineAdd: boolean;
+    subtasks: Record<string, Subtask[]>;
 };
 
 function UngroupedSection({
@@ -303,6 +316,7 @@ function UngroupedSection({
     selectedTaskId,
     onSelectTask,
     rationaleByTaskId,
+    subtasks,
 }: UngroupedSectionProps) {
     return (
         <Reveal open={!(hideWhenEmpty && tasks.length === 0)}>
@@ -335,6 +349,7 @@ function UngroupedSection({
                         selectedTaskId={selectedTaskId}
                         onSelectTask={onSelectTask}
                         rationaleByTaskId={rationaleByTaskId}
+                        subtasks={subtasks}
                     />
                     {showAddTask && inlineAdd ? (
                         <div className={styles.inlineAddClass}>
@@ -431,6 +446,7 @@ function SectionMenu({
 }
 
 type SectionTasksProps = Pick<SectionedTaskListProps, "selectedTaskId" | "onSelectTask" | "rationaleByTaskId"> & {
+    subtasks: Record<string, Subtask[]>;
     section: TaskSection;
     tasks: Task[];
     projectId: string | null;
@@ -447,6 +463,7 @@ function SectionTasks({
     selectedTaskId,
     onSelectTask,
     rationaleByTaskId,
+    subtasks,
 }: SectionTasksProps) {
     return (
         <motion.div
@@ -463,6 +480,7 @@ function SectionTasks({
                     selectedTaskId={selectedTaskId}
                     onSelectTask={onSelectTask}
                     rationaleByTaskId={rationaleByTaskId}
+                    subtasks={subtasks}
                 />
             ) : (
                 <EmptyState title="Nothing in this section yet." description={null} compact />

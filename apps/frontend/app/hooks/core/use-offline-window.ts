@@ -16,6 +16,7 @@ import { getWeekDateRange, getWeekDays, WEEK_START_INDEX } from "../../lib/utils
 import { today as getToday } from "../../lib/utils/user-zone";
 
 const PREFETCH_CONCURRENCY = 3;
+const FAILED_READ_COOLDOWN_MS = 5 * 60_000;
 const rangeOf = ({ start, end }: { start: string; end: string }) => ({ from: start, to: end });
 
 export function useOfflineWindow() {
@@ -67,9 +68,11 @@ export function useOfflineWindow() {
             ];
             const pending = [
                 () => prefetchTaskBatch(client, queryClient, taskFilters, controller.signal),
-                ...(queries as unknown as FetchQueryOptions[]).map(
-                    (query) => () => queryClient.prefetchQuery({ ...query, staleTime: STALE_TIMES.OFFLINE_WINDOW }),
-                ),
+                ...(queries as unknown as FetchQueryOptions[]).map((query) => () => {
+                    const failedAt = queryClient.getQueryState(query.queryKey)?.errorUpdatedAt ?? 0;
+                    if (Date.now() - failedAt < FAILED_READ_COOLDOWN_MS) return Promise.resolve();
+                    return queryClient.prefetchQuery({ ...query, staleTime: STALE_TIMES.OFFLINE_WINDOW });
+                }),
             ].values();
             const warm = async () => {
                 while (canWarm()) {

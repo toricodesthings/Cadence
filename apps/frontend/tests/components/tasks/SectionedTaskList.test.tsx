@@ -24,6 +24,10 @@ vi.mock("../../../app/hooks/sections/use-sections", () => ({
     useDeleteSection: () => mocks.mutation,
 }));
 
+vi.mock("../../../app/hooks/tasks/use-subtasks", () => ({
+    useSubtasksByTaskIds: () => ({ data: {} }),
+}));
+
 vi.mock("../../../app/hooks/tasks/use-update-task", () => ({
     useUpdateTask: () => ({ mutate: vi.fn() }),
 }));
