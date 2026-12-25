@@ -1,3 +1,4 @@
+import { useShallow } from "zustand/react/shallow";
 import { newRowId } from "../../lib/api/optimistic-id";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
@@ -121,7 +122,15 @@ export function useAssistantConversation({
         startNewConversation,
         setActiveConversation,
         surface,
-    } = useAssistantStore();
+    } = useAssistantStore(
+        useShallow((state) => ({
+            assistantPanelOpen: state.assistantPanelOpen,
+            activeConversationId: state.activeConversationId,
+            startNewConversation: state.startNewConversation,
+            setActiveConversation: state.setActiveConversation,
+            surface: state.surface,
+        })),
+    );
     const assistantPanelOpen = embeddedOpen ?? panelOpen;
     const queryClient = useQueryClient();
     const client = useApiClient();
@@ -209,7 +218,7 @@ export function useAssistantConversation({
         stop,
         error,
         resumeStream,
-    } = useChat({ chat: liveChat(queryClient, activeConversationId ?? "none") });
+    } = useChat({ chat: liveChat(queryClient, activeConversationId ?? "none"), throttle: 50 });
 
     const isStreaming = isBusy(status);
 

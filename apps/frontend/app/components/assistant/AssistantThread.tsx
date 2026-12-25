@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode, type Ref } from "react";
+import { useMemo, type ReactNode, type Ref, memo, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
 import { ArrowDown, Sunrise, AlarmClock, Inbox } from "lucide-react";
 import * as ScrollArea from "../primitives/ScrollArea";
@@ -199,78 +199,107 @@ function AwaitingReply({
     );
 }
 
-function ThreadMessage({
-    message,
-    index,
-    conversation,
-    lastUserIndex,
-    lastAssistantIndex,
-    receiptState,
-    userImage,
-    userInitial,
-}: {
-    message: AssistantConversation["messages"][number];
-    index: number;
-    conversation: AssistantConversation;
-    lastUserIndex: number;
-    lastAssistantIndex: number;
-    receiptState: ReturnType<typeof describeThread>["receiptState"];
-    userImage?: string | null;
-    userInitial: string;
-}) {
-    const { handleRetry, handleEdit, regenerateLocal, answerApproval, replyToQuestion } = conversation;
-    const isUser = message.role === "user";
-    const segments = buildSegments(message.parts ?? []);
-    if (!isUser && segments.length === 0) return null;
-    const text = segments.flatMap((seg) => (seg.kind === "text" ? [seg.text] : [])).join("\n\n");
-    const { grouped, isLastAssistant, isLatestUser, latest, failed, live, answerable, canEdit } = threadPosition(
+type ThreadActions = Pick<
+    AssistantConversation,
+    "handleRetry" | "handleEdit" | "regenerateLocal" | "answerApproval" | "replyToQuestion"
+>;
+
+// The conversation object is new on every stream chunk; these keep their identity so memo holds.
+function useThreadActions(conversation: AssistantConversation): ThreadActions {
+    const current = useRef(conversation);
+    useLayoutEffect(() => {
+        current.current = conversation;
+    });
+    const [actions] = useState<ThreadActions>(() => ({
+        handleRetry: () => current.current.handleRetry(),
+        handleEdit: (index, text) => current.current.handleEdit(index, text),
+        regenerateLocal: (options) => current.current.regenerateLocal(options),
+        answerApproval: (id, approved, reason) => current.current.answerApproval(id, approved, reason),
+        replyToQuestion: (text) => current.current.replyToQuestion(text),
+    }));
+    return actions;
+}
+
+function sameShallow<T extends object>(prev: T, next: T) {
+    return (Object.keys(next) as (keyof T)[]).every((key) => prev[key] === next[key]);
+}
+
+type ThreadPosition = ReturnType<typeof threadPosition>;
+
+const ThreadMessage = memo(
+    function ThreadMessage({
         message,
         index,
-        conversation,
-        lastUserIndex,
-        lastAssistantIndex,
-    );
+        actions,
+        position,
+        receiptState,
+        userImage,
+        userInitial,
+    }: {
+        message: AssistantConversation["messages"][number];
+        index: number;
+        actions: ThreadActions;
+        position: ThreadPosition;
+        receiptState: ReturnType<typeof describeThread>["receiptState"];
+        userImage?: string | null;
+        userInitial: string;
+    }) {
+        const { handleRetry, handleEdit, regenerateLocal, answerApproval, replyToQuestion } = actions;
+        const { grouped, isLastAssistant, isLatestUser, latest, failed, live, answerable, canEdit } = position;
+        const isUser = message.role === "user";
+        const segments = buildSegments(message.parts ?? []);
+        if (!isUser && segments.length === 0) return null;
+        const text = segments.flatMap((seg) => (seg.kind === "text" ? [seg.text] : [])).join("\n\n");
+        const meta = failed ? (
+            <span className="text-[11px] text-twilight-text-muted">
+                Didn’t send ·{" "}
+                <button
+                    type="button"
+                    onClick={handleRetry}
+                    className="text-accent-primary hover:underline cursor-pointer"
+                >
+                    Retry
+                </button>
+            </span>
+        ) : null;
+        const receipt = isLatestUser && !failed ? <ReadReceipt state={receiptState} /> : null;
 
-    const meta = failed ? (
-        <span className="text-[11px] text-twilight-text-muted">
-            Didn’t send ·{" "}
-            <button type="button" onClick={handleRetry} className="text-accent-primary hover:underline cursor-pointer">
-                Retry
-            </button>
-        </span>
-    ) : null;
-    const receipt = isLatestUser && !failed ? <ReadReceipt state={receiptState} /> : null;
-
-    return (
-        <div className={grouped ? "-mt-3" : ""}>
-            <ChatMessage
-                isUser={isUser}
-                text={text}
-                showAvatar={!grouped}
-                latest={latest}
-                canRegenerate={live}
-                canEdit={canEdit}
-                onRegenerate={() => regenerateLocal({ messageId: message.id })}
-                onSaveEdit={(next) => handleEdit(index, next)}
-                meta={meta}
-                receipt={receipt}
-                userImage={userImage}
-                userInitial={userInitial}
-                images={isUser ? fileRefsOf(message) : undefined}
-            >
-                {segments.map((seg, i) => (
-                    <MessageSegment
-                        key={seg.kind === "card" ? seg.part.toolCallId || i : i}
-                        seg={seg}
-                        stale={!isLastAssistant}
-                        reply={live ? replyToQuestion : undefined}
-                        answerApproval={answerable ? answerApproval : undefined}
-                    />
-                ))}
-            </ChatMessage>
-        </div>
-    );
-}
+        return (
+            <div className={grouped ? "-mt-3" : ""}>
+                <ChatMessage
+                    isUser={isUser}
+                    text={text}
+                    showAvatar={!grouped}
+                    latest={latest}
+                    canRegenerate={live}
+                    canEdit={canEdit}
+                    onRegenerate={() => regenerateLocal({ messageId: message.id })}
+                    onSaveEdit={(next) => handleEdit(index, next)}
+                    meta={meta}
+                    receipt={receipt}
+                    userImage={userImage}
+                    userInitial={userInitial}
+                    images={isUser ? fileRefsOf(message) : undefined}
+                >
+                    {segments.map((seg, i) => (
+                        <MessageSegment
+                            key={seg.kind === "card" ? seg.part.toolCallId || i : i}
+                            seg={seg}
+                            stale={!isLastAssistant}
+                            reply={live ? replyToQuestion : undefined}
+                            answerApproval={answerable ? answerApproval : undefined}
+                        />
+                    ))}
+                </ChatMessage>
+            </div>
+        );
+    },
+    (prev, next) => {
+        const { position: before, ...rest } = prev;
+        const { position, ...others } = next;
+        return sameShallow(before, position) && sameShallow(rest, others);
+    },
+);
 
 export function AssistantThread({
     conversation,
@@ -297,6 +326,7 @@ export function AssistantThread({
 }) {
     const { messages, status, streamError } = conversation;
     const reduceMotion = useReducedMotionConfig();
+    const actions = useThreadActions(conversation);
     const { lastUserIndex, lastAssistantIndex, awaitingReply, receiptState } = useMemo(
         () => describeThread(messages, status),
         [messages, status],
@@ -321,9 +351,14 @@ export function AssistantThread({
                                 key={message.id}
                                 message={message}
                                 index={index}
-                                conversation={conversation}
-                                lastUserIndex={lastUserIndex}
-                                lastAssistantIndex={lastAssistantIndex}
+                                actions={actions}
+                                position={threadPosition(
+                                    message,
+                                    index,
+                                    conversation,
+                                    lastUserIndex,
+                                    lastAssistantIndex,
+                                )}
                                 receiptState={receiptState}
                                 userImage={userImage}
                                 userInitial={userInitial}
