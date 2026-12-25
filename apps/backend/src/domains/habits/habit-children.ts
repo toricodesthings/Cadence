@@ -182,16 +182,21 @@ export async function syncHabitSteps(tx: Tx, habitId: string, steps: RoutineStep
             .set({ sortOrder: sql`${habitSteps.sortOrder} + 1000` })
             .where(eq(habitSteps.habitId, habitId));
     }
-    for (let i = 0; i < steps.length; i++) {
-        const s = steps[i];
-        await tx
-            .insert(habitSteps)
-            .values({ habitId, scheduleMode: "steps", stepKey: s.id, title: s.title, sortOrder: i })
-            .onConflictDoUpdate({
-                target: [habitSteps.habitId, habitSteps.stepKey],
-                set: { title: s.title, sortOrder: i },
-            });
-    }
+    await tx
+        .insert(habitSteps)
+        .values(
+            steps.map((step, i) => ({
+                habitId,
+                scheduleMode: "steps" as const,
+                stepKey: step.id,
+                title: step.title,
+                sortOrder: i,
+            })),
+        )
+        .onConflictDoUpdate({
+            target: [habitSteps.habitId, habitSteps.stepKey],
+            set: { title: sql`excluded.title`, sortOrder: sql`excluded.sort_order` },
+        });
 }
 
 export async function syncHabitTimes(

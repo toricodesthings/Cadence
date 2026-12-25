@@ -3,7 +3,7 @@ import { isZone, type Zone } from "@cadence/domain/time";
 import { users } from "../db/schema";
 import type { Tx } from "../types/db";
 
-const storedZone = (zone: unknown): Zone => (isZone(zone) ? zone : "UTC");
+export const storedZone = (zone: unknown): Zone => (isZone(zone) ? zone : "UTC");
 
 export async function userZone(tx: Tx, userId: string): Promise<Zone> {
     const [row] = await tx.select({ zone: users.timeZone }).from(users).where(eq(users.id, userId));

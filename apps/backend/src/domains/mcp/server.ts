@@ -2,7 +2,7 @@ import { liveConnection } from "./connection";
 import { McpServer, createMcpHandler, type CallToolResult } from "@modelcontextprotocol/server";
 import type { OAuthResourceContext } from "@cloudflare/workers-oauth-provider";
 import { z } from "zod";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { McpScope } from "@cadence/contracts/connections";
 import { TOOL_CATALOG, isMemoryTool, type ToolKind, type ToolName, type ToolSpec } from "@cadence/contracts/ai-tools";
 import { mcpConnectionScopes, mcpConnections, users } from "../../db/schema";
@@ -18,7 +18,7 @@ import { EXAMPLES } from "./examples";
 import { memoryIsOn } from "../ai/memory/memory.service";
 import { loadSnapshot, userClock } from "../ai/turn";
 import { formatInZone } from "@cadence/domain/time";
-import { userZone } from "../../platform/user-zone";
+import { storedZone } from "../../platform/user-zone";
 import { hashIdentifier } from "../../platform/log";
 import { mcpOrigin, type McpProps } from "./connection";
 import { replanReminders } from "../push/reminder-clock";
@@ -237,23 +237,32 @@ type AnyTool = {
     execute?: (input: unknown, options: object) => Promise<unknown>;
 };
 
+const LAST_USED_EVERY_MS = 60_000;
+
 async function openConnection(env: Env, userId: string, connectionId: string) {
     return withRls(getDbClient(env), userId, async (tx) => {
         const [row] = await tx
-            .update(mcpConnections)
-            .set({ lastUsedAt: sql`now()` })
-            .where(liveConnection(userId, connectionId))
-            .returning({ id: mcpConnections.id });
+            .select({ id: mcpConnections.id, lastUsedAt: mcpConnections.lastUsedAt })
+            .from(mcpConnections)
+            .where(liveConnection(userId, connectionId));
         if (!row) return null;
+        if (!row.lastUsedAt || Date.now() - new Date(row.lastUsedAt).getTime() >= LAST_USED_EVERY_MS)
+            await tx
+                .update(mcpConnections)
+                .set({ lastUsedAt: sql`now()` })
+                .where(and(eq(mcpConnections.userId, userId), eq(mcpConnections.id, row.id)));
         const scopeRows = await tx
             .select({ scope: mcpConnectionScopes.scope })
             .from(mcpConnectionScopes)
             .where(eq(mcpConnectionScopes.connectionId, row.id));
-        const [user] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1);
+        const [user] = await tx
+            .select({ settings: users.settings, zone: users.timeZone })
+            .from(users)
+            .where(eq(users.id, userId));
         const dateTime = (user?.settings as { dateTime?: { timezone?: string; weekStart?: string } } | null)?.dateTime;
         return {
             scopes: scopeRows.map((s) => s.scope),
-            zone: await userZone(tx, userId),
+            zone: storedZone(user?.zone),
             weekStart: dateTime?.weekStart,
             memoryOn: memoryIsOn(user?.settings),
         };
