@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-25
+
 Cadence opens sooner, and its loading screen runs much more smoothly on phones.
 
 ### Changed
