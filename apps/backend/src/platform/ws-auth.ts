@@ -51,11 +51,28 @@ async function verifySocketToken(
     }
 }
 
+type TicketUser = (token: string) => string | Response | null;
+type SocketAuth = { ok: true; userId: string; ticketed: boolean } | { ok: false; response: Response };
+
+async function socketUser(
+    env: Env,
+    token: string,
+    expectedProtocol: string,
+    ticketUser?: TicketUser,
+): Promise<SocketAuth> {
+    const ticket = ticketUser?.(token) ?? null;
+    if (ticket instanceof Response) return { ok: false, response: ticket };
+    if (ticket !== null) return { ok: true, userId: ticket, ticketed: true };
+    const verified = await verifySocketToken(env, token, expectedProtocol);
+    return verified.ok ? { ...verified, ticketed: false } : verified;
+}
+
 export async function authenticateWsRequest(
     request: Request,
     env: Env,
     expectedProtocol: string,
-): Promise<{ ok: true; userId: string } | { ok: false; response: Response }> {
+    ticketUser?: TicketUser,
+): Promise<SocketAuth> {
     const offer = readOffer(request, expectedProtocol);
     if ("response" in offer) return { ok: false, response: offer.response };
 
@@ -64,12 +81,12 @@ export async function authenticateWsRequest(
         return { ok: false, response: refuseWs(expectedProtocol, WS_CLOSE.rateLimited, "slow down") };
     }
 
-    const verified = await verifySocketToken(env, offer.token, expectedProtocol);
-    if (!verified.ok) return verified;
-    const { userId } = verified;
+    const identity = await socketUser(env, offer.token, expectedProtocol, ticketUser);
+    if (!identity.ok) return identity;
 
-    if (env.RATE_LIMITER_READ && !(await env.RATE_LIMITER_READ.limit({ key: userId })).success) {
+    const limitKey = identity.ticketed ? `live:${ip}` : identity.userId;
+    if (env.RATE_LIMITER_READ && !(await env.RATE_LIMITER_READ.limit({ key: limitKey })).success) {
         return { ok: false, response: refuseWs(expectedProtocol, WS_CLOSE.rateLimited, "slow down") };
     }
-    return { ok: true, userId };
+    return identity;
 }

@@ -810,7 +810,7 @@ export const aiRoutes = new Hono<AppEnv>()
                                 return;
                             }
 
-                            await mirrorChunks({ stream, redis, userKey, streamId, controller: abortController });
+                            await mirrorChunks({ stream, redis, userKey, streamId });
                         })(),
                     );
                 },

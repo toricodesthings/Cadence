@@ -64,13 +64,6 @@ describe("resume-store", () => {
         expect(next.frames.map((f) => f.frame)).toEqual(["frame-B"]);
     });
 
-    it("flushChunks returns abortRequested once the flag is set (folded read, §15.6)", async () => {
-        await openStream(redis as any, USER_KEY, SID, META);
-        expect((await flushChunks(redis as any, USER_KEY, SID, "x")).abortRequested).toBe(false);
-        await requestAbort(redis as any, USER_KEY, SID);
-        expect((await flushChunks(redis as any, USER_KEY, SID, "y")).abortRequested).toBe(true);
-    });
-
     it("each flush is exactly ONE round-trip and ONE xadd (§15.3)", async () => {
         await openStream(redis as any, USER_KEY, SID, META);
         const before = redis.requests;

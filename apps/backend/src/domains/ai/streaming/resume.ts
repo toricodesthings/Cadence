@@ -7,7 +7,8 @@ export const ABORT_TTL_S = 60 * 10;
 export const STREAM_MAXLEN = 5000;
 export const FRAME_FIELD = "f";
 
-const FLUSH_MS = 100;
+const FLUSH_MS = 300;
+const TTL_REFRESH_MS = 60_000;
 const FLUSH_BYTES = 16 * 1024;
 const TAIL_IDLE_MS = 200;
 const SILENT_PRODUCER_MS = 60_000;
@@ -65,21 +66,19 @@ export async function flushChunks(
     userKey: string,
     sid: string,
     blob: string,
-): Promise<{ abortRequested: boolean }> {
+    refreshTtl = true,
+): Promise<void> {
     const k = keys(userKey, sid);
-    const res = await redis
+    const pipeline = redis
         .pipeline()
         .xadd(
             k.chunks,
             "*",
             { [FRAME_FIELD]: blob },
             { trim: { type: "MAXLEN", threshold: STREAM_MAXLEN, comparison: "~" } },
-        )
-        .expire(k.chunks, CHUNKS_TTL_S)
-        .expire(k.state, CHUNKS_TTL_S)
-        .get<string | null>(k.abort)
-        .exec();
-    return { abortRequested: res[res.length - 1] === "1" };
+        );
+    if (refreshTtl) pipeline.expire(k.chunks, CHUNKS_TTL_S).expire(k.state, CHUNKS_TTL_S);
+    await pipeline.exec();
 }
 
 export async function closeStream(redis: Redis, userKey: string, sid: string, state: StreamState): Promise<void> {
@@ -126,21 +125,20 @@ export async function mirrorChunks(args: {
     redis: Redis;
     userKey: string;
     streamId: string;
-    controller: AbortController;
 }): Promise<void> {
-    const { stream, redis, userKey, streamId, controller } = args;
+    const { stream, redis, userKey, streamId } = args;
     const reader = stream.getReader();
     let buf = "";
     let lastFlush = Date.now();
+    let ttlSetAt = 0;
     const flush = async () => {
         if (!buf) return;
         const blob = buf;
         buf = "";
         lastFlush = Date.now();
-        const { abortRequested } = await flushChunks(redis, userKey, streamId, blob).catch(() => ({
-            abortRequested: false,
-        }));
-        if (abortRequested) controller.abort(new Error("AI_ABORTED"));
+        const refreshTtl = lastFlush - ttlSetAt >= TTL_REFRESH_MS;
+        if (refreshTtl) ttlSetAt = lastFlush;
+        await flushChunks(redis, userKey, streamId, blob, refreshTtl).catch(() => undefined);
     };
     try {
         for (;;) {

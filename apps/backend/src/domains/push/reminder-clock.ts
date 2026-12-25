@@ -27,9 +27,8 @@ import {
     type DeviceOutcome,
     type ReminderPlan,
 } from "./plan";
-import { verifyAppToken, type AuthVariables } from "../../platform/auth";
-import { AppError } from "../../platform/errors";
-import { offeredProtocols, refuseWs } from "../../platform/ws-auth";
+import type { AuthVariables } from "../../platform/auth";
+import { refuseWs, authenticateWsRequest, offeredProtocols } from "../../platform/ws-auth";
 import type { Env } from "../../types/env";
 
 const SENT_RETENTION_MS = 3 * 24 * 3600_000;
@@ -466,42 +465,21 @@ export async function revokeLiveSessions(
     await env.REMINDER_CLOCK.get(env.REMINDER_CLOCK.idFromName(userId)).revokeSession(reason);
 }
 
-const wantsWebSocket = (request: Request) => request.headers.get("Upgrade")?.toLowerCase() === "websocket";
-
-const clientIp = (request: Request) => request.headers.get("cf-connecting-ip") || "unknown";
-
-const overLimit = async (limiter: Env["RATE_LIMITER"], key: string) =>
-    limiter && !(await limiter.limit({ key })).success;
-
-async function liveUserId(env: Env, token: string, ticket: RegExpExecArray | null): Promise<string | Response> {
-    if (ticket) {
-        if (!z.uuid().safeParse(ticket[1]).success) return refuseWs(LIVE_PROTOCOL, WS_CLOSE.badToken, "sign in again");
-        return ticket[1];
-    }
-    try {
-        return (await verifyAppToken(env, token, { freshRevocation: true })).userId;
-    } catch (err) {
-        return err instanceof AppError && err.statusCode === 401
-            ? refuseWs(LIVE_PROTOCOL, WS_CLOSE.badToken, "sign in again")
-            : refuseWs(LIVE_PROTOCOL, WS_CLOSE.error, "unavailable");
-    }
+function liveTicketUser(token: string): string | Response | null {
+    const ticket = ticketOf(token);
+    if (!ticket) return null;
+    return z.uuid().safeParse(ticket[1]).success
+        ? ticket[1]
+        : refuseWs(LIVE_PROTOCOL, WS_CLOSE.badToken, "sign in again");
 }
 
 export async function connectLive(request: Request, env: Env): Promise<Response> {
-    if (!wantsWebSocket(request)) return new Response("Expected a WebSocket", { status: 426 });
-    const [protocol, token] = offeredProtocols(request);
-    if (protocol !== LIVE_PROTOCOL || !token) return new Response("Bad protocol", { status: 400 });
-
-    const ip = clientIp(request);
-    if (await overLimit(env.RATE_LIMITER, ip)) return refuseWs(LIVE_PROTOCOL, WS_CLOSE.rateLimited, "slow down");
-    const ticket = ticketOf(token);
-    const userId = await liveUserId(env, token, ticket);
-    if (typeof userId !== "string") return userId;
-    if (await overLimit(env.RATE_LIMITER_READ, ticket ? `live:${ip}` : userId))
-        return refuseWs(LIVE_PROTOCOL, WS_CLOSE.rateLimited, "slow down");
+    const auth = await authenticateWsRequest(request, env, LIVE_PROTOCOL, liveTicketUser);
+    if (!auth.ok) return auth.response;
+    const { userId, ticketed } = auth;
     if (!env.REMINDER_CLOCK) return refuseWs(LIVE_PROTOCOL, WS_CLOSE.error, "unavailable");
     const headers = new Headers(request.headers);
     headers.set(LIVE_USER_HEADER, userId);
-    headers.set(LIVE_AUTH_HEADER, ticket ? "ticket" : "jwt");
+    headers.set(LIVE_AUTH_HEADER, ticketed ? "ticket" : "jwt");
     return env.REMINDER_CLOCK.get(env.REMINDER_CLOCK.idFromName(userId)).fetch(new Request(request, { headers }));
 }
