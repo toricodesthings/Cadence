@@ -1,32 +1,28 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useApiClient } from "../auth/use-api-client";
 import { unwrapResponse } from "../../lib/api/helpers";
 import { taskCache } from "./optimistic-helpers";
 import type { Task } from "@cadence/contracts/task";
 import { reconcileTaskInCaches } from "../../lib/api/cache-sync";
 import { transformListCache } from "../../lib/api/cache-guards";
-import { withOfflineSupport } from "../../lib/api/offline-mutation";
+import { useCacheMutation } from "../core/use-cache-mutation";
+
+type Reorder = { id: string; orderIndex: number; orderedTaskIds: string[] };
 
 export function useReorderTask() {
-    const client = useApiClient();
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: withOfflineSupport<{ id: string; orderIndex: number; orderedTaskIds: string[] }, Task>(
-            ({ id, orderIndex, orderedTaskIds }) => ({
-                type: "reorder_task",
-                id,
-                payload: { orderIndex, orderedTaskIds },
-            }),
-            async ({ id, orderIndex, orderedTaskIds }) => {
-                const res = await client.api.tasks[":id"].reorder.$patch({
-                    param: { id },
-                    json: { orderIndex, orderedTaskIds },
-                });
-                return unwrapResponse(res);
-            },
-        ),
-        onMutate: async ({ id, orderIndex, orderedTaskIds }) => {
+    return useCacheMutation({
+        cache: taskCache,
+        queue: ({ id, orderIndex, orderedTaskIds }: Reorder) => ({
+            type: "reorder_task",
+            id,
+            payload: { orderIndex, orderedTaskIds },
+        }),
+        send: async (client, { id, orderIndex, orderedTaskIds }: Reorder) => {
+            const res = await client.api.tasks[":id"].reorder.$patch({
+                param: { id },
+                json: { orderIndex, orderedTaskIds },
+            });
+            return unwrapResponse(res) as Promise<Task>;
+        },
+        edit: async ({ id, orderIndex, orderedTaskIds }, queryClient) => {
             await taskCache.cancel(queryClient);
             const snapshot = taskCache.snapshot(queryClient);
             const rank = new Map(orderedTaskIds.map((taskId, index) => [taskId, index] as const));
@@ -57,10 +53,10 @@ export function useReorderTask() {
             );
             return { snapshot };
         },
-        onSuccess: (task) => {
-            if (!task) return;
-            reconcileTaskInCaches(queryClient, task);
+        onSuccess: (task, _input, queryClient) => {
+            if (task) reconcileTaskInCaches(queryClient, task);
         },
-        onError: (err, _vars, context) => taskCache.fail(queryClient, err, context, "Couldn't reorder task"),
+        failure: "Couldn't reorder task",
+        refetch: "failed",
     });
 }
