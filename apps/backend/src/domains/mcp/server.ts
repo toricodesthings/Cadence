@@ -46,33 +46,12 @@ const DESCRIPTIONS: Partial<Record<ToolName, string>> = {
         "Saves a thought to the user's Cadence Capture list, to sort later in the app. Additive: it never changes existing data.",
 };
 
-export const DRY_RUN_TOOLS = new Set<ToolName>([
-    "create_tasks",
-    "duplicate_tasks",
-    "update_tasks",
-    "reorder_tasks",
-    "edit_subtasks",
-    "set_task_state",
-    "reschedule_tasks",
-    "delete_tasks",
-    "update_captures",
-    "delete_captures",
-    "create_sections",
-    "update_project",
-    "delete_project",
-    "update_section",
-    "delete_section",
-    "update_tag",
-    "delete_tag",
-    "update_habit",
-    "log_habit",
-    "delete_habit",
-    "save_event",
-    "delete_event",
-    "save_focus_view",
-    "delete_focus_view",
-    "update_settings",
-]);
+export const DRY_RUN_TOOLS = new Set<ToolName>(
+    (Object.keys(TOOL_CATALOG) as ToolName[]).filter((name) => {
+        const spec: ToolSpec = TOOL_CATALOG[name];
+        return spec.kind === "write" && spec.dryRun;
+    }),
+);
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const writeHints = (destructive = false) =>
@@ -364,7 +343,7 @@ export function publishedTools(
         entries.push({
             name: published,
             write,
-            destructive: Boolean(spec.destructive),
+            destructive: spec.kind === "write" && Boolean(spec.destructive),
             schema,
             summary: base ?? "",
             description: [base, DRY_RUN_TOOLS.has(name) && DRY_NOTE, write && RETRY_NOTE, example(published)]

@@ -1,12 +1,16 @@
 export type ToolKind = "read" | "write" | "capture" | "ask";
-export interface ToolSpec {
-    kind: ToolKind;
-    destructive?: true;
-}
+export type ToolSpec =
+    | { kind: Exclude<ToolKind, "write"> }
+    | {
+          kind: "write";
+          destructive?: true;
+          dryRun: boolean;
+      };
 
 const read = { kind: "read" } as const;
-const write = { kind: "write" } as const;
-const overwrite = { kind: "write", destructive: true } as const;
+const write = { kind: "write", dryRun: true } as const;
+const overwrite = { kind: "write", destructive: true, dryRun: true } as const;
+const noDryRun = { kind: "write", dryRun: false } as const;
 
 export const TOOL_CATALOG = {
     get_tasks: read,
@@ -35,16 +39,16 @@ export const TOOL_CATALOG = {
     delete_tasks: overwrite,
     update_captures: overwrite,
     delete_captures: overwrite,
-    create_project: write,
+    create_project: noDryRun,
     update_project: overwrite,
     delete_project: overwrite,
     create_sections: write,
     update_section: overwrite,
     delete_section: overwrite,
-    create_tag: write,
+    create_tag: noDryRun,
     update_tag: overwrite,
     delete_tag: overwrite,
-    create_habit: write,
+    create_habit: noDryRun,
     update_habit: overwrite,
     log_habit: overwrite,
     delete_habit: overwrite,
@@ -53,7 +57,7 @@ export const TOOL_CATALOG = {
     save_focus_view: overwrite,
     delete_focus_view: overwrite,
     update_settings: overwrite,
-    remember: write,
+    remember: noDryRun,
     recall: read,
     search_past_chats: read,
     capture_to_inbox: { kind: "capture" },
