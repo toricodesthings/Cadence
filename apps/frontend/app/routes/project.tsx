@@ -14,7 +14,7 @@ import { ShareListDialog } from "../components/sharing/ShareListDialog";
 import { ConfirmDanger } from "../components/shared/ConfirmDanger";
 import { useLeaveList } from "../hooks/sharing/use-share-list";
 import { useTasks } from "../hooks/tasks/use-tasks";
-import { useTagFilterStore } from "../stores/tag-filter-store";
+import { useTagFilter } from "../hooks/tags/use-tag-filter";
 import { ActiveFilterBar } from "../components/shared/ActiveFilterBar";
 import { useFocusViewStore } from "../stores/focus-view-store";
 import { SectionedTaskList } from "../components/tasks/SectionedTaskList";
@@ -467,7 +467,7 @@ export default function ProjectView() {
     const access = useListAccess(projectId);
 
     const { data: rawTasks, isLoading } = useTasks({ projectId, state: "ACTIVE" });
-    const { activeTagId } = useTagFilterStore();
+    const { activeTagId } = useTagFilter();
     const { activeDefinition } = useFocusViewStore();
     const { intelligenceEnabled, focusViewsEnabled } = useTaskIntelligence();
     const { sortMode, setSortMode } = useSortMode(`project:${projectId}`);

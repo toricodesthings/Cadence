@@ -23,7 +23,7 @@ import { useProjects } from "../hooks/projects/use-projects";
 import { useHabitsRange } from "../hooks/habits/use-habits";
 import { useResolveHabit } from "../hooks/habits/use-resolve-habit";
 import { nextOpenTime, routineTimeOn, timeMarksOn } from "@cadence/domain/repeats";
-import { useTagFilterStore } from "../stores/tag-filter-store";
+import { useTagFilter } from "../hooks/tags/use-tag-filter";
 import { ActiveFilterBar } from "../components/shared/ActiveFilterBar";
 import { useFocusViewStore } from "../stores/focus-view-store";
 import { useShellMode } from "../hooks/ui/use-shell-mode";
@@ -254,7 +254,7 @@ export default function Upcoming() {
     const { data: tasks = [], isLoading: tasksLoading } = useTasks({ state: "ACTIVE" });
     const { data: projects = [] } = useProjects();
     const guessOf = useEffortGuess();
-    const { activeTagId } = useTagFilterStore();
+    const { activeTagId } = useTagFilter();
     const { activeDefinition } = useFocusViewStore();
     const navigate = useNavigate();
     const selection = useTaskDetailSelection();

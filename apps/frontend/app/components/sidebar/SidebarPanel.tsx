@@ -1,6 +1,5 @@
 import { useTasks } from "../../hooks/tasks/use-tasks";
 import { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router";
 import { CalendarRange, Inbox, CheckCircle2, Trash2, Plus, Sun } from "lucide-react";
 import { ScrollAreaWrapper } from "../shared/ScrollAreaWrapper";
 import { Reveal } from "../shared/Reveal";
@@ -20,7 +19,7 @@ import { TagBubble } from "./TagBubble";
 import { CreateTagInline } from "./CreateTagInline";
 import { useTags } from "../../hooks/tags/use-tags";
 import { useTagReorder } from "../../hooks/tags/use-tag-reorder";
-import { useTagFilterStore } from "../../stores/tag-filter-store";
+import { useTagFilter } from "../../hooks/tags/use-tag-filter";
 import { useSettings } from "../../hooks/core/use-settings";
 import { motion } from "framer-motion";
 import { SPRINGS } from "../../lib/constants/motion";
@@ -125,41 +124,14 @@ export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
     const { count: captureCount, isLoading: captureLoading } = useCaptureFeed();
     const { data: tags = [], isLoading: tagsLoading } = useTags();
     const tagOrder = useTagReorder(tags);
-    const { activeTagId, setActiveTag } = useTagFilterStore();
+    const { activeTagId, setActiveTag } = useTagFilter();
     const { data: userSettings } = useSettings();
-    const [searchParams, setSearchParams] = useSearchParams();
 
     useEffect(() => {
-        const urlTag = searchParams.get("tag");
-        if (urlTag && urlTag !== activeTagId) {
-            setActiveTag(urlTag);
-        } else if (!urlTag && activeTagId) {
-            setActiveTag(null);
-        }
-    }, [searchParams, activeTagId, setActiveTag]);
+        if (!tagsLoading && activeTagId && !tags.some((t) => t.id === activeTagId)) setActiveTag(null);
+    }, [tags, tagsLoading, activeTagId, setActiveTag]);
 
-    useEffect(() => {
-        if (!tagsLoading && activeTagId && !tags.some((t) => t.id === activeTagId)) {
-            const newParams = new URLSearchParams(searchParams);
-            newParams.delete("tag");
-            setSearchParams(newParams);
-        }
-    }, [tags, tagsLoading, activeTagId, searchParams, setSearchParams]);
-
-    const handleToggleTag = (tagId: string) => {
-        const isDeactivating = activeTagId === tagId;
-        const newTagId = isDeactivating ? null : tagId;
-
-        setActiveTag(newTagId);
-
-        const newParams = new URLSearchParams(searchParams);
-        if (newTagId) {
-            newParams.set("tag", newTagId);
-        } else {
-            newParams.delete("tag");
-        }
-        setSearchParams(newParams);
-    };
+    const handleToggleTag = (tagId: string) => setActiveTag(activeTagId === tagId ? null : tagId);
 
     const [tagsOpen, setTagsOpen] = useState(true);
     const [tagSearch, setTagSearch] = useState("");
@@ -170,11 +142,7 @@ export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
     const inboxCount = captureLoading ? <Skeleton className="h-4 w-6 rounded-xl bg-wash/[0.04]" /> : captureCount;
 
     return (
-        <div
-            id="sidebar-panel"
-            className="flex h-full w-full min-w-0 shrink-0 flex-col pb-4"
-            aria-label="Navigation panel"
-        >
+        <div className="flex h-full w-full min-w-0 shrink-0 flex-col pb-4" aria-label="Navigation panel">
             {onSearchOpen && (
                 <div className="flex h-(--shell-header-h) shrink-0 items-center border-b border-twilight-border px-3">
                     <SearchTrigger onClick={onSearchOpen} aria-label="Search workspace" />

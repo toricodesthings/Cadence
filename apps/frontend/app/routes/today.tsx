@@ -27,7 +27,7 @@ import { useDeviceFlag } from "../hooks/ui/use-device-flag";
 import { useRouteFocus, buildFocusSearchParams } from "../hooks/search/use-route-focus";
 import { useKeyboardShortcuts } from "../hooks/core/use-keyboard-shortcuts";
 import { useSectionNav } from "../hooks/ui/use-section-nav";
-import { useTagFilterStore } from "../stores/tag-filter-store";
+import { useTagFilter } from "../hooks/tags/use-tag-filter";
 import { ActiveFilterBar } from "../components/shared/ActiveFilterBar";
 import { useFocusViewStore } from "../stores/focus-view-store";
 import { atLocal, wallTimeOf, type LocalDate } from "@cadence/domain/time";
@@ -174,7 +174,7 @@ export default function TodayRoute() {
     const toggleFixed = () => setHideFixed(!hideFixed);
     const resolveHabit = useResolveHabit();
     const todayISO = useToday();
-    const { activeTagId } = useTagFilterStore();
+    const { activeTagId } = useTagFilter();
     const { activeDefinition } = useFocusViewStore();
     const { intelligenceEnabled, focusViewsEnabled } = useTaskIntelligence();
 

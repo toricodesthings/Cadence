@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Moving several tasks into a shared list now asks first, and only the owner can move tasks out of a list.
 - A badly formed request is rejected instead of being reported as a server fault to retry.
 - Weather, city search and holidays give up after a few seconds when a provider stalls.
+- Clearing a tag filter now sticks, and a tag link applies with the sidebar closed.
 - Archived routines no longer count against your routine statistics.
 - The assistant can no longer move a batch of tasks past a shared list's size limit.
 

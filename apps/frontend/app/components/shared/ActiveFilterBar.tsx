@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useTagFilterStore } from "../../stores/tag-filter-store";
+import { useTagFilter } from "../../hooks/tags/use-tag-filter";
 import { useTags } from "../../hooks/tags/use-tags";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { Tip } from "../primitives/Tooltip";
@@ -9,7 +9,7 @@ function tagColor(color: string | null | undefined) {
 }
 
 export function ActiveFilterBar({ placement }: { placement: "header" | "body" }) {
-    const { activeTagId, setActiveTag } = useTagFilterStore();
+    const { activeTagId, setActiveTag } = useTagFilter();
     const { data: tags = [] } = useTags();
     const { isCompact } = useShellMode();
 
