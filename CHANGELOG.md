@@ -25,6 +25,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Completed tasks are readable again instead of nearly invisible.
 - The time shown while dragging on the calendar follows your 12 or 24 hour setting.
 - Next week now means next Monday when moving several tasks, as it does for one.
+- Keyboard focus no longer reaches hidden side panels.
 - Archived routines no longer count against your routine statistics.
 - The assistant can no longer move a batch of tasks past a shared list's size limit.
 

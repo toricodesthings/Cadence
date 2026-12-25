@@ -64,7 +64,7 @@ export function Sidebar({
     const resize = useCallback(
         (e: MouseEvent) => {
             if (isResizing) {
-                const newWidth = e.clientX - 56;
+                const newWidth = e.clientX - 60;
                 if (newWidth >= SIDEBAR_MIN_WIDTH && newWidth <= SIDEBAR_MAX_WIDTH) {
                     setWidth(newWidth);
                 }
@@ -103,7 +103,9 @@ export function Sidebar({
             aria-label="Application navigation"
         >
             <IconRail onSearchOpen={onSearchOpen} onQuickAddOpen={onQuickAddOpen} />
-            {drawerOpen ? <div className="fixed inset-y-0 left-14 right-0" onClick={close} aria-hidden="true" /> : null}
+            {drawerOpen ? (
+                <div className="fixed inset-y-0 left-[60px] right-0" onClick={close} aria-hidden="true" />
+            ) : null}
             <AnimatePresence initial={false}>
                 {panelOpen && (
                     <motion.div

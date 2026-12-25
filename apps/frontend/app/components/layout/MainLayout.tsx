@@ -618,6 +618,7 @@ function contextRail(contextInRail: boolean, sidePanel: React.ReactNode) {
     return (
         <motion.div
             initial={false}
+            inert={!contextInRail}
             animate={{ opacity: contextInRail ? 1 : 0, x: contextInRail ? 0 : -16 }}
             transition={RAIL_SWITCH_MOTION}
             style={{
@@ -638,6 +639,7 @@ function assistantRailPanel(assistant: Assistant, assistantInRail: boolean) {
     return (
         <motion.div
             key="assistant-side-panel"
+            inert={!assistantInRail}
             initial={{ width: 0 }}
             animate={{ width: assistant.assistantPanelWidth + 4 }}
             exit={{ width: 0 }}
