@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, notInArray } from "drizzle-orm";
 import type { LiveChange } from "@cadence/contracts/live";
 import type { RoutineShareMode } from "@cadence/contracts/habit";
 import { SHARE_CEILINGS, type ListRole, type ShareWhat } from "@cadence/contracts/sharing";
@@ -200,12 +200,13 @@ export async function ownerChange<A extends { audience: string[]; role: ListRole
     return { result, access };
 }
 
-export async function assertListRoom(tx: Tx, listId: string, adding = 1): Promise<void> {
+export async function assertListRoom(tx: Tx, listId: string, adding: number | string[] = 1): Promise<void> {
+    const [moving, added] = Array.isArray(adding) ? [adding, adding.length] : [[], adding];
     const [{ n }] = await tx
         .select({ n: count() })
         .from(tasks)
-        .where(and(eq(tasks.projectId, listId)));
-    if (n + adding > SHARE_CEILINGS.tasksPerList)
+        .where(and(eq(tasks.projectId, listId), moving.length ? notInArray(tasks.id, moving) : undefined));
+    if (n + added > SHARE_CEILINGS.tasksPerList)
         throw new AppError(
             413,
             "STORAGE_FULL",

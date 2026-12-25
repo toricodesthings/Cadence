@@ -332,7 +332,7 @@ async function moveIntoList(
     edit: TaskEdit,
 ): Promise<EditedRows> {
     const { reminderAt, projectId: _p, sectionId: _s, ...remaining } = edit.fields;
-    await assertListRoom(tx, destAccess.listId, taskIds.length);
+    await assertListRoom(tx, destAccess.listId, taskIds);
     for (const id of taskIds)
         throwIfNotFound(
             await moveTaskToSharedList(tx, id, destAccess.listId, edit.fields.sectionId ?? null),
@@ -352,7 +352,7 @@ async function editAsOwner(tx: Tx, userId: string, group: OwnerGroup, edit: Task
     const { destAccess } = edit;
     if (destAccess && destAccess.ownerId !== userId) return moveIntoList(tx, userId, group.ids, destAccess, edit);
     if (isShared(destAccess)) {
-        await assertListRoom(tx, destAccess.listId, group.ids.length);
+        await assertListRoom(tx, destAccess.listId, group.ids);
         for (const id of group.ids) await dropTaskLearningRows(tx, userId, id);
     }
     return updateTasks(tx, userId, {
