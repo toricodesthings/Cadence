@@ -120,7 +120,7 @@ describe("useCreateTask", () => {
         expect(post.mock.calls.map((call) => JSON.stringify(call))).toMatchInlineSnapshot(`
           [
             "[{"json":{"id":"t1","title":"T","orderIndex":1,"state":"ACTIVE"}},{"headers":{"Idempotency-Key":"t1"}}]",
-            "[{"json":{"id":"t1","title":"T","note":"n","orderIndex":1,"state":"WAITING","projectId":"p","tagIds":["g"],"sectionId":null,"scheduledStart":"2026-03-09T10:00:00.000Z","scheduledEnd":"2026-03-09T11:00:00.000Z","dueDate":"2026-03-09","endDate":"2026-03-10","priority":0,"isPinned":false,"reminderAt":"2026-03-09T09:00:00.000Z","reminderSilenced":false,"recurrenceRule":"FREQ=DAILY","interactionMode":"task","waitingOn":null,"waitingReminder":null,"effort":null,"effortOrigin":"user","notBefore":null,"durationEstimate":null,"nlp":{"raw":"T"}}},{"headers":{"Idempotency-Key":"t1"}}]",
+            "[{"json":{"id":"t1","title":"T","orderIndex":1,"note":"n","state":"WAITING","projectId":"p","tagIds":["g"],"sectionId":null,"scheduledStart":"2026-03-09T10:00:00.000Z","scheduledEnd":"2026-03-09T11:00:00.000Z","zone":"America/Toronto","dueDate":"2026-03-09","endDate":"2026-03-10","priority":0,"isPinned":false,"reminderAt":"2026-03-09T09:00:00.000Z","reminderSilenced":false,"recurrenceRule":"FREQ=DAILY","interactionMode":"task","waitingOn":null,"waitingReminder":null,"effort":null,"effortOrigin":"user","notBefore":null,"durationEstimate":null,"nlp":{"raw":"T"}}},{"headers":{"Idempotency-Key":"t1"}}]",
           ]
         `);
     });

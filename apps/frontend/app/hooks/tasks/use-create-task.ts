@@ -85,46 +85,6 @@ export function buildOptimisticTask(id: string, input: CreateTaskInput): Task {
     };
 }
 
-function placementBody(input: CreateTaskInput) {
-    return {
-        ...(input.projectId && { projectId: input.projectId }),
-        ...(input.tagIds?.length ? { tagIds: input.tagIds } : {}),
-        ...(input.sectionId !== undefined && { sectionId: input.sectionId }),
-    };
-}
-
-function datesBody(input: CreateTaskInput) {
-    return {
-        ...(input.scheduledStart && { scheduledStart: input.scheduledStart }),
-        ...(input.scheduledEnd && { scheduledEnd: input.scheduledEnd }),
-        ...(input.dueDate && { dueDate: input.dueDate }),
-        ...(input.endDate && { endDate: input.endDate }),
-    };
-}
-
-function behaviourBody(input: CreateTaskInput) {
-    return {
-        ...(input.priority !== undefined && { priority: input.priority }),
-        ...(input.isPinned !== undefined && { isPinned: input.isPinned }),
-        ...(input.reminderAt && { reminderAt: input.reminderAt }),
-        ...(input.reminderSilenced !== undefined && { reminderSilenced: input.reminderSilenced }),
-        ...(input.recurrenceRule && { recurrenceRule: input.recurrenceRule }),
-        ...(input.interactionMode && { interactionMode: input.interactionMode }),
-    };
-}
-
-function planningBody(input: CreateTaskInput) {
-    return {
-        ...(input.waitingOn !== undefined && { waitingOn: input.waitingOn }),
-        ...(input.waitingReminder !== undefined && { waitingReminder: input.waitingReminder }),
-        ...(input.effort !== undefined && { effort: input.effort }),
-        ...(input.effortOrigin && { effortOrigin: input.effortOrigin }),
-        ...(input.notBefore !== undefined && { notBefore: input.notBefore }),
-        ...(input.durationEstimate !== undefined && { durationEstimate: input.durationEstimate }),
-        ...(input.nlp && { nlp: input.nlp }),
-    };
-}
-
 export function useCreateTask() {
     const client = useApiClient();
     const queryClient = useQueryClient();
@@ -144,17 +104,7 @@ export function useCreateTask() {
                 const id = clientIdFor(input);
                 const res = await client.api.tasks.$post(
                     {
-                        json: {
-                            id,
-                            title: input.title,
-                            ...(input.note ? { note: input.note } : {}),
-                            orderIndex: input.orderIndex,
-                            state: input.state ?? "ACTIVE",
-                            ...placementBody(input),
-                            ...datesBody(input),
-                            ...behaviourBody(input),
-                            ...planningBody(input),
-                        },
+                        json: { ...input, id, state: input.state ?? "ACTIVE" },
                     },
                     {
                         headers: { "Idempotency-Key": id },
