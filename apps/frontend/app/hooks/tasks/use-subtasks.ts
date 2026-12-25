@@ -15,6 +15,8 @@ import { useTaskDetailIntentStore } from "../../stores/task-detail-intent-store"
 const SUBTASKS_KEY = (taskId: string) => ["subtasks", taskId] as const;
 const BULK_SUBTASKS_KEY = (taskIds: string[]) => ["subtasks", "bulk", taskIds] as const;
 
+const BULK_SUBTASKS_GC_MS = 24 * 60 * 60 * 1000;
+
 type BulkSubtasksMap = Record<string, Subtask[]>;
 type CachedSubtask = Subtask & { __optimisticKey?: string };
 
@@ -106,6 +108,7 @@ export function useSubtasksByTaskIds(taskIds: string[]) {
         queryKey: BULK_SUBTASKS_KEY(uniqueTaskIds),
         enabled: uniqueTaskIds.length > 0 && authReady && isAuthenticated,
         placeholderData: keepPreviousData,
+        gcTime: BULK_SUBTASKS_GC_MS,
         queryFn: async () => {
             const maps = await Promise.all(
                 chunk(uniqueTaskIds, 200).map(async (ids) =>
