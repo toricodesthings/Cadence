@@ -83,6 +83,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                         onValueChange={setRawQuery}
                         placeholder="Search tasks, routines, thoughts, pages…"
                         aria-label="Search workspace"
+                        aria-controls="command-results"
+                        aria-activedescendant={hasResults ? `command-option-${selectedIndex}` : undefined}
                         className="min-h-0 flex-1"
                     />
                     <DialogCloseButton className="-mr-2" aria-label="Close search" />
@@ -90,6 +92,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
                 <div
                     ref={listRef}
+                    id="command-results"
                     className="max-h-[min(60svh,32rem)] overflow-y-auto px-3 pb-3 pt-1 scrollbar-thin"
                     role="listbox"
                     aria-label="Search results"
@@ -123,6 +126,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                                         <button
                                             key={item.id}
                                             data-index={flatIndex}
+                                            id={`command-option-${flatIndex}`}
                                             role="option"
                                             aria-selected={flatIndex === selectedIndex}
                                             onClick={() => navigateToResult(item)}

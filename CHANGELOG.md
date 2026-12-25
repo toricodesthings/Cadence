@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Fixed
 
+- Screen readers name the assistant switches and search results, and arrow keys move between setting choices.
 - An offline edit is no longer lost when the app closes while an earlier change is still sending.
 - One change that fails to sync no longer holds back unrelated ones.
 - Settings save once after you pause, not on every keystroke, and say so when a save fails.

@@ -1,3 +1,4 @@
+import { radioProps } from "../../lib/utils/radio-keys";
 import { OverlayPanel } from "./OverlayPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Search, SendHorizontal } from "lucide-react";
@@ -338,7 +339,7 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
                         aria-label="How much to remember"
                         className="flex gap-1 rounded-full border border-twilight-border bg-twilight-surface/40 p-1"
                     >
-                        {MODES.map(({ mode: value, label }) => (
+                        {MODES.map(({ mode: value, label }, index) => (
                             <button
                                 key={value}
                                 type="button"
@@ -346,6 +347,12 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
                                 aria-checked={chosen === value}
                                 disabled={setMode.isPending}
                                 onClick={() => chosen !== value && setMode.mutate(value)}
+                                {...radioProps({
+                                    values: MODES.map((option) => option.mode),
+                                    value: chosen,
+                                    index,
+                                    onChange: (next) => setMode.mutate(next),
+                                })}
                                 className={cn(
                                     "min-h-9 flex-1 cursor-pointer rounded-full text-[13px] font-medium transition-colors",
                                     chosen === value

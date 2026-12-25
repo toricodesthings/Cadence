@@ -1,3 +1,4 @@
+import { radioProps } from "../../../lib/utils/radio-keys";
 import { SettingsPage } from "../SettingsPage";
 import {
     Brain,
@@ -139,6 +140,7 @@ export function AssistantTab() {
                 {BEHAVIOR_SWITCHES.map(({ key, title, description }) => (
                     <SettingsRow key={key} title={title} description={description}>
                         <Switch
+                            aria-label={title}
                             checked={assistant[key]}
                             onCheckedChange={(value) => updateAssistant({ [key]: value })}
                         />
@@ -160,6 +162,7 @@ export function AssistantTab() {
                     description="When you first open the assistant after starting Cadence, pick up where you left off. Off starts a new chat; past ones stay in history."
                 >
                     <Switch
+                        aria-label="Continue last conversation"
                         checked={assistant.resumeLastChat}
                         onCheckedChange={(value) => updateAssistant({ resumeLastChat: value })}
                     />
@@ -188,6 +191,8 @@ type PersonaCardProps = {
     active: boolean;
     onSelect: (persona: Persona) => void;
 };
+
+const MEMORY_MODES = ["off", "basic", "full"] as const;
 
 function PersonaCard({ option, active, onSelect }: PersonaCardProps) {
     const Icon = option.icon;
@@ -248,7 +253,7 @@ function MemorySection() {
                     aria-label="How much to remember"
                     className="flex gap-1 rounded-full border border-twilight-border bg-twilight-surface/40 p-1"
                 >
-                    {(["off", "basic", "full"] as const).map((mode) => (
+                    {MEMORY_MODES.map((mode, index) => (
                         <button
                             aria-checked={(memory.mode ?? "basic") === mode}
                             key={mode}
@@ -256,6 +261,12 @@ function MemorySection() {
                             role="radio"
                             disabled={setMemoryMode.isPending}
                             onClick={() => (memory.mode ?? "basic") !== mode && setMemoryMode.mutate(mode)}
+                            {...radioProps({
+                                values: MEMORY_MODES,
+                                value: memory.mode ?? "basic",
+                                index,
+                                onChange: (next) => setMemoryMode.mutate(next),
+                            })}
                             className={cn(
                                 "min-h-9 flex-1 cursor-pointer rounded-full px-4 text-sm font-medium capitalize transition-colors",
                                 (memory.mode ?? "basic") === mode

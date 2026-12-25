@@ -1,3 +1,4 @@
+import { radioProps } from "../../../lib/utils/radio-keys";
 import { SettingsPage } from "../SettingsPage";
 import { useMemo, useState, type FormEvent } from "react";
 import { formatShortDateTime } from "../../../lib/utils/date-format";
@@ -157,7 +158,7 @@ export function LocationTab() {
 function ModePicker({ location }: { location: UserLocation }) {
     return (
         <div role="radiogroup" aria-label="Location mode" className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {MODE_OPTIONS.map(({ mode, label, description, icon: Icon }) => {
+            {MODE_OPTIONS.map(({ mode, label, description, icon: Icon }, index) => {
                 const selected = location.mode === mode;
                 return (
                     <button
@@ -169,6 +170,12 @@ function ModePicker({ location }: { location: UserLocation }) {
                         onClick={() => {
                             if (!selected) void location.setMode(mode);
                         }}
+                        {...radioProps({
+                            values: MODE_OPTIONS.map((option) => option.mode),
+                            value: location.mode,
+                            index,
+                            onChange: (next) => void location.setMode(next),
+                        })}
                         className={cn(
                             "flex min-h-11 cursor-pointer flex-col gap-1.5 rounded-[1.4rem] border p-4 text-left transition-colors disabled:cursor-wait disabled:opacity-60",
                             selected
