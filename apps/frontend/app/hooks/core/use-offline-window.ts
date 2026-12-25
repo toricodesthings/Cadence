@@ -47,11 +47,14 @@ export function useOfflineWindow() {
                 { state: "ACTIVE" },
                 { state: "WAITING" },
                 { state: "ACTIVE", effectiveOnOrBeforeDate: today },
+                { state: "ACTIVE", effectiveOnOrBeforeDate: addDays(today, 1) },
                 { state: "ACTIVE", hasNoProject: true, hasNoDate: true },
                 ...weeks.map((day) => ({ state: "ACTIVE" as const, range: rangeOf(getWeekDateRange(day)) })),
             ];
             const queries = [
+                // Today's first screen for tomorrow too, so opening the next day needs no request.
                 habitsRangeQueryOptions(client, { start: today, end: today }),
+                habitsRangeQueryOptions(client, { start: addDays(today, 1), end: addDays(today, 1) }),
                 habitsRangeQueryOptions(client, { start: addDays(today, -30), end: addDays(today, 7) }),
                 ...weeks.map((day) => habitsRangeQueryOptions(client, getWeekDateRange(day))),
                 ...routineWeeks.map((days) => habitsRangeQueryOptions(client, { start: days[0], end: days[6] })),
