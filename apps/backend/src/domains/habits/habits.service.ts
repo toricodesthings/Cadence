@@ -19,7 +19,7 @@ import { parseRecurrenceRule, todayIn, type LocalDate, type Zone } from "@cadenc
 import { habits, habitLogs, habitTags, routineCheers, routineMembers } from "../../db/schema";
 import { AppError, assertNoConflict, throwIfNotFound } from "../../platform/errors";
 import { createOnceIn } from "../../platform/idempotency";
-import { routineAccess } from "../../platform/list-access";
+import { routineAccess, type RoutineAccess } from "../../platform/list-access";
 import { assertOwnership } from "../../platform/ownership";
 import { assertRowRoom } from "../../platform/storage-ceiling";
 import { userZone } from "../../platform/user-zone";
@@ -280,11 +280,12 @@ async function hydrateHabitWithStats(
     row: HabitRow,
     zone?: Zone,
     access: ListRole = "owner",
+    children?: HydratedHabitRow,
 ): Promise<HydratedHabitRow & { totalCompletions: number; currentStreak: number; longestStreak: number }> {
     const resolvedZone = zone ?? (await userZone(tx, userId));
     const today = todayIn(resolvedZone);
     const [hydrated, statsMap] = await Promise.all([
-        hydrateHabitRow(tx, row),
+        children ?? hydrateHabitRow(tx, row),
         computeHabitStatsMap(tx, userId, [{ ...row, access }], resolvedZone, today),
     ]);
     const stats = statsMap.get(row.id) ?? { totalCompletions: 0, currentStreak: 0, longestStreak: 0 };
@@ -413,8 +414,14 @@ async function answerForTakenTurn(
     };
 }
 
-export async function resolveHabit(tx: Tx, userId: string, id: string, { targetDate, ...action }: ResolveHabitAction) {
-    const access = await routineAccess(tx, userId, id);
+export async function resolveHabit(
+    tx: Tx,
+    userId: string,
+    id: string,
+    { targetDate, ...action }: ResolveHabitAction,
+    known?: RoutineAccess,
+) {
+    const access = known ?? (await routineAccess(tx, userId, id));
     if (access.role === "view") {
         throw new AppError(403, "VIEW_ONLY", "You're cheering this one on; only participants check it off.");
     }
@@ -450,7 +457,7 @@ export async function resolveHabit(tx: Tx, userId: string, id: string, { targetD
     await pruneRoutineReports(tx, userId, habit.id, targetDate, row);
 
     return {
-        habit: await hydrateHabitWithStats(tx, userId, habitRow, zone, access.role),
+        habit: await hydrateHabitWithStats(tx, userId, habitRow, zone, access.role, habit),
         log: row,
     };
 }

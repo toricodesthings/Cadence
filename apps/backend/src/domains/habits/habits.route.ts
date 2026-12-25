@@ -42,8 +42,8 @@ export const habitRoutes = new Hono<AppEnv>()
         const body = c.req.valid("json");
 
         const { result, access } = await withCallerRls(c, async (tx) => {
-            const result = await resolveHabit(tx, userId, id, body);
             const access = await routineAccess(tx, userId, id);
+            const result = await resolveHabit(tx, userId, id, body, access);
             return { result, access };
         });
         noteSharedRoutine(c, access);
