@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useFormDraft } from "../../hooks/ui/use-form-draft";
 import { Bell, CalendarClock, Flame, FolderOpen, ListChecks, StickyNote, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
@@ -133,25 +133,34 @@ function manualFields(
     };
 }
 
+const EMPTY_ROUTINE = {
+    title: "",
+    emoji: null as string | null,
+    colorAccent: ROUTINE_DEFAULT_ACCENT as string,
+    targetTimes: null as Record<string, string> | null,
+    ruleState: "FREQ=DAILY",
+    timeState: null as string | null,
+    reminderEnabled: false,
+    description: "",
+    projectState: null as string | null,
+    tagState: [] as string[],
+    touched: new Set() as ReadonlySet<DraftField>,
+    steps: null as RoutineStep[] | null,
+    manyTimes: null as string[] | null,
+    reminderTouched: false,
+};
+
 function useRoutineDraft(projects: { id: string; name: string }[], allTags: { id: string; name: string }[]) {
-    const [title, setTitle] = useState("");
-    const [emoji, setEmoji] = useState<string | null>(null);
-    const [colorAccent, setColorAccent] = useState<string>(ROUTINE_DEFAULT_ACCENT);
-    const [targetTimes, setTargetTimes] = useState<Record<string, string> | null>(null);
-    const [ruleState, setRuleState] = useState("FREQ=DAILY");
-    const [timeState, setTimeState] = useState<string | null>(null);
-    const [reminderEnabled, setReminderEnabled] = useState(false);
-    const [description, setDescription] = useState("");
-    const [projectState, setProjectState] = useState<string | null>(null);
-    const [tagState, setTagState] = useState<string[]>([]);
-    const [touched, setTouched] = useState<ReadonlySet<DraftField>>(new Set());
+    const { values, set, reset: resetValues } = useFormDraft(EMPTY_ROUTINE);
+    const { title, emoji, colorAccent, targetTimes, ruleState, timeState, reminderEnabled, description } = values;
+    const { projectState, tagState, touched, steps, manyTimes, reminderTouched } = values;
     const choices = useDraftChoices();
     const { dismissed, accepted, literal } = choices;
-    const [steps, setSteps] = useState<RoutineStep[] | null>(null);
-    const [manyTimes, setManyTimes] = useState<string[] | null>(null);
-    const [reminderTouched, setReminderTouched] = useState(false);
+    const setTimeState = set("timeState");
+    const setManyTimes = set("manyTimes");
+    const setReminderEnabled = set("reminderEnabled");
 
-    const touch = (field: DraftField) => setTouched((current) => new Set(current).add(field));
+    const touch = (field: DraftField) => set("touched")(new Set(touched).add(field));
     const { data: settings } = useSettings();
     const intelligence = settings?.tasks?.intelligence;
     const nlp = useNlpParse({
@@ -177,7 +186,7 @@ function useRoutineDraft(projects: { id: string; name: string }[], allTags: { id
     const projectId = chosen(touched.has("projectId"), projectState, nlp.fields.projectId);
     const tagIds = chosen(touched.has("tagIds"), tagState, nlp.fields.tagIds.length ? nlp.fields.tagIds : null);
     const setRecurrenceRule = (rule: string) => {
-        setRuleState(rule);
+        set("ruleState")(rule);
         touch("recurrenceRule");
     };
     const setTargetTime = (time: string | null) => {
@@ -194,48 +203,35 @@ function useRoutineDraft(projects: { id: string; name: string }[], allTags: { id
         if (!reminderTouched) setReminderEnabled(true);
     };
     const setProjectId = (id: string | null) => {
-        setProjectState(id);
+        set("projectState")(id);
         touch("projectId");
     };
     const setTagIds = (update: string[] | ((prev: string[]) => string[])) => {
-        setTagState(typeof update === "function" ? update(tagIds) : update);
+        set("tagState")(typeof update === "function" ? update(tagIds) : update);
         touch("tagIds");
     };
 
     const reset = () => {
-        setTitle("");
-        setEmoji(null);
-        setColorAccent(ROUTINE_DEFAULT_ACCENT);
-        setTargetTimes(null);
-        setRuleState("FREQ=DAILY");
-        setTimeState(null);
-        setReminderEnabled(false);
-        setDescription("");
-        setProjectState(null);
-        setTagState([]);
-        setSteps(null);
-        setManyTimes(null);
-        setReminderTouched(false);
-        setTouched(new Set());
+        resetValues();
         choices.reset();
     };
 
     return {
         title,
-        setTitle,
+        setTitle: set("title"),
         emoji,
-        setEmoji,
+        setEmoji: set("emoji"),
         colorAccent,
-        setColorAccent,
+        setColorAccent: set("colorAccent"),
         targetTimes,
-        setTargetTimes,
+        setTargetTimes: set("targetTimes"),
         ruleState,
         timeState,
         reminderEnabled,
         setReminderEnabled,
-        setReminderTouched,
+        setReminderTouched: set("reminderTouched"),
         description,
-        setDescription,
+        setDescription: set("description"),
         projectState,
         tagState,
         touched,
@@ -252,7 +248,7 @@ function useRoutineDraft(projects: { id: string; name: string }[], allTags: { id
         setProjectId,
         setTagIds,
         steps,
-        setSteps,
+        setSteps: set("steps"),
         manyTimes,
         reset,
     };

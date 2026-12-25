@@ -1,5 +1,6 @@
+import { useFormDraft } from "../../hooks/ui/use-form-draft";
 import { newRowId } from "../../lib/api/optimistic-id";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { CalendarHeart } from "lucide-react";
 import { Composer, ComposerTitle, type ComposerDraft } from "../shared/Composer";
 import { EmojiMarkButton } from "../shared/EmojiMarkButton";
@@ -182,14 +183,21 @@ export function usePersonalEventComposer({
 }: PersonalEventComposerOptions): PersonalEventComposer {
     const startDate = initialDate ?? today();
     const titleRef = useRef<HTMLInputElement>(null);
-    const [label, setLabel] = useState("");
-    const [emoji, setEmoji] = useState("");
-    const [color, setColor] = useState("");
-    const [eventDate, setEventDate] = useState(startDate);
-    const [trackMilestone, setTrackMilestone] = useState(false);
-    const [startedOn, setStartedOn] = useState(startDate);
-    const [notify, setNotify] = useState(true);
-    const [dateTouched, setDateTouched] = useState(false);
+    const {
+        values,
+        set,
+        reset: resetValues,
+    } = useFormDraft({
+        label: "",
+        emoji: "",
+        color: "",
+        eventDate: startDate,
+        trackMilestone: false,
+        startedOn: startDate,
+        notify: true,
+        dateTouched: false,
+    });
+    const { label, emoji, color, eventDate, trackMilestone, startedOn, notify, dateTouched } = values;
     const { nlp, choices } = useEventWords(label, open, dateTouched ? eventDate : null);
     const { literal } = choices;
     const saveThought = useCreateInboxItem();
@@ -203,14 +211,7 @@ export function usePersonalEventComposer({
     }, [open, autoFocus]);
 
     const reset = () => {
-        setLabel("");
-        setEmoji("");
-        setColor("");
-        setEventDate(startDate);
-        setTrackMilestone(false);
-        setStartedOn(startDate);
-        setNotify(true);
-        setDateTouched(false);
+        resetValues();
         choices.reset();
     };
 
@@ -236,16 +237,7 @@ export function usePersonalEventComposer({
         icon: CalendarHeart,
         tone: "schedule",
         subtitle: "Yearly personal event",
-        isDirty: isEventDirty(startDate, {
-            label,
-            emoji,
-            color,
-            dateTouched,
-            eventDate,
-            trackMilestone,
-            startedOn,
-            notify,
-        }),
+        isDirty: isEventDirty(startDate, values),
         discardTitle: "Discard this event?",
         submit: {
             onSubmit: () => void handleSubmit(),
@@ -261,12 +253,12 @@ export function usePersonalEventComposer({
                 <EventTitleRow
                     titleRef={titleRef}
                     label={label}
-                    setLabel={setLabel}
+                    setLabel={set("label")}
                     onEnter={() => void handleSubmit()}
                     emoji={emoji}
-                    setEmoji={setEmoji}
+                    setEmoji={set("emoji")}
                     color={color}
-                    setColor={setColor}
+                    setColor={set("color")}
                 />
 
                 {unfit ? (
@@ -288,15 +280,15 @@ export function usePersonalEventComposer({
                 <PersonalEventDetailsFields
                     eventDate={shownDate}
                     setEventDate={(day) => {
-                        setEventDate(day);
-                        setDateTouched(true);
+                        set("eventDate")(day);
+                        set("dateTouched")(true);
                     }}
                     trackMilestone={trackMilestone}
-                    setTrackMilestone={setTrackMilestone}
+                    setTrackMilestone={set("trackMilestone")}
                     startedOn={startedOn}
-                    setStartedOn={setStartedOn}
+                    setStartedOn={set("startedOn")}
                     notify={notify}
-                    setNotify={setNotify}
+                    setNotify={set("notify")}
                 />
             </>
         ),
