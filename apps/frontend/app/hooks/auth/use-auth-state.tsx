@@ -36,6 +36,7 @@ import { takePrefetchedSession } from "../../lib/auth/session-prefetch";
 import { setDiagnosticsEnabled, setCrashReportsEnabled } from "../../lib/api/track-event";
 import { startupMark, resetStartupTiming } from "../../lib/startup-timing";
 import { isWorkspacePath } from "../../lib/auth/workspace-path";
+import { forgetSavedWorkspace } from "../../lib/api/persister";
 import { log } from "../../lib/log";
 import { forgetIdentity, readIdentity, rememberIdentity } from "../../lib/auth/offline-identity";
 import { useOnlineStatus } from "../core/use-online-status";
@@ -233,7 +234,12 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         forgetIdentity();
         setIdentity(null);
         clearAllDeviceLocationData();
-        return clearCachedBackgroundImages().catch(() => undefined);
+        return Promise.all([
+            clearCachedBackgroundImages().catch(() => undefined),
+            forgetSavedWorkspace().catch((err: unknown) =>
+                log.warn("cache", "Couldn't clear the saved workspace.", err),
+            ),
+        ]);
     }, []);
 
     useEffect(

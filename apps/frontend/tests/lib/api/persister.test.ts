@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, dehydrate } from "@tanstack/react-query";
 import type { PersistedClient } from "@tanstack/react-query-persist-client";
-import { createIDBPersister, prefetchSavedWorkspace, type ManagedPersister } from "../../../app/lib/api/persister";
+import {
+    createIDBPersister,
+    forgetSavedWorkspace,
+    prefetchSavedWorkspace,
+    type ManagedPersister,
+} from "../../../app/lib/api/persister";
 
 const storage = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), del: vi.fn() }));
 vi.mock("idb-keyval", () => storage);
@@ -55,6 +60,22 @@ describe("workspace cache persistence", () => {
         await vi.advanceTimersByTimeAsync(300);
         expect(storage.set).toHaveBeenCalledTimes(1);
         expect(storage.del).toHaveBeenCalledWith("cadence-query-cache");
+    });
+    it("deletes the saved workspace for good, so a late save from the old account can't bring it back", async () => {
+        const scheduled = persister.persistClient(snapshot(1));
+        await forgetSavedWorkspace();
+        void persister.persistClient(snapshot(2));
+        persister.dispose();
+        await vi.advanceTimersByTimeAsync(300);
+        await scheduled;
+        expect(storage.del).toHaveBeenCalledWith("cadence-query-cache");
+        expect(storage.set).not.toHaveBeenCalled();
+
+        persister = createIDBPersister();
+        const next = persister.persistClient(snapshot(3));
+        await vi.advanceTimersByTimeAsync(250);
+        await next;
+        expect(storage.set).toHaveBeenCalledExactlyOnceWith("cadence-query-cache", snapshot(3));
     });
 });
 

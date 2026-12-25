@@ -44,6 +44,13 @@ export async function repairWorkspaceCache(): Promise<void> {
     window.location.reload();
 }
 
+let account = 0;
+// Sign-out, expiry and revocation: persisters made before this call may still be live, so they stop writing.
+export function forgetSavedWorkspace(): Promise<void> {
+    account++;
+    return serialize(deleteSaved);
+}
+
 export interface ManagedPersister extends Persister {
     flush: () => Promise<void>;
     dispose: () => void;
@@ -53,8 +60,9 @@ export function createIDBPersister(): ManagedPersister {
     let latest: PersistedClient | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let pending: ReturnType<typeof Promise.withResolvers<void>> | undefined;
+    const owner = account;
     const write = async (client: PersistedClient) => {
-        if (frozen) return;
+        if (frozen || owner !== account) return;
         if (IS_DESKTOP_RUNTIME) {
             const store = await getNativeStore("cadence_cache");
             if (store) {

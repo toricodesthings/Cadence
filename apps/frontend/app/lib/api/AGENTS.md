@@ -8,4 +8,5 @@
   - After reveal, `useOfflineWindow` warms the phone views (−7…+21 days) and tomorrow's Today keys (so the next morning starts from the device) through their own cache keys (open lists via one bounded `GET /tasks/batch`, ≤3 transports at once), skipping fresh or in-flight lists and unsynced edits, and stops when hidden, offline, replaying, or while foreground queries fetch;
   - it runs on start, showing, reconnecting and after reads, never on a timer (a tray window can report visible);
   - the persisted cache lives 14 days (`gcTime` matches).
+  - sign-out, expiry and revocation delete it (`forgetSavedWorkspace`); persisters made earlier stop writing.
   - Rows show `shared/PendingMark`; the banner's Review opens `SyncReviewSheet`; sign-out with queued changes or unsaved note text asks first (`useSignOut`).

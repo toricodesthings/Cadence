@@ -17,6 +17,12 @@ vi.mock("../../../app/lib/auth/session", async (importOriginal) => ({
     signOutWebSession: () => sessionMocks.signOutWebSession(),
 }));
 
+const forgetSavedWorkspace = vi.hoisted(() => vi.fn<() => Promise<void>>());
+vi.mock("../../../app/lib/api/persister", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../app/lib/api/persister")>()),
+    forgetSavedWorkspace,
+}));
+
 function wrapper({ children }: { children: React.ReactNode }) {
     return (
         <MemoryRouter initialEntries={["/"]}>
@@ -30,6 +36,7 @@ describe("use-auth-state", () => {
         localStorage.clear();
         sessionMocks.fetchWebSession.mockReset();
         sessionMocks.signOutWebSession.mockReset().mockResolvedValue(undefined);
+        forgetSavedWorkspace.mockReset().mockResolvedValue(undefined);
     });
 
     it("reports bootstrapping while the session request is pending", () => {
@@ -142,6 +149,7 @@ describe("use-auth-state", () => {
         expect(sessionMocks.signOutWebSession).toHaveBeenCalledTimes(1);
         expect(result.current.location.pathname).toBe("/auth/sign-in");
         expect(result.current.location.search).toBe("?revoked=disconnected");
+        expect(forgetSavedWorkspace).toHaveBeenCalledTimes(1);
     });
 
     it("opens the last account's workspace when the session can't be checked offline", async () => {
