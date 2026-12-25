@@ -8,6 +8,7 @@ import {
     retryFailedEntries,
     updateWalEntry,
     walTargetIds,
+    walNeededIds,
     withReplayLock,
 } from "./offline-wal";
 import { cancelWorkspaceQueries, invalidateWorkspaceCaches } from "./workspace-cache";
@@ -221,6 +222,15 @@ async function replayOne(entry: WalEntry): Promise<EntryResult> {
     }
 }
 
+function dependsOnFailed(entry: WalEntry, entries: WalEntry[]): boolean {
+    const failed = entries.filter((e) => e.status === "failed");
+    const blocked = new Set(failed.flatMap((e) => walTargetIds(e.op)));
+    const uncreated = new Set(failed.filter((e) => e.op.type.startsWith("create_")).map((e) => walTargetIds(e.op)[0]));
+    return (
+        walTargetIds(entry.op).some((id) => blocked.has(id)) || walNeededIds(entry.op).some((id) => uncreated.has(id))
+    );
+}
+
 type ReplayOutcome = "done" | "offline" | "idle";
 
 export async function replayWal(queryClient: QueryClient): Promise<ReplayOutcome> {
@@ -233,8 +243,7 @@ export async function replayWal(queryClient: QueryClient): Promise<ReplayOutcome
             const entry = entries.find((e) => e.status !== "failed");
             if (!entry) break;
 
-            const blocked = new Set(entries.filter((e) => e.status === "failed").flatMap((e) => walTargetIds(e.op)));
-            if (walTargetIds(entry.op).some((id) => blocked.has(id))) {
+            if (dependsOnFailed(entry, entries)) {
                 await updateWalEntry(entry.id, {
                     status: "failed",
                     error: "It depends on an earlier change that didn't sync.",

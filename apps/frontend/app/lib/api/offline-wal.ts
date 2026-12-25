@@ -87,6 +87,7 @@ export type WalEntry = WalState & {
     op: MutationOp;
     requests?: WalRequest[];
     targets?: string[];
+    needs?: string[];
     createdAt: number;
 };
 
@@ -95,6 +96,7 @@ const withState = (e: WalEntry, state: WalState, attempted = e.attempted): WalEn
     op: e.op,
     requests: e.requests,
     targets: e.targets,
+    needs: e.needs,
     createdAt: e.createdAt,
     attempted,
     ...state,
@@ -243,6 +245,7 @@ export async function enqueueWalEntry(op: MutationOp, requests?: WalRequest[]): 
         op,
         requests,
         targets: walTargetIds(op),
+        needs: walNeededIds(op),
         status: "pending",
         createdAt: Date.now(),
     };
@@ -271,7 +274,11 @@ export async function replaceWalEntryOp(id: string, op: MutationOp, requests: Wa
     await mutate((entries) =>
         entries.map((e) =>
             e.id === id
-                ? withState({ ...e, op, requests, targets: walTargetIds(op) }, { status: "pending" }, false)
+                ? withState(
+                      { ...e, op, requests, targets: walTargetIds(op), needs: walNeededIds(op) },
+                      { status: "pending" },
+                      false,
+                  )
                 : e,
         ),
     );
@@ -296,4 +303,14 @@ export function withReplayLock(fn: () => Promise<void>): Promise<void> {
     return navigator.locks.request(`cadence-wal-replay:${owner}`, { ifAvailable: true }, (lock) =>
         lock ? fn() : undefined,
     );
+}
+
+export function walNeededIds(op: MutationOp): string[] {
+    const payload = ("payload" in op ? op.payload : {}) as {
+        projectId?: unknown;
+        sectionId?: unknown;
+        tagIds?: unknown;
+    };
+    const tagIds: unknown[] = Array.isArray(payload.tagIds) ? payload.tagIds : [];
+    return [payload.projectId, payload.sectionId, ...tagIds].filter((id): id is string => typeof id === "string");
 }

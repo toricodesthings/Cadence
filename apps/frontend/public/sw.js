@@ -297,14 +297,20 @@ async function fetchSessionToken() {
     return navigator.locks?.request ? navigator.locks.request("cadence-auth-refresh", run) : run();
 }
 
+function dependsOn(entry, blocked, uncreated) {
+    return entry.targets?.some((id) => blocked.has(id)) || entry.needs?.some((id) => uncreated.has(id));
+}
+
 function nextPending(entries) {
     const blocked = new Set();
+    const uncreated = new Set();
     let held = false;
     for (const e of entries) {
-        if (e.status === "failed" || e.targets?.some((id) => blocked.has(id))) {
+        if (e.status === "failed" || dependsOn(e, blocked, uncreated)) {
             if (!e.targets) return undefined;
             held = true;
             e.targets.forEach((id) => blocked.add(id));
+            if (e.op.type.startsWith("create_")) uncreated.add(e.targets[0]);
         } else if (held && !e.targets) return undefined;
         else return e;
     }
@@ -354,10 +360,11 @@ async function sendEntry(userId, entry, token) {
         if (res.ok || (res.status === 404 && !entry.op.type.startsWith("create_"))) continue;
         if (res.status === 401 || res.status === 429 || res.status >= 500)
             throw new Error(`Retry later (${res.status})`);
-        if (res.status !== 409) await markFailed(userId, entry, res);
-        return false;
+        if (res.status === 409) return "conflict";
+        await markFailed(userId, entry, res);
+        return "failed";
     }
-    return true;
+    return "sent";
 }
 
 async function replayQueue(userId) {
@@ -370,8 +377,9 @@ async function replayQueue(userId) {
         const entry = nextPending(entries);
         if (!entry) return;
         await prepareEntry(userId, entry);
-        if (!(await sendEntry(userId, entry, token))) return;
-        await changeQueue(userId, (all) => all.filter((e) => e.id !== entry.id));
+        const outcome = await sendEntry(userId, entry, token);
+        if (outcome === "conflict") return;
+        if (outcome === "sent") await changeQueue(userId, (all) => all.filter((e) => e.id !== entry.id));
     }
 }
 

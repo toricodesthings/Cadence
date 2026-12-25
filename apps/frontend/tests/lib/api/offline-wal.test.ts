@@ -86,6 +86,18 @@ describe("offline queue", () => {
         expect(wal.getWalSnapshot()).toEqual([]);
     });
 
+    it("holds an edit that needs a list it failed to create", async () => {
+        const LIST = "33333333-3333-4333-8333-333333333333";
+        fetchMock.mockResolvedValueOnce(status(400));
+        await wal.enqueueWalEntry({ type: "create_project", payload: { id: LIST, name: "New" } as never });
+        await wal.enqueueWalEntry({ type: "update_task", id: TASK, payload: { title: "Kept", projectId: LIST } });
+
+        await replayWal(testQueryClient());
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(wal.getWalSnapshot().map((e) => e.status)).toEqual(["failed", "failed"]);
+    });
+
     it("drops an edit to something deleted elsewhere, and holds later changes behind a failed one", async () => {
         const OTHER = "22222222-2222-4222-8222-222222222222";
         fetchMock.mockResolvedValueOnce(status(404)).mockResolvedValueOnce(status(400));

@@ -138,6 +138,19 @@ describe("background replay", () => {
         expect(left.map((e: Entry) => e.id)).toEqual(["a", "b", "c"]);
     });
 
+    it("carries on past a refused change but holds what needs the thing it failed to create", async () => {
+        const { sent, left } = await replay(
+            [
+                entry("p", { op: { type: "create_project" }, targets: ["p1"] }),
+                entry("move", { targets: ["t1"], needs: ["p1"] }),
+                entry("other", { targets: ["t2"] }),
+            ],
+            [400],
+        );
+        expect(sent).toEqual(["/api/v1/tasks/p p", "/api/v1/tasks/other other"]);
+        expect(left.map((e: Entry) => e.id)).toEqual(["p", "move"]);
+    });
+
     it("refuses entries without requests, or pointing elsewhere, after flagging a note as attempted", async () => {
         expect((await replay([entry("a", { requests: undefined })])).error).toBe("Queued by an older version");
         const note = entry("n", {
