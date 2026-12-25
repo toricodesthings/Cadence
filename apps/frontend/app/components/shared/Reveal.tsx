@@ -7,15 +7,17 @@ export function Reveal({
     children,
     id,
     className = "",
+    animateOnMount = false,
 }: {
     open: boolean;
     children: ReactNode;
     id?: string;
     className?: string;
+    animateOnMount?: boolean;
 }) {
     const reduced = Boolean(useReducedMotionConfig());
     return (
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={animateOnMount}>
             {open ? (
                 <motion.div
                     id={id}

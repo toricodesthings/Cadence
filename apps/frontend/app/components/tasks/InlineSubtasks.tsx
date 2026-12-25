@@ -186,21 +186,33 @@ function InlineSubtaskItem({
     );
 }
 
-export function InlineSubtaskPanel({
-    id,
-    taskId,
-    subtasks,
-    open,
-    adding,
-    onAddingChange,
-}: {
+type PanelProps = {
     id?: string;
     taskId: string;
     subtasks: Subtask[];
     open: boolean;
     adding: boolean;
     onAddingChange: (adding: boolean) => void;
-}) {
+};
+
+// Each panel costs about ten observers, so a card builds it on first open.
+export function InlineSubtaskPanel(props: PanelProps) {
+    const wanted = (props.open && props.subtasks.length > 0) || props.adding;
+    const [openedAtMount] = useState(wanted);
+    const [mounted, setMounted] = useState(wanted);
+    if (wanted && !mounted) setMounted(true);
+    return mounted ? <SubtaskPanel {...props} animateOnMount={!openedAtMount} /> : null;
+}
+
+function SubtaskPanel({
+    id,
+    taskId,
+    subtasks,
+    open,
+    adding,
+    onAddingChange,
+    animateOnMount,
+}: PanelProps & { animateOnMount: boolean }) {
     const createSubtask = useCreateSubtask(taskId);
     const deleteSubtask = useDeleteSubtask(taskId);
     const updateSubtask = useUpdateSubtask(taskId);
@@ -228,7 +240,7 @@ export function InlineSubtaskPanel({
 
     const visible = (open && ordered.length > 0) || adding || !!suggest.draft || suggest.status !== "idle";
     return (
-        <Reveal open={visible} id={id} className="-ml-7">
+        <Reveal open={visible} id={id} className="-ml-7" animateOnMount={animateOnMount}>
             <div className="pt-0.5">
                 {ordered.length > 0 && (
                     <SortableSubtaskList
