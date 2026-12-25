@@ -29,10 +29,12 @@ export function useBatchStateTransition() {
                     unwrapResponse(await client.api.tasks.batch.state.$patch({ json: { taskIds: ids, state } })),
                 ),
         ),
-        onMutate: ({ taskIds, state }) =>
-            taskCache.edit(queryClient, (items) =>
-                items.map((task) => (taskIds.includes(task.id) ? { ...task, state } : task)),
-            ),
+        onMutate: ({ taskIds, state }) => {
+            const wanted = new Set(taskIds);
+            return taskCache.edit(queryClient, (items) =>
+                items.map((task) => (wanted.has(task.id) ? { ...task, state } : task)),
+            );
+        },
         onSuccess: (tasks) => tasks?.forEach((task) => reconcileTaskInCaches(queryClient, task)),
         onError: (err, _vars, context) => taskCache.fail(queryClient, err, context, "Couldn't update tasks"),
     });
@@ -54,12 +56,13 @@ export function useBatchRescheduleTasks() {
         ),
         onMutate: (input) => {
             const zone = getUserZone();
+            const wanted = new Set(input.taskIds);
             const moved = (task: Task): Task =>
                 "date" in input
                     ? { ...task, ...rescheduleToDay(task, input.date, zone) }
                     : { ...task, scheduledStart: input.scheduledStart, zone, endDate: null };
             return taskCache.edit(queryClient, (items) =>
-                items.map((task) => (input.taskIds.includes(task.id) ? moved(task) : task)),
+                items.map((task) => (wanted.has(task.id) ? moved(task) : task)),
             );
         },
         onSuccess: (tasks) => tasks?.forEach((task) => reconcileTaskInCaches(queryClient, task)),
@@ -87,8 +90,10 @@ export function useBatchDeleteTasks() {
             });
             return send(input);
         },
-        onMutate: ({ taskIds }) =>
-            taskCache.edit(queryClient, (items) => items.filter((task) => !taskIds.includes(task.id))),
+        onMutate: ({ taskIds }) => {
+            const wanted = new Set(taskIds);
+            return taskCache.edit(queryClient, (items) => items.filter((task) => !wanted.has(task.id)));
+        },
         onSuccess: (_results, { taskIds }) => {
             taskIds.forEach((taskId) => removeTaskFromCaches(queryClient, taskId));
         },
