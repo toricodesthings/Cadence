@@ -97,3 +97,8 @@ export function isAllowedOrigin(origin: string, env: Env): boolean {
 }
 
 export const appOrigin = (env: Env) => (env.APP_ORIGIN ?? "https://dashboard.cadenceapp.cloud").replace(/\/$/, "");
+
+export function debugRoutesEnabled(env: Env): boolean {
+    if (getDeploymentStage(env) === "production") return false;
+    return env.ENABLE_DEBUG_ROUTES?.trim().toLowerCase() === "true";
+}

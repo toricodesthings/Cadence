@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { Env } from "../../types/env";
+import { debugRoutesEnabled, type Env } from "../../types/env";
 import { getRedis } from "../../platform/redis";
 
 export const healthRoutes = new Hono<{ Bindings: Env }>()
@@ -10,7 +10,7 @@ export const healthRoutes = new Hono<{ Bindings: Env }>()
         });
     })
     .get("/redis", async (c) => {
-        if (c.env.ENABLE_DEBUG_ROUTES?.trim().toLowerCase() !== "true") {
+        if (!debugRoutesEnabled(c.env)) {
             return c.notFound();
         }
         const redis = getRedis(c.env);

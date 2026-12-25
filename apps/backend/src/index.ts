@@ -4,7 +4,7 @@ import { cors } from "hono/cors";
 import { secureHeaders } from "hono/secure-headers";
 import { bodyLimit } from "hono/body-limit";
 import type { Env } from "./types/env";
-import { PRODUCTION_ORIGIN, appOrigin, getDeploymentStage, isAllowedOrigin } from "./types/env";
+import { PRODUCTION_ORIGIN, appOrigin, debugRoutesEnabled, isAllowedOrigin } from "./types/env";
 import { authMiddleware } from "./platform/auth";
 import { createErrorBody, formatErrorResponse } from "./platform/errors";
 import { createRequestContext, getRequestId, logErrorResponse, setRequestErrorCode } from "./platform/request-log";
@@ -44,12 +44,6 @@ import { PRESENCE_PATH_RE, connectPresence } from "./domains/sharing/list-presen
 import { NOTE_COLLAB_PATH_RE, connectNoteCollab } from "./domains/notes/note-collab";
 
 export const app = new Hono<AppEnv>();
-
-function areDebugRoutesEnabled(env: Env): boolean {
-    const stage = getDeploymentStage(env);
-    if (stage === "production") return false;
-    return env.ENABLE_DEBUG_ROUTES?.trim().toLowerCase() === "true";
-}
 
 app.use("*", createRequestContext());
 app.use("*", secureHeaders());
@@ -116,7 +110,7 @@ function rateLimit(
 }
 
 app.use("/api/v1/debug/*", async (c, next) => {
-    if (!areDebugRoutesEnabled(c.env)) {
+    if (!debugRoutesEnabled(c.env)) {
         return c.notFound();
     }
     await next();

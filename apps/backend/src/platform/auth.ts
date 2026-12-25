@@ -169,7 +169,9 @@ async function readRevokedAt(env: Env, userId: string, known: number): Promise<n
             setBounded(revokedBefore, userId, revokedAt);
         }
         setBounded(revokedCheckedAt, userId, now);
-    } catch {}
+    } catch (error) {
+        logger.warn("auth", "revocation_check_failed", { issues: issuesFromError(error) });
+    }
     return revokedAt;
 }
 
