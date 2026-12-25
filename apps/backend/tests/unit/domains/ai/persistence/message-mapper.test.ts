@@ -202,6 +202,14 @@ describe("compactOldReads", () => {
         turn("user"),
     ];
 
+    it("leaves memory reads whole so redaction can still see them", () => {
+        const recall = { type: "tool-recall", state: "output-available", output: { facts: [{ id: "f" }] } };
+        const messages = thread(COMPACT_EVERY_TURNS * 3);
+        messages[1] = { role: "assistant", parts: [recall] as never };
+
+        expect(compactOldReads(messages)[1]!.parts[0]).toEqual(recall);
+    });
+
     it("shrinks older turns' read rows to ids and keeps recent turns whole", () => {
         const messages = thread(COMPACT_EVERY_TURNS + 1);
         const out = compactOldReads(messages);
