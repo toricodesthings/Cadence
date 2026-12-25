@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.2.2] - 2026-12-25
+
 ### Fixed
 
 - Screen readers name the assistant switches and search results, and arrow keys move between setting choices.
