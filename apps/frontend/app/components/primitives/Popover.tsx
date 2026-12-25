@@ -44,7 +44,7 @@ export const Content = ({
             }}
             className={[
                 FLOATING_SURFACE,
-                "glass-edge relative rounded-2xl p-4 shadow-2xl",
+                "glass-edge relative max-w-[calc(100vw-1.5rem)] max-h-[min(36rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain rounded-2xl p-4 shadow-2xl",
                 FLOATING_MORPH,
                 className,
             ].join(" ")}

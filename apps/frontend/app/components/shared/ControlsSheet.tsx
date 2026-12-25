@@ -154,7 +154,7 @@ export function ControlsSheet({
                 </button>
             </Dialog.DialogTrigger>
 
-            <Dialog.DialogContent className="max-w-xl gap-0 overflow-hidden p-0 sm:max-w-xl">
+            <Dialog.DialogContent size="xl" className="gap-0 overflow-hidden p-0">
                 <div className="border-b border-twilight-border/50 px-5 pb-4 pt-5">
                     <Dialog.DialogHeader className="space-y-1 text-left">
                         <Dialog.DialogTitle>{title}</Dialog.DialogTitle>
@@ -181,7 +181,9 @@ export function ControlsSheet({
                     ) : null}
                 </div>
 
-                <div className="max-h-[70dvh] overflow-y-auto px-5 py-5 scrollbar-thin">{activeSection?.content}</div>
+                <div className="max-h-[min(70svh,36rem)] overflow-y-auto px-5 py-5 scrollbar-thin">
+                    {activeSection?.content}
+                </div>
             </Dialog.DialogContent>
         </Dialog.Dialog>
     );

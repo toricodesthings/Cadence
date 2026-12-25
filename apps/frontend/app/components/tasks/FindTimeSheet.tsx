@@ -291,7 +291,7 @@ function SheetBody({
     };
 
     return (
-        <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+        <DialogContent size="md" aria-describedby={undefined}>
             <DialogHeader>
                 <DialogTitle>Find a time</DialogTitle>
                 <p className="truncate text-sm text-twilight-text-soft">{task.title}</p>

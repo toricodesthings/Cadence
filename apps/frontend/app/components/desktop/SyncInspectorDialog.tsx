@@ -14,7 +14,7 @@ export function SyncInspectorDialog({ open, onOpenChange }: { open: boolean; onO
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="p-0 sm:max-w-2xl">
+            <DialogContent size="wide" className="p-0">
                 <div className="border-b border-twilight-border px-6 py-5">
                     <DialogTitle className="font-display text-2xl text-twilight-text">Sync Inspector</DialogTitle>
                     <DialogDescription className="mt-2 text-sm text-twilight-text-muted">

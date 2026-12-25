@@ -122,7 +122,7 @@ type FocusViewEditorProps = {
 export function FocusViewEditor({ initial, title, submitLabel, onSubmit, onClose }: FocusViewEditorProps) {
     return (
         <Dialog.Dialog open={initial !== null} onOpenChange={(open) => !open && onClose()}>
-            <Dialog.DialogContent className="sm:max-w-md" hideCloseButton>
+            <Dialog.DialogContent size="md" hideCloseButton>
                 <Dialog.DialogHeader>
                     <Dialog.DialogTitle>{title}</Dialog.DialogTitle>
                     <Dialog.DialogDescription className="sr-only">

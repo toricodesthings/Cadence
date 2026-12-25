@@ -794,6 +794,8 @@ function shellDialogs({
     );
 }
 
+const isTouchCompact = (shell: Shell) => shell.isCompact && shell.isTouch;
+
 export function MainLayout({
     children,
     requireAuth = false,
@@ -866,20 +868,22 @@ export function MainLayout({
 
     useAssistantHotkey(handleAssistantToggle, location.pathname);
 
+    const useTouchSearch = isTouchCompact(shell);
+
     const openSearch = useCallback(() => {
-        if (shell.isWide) {
-            setCommandOpen(true);
-        } else {
+        if (useTouchSearch) {
             setMobileSearchOpen(true);
+        } else {
+            setCommandOpen(true);
         }
-    }, [shell.isWide, setCommandOpen, setMobileSearchOpen]);
+    }, [useTouchSearch, setCommandOpen, setMobileSearchOpen]);
 
     useKeyboardShortcuts({
         onCommandPalette: () => {
-            if (shell.isWide) {
-                setCommandOpen((open) => !open);
-            } else {
+            if (useTouchSearch) {
                 setMobileSearchOpen((open) => !open);
+            } else {
+                setCommandOpen((open) => !open);
             }
         },
         onQuickAdd: () => {
@@ -914,12 +918,12 @@ export function MainLayout({
     useFocusViewGate(settings, clearActiveFocusView);
 
     useEffect(() => {
-        if (shell.isWide) {
-            setMobileSearchOpen(false);
-        } else {
+        if (useTouchSearch) {
             setCommandOpen(false);
+        } else {
+            setMobileSearchOpen(false);
         }
-    }, [shell.isWide, setCommandOpen, setMobileSearchOpen]);
+    }, [useTouchSearch, setCommandOpen, setMobileSearchOpen]);
 
     useDesktopShell({
         setCommandOpen,

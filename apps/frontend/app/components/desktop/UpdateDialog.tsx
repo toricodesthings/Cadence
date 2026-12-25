@@ -225,7 +225,7 @@ export function UpdateDialog(props: UpdateDialogProps) {
                 if (!open && !installing) onClose();
             }}
         >
-            <AlertDialog.Content className="sm:max-w-lg">
+            <AlertDialog.Content size="lg">
                 <AlertDialog.Header className="items-center text-center sm:items-center sm:text-center">
                     <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-2xl border border-accent-primary/25 bg-accent-primary/10 text-accent-primary">
                         <Download size={22} aria-hidden="true" />

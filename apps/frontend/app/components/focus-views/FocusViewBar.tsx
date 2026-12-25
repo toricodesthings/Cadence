@@ -288,8 +288,8 @@ function FocusSurface({ open, setOpen, children }: FocusSurfaceProps) {
         );
     return (
         <Dialog.Dialog open={open} onOpenChange={setOpen}>
-            <Dialog.DialogContent className="w-[min(calc(100vw-1.5rem),40rem)] sm:max-w-[40rem]">
-                <Dialog.DialogHeader>
+            <Dialog.DialogContent size="xl" className="flex flex-col gap-4 overflow-hidden">
+                <Dialog.DialogHeader className="shrink-0">
                     <Dialog.DialogTitle className="flex items-center gap-2">
                         <Zap size={18} aria-hidden="true" className="shrink-0" />
                         Focus
@@ -298,8 +298,8 @@ function FocusSurface({ open, setOpen, children }: FocusSurfaceProps) {
                         Choose what this page shows right now.
                     </Dialog.DialogDescription>
                 </Dialog.DialogHeader>
-                {children}
-                <div className="flex border-t border-twilight-border/60 pt-3">
+                <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">{children}</div>
+                <div className="flex shrink-0 border-t border-twilight-border/60 pt-3">
                     <Button variant="primary" size="md" className="ml-auto min-w-24" onClick={() => setOpen(false)}>
                         Done
                     </Button>

@@ -139,10 +139,7 @@ export function FocusPresetList({ views, isActive, actions }: FocusPresetListPro
             />
             {shown.length > 0 ? (
                 <div className="rounded-[22px] surface-item p-1.5">
-                    <ul
-                        aria-label="Presets"
-                        className="fade-scroll-y flex max-h-[17.75rem] flex-col gap-0.5 rounded-2xl"
-                    >
+                    <ul aria-label="Presets" className="flex flex-col gap-0.5 rounded-2xl">
                         {shown.map((view) => (
                             <PresetRow key={view.id} view={view} active={isActive(view)} actions={actions} />
                         ))}

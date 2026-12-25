@@ -51,7 +51,7 @@ export function RenameTaskDialog({ taskId, currentName, onClose }: RenameTaskDia
                 if (!open) onClose();
             }}
         >
-            <DialogContent className="sm:max-w-md" onCloseAutoFocus={focusRow}>
+            <DialogContent size="md" onCloseAutoFocus={focusRow}>
                 <DialogHeader>
                     <DialogTitle>Rename Task</DialogTitle>
                 </DialogHeader>

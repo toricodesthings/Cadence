@@ -34,9 +34,10 @@ export function ImageViewer({
     return (
         <Dialog open={current !== undefined} onOpenChange={(open) => !open && onIndexChange(null)}>
             <DialogContent
+                size="fullscreen"
                 hideCloseButton
                 phoneSheet={false}
-                className="inset-0 flex h-dvh max-h-none w-full flex-col gap-3 rounded-none px-4 safe-top safe-bottom sm:inset-0 sm:max-w-none sm:translate-x-0 sm:translate-y-0 sm:px-6"
+                className="flex flex-col gap-3 px-4 safe-top safe-bottom sm:px-6"
                 onKeyDown={(event) => {
                     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
                     event.preventDefault();

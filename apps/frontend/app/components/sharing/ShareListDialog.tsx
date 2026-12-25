@@ -371,7 +371,7 @@ export function ShareListPanel({
                         </UtilitySheet>
                     ) : (
                         <Dialog.Dialog open={Boolean(viewing)} onOpenChange={(open) => !open && setViewing(null)}>
-                            <Dialog.DialogContent className="max-w-sm overflow-hidden p-0">
+                            <Dialog.DialogContent size="sm" className="overflow-hidden p-0">
                                 <Dialog.DialogTitle className="sr-only">{viewing.name ?? "Profile"}</Dialog.DialogTitle>
                                 <Dialog.DialogDescription className="sr-only">
                                     Profile details for {viewing.name ?? "this member"}.

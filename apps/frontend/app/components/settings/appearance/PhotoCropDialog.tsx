@@ -133,7 +133,7 @@ export function PhotoCropDialog({ kind = "background", file, isUploading, onCanc
 
     return (
         <Dialog open={file !== null} onOpenChange={(open) => !open && !busy && onCancel()}>
-            <DialogContent className="flex flex-col sm:max-w-xl [&>*]:shrink-0" hideCloseButton={busy}>
+            <DialogContent size="xl" className="flex flex-col [&>*]:shrink-0" hideCloseButton={busy}>
                 <DialogHeader className="pr-6">
                     <DialogTitle>{copy.title}</DialogTitle>
                     <DialogDescription>

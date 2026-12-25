@@ -10,7 +10,7 @@ import { DeviceOffer } from "./DeviceDelivery";
 
 export function NotificationsSheet() {
     const { notificationsOpen, close, openSettings } = useUtilityNavigation();
-    const { isCompact } = useShellMode();
+    const { isCompact, isTouch } = useShellMode();
     const notifications = useNotificationCenter();
     const heading = useRef<HTMLHeadingElement>(null);
     const opener = useRef<HTMLElement | null>(null);
@@ -30,7 +30,7 @@ export function NotificationsSheet() {
         />
     );
 
-    if (isCompact)
+    if (isCompact && isTouch)
         return (
             <UtilitySheet title="Notifications" open={notificationsOpen} onClose={close} scrollable={false}>
                 {content}
@@ -45,13 +45,9 @@ export function NotificationsSheet() {
             }}
         >
             <DialogContent
+                size="wide"
                 aria-label="Notifications"
-                className="dialog-glow flex flex-col gap-0 overflow-hidden p-6"
-                style={{
-                    width: "min(44rem, calc(100vw - 3rem))",
-                    maxWidth: "none",
-                    height: "min(48rem, calc(100dvh - 4rem))",
-                }}
+                className="dialog-glow flex h-[min(calc(100svh-3rem),58rem)] flex-col gap-0 overflow-hidden p-6"
                 onOpenAutoFocus={(event) => {
                     event.preventDefault();
                     const focused = document.activeElement;

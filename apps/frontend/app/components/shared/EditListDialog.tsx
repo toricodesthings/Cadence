@@ -13,7 +13,7 @@ interface EditListDialogProps {
 export function EditListDialog({ open, onOpenChange, list }: EditListDialogProps) {
     return (
         <Dialog.Dialog open={open} onOpenChange={onOpenChange}>
-            <Dialog.DialogContent className="sm:max-w-sm" hideCloseButton>
+            <Dialog.DialogContent size="sm" hideCloseButton>
                 <Dialog.DialogHeader>
                     <Dialog.DialogTitle>Rename / Edit list</Dialog.DialogTitle>
                     <Dialog.DialogDescription>

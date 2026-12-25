@@ -17,7 +17,9 @@ import {
     DIALOG_HEADER,
     DIALOG_OVERLAY,
     DIALOG_SHEET,
+    DIALOG_SIZES,
     DIALOG_TITLE,
+    type DialogSize,
 } from "./dialog-styles";
 
 const Dialog = DialogPrimitive.Root;
@@ -67,16 +69,33 @@ function keyboardStyle(keyboard: number, aboveKeyboard: ReturnType<typeof useKey
     return aboveKeyboard ? { bottom: keyboard, maxHeight: aboveKeyboard ?? undefined, paddingBottom: "1rem" } : {};
 }
 
+function DialogBackdrop({
+    sheet,
+    backdropOpacity,
+}: {
+    sheet: boolean;
+    backdropOpacity: ReturnType<typeof useSheetGesture>["backdropOpacity"];
+}) {
+    if (!sheet) return <DialogOverlay />;
+    return (
+        <DialogPrimitive.Overlay asChild>
+            <motion.div style={{ opacity: backdropOpacity }} className={DIALOG_OVERLAY} />
+        </DialogPrimitive.Overlay>
+    );
+}
+
 const DialogContent = ({
     className,
     children,
     hideCloseButton,
     phoneSheet = true,
+    size = "lg",
     onCloseAutoFocus,
     ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
     hideCloseButton?: boolean;
     phoneSheet?: boolean;
+    size?: DialogSize;
 }) => {
     const sheet = useDialogSheet(phoneSheet);
     const openerFocus = useOpenerFocus(onCloseAutoFocus);
@@ -109,19 +128,13 @@ const DialogContent = ({
     );
     return (
         <DialogPortal>
-            {sheet ? (
-                <DialogPrimitive.Overlay asChild>
-                    <motion.div style={{ opacity: backdropOpacity }} className={DIALOG_OVERLAY} />
-                </DialogPrimitive.Overlay>
-            ) : (
-                <DialogOverlay />
-            )}
+            <DialogBackdrop sheet={sheet} backdropOpacity={backdropOpacity} />
             <DialogPrimitive.Content
                 data-cadence-dialog-content="true"
                 data-dialog-sheet={sheet || undefined}
                 aria-describedby={undefined}
                 asChild={sheet}
-                className={cn(DIALOG_CONTENT, className, sheet && DIALOG_SHEET)}
+                className={cn(DIALOG_CONTENT, DIALOG_SIZES[size], className, sheet && DIALOG_SHEET)}
                 onCloseAutoFocus={openerFocus.onCloseAutoFocus}
                 {...props}
             >

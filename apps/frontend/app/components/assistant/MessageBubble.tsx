@@ -186,7 +186,7 @@ function BubbleMenu({
             >
                 {children}
             </ContextMenu.Trigger>
-            <ContextMenu.Content className="min-w-[210px]">
+            <ContextMenu.Content className="min-w-[13rem]">
                 <ContextMenu.Item onSelect={() => void copyText(text)} className="gap-3">
                     <Copy size={16} aria-hidden /> Copy
                 </ContextMenu.Item>

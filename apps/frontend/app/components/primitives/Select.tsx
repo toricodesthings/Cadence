@@ -39,7 +39,7 @@ const SelectContent = ({
     <SelectPrimitive.Portal>
         <SelectPrimitive.Content
             className={cn(
-                "surface-floating glass-edge layer-floating-ui relative max-h-96 min-w-[8rem] overflow-hidden rounded-xl text-twilight-text",
+                "surface-floating glass-edge layer-floating-ui relative max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[8rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl text-twilight-text",
                 position === "popper" && FLOATING_MORPH,
                 className,
             )}

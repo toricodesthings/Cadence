@@ -9,7 +9,9 @@ import {
     DIALOG_FOOTER,
     DIALOG_HEADER,
     DIALOG_OVERLAY,
+    DIALOG_SIZES,
     DIALOG_TITLE,
+    type DialogSize,
 } from "./dialog-styles";
 
 const Root = AlertDialogPrimitive.Root;
@@ -28,10 +30,14 @@ const Overlay = ({ className, ...props }: React.ComponentProps<typeof AlertDialo
     <AlertDialogPrimitive.Overlay className={cn(DIALOG_OVERLAY, className)} {...props} />
 );
 
-const Content = ({ className, ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) => (
+const Content = ({
+    className,
+    size = "md",
+    ...props
+}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & { size?: DialogSize }) => (
     <Portal>
         <Overlay />
-        <AlertDialogPrimitive.Content className={cn(DIALOG_CONTENT, "sm:max-w-md", className)} {...props} />
+        <AlertDialogPrimitive.Content className={cn(DIALOG_CONTENT, DIALOG_SIZES[size], className)} {...props} />
     </Portal>
 );
 

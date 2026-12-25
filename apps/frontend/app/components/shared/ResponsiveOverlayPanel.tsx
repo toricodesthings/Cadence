@@ -59,16 +59,16 @@ function sheetClass({
     const motionClass = isPeekMobile ? "sheet-up" : isMobile ? "sheet-rise" : "sheet-side";
     const layerClass = layer === "room" ? "layer-room-sheet" : "layer-route-overlay";
     return [
-        `mobile-sheet-shell ${motionClass} ${layerClass} surface-route-overlay fixed flex w-full flex-col shadow-2xl shadow-black/40`,
+        `mobile-sheet-shell ${motionClass} ${layerClass} surface-route-overlay fixed flex flex-col shadow-2xl shadow-black/40`,
         shapeClass(isMobile, isFocus, fit, fill),
     ].join(" ");
 }
 
 function shapeClass(isMobile: boolean, isFocus: boolean | undefined, fit: boolean, fill: boolean) {
     const pad = fill ? "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" : "safe-bottom safe-top";
-    if (!isMobile) return `${pad} inset-y-0 right-0 border-l border-twilight-border`;
-    if (isFocus) return "safe-bottom safe-top inset-0 border-none";
-    return `glass-edge safe-bottom fixed inset-x-0 bottom-0 top-auto ${fit ? "" : "h-[min(92dvh,48rem)]"} rounded-t-4xl border-t border-twilight-border`;
+    if (!isMobile) return `${pad} inset-y-0 right-0 w-[min(92vw,32rem)] border-l border-twilight-border`;
+    if (isFocus) return "safe-bottom safe-top inset-0 w-full border-none";
+    return `glass-edge safe-bottom fixed inset-x-0 bottom-0 top-auto w-full ${fit ? "" : "h-[min(92dvh,48rem)]"} rounded-t-4xl border-t border-twilight-border`;
 }
 
 const BACKDROP_LAYER = { room: "layer-room-sheet-backdrop", route: "layer-route-backdrop" } as const;

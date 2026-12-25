@@ -231,7 +231,7 @@ export function DeveloperTools() {
                         </DropdownMenu.Trigger>
                     </Tip>
 
-                    <DropdownMenu.Content side="right" align="center" sideOffset={14} className="w-[340px] p-2.5">
+                    <DropdownMenu.Content side="right" align="center" sideOffset={14} className="w-[21rem] p-2.5">
                         <div className="px-1.5 pb-3 pt-1">
                             <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-twilight-text-soft">
                                 Developer Tools

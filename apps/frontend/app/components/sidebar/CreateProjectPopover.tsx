@@ -32,7 +32,7 @@ export function CreateProjectPopover() {
             >
                 <Plus size={16} />
             </Button>
-            <DialogContent className="sm:max-w-md p-6 sm:p-7 gap-5">
+            <DialogContent size="md" className="p-6 sm:p-7 gap-5">
                 <DialogHeader className="space-y-0">
                     <DialogTitle>New list</DialogTitle>
                 </DialogHeader>

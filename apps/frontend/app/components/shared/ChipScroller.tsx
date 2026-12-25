@@ -1,7 +1,12 @@
 import { useEffect, useRef, type HTMLAttributes } from "react";
 import { cn } from "../../lib/utils";
 
-export function ChipScroller({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
+export function ChipScroller({
+    className,
+    children,
+    showScrollbar = false,
+    ...rest
+}: HTMLAttributes<HTMLDivElement> & { showScrollbar?: boolean }) {
     const ref = useRef<HTMLDivElement>(null);
     const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
     const suppressClick = useRef(false);
@@ -22,7 +27,11 @@ export function ChipScroller({ className, children, ...rest }: HTMLAttributes<HT
         <div
             ref={ref}
             {...rest}
-            className={cn("flex items-center gap-2 overflow-x-auto overscroll-x-contain scrollbar-hidden", className)}
+            className={cn(
+                "flex items-center gap-2 overflow-x-auto overscroll-x-contain",
+                showScrollbar ? "scrollbar-thin" : "scrollbar-hidden",
+                className,
+            )}
             onPointerDown={(e) => {
                 if (e.pointerType !== "mouse" || e.button !== 0 || !ref.current) return;
                 drag.current = { x: e.clientX, left: ref.current.scrollLeft, moved: false };

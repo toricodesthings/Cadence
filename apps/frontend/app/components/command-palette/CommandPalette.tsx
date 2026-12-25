@@ -65,8 +65,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
+                size="wide"
                 hideCloseButton
-                className="flex flex-col gap-0 overflow-hidden p-0 sm:top-[14%] sm:max-w-2xl sm:translate-y-0"
+                className="top-[min(14svh,8rem)] flex translate-y-0 flex-col gap-0 overflow-hidden p-0"
                 onKeyDown={handleKeyDown}
             >
                 <div
@@ -89,7 +90,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
                 <div
                     ref={listRef}
-                    className="max-h-[min(60vh,32rem)] overflow-y-auto px-3 pb-3 pt-1 scrollbar-thin"
+                    className="max-h-[min(60svh,32rem)] overflow-y-auto px-3 pb-3 pt-1 scrollbar-thin"
                     role="listbox"
                     aria-label="Search results"
                 >

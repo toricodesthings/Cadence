@@ -35,7 +35,7 @@ export function ShareSheetShell({
 
     return (
         <Dialog.Dialog open={open} onOpenChange={onOpenChange}>
-            <Dialog.DialogContent className="sm:max-w-md">
+            <Dialog.DialogContent size="md">
                 <Dialog.DialogHeader>
                     <Dialog.DialogTitle className="flex items-center gap-2">
                         <Users size={18} aria-hidden="true" className="shrink-0" />

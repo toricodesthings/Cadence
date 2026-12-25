@@ -104,6 +104,52 @@ function composerHeader({
     );
 }
 
+function DiscardDraftDialog({
+    open,
+    onOpenChange,
+    title,
+    description,
+    onDiscard,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    title: string;
+    description: string;
+    onDiscard: () => void;
+}) {
+    return (
+        <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+            <AlertDialog.Content>
+                <AlertDialog.Header>
+                    <AlertDialog.Title>{title}</AlertDialog.Title>
+                    <AlertDialog.Description>{description}</AlertDialog.Description>
+                </AlertDialog.Header>
+                <AlertDialog.Footer>
+                    <AlertDialog.Cancel asChild>
+                        <Button variant="secondary" className="border-wash/10 bg-wash/5">
+                            Keep editing
+                        </Button>
+                    </AlertDialog.Cancel>
+                    <AlertDialog.Action asChild>
+                        <Button variant="danger" onClick={onDiscard}>
+                            Discard draft
+                        </Button>
+                    </AlertDialog.Action>
+                </AlertDialog.Footer>
+            </AlertDialog.Content>
+        </AlertDialog.Root>
+    );
+}
+
+function useIsTouchSheet() {
+    const { isCompact, isTouch } = useShellMode();
+    return isCompact && isTouch;
+}
+
+function composerBand(content: ReactNode) {
+    return content ? <div className={`${BAND} border-b border-wash/[0.06] px-5 py-4 sm:px-6`}>{content}</div> : null;
+}
+
 function sheetCenter(switcher: ReactNode) {
     return switcher ? <div className="[&_svg]:hidden">{switcher}</div> : undefined;
 }
@@ -126,14 +172,12 @@ export function Composer({
     inline = false,
     children,
 }: ComposerProps) {
-    const shell = useShellMode();
+    const isTouchSheet = useIsTouchSheet();
     const [discardOpen, setDiscardOpen] = useState(false);
     const requestClose = () => (isDirty ? setDiscardOpen(true) : onClose());
 
-    const bandOf = (content: ReactNode) =>
-        content ? <div className={`${BAND} border-b border-wash/[0.06] px-5 py-4 sm:px-6`}>{content}</div> : null;
-    const bandNode = bandOf(switcherBand(switcher, band));
-    const sheetBand = bandOf(band);
+    const bandNode = composerBand(switcherBand(switcher, band));
+    const sheetBand = composerBand(band);
     const body = (
         <div className="min-h-0 flex-auto overflow-y-auto [scrollbar-gutter:stable_both-edges] px-5 py-4 sm:px-6 sm:py-5">
             <div className="space-y-5">{children}</div>
@@ -173,7 +217,7 @@ export function Composer({
                 >
                     {frame}
                 </section>
-            ) : shell.isCompact ? (
+            ) : isTouchSheet ? (
                 <UtilitySheet
                     title={title}
                     subtitle={subtitle}
@@ -197,8 +241,9 @@ export function Composer({
                     }}
                 >
                     <DialogContent
+                        size="wide"
                         style={toneStyle}
-                        className="dialog-glow flex w-[min(calc(100vw-1.5rem),40rem)] flex-col gap-0 overflow-hidden rounded-[calc(30px*var(--squircle-fit,1))] p-0 sm:max-h-[90dvh] sm:max-w-2xl"
+                        className="dialog-glow flex flex-col gap-0 overflow-hidden rounded-[calc(30px*var(--squircle-fit,1))] p-0"
                         hideCloseButton
                     >
                         {frame}
@@ -206,32 +251,16 @@ export function Composer({
                 </Dialog>
             )}
 
-            <AlertDialog.Root open={discardOpen} onOpenChange={setDiscardOpen}>
-                <AlertDialog.Content>
-                    <AlertDialog.Header>
-                        <AlertDialog.Title>{discardTitle}</AlertDialog.Title>
-                        <AlertDialog.Description>{discardDescription}</AlertDialog.Description>
-                    </AlertDialog.Header>
-                    <AlertDialog.Footer>
-                        <AlertDialog.Cancel asChild>
-                            <Button variant="secondary" className="border-wash/10 bg-wash/5">
-                                Keep editing
-                            </Button>
-                        </AlertDialog.Cancel>
-                        <AlertDialog.Action asChild>
-                            <Button
-                                variant="danger"
-                                onClick={() => {
-                                    setDiscardOpen(false);
-                                    onClose();
-                                }}
-                            >
-                                Discard draft
-                            </Button>
-                        </AlertDialog.Action>
-                    </AlertDialog.Footer>
-                </AlertDialog.Content>
-            </AlertDialog.Root>
+            <DiscardDraftDialog
+                open={discardOpen}
+                onOpenChange={setDiscardOpen}
+                title={discardTitle}
+                description={discardDescription}
+                onDiscard={() => {
+                    setDiscardOpen(false);
+                    onClose();
+                }}
+            />
         </>
     );
 }

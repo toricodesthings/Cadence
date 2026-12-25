@@ -447,7 +447,7 @@ function ApprovalModeMenu({ assistantName }: { assistantName: string }) {
                     <ChevronDown size={12} className="opacity-60" aria-hidden />
                 </button>
             </DropdownMenu.Trigger>
-            <DropdownMenu.Content side="top" align="end" className="w-[260px]">
+            <DropdownMenu.Content side="top" align="end" className="w-[16rem]">
                 <DropdownMenu.RadioGroup value={approvalMode} onValueChange={(v) => setApprovalMode(v as ApprovalMode)}>
                     {(Object.keys(APPROVAL_MODES) as ApprovalMode[]).map((mode) => (
                         <DropdownMenu.RadioItem key={mode} value={mode}>
