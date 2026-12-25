@@ -4,7 +4,7 @@ import { and, eq, inArray, notExists } from "drizzle-orm";
 import { foldName, tagsForPlace } from "@cadence/domain/auto-tag";
 import { projects, tags, taskSections, tasks, taskTags } from "../../db/schema";
 import { throwIfNotFound } from "../../platform/errors";
-import { assertOwnership, assertTaskOwnership } from "../../platform/ownership";
+import { assertOwnership, assertTasksOwnership } from "../../platform/ownership";
 import type { Tx } from "../../types/db";
 
 export type Place = { projectId?: string | null; sectionId?: string | null };
@@ -99,7 +99,7 @@ export async function placeMatches(tx: Tx, userId: string, tagId: string) {
 
 export async function linkTag(tx: Tx, userId: string, tagId: string, taskIds: string[], linked: boolean) {
     await assertOwnership(tx, userId, { tagIds: [tagId] });
-    await Promise.all(taskIds.map((id) => assertTaskOwnership(tx, userId, id)));
+    await assertTasksOwnership(tx, userId, taskIds);
     if (linked) {
         const rows = await tx
             .insert(taskTags)

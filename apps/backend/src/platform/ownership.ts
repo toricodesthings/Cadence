@@ -65,3 +65,13 @@ export async function assertTaskOwnership(tx: Tx, userId: string, taskId: string
         .where(and(eq(tasks.id, taskId), eq(tasks.userId, userId)));
     throwIfNotFound(task, "Task");
 }
+
+export async function assertTasksOwnership(tx: Tx, userId: string, taskIds: string[]) {
+    const uniqueIds = [...new Set(taskIds)];
+    if (uniqueIds.length === 0) return;
+    const rows = await tx
+        .select({ id: tasks.id })
+        .from(tasks)
+        .where(and(inArray(tasks.id, uniqueIds), eq(tasks.userId, userId)));
+    throwIfNotFound(rows.length === uniqueIds.length, "Task");
+}
