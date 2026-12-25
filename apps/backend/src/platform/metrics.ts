@@ -217,7 +217,7 @@ async function queryHabitAdherenceRate(tx: Tx, userId: string, since: LocalDate,
                 pausedUntil: habits.pausedUntil,
             })
             .from(habits)
-            .where(eq(habits.userId, userId)),
+            .where(and(eq(habits.userId, userId), eq(habits.archived, false))),
         tx
             .select({ habitId: habitLogs.habitId, targetDate: habitLogs.targetDate, status: habitLogs.status })
             .from(habitLogs)
