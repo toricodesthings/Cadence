@@ -364,7 +364,11 @@ export async function computeHabitStatsMap(
         );
 
     const byHabit = new Map<string, typeof logs>();
-    for (const l of logs) byHabit.set(l.habitId, [...(byHabit.get(l.habitId) ?? []), l]);
+    for (const l of logs) {
+        const own = byHabit.get(l.habitId);
+        if (own) own.push(l);
+        else byHabit.set(l.habitId, [l]);
+    }
     for (const h of active) result.set(h.id, statsForHabit(h, byHabit.get(h.id) ?? [], callerId, zone, today));
     return result;
 }
