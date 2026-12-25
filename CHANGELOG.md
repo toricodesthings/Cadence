@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Cadence opens sooner when it has a saved workspace, including on the first open of the next day.
 - Settings and desktop modals now scale fluidly to any screen size, including narrow vertical windows.
 - The winter loading screen has a third fewer snowflakes.
+- On phones the loading scenery holds still while snow and leaves keep falling, so it stutters much less.
 
 ## [3.2.0] - 2026-12-25
 

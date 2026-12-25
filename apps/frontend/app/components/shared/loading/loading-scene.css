@@ -854,6 +854,25 @@ path.lg-part {
     background: radial-gradient(closest-side, var(--ls-wordmark-halo) 40%, transparent);
 }
 
+/* Phones drop frames repainting the scenery and the logo draw-on, so only particles and rings move there. */
+@media (pointer: coarse) and (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
+    .loading-screen :is(.loading-stage, .ls-fly-frame, .ls-logo-beat) {
+        --ls-still: none;
+    }
+    .ls-grower {
+        animation: none;
+    }
+    .ls-logo-block.ls-enter {
+        animation: var(--ls-still, ls-fade 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards);
+    }
+}
+
+@keyframes ls-fade {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (min-width: 1440px) {
     .ls-logo-block {
         scale: 1.2;
