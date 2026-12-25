@@ -4,7 +4,7 @@
 // Frame numbers need real graphics: run it with Windows Node and --channel chrome --headed (see --help output in code).
 import { createServer, request as httpRequest } from "node:http";
 import { connect } from "node:net";
-import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,7 +44,6 @@ const CPU_RATE = 4;
 const ON_TIME_MS = 20;
 const OUT = args.out ?? fileURLToPath(new URL("../output/startup", import.meta.url));
 const STATE = args.state ?? join(OUT, "session.json");
-const WORK = join(tmpdir(), "cadence-startup-bench");
 mkdirSync(OUT, { recursive: true });
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -489,6 +488,8 @@ async function benchProfile(name, profile, results) {
     }
 }
 
+// The browser profiles hold session cookies: a private directory, removed on the way out.
+const WORK = mkdtempSync(join(tmpdir(), "cadence-startup-bench-"));
 const results = {};
 try {
     for (const [name, profile] of Object.entries(PROFILES))
@@ -496,6 +497,10 @@ try {
 } finally {
     writeFileSync(join(OUT, `${args.label}.json`), JSON.stringify(results));
     for (const server of servers) server.close();
-    await returnSession();
-    if (!args.state) rmSync(STATE, { force: true });
+    try {
+        await returnSession();
+        if (!args.state) rmSync(STATE, { force: true });
+    } finally {
+        rmSync(WORK, { recursive: true, force: true });
+    }
 }
