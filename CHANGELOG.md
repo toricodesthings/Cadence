@@ -17,6 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Clearing a tag filter now sticks, and a tag link applies with the sidebar closed.
 - Browser shortcuts no longer place or tick off a capture, and long press survives a shaky finger.
 - Text you are typing in a routine or task is no longer overwritten by a refresh.
+- Reordering a card within a board column now stays put.
 - Archived routines no longer count against your routine statistics.
 - The assistant can no longer move a batch of tasks past a shared list's size limit.
 

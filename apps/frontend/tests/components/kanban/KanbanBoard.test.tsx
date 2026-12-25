@@ -27,6 +27,11 @@ vi.mock("../../../app/hooks/tasks/use-update-task", () => {
     return { useUpdateTask: () => mutation };
 });
 
+vi.mock("../../../app/hooks/tasks/use-reorder-task", () => {
+    const mutation = { mutate: vi.fn() };
+    return { useReorderTask: () => mutation };
+});
+
 vi.mock("../../../app/hooks/tags/use-tags", () => {
     const tags = { data: [] };
     return { useTags: () => tags };

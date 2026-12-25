@@ -26,6 +26,7 @@ import { useListAccess } from "../../hooks/sharing/use-list-access";
 import { FoldColumn, SECTION_SORT, SortableSection } from "../tasks/SortableSection";
 import { useSubtasksByTaskIds } from "../../hooks/tasks/use-subtasks";
 import { useUpdateTask } from "../../hooks/tasks/use-update-task";
+import { useReorderTask } from "../../hooks/tasks/use-reorder-task";
 import { useTags } from "../../hooks/tags/use-tags";
 import { SortableTaskCard } from "../tasks/SortableTaskCard";
 import { AddTaskInput } from "../tasks/AddTaskInput";
@@ -372,6 +373,7 @@ export function KanbanBoard({
     const { canEdit } = useListAccess(projectId);
     const { sections, createSection, updateSection, deleteSection, reorder } = useSectionEditing(projectId);
     const updateTask = useUpdateTask();
+    const reorderTask = useReorderTask();
 
     const [activeTask, setActiveTask] = useState<Task | null>(null);
     const [isAddingColumn, setIsAddingColumn] = useState(false);
@@ -436,6 +438,20 @@ export function KanbanBoard({
         if (task) setActiveTask(task);
     };
 
+    const saveDrop = (dragged: Task, drop: NonNullable<ReturnType<typeof resolveDrop>>) => {
+        const { id } = dragged;
+        if ((drop.sectionId ?? null) !== (dragged.sectionId ?? null)) {
+            updateTask.mutate({ id, ...drop });
+            return;
+        }
+        const column = drop.sectionId ? (sectionTaskMap.get(drop.sectionId) ?? []) : ungroupedTasks;
+        const orderedTaskIds = column
+            .map((task) => (task.id === id ? { ...task, orderIndex: drop.orderIndex } : task))
+            .sort((a, b) => a.orderIndex - b.orderIndex)
+            .map((task) => task.id);
+        reorderTask.mutate({ id, orderIndex: drop.orderIndex, orderedTaskIds });
+    };
+
     const handleDragEnd = (e: DragEndEvent) => {
         setActiveTask(null);
         const { active, over } = e;
@@ -454,7 +470,7 @@ export function KanbanBoard({
         if (!draggedTask) return;
 
         const drop = resolveDrop({ active, over, draggedTask, tasks, sectionTaskMap, ungroupedTasks });
-        if (drop) updateTask.mutate({ id: taskId, ...drop });
+        if (drop) saveDrop(draggedTask, drop);
     };
 
     const columnProps = (column: (typeof visibleColumns)[number]) => ({
