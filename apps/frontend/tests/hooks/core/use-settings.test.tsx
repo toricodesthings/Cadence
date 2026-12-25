@@ -98,7 +98,10 @@ describe("useSettings", () => {
         unmount();
 
         await waitFor(() => expect(settingsPatchMock).toHaveBeenCalledTimes(1));
-        expect(settingsPatchMock).toHaveBeenCalledWith({ json: { tasks: { hideCompleted: true, hideTrash: true } } });
+        expect(settingsPatchMock).toHaveBeenCalledWith(
+            { json: { tasks: { hideCompleted: true, hideTrash: true } } },
+            { init: { keepalive: true } },
+        );
     });
 
     it("says so when a delayed save fails", async () => {
@@ -129,9 +132,10 @@ describe("useSettings", () => {
         unmount();
 
         await waitFor(() => {
-            expect(settingsPatchMock).toHaveBeenCalledWith({
-                json: { tasks: { hideCompleted: true } },
-            });
+            expect(settingsPatchMock).toHaveBeenCalledWith(
+                { json: { tasks: { hideCompleted: true } } },
+                { init: { keepalive: true } },
+            );
         });
     });
 
@@ -150,8 +154,9 @@ describe("useSettings", () => {
 
         await flushAllPendingSettingsMutations();
 
-        expect(settingsPatchMock).toHaveBeenCalledWith({
-            json: { notifications: { email: false } },
-        });
+        expect(settingsPatchMock).toHaveBeenCalledWith(
+            { json: { notifications: { email: false } } },
+            { init: { keepalive: true } },
+        );
     });
 });

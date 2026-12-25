@@ -98,7 +98,7 @@ export function useUpdateSettings() {
 
     const { mutateAsync: send } = useMutation({
         mutationFn: async (patch: DeepPartial<UserSettings>) => {
-            const res = await client.api.settings.$patch({ json: patch });
+            const res = await client.api.settings.$patch({ json: patch }, { init: { keepalive: true } });
             return unwrapResponse(res);
         },
         onSettled: () => {
