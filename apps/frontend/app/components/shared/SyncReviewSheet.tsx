@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Habit } from "@cadence/contracts/habit";
 import type { Task } from "@cadence/contracts/task";
 import { UtilitySheet } from "./UtilitySheet";
@@ -21,15 +21,19 @@ function QueuedNoteConflict({ entry, title, onClose }: { entry: WalEntry; title?
     const queryClient = useQueryClient();
     const userId = useAuthState().session?.user.id;
     const op = entry.op as Extract<WalEntry["op"], { type: "upsert_note" }>;
-    const [latest, setLatest] = useState<{ body: string; version: number } | null>(null);
+    const { data: latest, isError } = useQuery({
+        queryKey: ["note-conflict", entry.id],
+        queryFn: () => fetchTaskNote(op.taskId).then((n) => ({ body: n?.body ?? "", version: n?.version ?? 0 })),
+        // The server's copy as of this review: never a cached one.
+        gcTime: 0,
+        retry: false,
+        meta: { persist: false },
+    });
     useEffect(() => {
-        void fetchTaskNote(op.taskId)
-            .then((n) => setLatest({ body: n?.body ?? "", version: n?.version ?? 0 }))
-            .catch(() => {
-                toast.error("Couldn’t load the latest version");
-                onClose();
-            });
-    }, [op.taskId, onClose]);
+        if (!isError) return;
+        toast.error("Couldn’t load the latest version");
+        onClose();
+    }, [isError, onClose]);
     const setAside = (body: string) =>
         userId ? keepRecoveryCopy(noteJournal, userId, op.taskId, entry.id, body).catch(() => undefined) : undefined;
     if (!latest) return null;

@@ -34,7 +34,6 @@ import { AddTaskInput } from "../tasks/AddTaskInput";
 import { TaskList } from "../tasks/TaskList";
 import { TaskCard } from "../tasks/TaskCard";
 import { TaskContextMenuWrapper } from "../tasks/TaskContextMenuWrapper";
-import { renameDialog } from "../tasks/RenameTaskDialog";
 import * as DropdownMenu from "../primitives/DropdownMenu";
 import { SectionMenuItems } from "../tasks/SectionMenuItems";
 import { RenameField } from "../shared/RenameField";
@@ -140,7 +139,6 @@ function KanbanColumn({
     });
 
     const [isRenaming, setIsRenaming] = useState(false);
-    const [renamingTask, setRenamingTask] = useState<Task | null>(null);
 
     return (
         <div className="flex flex-col h-full surface-card rounded-[28px] min-w-[280px]">
@@ -177,12 +175,7 @@ function KanbanColumn({
             >
                 <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
                     {tasks.map((task) => (
-                        <TaskContextMenuWrapper
-                            key={task.id}
-                            task={task}
-                            onOpen={() => onSelectTask?.(task.id)}
-                            onRename={() => setRenamingTask(task)}
-                        >
+                        <TaskContextMenuWrapper key={task.id} task={task} onOpen={() => onSelectTask?.(task.id)}>
                             <SortableTaskCard
                                 task={task}
                                 tags={tagsByTaskId[task.id] ?? []}
@@ -215,8 +208,6 @@ function KanbanColumn({
                     />
                 </div>
             )}
-
-            {renameDialog(renamingTask, setRenamingTask)}
         </div>
     );
 }

@@ -19,7 +19,6 @@ import { useTags } from "../../hooks/tags/use-tags";
 import { useSubtasksByTaskIds } from "../../hooks/tasks/use-subtasks";
 import { computeMidpointIndex } from "../../lib/utils/order-index";
 import { TaskContextMenuWrapper } from "./TaskContextMenuWrapper";
-import { renameDialog } from "./RenameTaskDialog";
 import type { Tag } from "@cadence/contracts/tag";
 import type { Task } from "@cadence/contracts/task";
 
@@ -104,7 +103,6 @@ export function TaskList({
     const [tasks, setTasks] = useState(initialTasks);
     const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
     const [overTaskId, setOverTaskId] = useState<string | null>(null);
-    const [renaming, setRenaming] = useState<Task | null>(null);
     const reorderTask = useReorderTask();
     const { data: allTags = [] } = useTags();
     const taskIds = useMemo(() => initialTasks.map((task) => task.id), [initialTasks]);
@@ -182,12 +180,7 @@ export function TaskList({
             <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
                 <div className={`flex flex-col ${cardVariant === "board" ? "gap-2.5" : "gap-3"} ${className}`}>
                     {tasks.map((task) => (
-                        <TaskContextMenuWrapper
-                            key={task.id}
-                            task={task}
-                            onOpen={() => onSelectTask?.(task.id)}
-                            onRename={() => setRenaming(task)}
-                        >
+                        <TaskContextMenuWrapper key={task.id} task={task} onOpen={() => onSelectTask?.(task.id)}>
                             <SortableTaskCard
                                 task={task}
                                 {...cardData(task)}
@@ -212,7 +205,6 @@ export function TaskList({
                     />
                 ) : null}
             </DragOverlay>
-            {renameDialog(renaming, setRenaming)}
         </DndContext>
     );
 }
