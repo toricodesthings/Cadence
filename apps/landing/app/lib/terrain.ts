@@ -209,7 +209,7 @@ export function reeds(
             const x = cx + u * tall * 0.9 + (rand() - 0.5) * 3;
             const h = tall * (1 - Math.abs(u)) * (0.65 + rand() * 0.5);
             const bend = (u * 0.9 + 0.22 * moon + (rand() - 0.5) * 0.3) * h;
-            d += `M${pt(x, yAt(line, x) + 3)}q${pair(bend * 0.1, -h * 0.6)} ${pair(bend, -h)}q${pair(-bend * 0.6, h * 0.45)} ${pair(2.6 - bend, h)}Z`;
+            d += `M${pt(x, yAt(line, x) + 3)}q${pair(bend * 0.1, -h * 0.6)} ${pair(bend, -h)}q${pair(-bend * 0.6, h * 0.45)} ${pair(2.6 - bend, h)}`;
         }
     }
     return d;

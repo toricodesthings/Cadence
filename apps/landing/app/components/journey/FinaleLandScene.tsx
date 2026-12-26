@@ -296,7 +296,7 @@ export function FinaleLandScene() {
                     />
                     <Relief id="fl-near-r" land={[NEAR_W, NEAR_E]} moon={-1} depth={0.35} />
                     <path d={NEAR_FOLDS} fill="var(--color-twilight-void)" opacity=".4" />
-                    <Reeds d={NEAR_REEDS} fill="var(--hero-land-near)" />
+                    <Reeds d={NEAR_REEDS} />
                     <ellipse cx="390" cy="242" rx="155" ry="45" fill="url(#fl-hearth)" />
                     <ellipse cx="1435" cy="244" rx="190" ry="60" fill="url(#fl-hearth)" />
                     <path
@@ -318,7 +318,7 @@ export function FinaleLandScene() {
                     <Contact id="fl-knoll-ao" land={[KNOLL]} />
                     <path d={ridgeFill(KNOLL)} fill="url(#fl-knoll)" />
                     <Relief id="fl-knoll-r" land={[KNOLL]} moon={-1} depth={0.35} />
-                    <Reeds d={KNOLL_REEDS} fill="var(--color-twilight-void)" />
+                    <Reeds d={KNOLL_REEDS} />
                 </svg>
 
                 <svg {...BAND} className="hero-lamps">

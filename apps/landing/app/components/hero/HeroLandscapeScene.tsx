@@ -422,8 +422,16 @@ export function Contact({ id, land }: { id: string; land: readonly Ridge[] }) {
     );
 }
 
-export function Reeds({ d, fill }: { d: string; fill: string }) {
-    return <path d={d} fill={fill} stroke="var(--hero-land-rim)" strokeWidth=".35" strokeOpacity=".2" />;
+export function Reeds({ d }: { d: string }) {
+    return (
+        <path
+            d={d}
+            fill="var(--color-twilight-void)"
+            stroke="var(--hero-land-rim)"
+            strokeWidth=".35"
+            strokeOpacity=".2"
+        />
+    );
 }
 
 function Light({ at, x, y, r = 1.6 }: { at: number; x: number; y: number; r?: number }) {
@@ -625,7 +633,7 @@ export function LandLayers() {
                 <path d={ridgeFill(NEAR) + NEAR_TREES} fill="url(#hl-near)" />
                 <Relief id="hl-near-r" land={[NEAR]} moon={1} depth={0.35} />
                 <path d={NEAR_FOLDS} fill="var(--color-twilight-void)" opacity=".4" />
-                <Reeds d={NEAR_REEDS} fill="var(--hero-land-near)" />
+                <Reeds d={NEAR_REEDS} />
                 <rect y="226" width={W} height="60" fill="url(#hl-fog)" opacity=".45" />
             </svg>
 
