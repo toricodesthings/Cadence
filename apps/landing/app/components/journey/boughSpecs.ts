@@ -1,319 +1,208 @@
-import type { BoughSpec } from "~/lib/branch";
+import type { BoughSpec } from "~/lib/bough";
 import type { Pt } from "~/lib/geometry";
 
 import type { FoliageKind } from "./Foliage";
 
 export const W = 1000;
 export const CLOCK = 2000;
-const CHAPTER_H = 640;
+export const CROSSING_H = 500;
 
-const fit = (keys: readonly Pt[]): Pt[] => keys.map(([x, y]) => [x, Math.round((y * CHAPTER_H) / 900)] as const);
+type SegmentSpec = Omit<BoughSpec, "id" | "dur"> & { h: number; dur?: number };
 
-type SegmentSpec = Pick<BoughSpec, "id" | "seed" | "keys" | "w0" | "forks" | "bloomShare" | "clusterSize"> & {
-    joint: NonNullable<BoughSpec["joint"]>;
-    h: number;
-};
-
-const chapterForks = (words: 1 | -1, lean = 0): BoughSpec["forks"] => {
+function chapter(seed: number, words: 1 | -1, w0: number, wEnd: number): SegmentSpec {
+    const x = (offset: number) => W / 2 + offset * words;
     const panel = -words as 1 | -1;
-    return [
-        {
-            t: 0.15,
-            side: panel,
-            angle: 74 + lean,
-            len: 0.3,
-            forks: [
-                { t: 0.45, side: words, len: 0.4 },
-                { t: 0.75, side: panel, len: 0.35 },
-            ],
-        },
-        { t: 0.11, side: words, angle: 66, len: 0.1, forks: [] },
-        { t: 0.3, side: panel, angle: 56 - lean, len: 0.34, weep: true, forks: [{ t: 0.55, side: words, len: 0.3 }] },
-        { t: 0.52, side: panel, angle: 38, len: 0.13, forks: [] },
-        { t: 0.84, side: words, angle: 40, len: 0.15, weep: true, forks: [] },
-        { t: 0.9, side: panel, angle: 36, len: 0.12, forks: [] },
-    ];
-};
+    return {
+        seed,
+        h: 640,
+        w0,
+        wEnd,
+        bloom: { cluster: 2, share: 0.45, size: 15 },
+        keys: [
+            [x(0), -0.6],
+            [x(0), 50],
+            [x(-24), 150],
+            [x(18), 270],
+            [x(-14), 390],
+            [x(20), 500],
+            [x(0), 590],
+            [x(0), 640],
+        ],
+        forks: [
+            { t: 0.07, side: panel, angle: 78, len: 170 },
+            { t: 0.15, side: words, angle: 56, len: 58 },
+            { t: 0.5, side: panel, angle: 32, len: 54 },
+            { t: 0.77, side: words, angle: 44, len: 120 },
+            { t: 0.87, side: panel, angle: 58, len: 90 },
+        ],
+    };
+}
 
-const CROWN: Pick<SegmentSpec, "keys" | "forks"> = {
+const CROWN: Pick<SegmentSpec, "keys" | "forks" | "wEnd" | "h" | "dur"> = {
+    h: 490,
+    wEnd: 1.8,
+    dur: 0.7 * CLOCK,
     keys: [
-        [500, 0],
-        [500, 60],
-        [486, 150],
-        [508, 240],
-        [500, 330],
+        [500, -0.6],
+        [500, 50],
+        [484, 130],
+        [512, 220],
+        [496, 310],
+        [502, 370],
     ],
     forks: [
-        {
-            t: 0.26,
-            side: 1,
-            angle: 94,
-            len: 1.45,
-            forks: [
-                { t: 0.2, side: 1, len: 0.24, weep: true },
-                { t: 0.34, side: -1, len: 0.3 },
-                { t: 0.5, side: 1, len: 0.34, weep: true },
-                { t: 0.66, side: -1, len: 0.26 },
-                { t: 0.8, side: 1, len: 0.28, weep: true },
-            ],
-        },
-        {
-            t: 0.36,
-            side: -1,
-            angle: 92,
-            len: 1.55,
-            forks: [
-                { t: 0.18, side: -1, len: 0.24, weep: true },
-                { t: 0.32, side: 1, len: 0.3 },
-                { t: 0.48, side: -1, len: 0.34, weep: true },
-                { t: 0.64, side: 1, len: 0.26 },
-                { t: 0.78, side: -1, len: 0.28, weep: true },
-            ],
-        },
-        {
-            t: 0.55,
-            side: 1,
-            angle: 64,
-            len: 0.95,
-            weep: true,
-            forks: [
-                { t: 0.35, side: -1, len: 0.35 },
-                { t: 0.6, side: 1, len: 0.3, weep: true },
-                { t: 0.82, side: -1, len: 0.25 },
-            ],
-        },
-        {
-            t: 0.66,
-            side: -1,
-            angle: 62,
-            len: 1,
-            weep: true,
-            forks: [
-                { t: 0.33, side: 1, len: 0.35 },
-                { t: 0.58, side: -1, len: 0.3, weep: true },
-                { t: 0.8, side: 1, len: 0.25 },
-            ],
-        },
-        { t: 0.82, side: 1, angle: 40, len: 0.35, weep: true },
+        { t: 0.18, side: -1, angle: 72, len: 450 },
+        { t: 0.32, side: 1, angle: 74, len: 430 },
+        { t: 0.58, side: -1, angle: 48, len: 136 },
+        { t: 0.7, side: 1, angle: 50, len: 128 },
     ],
 };
 
 export const SEGMENTS = {
     prelude: {
-        id: "js-prelude",
         seed: 601,
         h: 720,
         w0: 16,
-        joint: { kind: "both", wEnd: 14.5 },
+        wEnd: 14.5,
+        bloom: { cluster: 3, share: 0.45, size: 15 },
         keys: [
-            [1600, 30],
-            [1380, 110],
-            [1160, 200],
-            [980, 290],
-            [860, 380],
-            [720, 470],
-            [600, 560],
-            [530, 640],
-            [500, 680],
+            [1600, 10],
+            [1420, 84],
+            [1230, 160],
+            [1050, 262],
+            [880, 340],
+            [720, 446],
+            [580, 530],
+            [500, 620],
+            [500, 670],
             [500, 720],
         ],
         forks: [
-            { t: 0.28, side: -1, len: 0.12, weep: true },
-            { t: 0.42, side: -1, len: 0.1 },
-            { t: 0.56, side: 1, len: 0.09, weep: true },
-            { t: 0.7, side: -1, len: 0.09, weep: true, forks: [] },
-            { t: 0.8, side: 1, len: 0.1, weep: true, forks: [] },
+            { t: 0.34, side: -1, len: 170 },
+            { t: 0.48, side: 1, len: 150 },
+            { t: 0.62, side: -1, len: 150 },
+            { t: 0.76, side: 1, len: 120 },
         ],
-        bloomShare: 0.5,
     },
-    spring: {
-        id: "js-spring",
-        seed: 613,
-        h: CHAPTER_H,
-        w0: 14.5,
-        joint: { kind: "both", wEnd: 12.5 },
-        keys: fit([
-            [500, 0],
-            [500, 70],
-            [476, 210],
-            [522, 390],
-            [486, 570],
-            [512, 730],
-            [500, 830],
-            [500, 900],
-        ]),
-        forks: chapterForks(1),
-        bloomShare: 0.5,
-    },
-    summer: {
-        id: "js-summer",
-        seed: 727,
-        h: CHAPTER_H,
-        w0: 12.5,
-        joint: { kind: "both", wEnd: 11 },
-        keys: fit([
-            [500, 0],
-            [500, 70],
-            [524, 220],
-            [480, 400],
-            [516, 580],
-            [490, 740],
-            [500, 830],
-            [500, 900],
-        ]),
-        forks: chapterForks(-1, 4),
-        bloomShare: 0.5,
-    },
-    autumn: {
-        id: "js-autumn",
-        seed: 839,
-        h: CHAPTER_H,
-        w0: 11,
-        joint: { kind: "both", wEnd: 10 },
-        keys: fit([
-            [500, 0],
-            [500, 70],
-            [480, 230],
-            [518, 410],
-            [484, 590],
-            [510, 740],
-            [500, 830],
-            [500, 900],
-        ]),
-        forks: chapterForks(1, -4),
-        bloomShare: 0.5,
-    },
+    spring: chapter(613, 1, 14.5, 12.5),
+    summer: chapter(727, -1, 12.5, 11),
+    autumn: chapter(839, 1, 11, 10),
     emilie: {
-        id: "js-emilie",
         seed: 911,
         h: 900,
         w0: 10,
-        joint: { kind: "both", wEnd: 9 },
+        wEnd: 9,
+        bloom: { cluster: 2, share: 0.45, size: 15 },
         keys: [
-            [500, 0],
-            [500, 40],
-            [560, 76],
-            [700, 104],
-            [838, 146],
-            [915, 236],
-            [930, 336],
-            [890, 428],
-            [780, 482],
-            [640, 522],
-            [540, 600],
-            [506, 720],
+            [500, -0.6],
+            [500, 36],
+            [540, 84],
+            [690, 100],
+            [860, 130],
+            [935, 240],
+            [940, 350],
+            [890, 440],
+            [770, 490],
+            [630, 530],
+            [530, 610],
+            [500, 730],
             [500, 850],
             [500, 900],
         ],
         forks: [
             {
-                kind: "path",
-                t: 0.05,
-                side: -1,
-                len: 0.7,
-                wShare: 0.8,
+                t: 0.025,
+                w: 8,
                 path: [
-                    [430, 84],
-                    [300, 110],
-                    [162, 164],
-                    [86, 258],
-                    [70, 350],
-                    [62, 450],
-                    [56, 550],
-                    [62, 640],
-                    [80, 706],
+                    [470, 78],
+                    [320, 100],
+                    [160, 140],
+                    [80, 250],
+                    [64, 360],
+                    [54, 460],
+                    [50, 560],
+                    [58, 650],
+                    [84, 720],
                 ],
                 forks: [
-                    { t: 0.3, side: 1, angle: 52, len: 0.08, weep: true, forks: [] },
-                    { t: 0.5, side: 1, angle: 46, len: 0.09, weep: true },
+                    { t: 0.22, side: 1, len: 90 },
+                    { t: 0.42, side: -1, len: 70 },
                 ],
             },
-            { t: 0.2, side: -1, angle: 50, len: 0.07, forks: [] },
-            { t: 0.33, side: -1, angle: 55, len: 0.09, weep: true },
-            { t: 0.47, side: -1, angle: 45, len: 0.07, forks: [] },
+            { t: 0.2, side: -1, len: 90 },
+            { t: 0.32, side: -1, len: 80 },
         ],
-        bloomShare: 0.4,
     },
-    winter: {
-        id: "js-winter",
-        seed: 953,
-        h: CHAPTER_H,
-        w0: 9,
-        joint: { kind: "both", wEnd: 8.5 },
-        keys: fit([
-            [500, 0],
-            [500, 70],
-            [522, 220],
-            [482, 400],
-            [514, 580],
-            [490, 740],
-            [500, 830],
-            [500, 900],
-        ]),
-        forks: chapterForks(-1, -2),
-        bloomShare: 0.35,
-    },
-    today: {
-        id: "js-today",
-        seed: 967,
-        h: CHAPTER_H,
-        w0: 8.5,
-        joint: { kind: "both", wEnd: 8 },
-        keys: fit([
-            [500, 0],
-            [500, 70],
-            [478, 220],
-            [520, 400],
-            [486, 580],
-            [508, 740],
-            [500, 830],
-            [500, 900],
-        ]),
-        forks: chapterForks(1, 2),
-        bloomShare: 0.4,
-    },
+    winter: chapter(953, -1, 9, 8.5),
+    today: chapter(967, 1, 8.5, 8),
     constellation: {
-        id: "js-constellation",
         seed: 977,
         h: 630,
         w0: 8,
-        joint: { kind: "both", wEnd: 7 },
+        wEnd: 7,
+        bloom: { cluster: 0, share: 0, size: 15 },
         keys: [
-            [500, 0],
-            [500, 58],
-            [484, 199],
-            [514, 365],
-            [492, 514],
+            [500, -0.6],
+            [500, 50],
+            [484, 190],
+            [514, 350],
+            [492, 490],
             [500, 580],
             [500, 630],
         ],
         forks: [
-            { t: 0.3, side: -1, angle: 50, len: 0.16, weep: true, forks: [] },
-            { t: 0.62, side: 1, angle: 46, len: 0.14, weep: true, forks: [] },
+            { t: 0.3, side: -1, len: 100 },
+            { t: 0.62, side: 1, len: 90 },
         ],
-        bloomShare: 0,
     },
     finale: {
-        id: "js-finale",
         seed: 991,
-        h: 560,
         w0: 7,
-        joint: { kind: "start" },
+        bloom: { cluster: 3, share: 1, size: 15 },
         ...CROWN,
-        bloomShare: 1,
-        clusterSize: [4, 7],
     },
     "finale-mobile": {
-        id: "js-finale-mobile",
         seed: 997,
-        h: 560,
         w0: 14,
-        joint: { kind: "start" },
+        bloom: { cluster: 3, share: 1, size: 20 },
         ...CROWN,
-        bloomShare: 1,
-        clusterSize: [4, 7],
     },
 } satisfies Record<string, SegmentSpec>;
+
+export function crossing(index: number): SegmentSpec {
+    const first = index % 2 ? 1 : -1;
+    const second = -first as 1 | -1;
+    const lean = 14 * first;
+    const enter: readonly Pt[] = index
+        ? [
+              [1000, 0],
+              [1000, 60],
+              [974, 170],
+              [800, 226 + lean],
+              [590, 250 - lean],
+          ]
+        : [
+              [1240, 30],
+              [1130, 56],
+              [960, 104],
+              [780, 140 + lean],
+              [590, 200 - lean],
+          ];
+    return {
+        seed: SEGMENTS[FEATURES[index]].seed,
+        h: CROSSING_H,
+        w0: 14,
+        wEnd: 3,
+        bloom: { cluster: 2, share: 0.45, size: 24 },
+        keys: [...enter, [390, (index ? 290 : 256) + lean], [200, 322 - lean], [40, 366], [0, 440], [0, CROSSING_H]],
+        forks: [
+            { t: 0.3, side: first, angle: 48, len: 200 },
+            { t: 0.45, side: second, angle: 48, len: 180 },
+            { t: 0.6, side: first, angle: 48, len: 150 },
+            { t: 0.74, side: second, angle: 48, len: 100 },
+        ],
+    };
+}
 
 export type SegmentName = keyof typeof SEGMENTS;
 

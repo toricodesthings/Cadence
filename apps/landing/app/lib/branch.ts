@@ -44,27 +44,13 @@ export function smoothPath(points: readonly Pt[], coarse = false): string {
     return `M${x},${y}${curveThrough(points, coarse)}`;
 }
 
-type ForkBase = {
+export type ForkSpec = {
     t: number;
     side: 1 | -1;
-    wShare?: number;
-    forks?: ForkSpec[];
-};
-
-export type TwigForkSpec = ForkBase & {
-    kind?: "twig";
     back?: boolean;
     len?: number;
-    angle?: number;
-    weep?: boolean;
+    forks?: ForkSpec[];
 };
-
-export type ForkSpec =
-    | (ForkBase & { kind: "rejoin"; until: number; path?: readonly Pt[] })
-    | (ForkBase & { kind: "path"; path: readonly Pt[]; len?: number })
-    | TwigForkSpec;
-
-export type JointSpec = { kind: "start" } | { kind: "both"; wEnd: number };
 
 export type BoughSpec = {
     id: string;
@@ -76,11 +62,6 @@ export type BoughSpec = {
     dur: number;
     forks: ForkSpec[];
     focus: Pt;
-    joint?: JointSpec;
-    strokeTrunk?: boolean;
-    bloom?: "ignition" | "tip";
-    bloomShare?: number;
-    clusterSize?: readonly [number, number];
 };
 
 export type Step = { d: string | null; len: number; w: number };
@@ -96,7 +77,13 @@ export type Limb = {
 };
 
 export type Bud = { x: number; y: number; at: number };
-export type Flower = { x: number; y: number; size: number; rot: number; at: number };
+export type Flower = {
+    x: number;
+    y: number;
+    size: number;
+    rot: number;
+    at: number;
+};
 
 export type Bough = {
     id: string;
@@ -117,9 +104,9 @@ const BLOOM_AT = 1650;
 
 type Tip = { at: Pt; dir: Pt; ready: number };
 
-const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
+export const sub = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
 const len = ([x, y]: Pt): number => Math.sqrt(x * x + y * y);
-const unit = (v: Pt): Pt => {
+export const unit = (v: Pt): Pt => {
     const l = len(v) || 1;
     return [v[0] / l, v[1] / l];
 };
@@ -170,8 +157,6 @@ function taperSteps(
 export function generateBough(spec: BoughSpec): Bough {
     const rand = rng(spec.seed);
     const jit = (amp: number) => (rand() - 0.5) * 2 * amp;
-    const endWidth = spec.joint?.kind === "both" ? spec.joint.wEnd : undefined;
-    const joined = endWidth !== undefined;
     const limbs: Limb[] = [];
     const tips: Tip[] = [];
 
@@ -187,14 +172,8 @@ export function generateBough(spec: BoughSpec): Bough {
         return [];
     }
 
-    function limbWidths(tAt: number[], w0: number, depth: number, rejoin: boolean): number[] {
-        if (depth === 1 && endWidth !== undefined) return tAt.map((t) => endWidth + (w0 - endWidth) * (1 - t));
-        if (rejoin) return tAt.map((t) => w0 * (1 - 0.3 * t));
-        return tAt.map((t) => w0 * taper(1 - t) + W_TIP[depth]);
-    }
-
-    function twigKeys(origin: Pt, tangent: Pt, total: number, fork: TwigForkSpec): Pt[] {
-        const angle = fork.angle ?? (fork.back ? 118 + rand() * 16 : 32 + rand() * 12);
+    function twigKeys(origin: Pt, tangent: Pt, total: number, fork: ForkSpec): Pt[] {
+        const angle = fork.back ? 118 + rand() * 16 : 32 + rand() * 12;
         const reach = total * (fork.len ?? 0.35 + rand() * 0.2);
         let dir = rotate(tangent, rad(angle) * fork.side);
         const curl = -fork.side * rad(3 + rand() * 4);
@@ -202,38 +181,26 @@ export function generateBough(spec: BoughSpec): Bough {
         let cur = origin;
         for (let s = 1; s <= 3; s++) {
             dir = rotate(dir, curl);
-            if (fork.weep) dir = unit([dir[0] * 0.75, dir[1] * 0.75 + 0.5]);
             cur = [cur[0] + (dir[0] * reach) / 3, cur[1] + (dir[1] * reach) / 3];
             const sag = 0.12 * Math.abs(cur[0] - origin[0]) * (s / 3);
             keys.push([cur[0] + jit(reach * 0.04), cur[1] + sag + jit(reach * 0.04)]);
         }
-        if (!fork.weep && dir[1] < -0.3) keys[3] = [keys[3][0], keys[3][1] + reach * 0.1];
+        if (dir[1] < -0.3) keys[3] = [keys[3][0], keys[3][1] + reach * 0.1];
         return keys;
     }
 
-    const isRibbon = (depth: number) => depth <= RIBBON_DEPTH && !(depth === 1 && spec.strokeTrunk);
-
-    function addTip(spine: Pt[], depth: number, ready: number) {
-        if (depth === 1 && joined) return;
+    function addTip(spine: Pt[], ready: number) {
         const end = spine[spine.length - 1];
         tips.push({ at: end, dir: unit(sub(end, spine[spine.length - 3])), ready });
     }
 
-    function grow(
-        keys: Pt[],
-        w0: number,
-        start: number,
-        dur: number,
-        depth: number,
-        forks: ForkSpec[],
-        rejoin = false,
-    ) {
+    function grow(keys: Pt[], w0: number, start: number, dur: number, depth: number, forks: ForkSpec[]) {
         const spine = smoothThrough(keys, SAMPLES[depth]);
         const cum = [0];
         for (let i = 1; i < spine.length; i++) cum.push(cum[i - 1] + len(sub(spine[i], spine[i - 1])));
         const total = cum[cum.length - 1];
         const tAt = cum.map((c) => c / total);
-        const widths = limbWidths(tAt, w0, depth, rejoin);
+        const widths = tAt.map((t) => w0 * taper(1 - t) + W_TIP[depth]);
         const indexAt = (t: number) => {
             let i = 0;
             while (i < tAt.length - 1 && tAt[i] < t) i++;
@@ -245,49 +212,14 @@ export function generateBough(spec: BoughSpec): Bough {
                 if (at >= 0 && at < widths.length) widths[at] *= m;
             });
 
-        const children = (depth < MAX_DEPTH ? forks : []).map((fork): [Pt[], number, number, ForkSpec, number] => {
+        const children = (depth < MAX_DEPTH ? forks : []).map((fork): [Pt[], number, number, ForkSpec] => {
             const k = indexAt(fork.t);
             knot(k);
-            const share = (fork.wShare ?? 0.55) / KNOT[1];
-            switch (fork.kind) {
-                case "rejoin": {
-                    const j = indexAt(fork.until);
-                    knot(j);
-                    return [
-                        [spine[k], ...(fork.path ?? []), spine[j]],
-                        widths[k] * share,
-                        start + dur * fork.t,
-                        fork,
-                        dur * (fork.until - fork.t),
-                    ];
-                }
-                case "path":
-                    return [
-                        [spine[k], ...fork.path],
-                        widths[k] * share,
-                        start + dur * fork.t,
-                        fork,
-                        dur * (fork.len ?? 0.5),
-                    ];
-                case "twig":
-                case undefined: {
-                    const tangent = unit(sub(spine[Math.min(spine.length - 1, k + 1)], spine[Math.max(0, k - 1)]));
-                    return [
-                        twigKeys(spine[k], tangent, total, fork),
-                        widths[k] * share,
-                        start + dur * fork.t,
-                        fork,
-                        DUR[depth + 1],
-                    ];
-                }
-                default: {
-                    const _exhaustive: never = fork;
-                    return _exhaustive;
-                }
-            }
+            const tangent = unit(sub(spine[Math.min(spine.length - 1, k + 1)], spine[Math.max(0, k - 1)]));
+            return [twigKeys(spine[k], tangent, total, fork), widths[k] * (0.55 / KNOT[1]), start + dur * fork.t, fork];
         });
 
-        const ribbonLimb = isRibbon(depth);
+        const ribbonLimb = depth <= RIBBON_DEPTH;
         limbs.push({
             outline: ribbonLimb ? ribbon(spine, widths, 1) : null,
             spine: ribbonLimb ? polyline(spine) : smoothPath(spine, depth >= 3),
@@ -297,17 +229,15 @@ export function generateBough(spec: BoughSpec): Bough {
             start: Math.round(start),
             dur: Math.round(dur),
         });
-        if (!rejoin) addTip(spine, depth, start + dur * 0.85);
+        addTip(spine, start + dur * 0.85);
 
-        for (const [childKeys, cw, cs, fork, cd] of children) {
-            grow(childKeys, cw, cs, cd, depth + 1, fork.forks ?? sprout(depth + 1), fork.kind === "rejoin");
+        for (const [childKeys, cw, cs, fork] of children) {
+            grow(childKeys, cw, cs, DUR[depth + 1], depth + 1, fork.forks ?? sprout(depth + 1));
         }
     }
 
-    const last = spec.keys.length - 1;
-    const held = (i: number) => i === 0 || (spec.joint !== undefined && i === 1) || (joined && i >= last - 1);
     grow(
-        spec.keys.map(([x, y], i) => (held(i) ? [x, y] : [x + jit(8), y + jit(8)]) as Pt),
+        spec.keys.map(([x, y], i) => (i === 0 ? [x, y] : [x + jit(8), y + jit(8)]) as Pt),
         spec.w0,
         spec.start,
         spec.dur,
@@ -322,8 +252,7 @@ export function generateBough(spec: BoughSpec): Bough {
         if (kept.some((k) => len(sub(k.at, tip.at)) < 18)) continue;
         kept.push(tip);
     }
-    const share = spec.bloomShare ?? 0.4;
-    const bloomCount = share === 0 ? 0 : Math.max(1, Math.round(kept.length * share));
+    const bloomCount = Math.max(1, Math.round(kept.length * 0.4));
     const order = kept.map((tip, i) => ({ i, r: rand() })).sort((a, b) => a.r - b.r);
     const blooming = new Set(order.slice(0, bloomCount).map((o) => o.i));
 
@@ -331,22 +260,25 @@ export function generateBough(spec: BoughSpec): Bough {
     const clusters: Tip[] = [];
     kept.forEach((tip, i) => {
         if (blooming.has(i)) clusters.push(tip);
-        else buds.push({ x: n1(tip.at[0]), y: n1(tip.at[1]), at: Math.round(tip.ready) });
+        else
+            buds.push({
+                x: n1(tip.at[0]),
+                y: n1(tip.at[1]),
+                at: Math.round(tip.ready),
+            });
     });
 
     const flowers: Flower[] = [];
     clusters
         .sort((a, b) => len(sub(a.at, spec.focus)) - len(sub(b.at, spec.focus)))
         .forEach((tip, rank) => {
-            const [cMin, cMax] = spec.clusterSize ?? [2, 4];
-            const count = cMin + Math.floor(rand() * (cMax - cMin + 1));
+            const count = 2 + Math.floor(rand() * 3);
             for (let f = 0; f < count; f++) {
                 let at: Pt = tip.at;
                 if (f > 0) {
                     const off = rotate(tip.dir, rad((f % 2 ? 1 : -1) * (50 + rand() * 60)));
-                    const spread = f > 3 ? (f - 3) * 6 : 0;
-                    const r = 7 + rand() * 6 + spread;
-                    const back = 3 + rand() * 7 + spread * 0.8;
+                    const r = 7 + rand() * 6;
+                    const back = 3 + rand() * 7;
                     at = [tip.at[0] + off[0] * r - tip.dir[0] * back, tip.at[1] + off[1] * r - tip.dir[1] * back];
                 }
                 flowers.push({
@@ -354,7 +286,7 @@ export function generateBough(spec: BoughSpec): Bough {
                     y: n1(at[1]),
                     size: n1(f === 0 ? 14 + rand() * 2 : 9 + rand() * 5),
                     rot: Math.round(rand() * 72),
-                    at: spec.bloom === "tip" ? Math.round(tip.ready) + f * 40 : BLOOM_AT + rank * 90 + f * 60,
+                    at: BLOOM_AT + rank * 90 + f * 60,
                 });
             }
         });

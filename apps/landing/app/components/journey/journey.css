@@ -357,14 +357,9 @@
     display: none;
 }
 
-.seg-grow,
-.seg-grows {
+.seg-grow {
     stroke-dasharray: 1 2;
     stroke-dashoffset: 0;
-}
-
-.seg-gutter {
-    transform-origin: 0 0;
 }
 
 .seg-bud,
@@ -1280,7 +1275,7 @@
     .chapter,
     .emilie {
         --bough-crossing: calc((100cqw - 3.625rem) / 2);
-        --reveal-from: calc(12vh + var(--bough-crossing) - 4rem);
+        --reveal-from: calc(20vh + var(--bough-crossing) - 4rem);
         padding-top: calc(var(--bough-crossing) + 0.625rem);
     }
 
@@ -1429,17 +1424,17 @@
             animation-timeline: --prelude-text;
             animation-range: entry 80% entry 100%;
         }
-        .bough-crossing :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower, .seg-ember) {
+        .bough-crossing :is(.seg-grow, .seg-bud, .seg-flower) {
             animation-timeline: --crossing;
-            animation-range: cover calc(22vh + var(--t0) * (100% - 100vh)) cover calc(22vh + var(--t1) * (100% - 100vh));
+            animation-range: cover calc(14vh + var(--t0) * (100% - 86vh)) cover calc(14vh + var(--t1) * (100% - 86vh));
         }
     }
 
     @supports not (animation-timeline: view()) {
-        .journey.is-live .jsec .bough-crossing :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower) {
+        .journey.is-live .jsec .bough-crossing :is(.seg-grow, .seg-bud, .seg-flower) {
             animation-play-state: paused;
         }
-        .journey.is-live .jsec .bough-crossing.is-grown :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower) {
+        .journey.is-live .jsec .bough-crossing.is-grown :is(.seg-grow, .seg-bud, .seg-flower) {
             animation-play-state: running;
         }
     }
@@ -1526,17 +1521,11 @@
         animation-range: cover 0% cover 14%;
     }
 
-    .seg-grow,
-    .seg-grows,
-    .seg-gutter {
+    .seg-grow {
         animation: var(--hero-still, hero-grow linear both);
         animation-timeline: --seg;
         animation-range: cover calc(var(--front) + var(--t0) * (100% - 100vh)) cover
             calc(var(--front) + var(--t1) * (100% - 100vh));
-    }
-
-    .seg-gutter {
-        animation-name: var(--hero-still, journey-gutter);
     }
 
     .seg-bud,
@@ -1645,22 +1634,18 @@
 }
 
 @supports not (animation-timeline: view()) {
-    .journey.is-live :is(.seg-grow, .seg-grows) {
+    .journey.is-live .seg-grow {
         animation: var(
             --hero-still,
             hero-grow calc((var(--t1) - var(--t0)) * 2.4s) var(--ease-out-quart) calc(var(--t0) * 2.4s) both paused
         );
     }
 
-    .journey.is-live .seg-gutter {
-        animation: var(--hero-still, journey-gutter 2.4s var(--ease-out-quart) both paused);
-    }
-
     .journey.is-live :is(.seg-bud, .seg-flower) {
         animation: var(--hero-still, hero-pop 350ms var(--ease-out-bloom) calc(var(--t0) * 2.4s) both paused);
     }
 
-    .journey.is-live .is-grown :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower) {
+    .journey.is-live .is-grown :is(.seg-grow, .seg-bud, .seg-flower) {
         animation-play-state: running;
     }
 }
@@ -1712,12 +1697,6 @@
 @keyframes journey-dim {
     from {
         opacity: 0;
-    }
-}
-
-@keyframes journey-gutter {
-    from {
-        transform: scaleY(0);
     }
 }
 

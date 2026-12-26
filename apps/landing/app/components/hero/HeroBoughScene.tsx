@@ -171,7 +171,7 @@ const BOUGHS = Object.fromEntries(Object.entries(SPECS).map(([name, spec]) => [n
 >;
 
 const PETAL = "M0,0C-6.5,-3.5 -8,-13 0,-18C8,-13 6.5,-3.5 0,0Z";
-export const HEART = [0, 0.4, 0.45, 0.55, 0.6];
+const HEART = [0, 0.4, 0.45, 0.55, 0.6];
 
 const timing = (limb: Limb) => cssVars({ "--start": `${limb.start}ms`, "--dur": `${limb.dur}ms` });
 const grow = (limb: Limb) => (limb.depth > 1 ? "hero-grow hero-twig" : "hero-grow");

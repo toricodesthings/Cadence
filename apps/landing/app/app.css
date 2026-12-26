@@ -280,10 +280,26 @@
     --hero-crest-line: color-mix(in srgb, var(--accent-ember) 42%, transparent);
 }
 
-.hero:not(.lost) .hero-bough > svg:last-of-type > g:is(:nth-of-type(5n + 1), :nth-of-type(5n + 2)) .hero-flower,
-.finale-crown .bough-seg > g:is(:nth-of-type(5n + 1), :nth-of-type(5n + 2)) .seg-flower {
+.hero:not(.lost) .hero-bough > svg:last-of-type > g:is(:nth-of-type(5n + 1), :nth-of-type(5n + 2)) .hero-flower {
     --hero-petal: color-mix(in srgb, var(--palette-rose) 48%, var(--color-twilight-text));
     --hero-petal-shade: color-mix(in srgb, var(--color-personal) 72%, var(--hero-bark));
+}
+
+.finale-crown {
+    --crown-rose: 58%;
+    --hero-petal-shade: color-mix(in srgb, var(--color-personal) 62%, var(--hero-wood-lit));
+}
+
+.finale-crown .seg-flower {
+    --hero-petal: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--palette-rose) var(--crown-rose), var(--accent-ember)) 46%,
+        var(--color-twilight-text)
+    );
+}
+
+.finale-crown .bough-seg > g:is(:nth-of-type(5n + 1), :nth-of-type(5n + 2)) .seg-flower {
+    --crown-rose: 82%;
 }
 
 :root {
