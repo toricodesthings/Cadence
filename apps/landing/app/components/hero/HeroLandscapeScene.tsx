@@ -406,7 +406,14 @@ export function Relief({
 
 export function Contact({ id, land }: { id: string; land: readonly Ridge[] }) {
     return (
-        <g fill="none" stroke="var(--color-twilight-void)" strokeOpacity=".042" strokeWidth="44">
+        <g
+            fill="none"
+            stroke="var(--color-twilight-void)"
+            strokeOpacity=".12"
+            strokeWidth="44"
+            strokeLinecap="square"
+            opacity=".42"
+        >
             <path id={id} d={land.map(({ top }) => top).join("")} />
             {[34, 25, 17, 10, 4].map((width) => (
                 <use key={width} href={`#${id}`} strokeWidth={width} />
