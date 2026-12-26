@@ -1,0 +1,119 @@
+.land-scene {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: max(100%, calc(var(--land-h) * 6.4));
+    aspect-ratio: 1920 / 300;
+    translate: calc(var(--land-shift, 0%) - 50%) 0;
+}
+
+.land-life,
+.land-scene svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.land-life.is-mirrored {
+    transform: scaleX(-1);
+}
+
+.land-scene .town-gleam {
+    top: auto;
+    height: 50%;
+    animation: var(
+        --hero-still,
+        town-shimmer calc(2.6s + var(--k) * 0.9s) var(--ease-sine) infinite alternate both var(--hero-loop, running)
+    );
+}
+
+.town-smoke {
+    position: absolute;
+    left: var(--x);
+    bottom: var(--b);
+    width: 0.8%;
+    margin-left: -0.4%;
+    transform-origin: bottom;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--hero-land-haze) 70%, var(--hero-lamp)),
+        transparent 72%
+    );
+    opacity: 0;
+    animation: var(
+        --hero-still,
+        town-smoke calc(7s + var(--k) * 0.8s) linear calc(var(--k) * -3.3s) infinite both var(--hero-loop, running)
+    );
+}
+
+.town-boat {
+    position: absolute;
+    left: var(--x);
+    bottom: var(--b);
+    width: var(--w);
+    aspect-ratio: 60 / 50;
+    margin-left: calc(var(--w) / -2);
+    will-change: transform;
+    animation: var(
+        --hero-still,
+        town-drift calc(38s + var(--k) * 14s) var(--ease-sine) calc(var(--k) * -19s) infinite alternate both
+            var(--hero-loop, running)
+    );
+}
+
+.hero-lanterns {
+    z-index: 0;
+    animation: var(
+        --hero-still,
+        hero-fade calc(1200ms * var(--hero-dur-scale)) var(--ease-out-quart) calc(1500ms * var(--hero-dur-scale))
+            backwards
+    );
+}
+.hero-lanterns.drift-lantern > span {
+    --hero-lamp: color-mix(in srgb, var(--accent-ember) 62%, var(--hero-bark));
+    animation-duration: calc(var(--dur) * 1.35), 9s;
+}
+
+@media (max-aspect-ratio: 4/5), (max-width: 1023px) {
+    .hero-lanterns {
+        display: none;
+    }
+}
+
+@keyframes town-shimmer {
+    from {
+        opacity: 0.5;
+    }
+}
+
+@keyframes town-drift {
+    from {
+        translate: -22% 0;
+    }
+    50% {
+        translate: 0 -0.8%;
+    }
+    to {
+        translate: 22% 0;
+    }
+}
+
+@keyframes town-smoke {
+    0% {
+        translate: 0 0;
+        scale: 0.5;
+        opacity: 0;
+    }
+    25% {
+        opacity: 0.6;
+    }
+    100% {
+        translate: 150% -460%;
+        scale: 2;
+        opacity: 0;
+    }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+import { Drift } from "~/components/journey/Drift";
 import { cssVars } from "~/lib/geometry";
 import { INTRO_KEY, onIntroStart, releaseIntro, startIntro } from "~/lib/intro";
 import { watchViewport } from "~/lib/viewport";
@@ -168,6 +169,7 @@ export function Hero() {
     return (
         <section ref={ref} className="hero" aria-labelledby="hero-title">
             <HeroSky />
+            <Drift kind="lantern" count={4} className="hero-lanterns" />
             <HeroLandscape />
             <div className="hero-boughs" aria-hidden="true">
                 <HeroBough name="l" className="hero-bough-l" depth={10} />

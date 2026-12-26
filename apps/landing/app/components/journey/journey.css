@@ -1276,98 +1276,11 @@
 
 .finale-land {
     position: relative;
-    height: var(--land-height);
+    --land-h: var(--land-height);
+    height: var(--land-h);
     margin-top: -1rem;
     pointer-events: none;
     view-timeline: --land block;
-}
-
-.finale-land-scene {
-    position: absolute;
-    left: 50%;
-    width: max(100%, calc(var(--land-height) * 6.4));
-    height: 100%;
-    translate: -50% 0;
-}
-
-.finale-land-scene > svg,
-.fl-reflect,
-.fl-boat,
-.fl-bulbs,
-.fl-smoke,
-.fl-reflect > svg,
-.fl-boat > svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-}
-
-.fl-shimmer {
-    animation: var(
-        --hero-still,
-        fl-shimmer calc(2.6s + var(--k) * 0.9s) var(--ease-sine) infinite alternate both var(--hero-loop, running)
-    );
-}
-
-.fl-bulbs > span {
-    position: absolute;
-    left: calc(50% + var(--dx));
-    bottom: var(--b);
-    width: 0.55%;
-    aspect-ratio: 1;
-    translate: -50% 50%;
-    border-radius: 50%;
-    background: radial-gradient(
-        circle,
-        color-mix(in srgb, var(--hero-lamp) 60%, white) 0 14%,
-        color-mix(in srgb, var(--hero-lamp) 45%, transparent) 30%,
-        transparent 70%
-    );
-    animation: var(
-        --hero-still,
-        fl-bulb calc(3.4s + var(--k) * 0.7s) var(--ease-sine) calc(var(--k) * -0.9s) infinite alternate both
-            var(--hero-loop, running)
-    );
-}
-
-.fl-boat {
-    will-change: transform;
-    animation: var(
-        --hero-still,
-        fl-drift var(--dur) var(--ease-sine) var(--delay) infinite alternate both var(--hero-loop, running)
-    );
-}
-
-.fl-boat-near {
-    --dur: 38s;
-    --delay: 0s;
-}
-.fl-boat-far {
-    --dur: 52s;
-    --delay: -19s;
-}
-
-.fl-smoke > span {
-    position: absolute;
-    left: calc(50% + var(--dx));
-    bottom: var(--b);
-    width: 1%;
-    margin-left: -0.5%;
-    transform-origin: bottom;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(
-        circle,
-        color-mix(in srgb, var(--hero-land-haze) 70%, var(--hero-lamp)),
-        transparent 72%
-    );
-    opacity: 0;
-    animation: var(
-        --hero-still,
-        fl-smoke calc(7s + var(--k) * 0.8s) linear calc(var(--k) * -2.1s) infinite both var(--hero-loop, running)
-    );
 }
 
 @media (max-width: 1023px), (max-aspect-ratio: 4/5) {
@@ -1629,8 +1542,8 @@
     .finale-stage {
         margin-top: 0;
     }
-    .finale-land-scene {
-        translate: -58% 0;
+    .finale-land {
+        --land-shift: -8%;
     }
     .finale-moon {
         bottom: calc(var(--land-height) + 0.5rem);
@@ -2031,51 +1944,5 @@
     to {
         opacity: 1;
         transform: scale(1.06);
-    }
-}
-
-@keyframes fl-shimmer {
-    from {
-        opacity: 0.35;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes fl-bulb {
-    from {
-        opacity: 0.55;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes fl-drift {
-    from {
-        translate: -0.7% 0;
-    }
-    50% {
-        translate: 0 -0.12%;
-    }
-    to {
-        translate: 0.7% 0;
-    }
-}
-
-@keyframes fl-smoke {
-    0% {
-        translate: 0 0;
-        scale: 0.5;
-        opacity: 0;
-    }
-    25% {
-        opacity: 0.6;
-    }
-    100% {
-        translate: 150% -460%;
-        scale: 2;
-        opacity: 0;
     }
 }

@@ -12,9 +12,16 @@ const SET: Record<DriftKind, { count: number; dur: readonly [number, number]; se
     fall: { count: 14, dur: [24, 40], seed: 53 },
 };
 
-export function Drift({ kind, className }: { kind: DriftKind; className?: string }) {
+export function Drift({
+    kind,
+    count = SET[kind].count,
+    className,
+}: {
+    kind: DriftKind;
+    count?: number;
+    className?: string;
+}) {
     const {
-        count,
         dur: [d0, d1],
         seed,
         flank,

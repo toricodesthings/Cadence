@@ -11,10 +11,16 @@ export interface Ridge {
     keys: readonly Pt[];
     line: readonly Pt[];
     top: string;
+    foot: string;
 }
 
-export const ridge = (keys: readonly Pt[]): Ridge => ({ keys, line: smoothThrough(keys, 10), top: smoothPath(keys) });
-export const ridgeFill = ({ keys, top }: Ridge) => `${top}V${LAND_H + 2}H${keys[0][0]}Z`;
+export const ridge = (keys: readonly Pt[], shore?: readonly Pt[]): Ridge => ({
+    keys,
+    line: smoothThrough(keys, 10),
+    top: smoothPath(keys),
+    foot: shore ? smoothPath(shore).replace("M", "L") : `V${LAND_H + 2}H${keys[0][0]}`,
+});
+export const ridgeFill = ({ top, foot }: Ridge) => `${top}${foot}Z`;
 
 export const num = (v: number) => String(n1(v)).replace(/^(-?)0\./, "$1.");
 export const pair = (x: number, y: number) => {

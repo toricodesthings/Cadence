@@ -2,6 +2,7 @@
 @import "@fontsource-variable/sora";
 @import "@fontsource-variable/outfit";
 @import "./components/hero/hero.css";
+@import "./components/hero/town.css";
 @import "./components/journey/journey.css";
 @import "./components/cloud-pass.css";
 

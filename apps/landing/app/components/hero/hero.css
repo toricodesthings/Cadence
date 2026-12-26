@@ -86,16 +86,9 @@
     left: -8px;
     bottom: 0;
     width: calc(100% + 16px);
-    height: min(15.6vw, 33svh);
+    --land-h: min(15.6vw, 33svh);
+    height: var(--land-h);
     pointer-events: none;
-}
-
-.hero-land > svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
 }
 
 .hero-land-rim,
@@ -971,10 +964,8 @@
         padding-block: 8rem 3.5rem;
     }
     .hero-land {
-        height: clamp(110px, 26svh, 380px);
-    }
-    .hero-hamlet {
-        transform: translateY(22px);
+        --land-h: clamp(110px, 26svh, 380px);
+        --land-shift: 7.6%;
     }
     .hero-comet-a {
         --x: 1185;
@@ -989,7 +980,7 @@
 
 @media (max-width: 430px) and (orientation: portrait) {
     .hero-land {
-        height: clamp(100px, 22svh, 380px);
+        --land-h: clamp(100px, 22svh, 380px);
     }
     .hero-divider-crest {
         width: 4.875rem;
@@ -1014,7 +1005,7 @@
         padding-block: 9rem 3rem;
     }
     .hero-land {
-        height: clamp(90px, 18svh, 320px);
+        --land-h: clamp(90px, 18svh, 320px);
     }
 }
 
@@ -1048,7 +1039,7 @@
         top: 5.25rem;
     }
     .hero-land {
-        height: min(15.6vw, 22svh);
+        --land-h: min(15.6vw, 22svh);
     }
 }
 
