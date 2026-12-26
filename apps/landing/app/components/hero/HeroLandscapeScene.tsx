@@ -2,9 +2,9 @@ import { grove, plant, scatter } from "~/lib/flora";
 import { cssVars } from "~/lib/geometry";
 import { folds, LAND_H as H, LAND_W as W, litEdges, ridge, ridgeFill } from "~/lib/terrain";
 
-import { BAND, FOCAL, Grad, Mist, Nursery, Relief, Contact, Trees } from "./LandKit";
+import { BAND, FOCAL, Grad, Mirror, Mist, Nursery, Relief, Contact, Trees } from "./LandKit";
 import { Massifs, SHRINE_LIGHT } from "./Massifs";
-import { Boat, DISTRICT_IDS, LampDefs, TownDefs, TownLife } from "./TownScene";
+import { Boat, DISTRICT_IDS, HORIZON, LampDefs, TownDefs, TownLife } from "./TownScene";
 
 const FAR = ridge([
     [0, 136],
@@ -50,12 +50,7 @@ const MID_TREES = plant(
     scatter(MID.line, 300, 480, 5, 12, { seed: 61 }),
     scatter(MID.line, 1020, 1280, 7, 12, { seed: 67 }),
 );
-const WATER = 212;
-const MID_FOLDS = folds(MID.line, 90, 34, 1, 5, WATER);
-const GLITTER = "M862 216.5H916M884 219.5H944M850 222.5H888M905 225.5H932";
-const RIPPLES = "M800 232H880M1010 238H1100M846 252H920M1030 262H1130M800 284H900M1000 290H1090";
-const MOONPATH = "M398 272H438M406 277H430M392 282H446M402 288H434M394 294H450";
-
+const MID_FOLDS = folds(MID.line, 90, 34, 1, 5, HORIZON);
 export function LandLayers() {
     return (
         <div className="land-scene">
@@ -77,7 +72,7 @@ export function LandLayers() {
                 <Massifs id="hl" rim="hero-land-rim" />
                 <ellipse cx="430" cy="128" rx="330" ry="58" fill="url(#hl-moonwash)" />
 
-                <path d={ridgeFill(FAR)} fill="url(#hl-far)" />
+                <path id="hl-far-land" d={ridgeFill(FAR)} fill="url(#hl-far)" />
                 <Relief id="hl-far-r" land={[FAR]} moon={1} />
                 <path
                     className="hero-land-rim"
@@ -92,7 +87,7 @@ export function LandLayers() {
                 <rect y="124" width={W} height="80" fill="url(#hl-mist)" />
 
                 <Contact id="hl-mid-ao" land={[MID]} />
-                <path d={ridgeFill(MID)} fill="url(#hl-mid)" />
+                <path id="hl-mid-land" d={ridgeFill(MID)} fill="url(#hl-mid)" />
                 <Relief id="hl-mid-r" land={[MID]} moon={1} />
                 <path d={MID_FOLDS} fill="var(--color-twilight-void)" opacity=".16" />
                 <path
@@ -104,26 +99,18 @@ export function LandLayers() {
                     strokeLinecap="round"
                     opacity=".14"
                 />
-                <Trees id="hl-mid-foot" flora={MID_TREES} tone="mid" moon={1} />
+                <g id="hl-mid-trees">
+                    <Trees id="hl-mid-foot" flora={MID_TREES} tone="mid" moon={1} />
+                </g>
                 <rect y="176" width={W} height="60" fill="url(#hl-mist)" opacity=".5" />
 
-                <rect y={WATER} width={W} height={H - WATER + 2} fill="url(#hl-lake)" />
-                <path
-                    className="hero-land-rim"
-                    d={GLITTER + MOONPATH}
-                    stroke="var(--hero-moon)"
-                    strokeWidth="1"
-                    strokeLinecap="round"
-                    opacity=".4"
-                />
-                <path
-                    className="hero-land-rim"
-                    d={RIPPLES}
-                    stroke="var(--hero-land-rim)"
-                    strokeWidth=".8"
-                    strokeLinecap="round"
-                    opacity=".16"
-                />
+                <rect y={HORIZON} width={W} height={H - HORIZON + 2} fill="url(#hl-lake)" />
+                <Mirror id="hl-lake-m" y={HORIZON} squash={0.5} strength={0.6}>
+                    <use href="#hl-peaks" />
+                    <use href="#hl-far-land" />
+                    <use href="#hl-mid-land" />
+                    <use href="#hl-mid-trees" />
+                </Mirror>
                 <use href="#hl-town" />
             </svg>
 
@@ -148,8 +135,8 @@ export function LandLayers() {
             </svg>
 
             <div className="land-life hero-land-glow">
-                <TownLife />
-                <Boat x={1118} y={243} s={0.8} k={0} />
+                <TownLife id="hl" />
+                <Boat id="hl" x={1118} y={243} s={0.8} k={0} />
             </div>
         </div>
     );

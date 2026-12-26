@@ -1,8 +1,9 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { SPECIES, stand, type Flora } from "~/lib/flora";
 import { cssVars } from "~/lib/geometry";
 import { LAND_H as H, LAND_W as W, ridgeFill, slopeTones, type Moon, type Ridge } from "~/lib/terrain";
+import { mirror, ripples } from "~/lib/water";
 
 export const BAND = {
     viewBox: `0 0 ${W} ${H}`,
@@ -76,6 +77,58 @@ export function Contact({ id, land }: { id: string; land: readonly Ridge[] }) {
         >
             <path id={id} d={land.map(({ top }) => top).join("")} />
             {[34, 25, 17, 10, 4].map((width) => (
+                <use key={width} href={`#${id}`} strokeWidth={width} />
+            ))}
+        </g>
+    );
+}
+
+export function Mirror({
+    id,
+    y,
+    squash,
+    strength,
+    children,
+}: {
+    id: string;
+    y: number;
+    squash: number;
+    strength: number;
+    children: ReactNode;
+}) {
+    const water = { y, width: W, height: H + 2 - y };
+    return (
+        <>
+            <clipPath id={`${id}-water`}>
+                <rect {...water} />
+            </clipPath>
+            <linearGradient id={`${id}-fresnel`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#fff" stopOpacity={strength} />
+                <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
+            <mask id={`${id}-depth`} maskUnits="userSpaceOnUse" x="0" {...water}>
+                <rect {...water} fill={`url(#${id}-fresnel)`} />
+                <path d={ripples([0, W], [y + 3, H], 44, y)} stroke="#000" strokeWidth="1.1" strokeOpacity=".45" />
+            </mask>
+            <g clipPath={`url(#${id}-water)`} mask={`url(#${id}-depth)`}>
+                <g transform={mirror(y, squash)}>{children}</g>
+            </g>
+        </>
+    );
+}
+
+export function ShoreContact({ id, d }: { id: string; d: string }) {
+    return (
+        <g
+            fill="none"
+            stroke="var(--color-twilight-void)"
+            strokeOpacity=".3"
+            strokeWidth="11"
+            strokeLinecap="round"
+            opacity=".6"
+        >
+            <path id={id} d={d} />
+            {[7, 3].map((width) => (
                 <use key={width} href={`#${id}`} strokeWidth={width} />
             ))}
         </g>
@@ -156,7 +209,19 @@ export function Ground({ d }: { d: string }) {
     );
 }
 
-export function Trees({ id, flora, tone, moon }: { id: string; flora: Flora; tone: Tone; moon: Moon }) {
+export function Trees({
+    id,
+    flora,
+    tone,
+    moon,
+    ground,
+}: {
+    id: string;
+    flora: Flora;
+    tone: Tone;
+    moon: Moon;
+    ground?: string;
+}) {
     const { shade, leaf, rim, foot } = TONES[tone];
     return (
         <>
@@ -165,7 +230,7 @@ export function Trees({ id, flora, tone, moon }: { id: string; flora: Flora; ton
                 <stop offset="1" stopColor={shade} stopOpacity="0" />
             </linearGradient>
             {flora.feet.map((d) => (
-                <path key={d} d={d} fill={`url(#${id})`} />
+                <path key={d} d={d} fill={`url(#${id})`} clipPath={ground && `url(#${ground})`} />
             ))}
             <g
                 transform={moon === -1 ? "scale(-1 1)" : undefined}

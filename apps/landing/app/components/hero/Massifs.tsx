@@ -127,8 +127,10 @@ export function Massifs({ id, rim, flip, cloud = 1 }: { id: string; rim?: string
             </defs>
             <path d={ridgeFill(GHOST)} fill={`url(#${id}-ghost)`} opacity=".5" filter={`url(#${id}-soft)`} />
             <g filter={`url(#${id}-soft)`}>
-                <path d={PEAKS_FILL} fill={`url(#${id}-distant)`} />
-                <path d={PEAKS_SHADE} fill={`url(#${id}-shade)`} />
+                <g id={`${id}-peaks`}>
+                    <path d={PEAKS_FILL} fill={`url(#${id}-distant)`} />
+                    <path d={PEAKS_SHADE} fill={`url(#${id}-shade)`} />
+                </g>
                 <path className={rim} d={PEAKS_LIT} fill={`url(#${id}-lit)`} />
                 <path d={ROCK.cracks} fill={`url(#${id}-shade)`} />
                 <path className={rim} d={ROCK.ledges} fill={`url(#${id}-lit)`} />

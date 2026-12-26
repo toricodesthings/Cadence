@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - The landing page mountains and hills now have carved rock, soft moonlit slopes and foreground reeds.
 - The landing page villages now have curved, moonlit roofs, and the trees have layered leaves and soft shadows.
 - The landing page now opens and closes on one lakeside town at night, with softer moonlit clouds into the app.
+- The landing page lake now mirrors the mountains, trees and houses, with rippled lantern and moon light.
 
 ## [3.2.3] - 2026-12-25
 

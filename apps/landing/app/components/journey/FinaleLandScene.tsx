@@ -1,4 +1,4 @@
-import { BAND, Contact, Grad, Mist, Relief, Trees } from "~/components/hero/LandKit";
+import { BAND, Contact, Grad, Mirror, Mist, Relief, Trees } from "~/components/hero/LandKit";
 import { Massifs, SHRINE_LIGHT } from "~/components/hero/Massifs";
 import { Boat, DISTRICT_IDS, TownLife } from "~/components/hero/TownScene";
 import { grove, plant, scatter } from "~/lib/flora";
@@ -90,7 +90,7 @@ export function FinaleLandScene() {
 
                 <Massifs id="fl" flip cloud={0.6} />
                 <ellipse cx="1500" cy="130" rx="320" ry="56" fill="url(#fl-moonwash)" />
-                <path d={ridgeFill(FAR)} fill="url(#fl-far)" />
+                <path id="fl-far-land" d={ridgeFill(FAR)} fill="url(#fl-far)" />
                 <Relief id="fl-far-r" land={[FAR]} moon={-1} depth={0.7} />
                 <path
                     d={FAR_RIM}
@@ -104,12 +104,22 @@ export function FinaleLandScene() {
                 <rect y="132" width={W} height="70" fill="url(#fl-mist)" opacity=".55" />
 
                 <Contact id="fl-mid-ao" land={[MID_W, MID_E]} />
-                <path d={ridgeFill(MID_W) + ridgeFill(MID_E)} fill="url(#fl-mid)" />
+                <path id="fl-mid-land" d={ridgeFill(MID_W) + ridgeFill(MID_E)} fill="url(#fl-mid)" />
                 <Relief id="fl-mid-r" land={[MID_W, MID_E]} moon={-1} depth={0.6} />
                 <path d={MID_FOLDS} fill="var(--color-twilight-void)" opacity=".16" />
 
-                <Trees id="fl-mid-foot" flora={MID_TREES} tone="mid" moon={MOON} />
+                <g id="fl-mid-trees">
+                    <Trees id="fl-mid-foot" flora={MID_TREES} tone="mid" moon={MOON} />
+                </g>
                 <rect y={WATER} width={W} height={H - WATER + 2} fill="url(#fl-lake)" />
+                <Mirror id="fl-lake-m" y={WATER} squash={0.5} strength={0.6}>
+                    <g transform={MIRROR}>
+                        <use href="#fl-peaks" />
+                    </g>
+                    <use href="#fl-far-land" />
+                    <use href="#fl-mid-land" />
+                    <use href="#fl-mid-trees" />
+                </Mirror>
                 <ellipse cx="1000" cy={WATER + 6} rx="380" ry="12" fill="url(#fl-dawn)" />
                 <ellipse
                     cx="980"
@@ -120,22 +130,6 @@ export function FinaleLandScene() {
                     opacity=".1"
                     filter="url(#fl-cloud)"
                 />
-                <path
-                    d={`M660,${WATER + 14}H880M1040,${WATER + 20}H1300M760,${WATER + 30}H960M1110,${WATER + 42}H1250M880,260H985M1045,272H1160M810,283H925`}
-                    stroke="var(--hero-land-rim)"
-                    strokeWidth=".8"
-                    strokeLinecap="round"
-                    opacity=".2"
-                />
-
-                <path
-                    d="M1088,213.5H1132M1150,215.5H1206M1112,217.5H1168M1196,212.5H1232"
-                    stroke="var(--hero-moon)"
-                    strokeWidth="1"
-                    strokeLinecap="round"
-                    opacity=".4"
-                />
-
                 <use href="#hl-town" transform={MIRROR} />
             </svg>
 
@@ -153,12 +147,12 @@ export function FinaleLandScene() {
                 </g>
             </svg>
 
-            {BOATS.map((boat, k) => (
-                <Boat key={boat.x} {...boat} k={k} />
-            ))}
             <div className="land-life is-mirrored">
-                <TownLife />
+                <TownLife id="fl" />
             </div>
+            {BOATS.map((boat, k) => (
+                <Boat key={boat.x} id="fl" {...boat} k={k} />
+            ))}
         </div>
     );
 }

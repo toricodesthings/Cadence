@@ -1,11 +1,19 @@
+import { Fragment } from "react";
+
 import { grove, plant, scatter } from "~/lib/flora";
 import { cssVars, n1, pt, yAt, type Pt } from "~/lib/geometry";
 import { house, type House, type Pane, type Plan } from "~/lib/house";
-import { folds, LAND_H as H, LAND_W as W, reeds, ridge, ridgeFill } from "~/lib/terrain";
+import { folds, LAND_H as H, LAND_W as W, reeds, ridge, ridgeFill, type Ridge } from "~/lib/terrain";
+import { lightColumn, ripples } from "~/lib/water";
 
-import { BAND, blend, Contact, Grad, Ground, Reeds, Relief, Trees } from "./LandKit";
+import { BAND, blend, Contact, Grad, Ground, Mirror, Reeds, Relief, ShoreContact, Trees } from "./LandKit";
 
-const WEST = ridge(
+interface Bank extends Ridge {
+    shore: readonly Pt[];
+}
+const bank = (keys: readonly Pt[], shore: readonly Pt[]): Bank => ({ ...ridge(keys, shore), shore });
+
+const WEST = bank(
     [
         [0, 222],
         [140, 213],
@@ -25,7 +33,7 @@ const WEST = ridge(
         [0, 264],
     ],
 );
-const EAST = ridge(
+const EAST = bank(
     [
         [1156, 262],
         [1196, 248],
@@ -59,9 +67,10 @@ const CAPE_E = ridge([
 const BANKS = [WEST, EAST];
 const CAPES = [CAPE_W, CAPE_E];
 
-const cluster = (bank: typeof WEST, cx: number, plans: readonly Plan[]): House[] =>
-    plans.map((plan) => house(bank.line, { ...plan, x: cx + plan.x }));
+const cluster = (land: Ridge, cx: number, plans: readonly Plan[]): House[] =>
+    plans.map((plan) => house(land.line, { ...plan, x: cx + plan.x }));
 
+export const HORIZON = 212;
 const SHORE = 262;
 const QUAY = 594;
 const EDGE = 312;
@@ -167,7 +176,7 @@ interface Wire {
     sag: number;
     count: number;
 }
-const hang = (bank: typeof WEST, x: number, up: number): Pt => [x, yAt(bank.line, x) + 6 - up];
+const hang = (land: Ridge, x: number, up: number): Pt => [x, yAt(land.line, x) + 6 - up];
 const WIRES: readonly Wire[] = [
     { a: hang(WEST, QUAY - 90, 45), b: hang(WEST, QUAY - 25, 78), sag: 6, count: 4 },
     { a: hang(EAST, MARKET + 63, 75), b: hang(EAST, MARKET + 123, 32), sag: 5, count: 4 },
@@ -181,15 +190,14 @@ const WIRE_D = WIRES.map(
 ).join("");
 const BULBS = WIRES.flatMap((w) => Array.from({ length: w.count }, (_, i) => along(w, (i + 1) / (w.count + 1))));
 
-const GLEAMS: readonly (readonly [x: number, y: number, len: number])[] = [
-    [306, 265, 16],
-    [QUAY - 68, 268, 12],
-    [QUAY + 4, 268, 24],
-    [QUAY + 76, 267, 18],
-    [MARKET - 33, 268, 20],
-    [MARKET + 30, 268, 24],
-    [MARKET + 79, 266, 16],
-];
+const shoreAt = (x: number) => {
+    const near = BANKS.find(({ keys }) => x >= keys[0][0] && x <= keys[keys.length - 1][0]);
+    return near && yAt([...near.shore].reverse(), x);
+};
+const SHORE_D =
+    BANKS.map(({ foot }) => foot.replace("L", "M")).join("") +
+    CAPES.map(({ top }) => top).join("") +
+    `M${PIER.x0} 294H${PIER.x1}`;
 
 const paneAt = ({ x, y, size, side }: Pane) =>
     side ? `matrix(${n1(size * 0.62)} ${n1(-size * 0.31)} 0 ${size} ${x} ${y})` : `translate(${x} ${y})scale(${size})`;
@@ -263,9 +271,21 @@ export function TownDefs() {
                 ))}
             </g>
             <g id="hl-town">
-                <use href="#hl-houses" transform={`matrix(1 0 0 -1 0 ${SHORE * 2})`} opacity=".2" />
-                <Contact id="hl-bank-ao" land={BANKS} />
-                <path d={BANKS.map(ridgeFill).join("")} fill="url(#hl-near)" />
+                <Mirror id="hl-shore" y={SHORE} squash={0.6} strength={0.7}>
+                    <use href="#hl-houses" />
+                    <use href="#hl-ashore" />
+                </Mirror>
+                <clipPath id="hl-dry">
+                    <rect width={W} height={HORIZON} />
+                </clipPath>
+                <g clipPath="url(#hl-dry)">
+                    <Contact id="hl-bank-ao" land={BANKS} />
+                </g>
+                <ShoreContact id="hl-shore-ao" d={SHORE_D} />
+                <clipPath id="hl-bank">
+                    <path id="hl-bank-land" d={BANKS.map(ridgeFill).join("")} />
+                </clipPath>
+                <use href="#hl-bank-land" fill="url(#hl-near)" />
                 <path
                     d={BANKS.map(({ foot }) => foot.replace("L", "M")).join("")}
                     fill="none"
@@ -274,7 +294,7 @@ export function TownDefs() {
                     opacity=".28"
                 />
                 <Relief id="hl-bank-r" land={BANKS} moon={1} depth={0.35} />
-                <path d={FOLDS} fill="var(--color-twilight-void)" opacity=".3" />
+                <path d={FOLDS} fill="var(--color-twilight-void)" opacity=".3" clipPath="url(#hl-bank)" />
                 <Trees id="hl-behind-foot" flora={BEHIND} tone="terrace" moon={1} />
                 {[
                     [QUAY, 250, 190, 44],
@@ -292,7 +312,9 @@ export function TownDefs() {
                     strokeLinecap="round"
                     opacity=".16"
                 />
-                <Trees id="hl-ashore-foot" flora={ASHORE} tone="terrace" moon={1} />
+                <g id="hl-ashore">
+                    <Trees id="hl-ashore-foot" flora={ASHORE} tone="terrace" moon={1} ground="hl-bank" />
+                </g>
                 <path d={WIRE_D} fill="none" stroke="var(--color-twilight-void)" strokeWidth=".9" />
                 <path d={PIER_D} fill={blend("--hero-wood-lit", 48, "--color-twilight-void")} />
                 <path d={PLANKS} stroke="var(--color-twilight-void)" strokeWidth=".8" />
@@ -333,6 +355,12 @@ export function LampDefs() {
                 <circle r="5.5" fill="url(#hl-lamp)" />
                 <circle r="1" fill="var(--hero-lamp)" />
             </g>
+            {MOONLIGHT.map((sheen, k) => (
+                <Fragment key={sheen}>
+                    <path id={`hl-gleam${k}`} d={GLEAMS.filter((_, i) => i % 2 === k).join("")} />
+                    <path id={`hl-sheen${k}`} d={sheen} />
+                </Fragment>
+            ))}
             <g id="hl-pane">
                 <circle r="2.2" fill="url(#hl-lamp)" />
                 <path d={PANE} fill={blend("--hero-lamp", 74, "--hero-wood-lit")} />
@@ -357,10 +385,64 @@ const spot = (x: number, y: number, k: number) => ({
     "--k": k,
 });
 
+const columnsUnder = (lights: readonly number[], width: number, reach: number) => {
+    const groups: number[][] = [];
+    for (const x of [...lights].sort((a, b) => a - b)) {
+        const last = groups.at(-1);
+        if (last && x - last[last.length - 1] < 17) last.push(x);
+        else groups.push([x]);
+    }
+    return groups.flatMap((xs) => {
+        const x = (xs[0] + xs[xs.length - 1]) / 2;
+        const y = shoreAt(x);
+        const overPier = x > PIER.x0 - 6 && x < PIER.x1 + 6;
+        return y
+            ? lightColumn({
+                  x,
+                  y: y + 1,
+                  reach,
+                  width: width + xs.length,
+                  seed: Math.round(x),
+                  behind: overPier ? [PIER.y - 1, PIER.y + 5] : undefined,
+              })
+            : [];
+    });
+};
+const GLEAMS = [
+    ...columnsUnder(
+        LIT.map(({ x }) => x),
+        4.5,
+        34,
+    ),
+    ...columnsUnder(
+        LAMPS.map(([x]) => x),
+        3.5,
+        24,
+    ),
+    ...columnsUnder(
+        BULBS.map(([x]) => x),
+        2,
+        12,
+    ),
+];
+const MOONLIGHT = [
+    lightColumn({ x: 424, y: 268, reach: 34, width: 20, seed: 3 }) + ripples([840, 1010], [216, 236], 7, 4),
+    ripples([790, 1140], [220, 296], 16, 9),
+];
+
 const GLOW_TOP = 150;
 const SMOKE = HOUSES.flatMap(({ chimney }) => (chimney ? [chimney] : []));
 
-export function TownLife() {
+function Streak({ id, y, end }: { id: string; y: number; end: number }) {
+    return (
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1={y} x2="0" y2={end}>
+            <stop offset="0" stopColor="var(--hero-lamp)" stopOpacity=".62" />
+            <stop offset="1" stopColor="var(--hero-lamp)" stopOpacity=".06" />
+        </linearGradient>
+    );
+}
+
+export function TownLife({ id }: { id: string }) {
     return (
         <>
             {[0, 1].map((k) => (
@@ -369,17 +451,12 @@ export function TownLife() {
                     {...BAND}
                     viewBox={`0 ${GLOW_TOP} ${W} ${H - GLOW_TOP}`}
                     className="town-gleam"
+                    strokeLinecap="round"
                     style={cssVars({ "--k": k })}
                 >
-                    {k === 0 && (
-                        <linearGradient id="hl-streak" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0" stopColor="var(--hero-lamp)" stopOpacity=".42" />
-                            <stop offset="1" stopColor="var(--hero-lamp)" stopOpacity="0" />
-                        </linearGradient>
-                    )}
-                    {GLEAMS.filter((_, i) => i % 2 === k).map(([x, y, len]) => (
-                        <rect key={x} x={x - 1.5} y={y} width="3" height={len} rx="1.5" fill="url(#hl-streak)" />
-                    ))}
+                    <Streak id={`${id}-streak${k}`} y={SHORE} end={H} />
+                    <use href={`#hl-gleam${k}`} stroke={`url(#${id}-streak${k})`} strokeWidth="1.3" />
+                    <use href={`#hl-sheen${k}`} stroke="var(--hero-moon)" strokeWidth=".9" opacity={k ? 0.16 : 0.42} />
                     {BULBS.filter((_, i) => i % 2 === k).map(([x, y]) => (
                         <Lamp key={x} x={x} y={y + 2} r={0.9} />
                     ))}
@@ -394,12 +471,20 @@ export function TownLife() {
     );
 }
 
-export function Boat({ x, y, s, k }: { x: number; y: number; s: number; k: number }) {
+const HULL = "M-23,0Q0,7 24,0L18,5Q0,9 -17,5Z";
+const WAKE = lightColumn({ x: 0, y: 8, reach: 22, width: 4.5, seed: 12 });
+
+export function Boat({ id, x, y, s, k }: { id: string; x: number; y: number; s: number; k: number }) {
     return (
         <div className="town-boat" style={cssVars({ ...spot(x, y + 22 * s, k), "--w": `${n1((60 * s * 100) / W)}%` })}>
             <svg viewBox="-30 -28 60 50" aria-hidden="true" focusable="false">
-                <rect x="-1.5" y="2" width="3" height="18" rx="1.5" fill="url(#hl-streak)" opacity=".7" />
-                <path d="M-23,0Q0,7 24,0L18,5Q0,9 -17,5Z" fill="var(--hero-land-near)" />
+                <Streak id={`${id}-wake${k}`} y={6} end={30} />
+                <g fill="var(--color-twilight-void)">
+                    <ellipse cy="7" rx="23" ry="3.4" opacity=".4" />
+                    <path d={HULL} transform="matrix(1 0 0 -.8 0 13)" opacity=".45" />
+                </g>
+                <path d={WAKE} stroke={`url(#${id}-wake${k})`} strokeWidth="1.3" strokeLinecap="round" />
+                <path d={HULL} fill="var(--hero-land-near)" />
                 <path d="M0,0V-10" stroke="var(--hero-land-near)" strokeWidth="1.4" />
                 <Lamp x={0} y={-10} r={1.6} />
             </svg>
