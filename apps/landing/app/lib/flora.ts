@@ -4,9 +4,8 @@ import { pair } from "./terrain";
 export interface Species {
     id: string;
     shade: string;
-    leaf: string;
-    rim: string;
     wood?: string;
+    puffs: { leaf: string; rim: string }[];
 }
 
 interface Tree {
@@ -124,8 +123,7 @@ const CROWNS: readonly { crown: readonly Pt[]; lit: readonly Pt[]; puff: readonl
 const broadleaf: Species[] = CROWNS.map(({ crown, lit, puff }, i) => ({
     id: `fo${i}`,
     shade: mass(crown),
-    leaf: mass(lit) + mass(puff),
-    rim: crescent(lit.slice(0, 4)),
+    puffs: [{ leaf: mass(lit) + mass(puff), rim: crescent(lit.slice(0, 4)) }],
 }));
 
 interface Tier {
@@ -161,10 +159,22 @@ function conifer(id: string, count: number, girth: number): Species {
         const run = out - tuck;
         return `${at([-out, y])}${q([run * 0.62, up * 0.28], [run, up], [-run * 0.18, -up * 0.72], [-run, -up])}z`;
     };
-    return { id, shade: rows.map(skirt).join(""), leaf: rows.map(lit).join(""), rim: rows.map(edge).join("") };
+    return {
+        id,
+        shade: rows.map(skirt).join(""),
+        puffs: [{ leaf: rows.map(lit).join(""), rim: rows.map(edge).join("") }],
+    };
 }
 
 const BOUGHS: readonly (readonly Pt[])[] = [
+    [
+        [-0.28, 0.74],
+        [-0.22, 0.93],
+        [0.02, 1.02],
+        [0.28, 0.9],
+        [0.3, 0.72],
+        [0.02, 0.66],
+    ],
     [
         [-0.5, 0.42],
         [-0.6, 0.6],
@@ -180,14 +190,6 @@ const BOUGHS: readonly (readonly Pt[])[] = [
         [0.5, 0.66],
         [0.54, 0.48],
         [0.34, 0.4],
-    ],
-    [
-        [-0.28, 0.74],
-        [-0.22, 0.93],
-        [0.02, 1.02],
-        [0.28, 0.9],
-        [0.3, 0.72],
-        [0.02, 0.66],
     ],
 ];
 
@@ -208,8 +210,7 @@ const focal: Species = {
         `${at([-0.12, -0.03])}${q([0.09, 0.07], [0.07, 0.28], [0, 0.24], [0.1, 0.42])}h4${q([-0.04, -0.2], [0, -0.38], [0.01, -0.22], [0.11, -0.32])}z` +
         `${at([-0.06, 0.24])}${q([-0.05, 0.18], [-0.24, 0.3])}l3 2${q([0.2, -0.09], [0.27, -0.22])}z` +
         `${at([0, 0.3])}${q([0.08, 0.14], [0.26, 0.25])}l2-2${q([-0.17, -0.13], [-0.22, -0.31])}z`,
-    leaf: BOUGHS.map(mass).join(""),
-    rim: BOUGHS.map((stops) => crescent(stops.slice(0, 4))).join(""),
+    puffs: BOUGHS.map((stops) => ({ leaf: mass(stops), rim: crescent(stops.slice(0, 4)) })),
 };
 
 export const SPECIES: readonly Species[] = [
