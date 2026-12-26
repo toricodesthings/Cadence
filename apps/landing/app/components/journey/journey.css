@@ -1713,7 +1713,7 @@
 
 @keyframes journey-ember {
     0% {
-        offset-distance: 0%;
+        offset-distance: -2%;
         opacity: 0;
     }
     6% {
