@@ -194,6 +194,7 @@
     --hero-land-rim: color-mix(in srgb, var(--accent-secondary) 70%, var(--color-twilight-text));
     --hero-land-water: color-mix(in srgb, var(--hero-land-haze) 45%, var(--hero-land-rim));
     --hero-lamp: color-mix(in srgb, var(--hero-light) 85%, white);
+    --hero-hearth: color-mix(in srgb, var(--accent-ember) 48%, var(--hero-lamp));
 }
 
 .hero:not(.lost),

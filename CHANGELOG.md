@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- The landing page valleys now hold layered mist and faint moonlight, and lit houses warm the ground around them.
+
 ## [3.2.4] - 2026-12-26
 
 A redrawn landing page: one lakeside town at night, a more natural blossom bough and roomier, more colourful text.

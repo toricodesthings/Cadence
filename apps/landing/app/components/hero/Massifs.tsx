@@ -99,6 +99,7 @@ const ROCK = strata(PEAKS, SUMMITS, 44);
 
 const SHRINE: Pt = [1534, 37];
 export const SHRINE_LIGHT: Pt = [SHRINE[0], SHRINE[1] - 4.5];
+export const SHRINE_EAVES = `M${pt(SHRINE[0] - 8, SHRINE[1] - 7.4)}q8 1.6 16 0M${pt(SHRINE[0] - 6.5, SHRINE[1] - 14.4)}q6.5 1.4 13 0`;
 
 export function Massifs({ id, rim, flip, cloud = 1 }: { id: string; rim?: string; flip?: boolean; cloud?: number }) {
     return (
@@ -120,9 +121,6 @@ export function Massifs({ id, rim, flip, cloud = 1 }: { id: string; rim?: string
                 </linearGradient>
                 <filter id={`${id}-soft`} x="-5%" y="-20%" width="110%" height="140%">
                     <feGaussianBlur stdDeviation="1" />
-                </filter>
-                <filter id={`${id}-cloud`} x="-30%" y="-200%" width="160%" height="500%">
-                    <feGaussianBlur stdDeviation="34 9" />
                 </filter>
             </defs>
             <path d={ridgeFill(GHOST)} fill={`url(#${id}-ghost)`} opacity=".5" filter={`url(#${id}-soft)`} />
@@ -152,14 +150,10 @@ export function Massifs({ id, rim, flip, cloud = 1 }: { id: string; rim?: string
                 stroke={blend("--hero-land-rim", 62, "--hero-land-distant")}
                 strokeWidth=".8"
             />
-            <g
-                filter={`url(#${id}-cloud)`}
-                fill="color-mix(in srgb, var(--hero-land-haze) 45%, var(--hero-land-distant))"
-                opacity={cloud}
-            >
-                <ellipse cx="300" cy="100" rx="270" ry="13" opacity=".34" />
-                <ellipse cx="1470" cy="92" rx="300" ry="14" opacity=".34" />
-                <ellipse cx="900" cy="118" rx="320" ry="13" opacity=".3" />
+            <g fill="url(#hl-pool)" opacity={cloud}>
+                <ellipse cx="300" cy="104" rx="350" ry="30" />
+                <ellipse cx="1470" cy="98" rx="380" ry="32" />
+                <ellipse cx="900" cy="118" rx="400" ry="28" />
             </g>
         </g>
     );

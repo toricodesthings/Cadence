@@ -1,12 +1,13 @@
 import { Fragment } from "react";
 
-import { grove, plant, scatter } from "~/lib/flora";
+import { grove, plant, scatter, SPECIES, stand } from "~/lib/flora";
 import { cssVars, n1, pt, yAt, type Pt } from "~/lib/geometry";
 import { house, type House, type Pane, type Plan } from "~/lib/house";
 import { folds, LAND_H as H, LAND_W as W, reeds, ridge, ridgeFill, type Ridge } from "~/lib/terrain";
 import { lightColumn, mirror, ripples } from "~/lib/water";
 
-import { BAND, blend, Contact, Grad, Ground, Mirror, Reeds, Relief, ShoreContact, Trees } from "./LandKit";
+import { BAND, blend, Contact, Glow, Grad, Ground, Mirror, Reeds, Relief, ShoreContact, Trees } from "./LandKit";
+import { SHRINE_EAVES, SHRINE_LIGHT } from "./Massifs";
 
 interface Bank extends Ridge {
     shore: readonly Pt[];
@@ -115,7 +116,8 @@ const [REAR, FRONT]: readonly House[][] = [
 const ROWS = [
     REAR.map((h) => ({
         ...h,
-        panes: h.panes.map((p) => ({ ...p, lit: p.lit && !FRONT.some((f) => f.hides(p)) })),
+        panes: h.panes.map((p) => ({ ...p, lit: p.lit && !FRONT.some((f) => f.hides([p.x, p.y])) })),
+        litEaves: h.litEaves.filter(({ tips }) => !FRONT.some((f) => tips.some(f.hides))),
     })),
     FRONT,
 ];
@@ -254,10 +256,6 @@ export function TownDefs() {
                 top={blend("--hero-land-mid", 80, "--hero-land-near")}
                 base={blend("--hero-land-near", 80, "--hero-land-mid")}
             />
-            <radialGradient id="hl-village">
-                <stop offset="0" stopColor="var(--hero-lamp)" stopOpacity=".2" />
-                <stop offset="1" stopColor="var(--hero-lamp)" stopOpacity="0" />
-            </radialGradient>
             <Grad
                 id="hl-lake"
                 top={blend("--hero-land-haze", 40, "--hero-land-far")}
@@ -292,16 +290,9 @@ export function TownDefs() {
                     strokeWidth=".9"
                     opacity=".28"
                 />
-                <Relief id="hl-bank-r" land={BANKS} moon={1} depth={0.35} />
+                <Relief id="hl-bank-r" land={BANKS} shape="hl-bank-land" moon={1} depth={0.35} />
                 <path d={FOLDS} fill="var(--color-twilight-void)" opacity=".3" clipPath="url(#hl-bank)" />
                 <Trees id="hl-behind-foot" flora={BEHIND} tone="terrace" moon={1} />
-                {[
-                    [QUAY, 250, 190, 44],
-                    [MARKET + 10, 250, 180, 40],
-                    [EDGE, 246, 100, 30],
-                ].map(([cx, cy, rx, ry]) => (
-                    <ellipse key={cx} cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#hl-village)" />
-                ))}
                 <use href="#hl-houses" />
                 <path
                     d={LANE_D}
@@ -342,18 +333,93 @@ const LIT = HOUSES.flatMap(({ panes }) => panes).filter(({ lit }) => lit);
 const LAMPS: readonly Pt[] = [...POSTS_LIT, PIER_POST];
 
 export const DISTRICT_IDS = DISTRICTS.map((_, i) => `hl-lit${i}`);
+export const WARM_IDS = DISTRICTS.map((_, i) => `hl-warm${i}`);
+
+const EMBER = "var(--hero-hearth)";
+const HEARTHS: readonly (readonly [x: number, y: number, rx: number, ry: number])[] = [
+    [EDGE, 244, 112, 30],
+    [QUAY, 250, 200, 40],
+    [MARKET + 10, 250, 188, 38],
+    [LANE_END, 224, 100, 20],
+];
+const SPILL_REACH = 64;
+const LIGHTS: readonly Pt[] = [...LIT.map(({ x, y }): Pt => [x, y]), ...LAMPS, ...BULBS];
+
+const CANOPY = [...BEHIND.trees, ...ASHORE.trees].flatMap((tree) => {
+    const covered = (p: Pt) => !ASHORE.trees.includes(tree) && HOUSES.some((h) => h.hides(p));
+    const crown: Pt = [tree.x, tree.b - tree.h * 0.55];
+    const away = ([x, y]: Pt) => Math.hypot(x - crown[0], y - crown[1]);
+    const [lx, ly] = LIGHTS.reduce((best, light) => (away(light) < away(best) ? light : best));
+    const side = lx < crown[0] ? 1 : -1;
+    const lip: Pt = [crown[0] - side * tree.h * 0.2, crown[1]];
+    if (away([lx, ly]) > SPILL_REACH || covered(lip)) return [];
+    const puffs = SPECIES.find(({ id }) => id === tree.id)?.puffs ?? [];
+    return puffs.map((_, i) => ({ ...tree, side, rim: `${tree.id}-r${i}` }) as const);
+});
+
+function Warmth({ id, district }: { id: string; district: number }) {
+    const [cx, cy, rx, ry] = HEARTHS[district];
+    const shore = shoreAt(cx) ?? SHORE;
+    const canopy = CANOPY.filter(({ x }) => districtOf(x) === district);
+    return (
+        <g id={id}>
+            <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="url(#hl-hearth)" />
+            <ellipse cx={cx} cy={shore} rx={n1(rx * 0.8)} ry="4" fill="url(#hl-hearth)" />
+            <path
+                d={HOUSES.flatMap(({ litEaves }) => litEaves)
+                    .filter(({ tips }) => districtOf(tips[0][0]) === district)
+                    .map(({ d }) => d)
+                    .join("")}
+                fill="none"
+                stroke={EMBER}
+                strokeWidth="1.3"
+                strokeLinecap="round"
+                opacity=".5"
+            />
+            <g opacity=".7" style={cssVars({ "--r": EMBER, "--w": EMBER })}>
+                {canopy.map(({ side, rim, ...tree }) => (
+                    <use
+                        key={`${tree.x}-${rim}`}
+                        href={`#${rim}`}
+                        transform={`${side === -1 ? "scale(-1 1)" : ""}${stand(tree, side)}`}
+                    />
+                ))}
+            </g>
+        </g>
+    );
+}
 
 export function LampDefs() {
     return (
         <>
-            <radialGradient id="hl-lamp">
-                <stop offset="0" stopColor="var(--hero-lamp)" stopOpacity=".36" />
-                <stop offset="1" stopColor="var(--hero-lamp)" stopOpacity="0" />
-            </radialGradient>
+            <Glow
+                id="hl-lamp"
+                tiers={[
+                    [0, "color-mix(in srgb, var(--hero-lamp) 70%, white)", 0.7],
+                    [0.2, "var(--hero-lamp)", 0.32],
+                    [0.5, EMBER, 0.09],
+                ]}
+            />
+            <Glow
+                id="hl-hearth"
+                tiers={[
+                    [0, EMBER, 0.34],
+                    [0.38, EMBER, 0.17],
+                    [0.7, "var(--accent-ember)", 0.045],
+                ]}
+            />
             <g id="hl-lamp-dot">
-                <circle r="5.5" fill="url(#hl-lamp)" />
+                <circle r="9" fill="url(#hl-lamp)" />
                 <circle r="1" fill="var(--hero-lamp)" />
             </g>
+            <g id="hl-shrine">
+                <ellipse cx={SHRINE_LIGHT[0]} cy={SHRINE_LIGHT[1] + 8} rx="44" ry="13" fill="url(#hl-hearth)" />
+                <path d={SHRINE_EAVES} fill="none" stroke={EMBER} strokeWidth=".8" />
+                <Lamp x={SHRINE_LIGHT[0]} y={SHRINE_LIGHT[1]} r={1.1} />
+            </g>
+            {WARM_IDS.map((id, i) => (
+                <Warmth key={id} id={id} district={i} />
+            ))}
             <clipPath id="hl-open-water">
                 <path d={`M0 ${SHORE}H${W}V${H + 2}H0Z${PIER_D}`} clipRule="evenodd" />
             </clipPath>
@@ -365,7 +431,7 @@ export function LampDefs() {
                 </Fragment>
             ))}
             <g id="hl-pane">
-                <circle r="2.2" fill="url(#hl-lamp)" />
+                <circle r="3.6" fill="url(#hl-hearth)" />
                 <path d={PANE} fill={blend("--hero-lamp", 74, "--hero-wood-lit")} />
             </g>
             {DISTRICT_IDS.map((id, i) => (

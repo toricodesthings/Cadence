@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 
 import { SPECIES, stand, type Flora } from "~/lib/flora";
 import { cssVars } from "~/lib/geometry";
-import { LAND_H as H, LAND_W as W, ridgeFill, slopeTones, type Moon, type Ridge } from "~/lib/terrain";
+import { basins, LAND_H as H, LAND_W as W, slopeTones, type Moon, type Ridge } from "~/lib/terrain";
 import { mirror, ripples } from "~/lib/water";
 
 export const BAND = {
@@ -21,13 +21,89 @@ export function Grad({ id, top, base }: { id: string; top: string; base: string 
     );
 }
 
-export function Mist({ id, color }: { id: string; color: string }) {
+export function HeightFog({ id, from, to, density }: { id: string; from: number; to: number; density: number }) {
     return (
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={color} stopOpacity="0" />
-            <stop offset=".55" stopColor={color} stopOpacity=".55" />
-            <stop offset="1" stopColor={color} stopOpacity="0" />
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1={from} x2="0" y2={to}>
+            <stop offset="0" stopColor="var(--hero-land-haze)" stopOpacity="0" />
+            <stop offset=".32" stopColor="var(--hero-land-haze)" stopOpacity={density * 0.36} />
+            <stop offset=".62" stopColor="var(--hero-land-haze)" stopOpacity={density} />
+            <stop offset="1" stopColor="var(--hero-land-haze)" stopOpacity="0" />
         </linearGradient>
+    );
+}
+
+export function Glow({
+    id,
+    tiers,
+}: {
+    id: string;
+    tiers: readonly (readonly [at: number, color: string, o: number])[];
+}) {
+    return (
+        <radialGradient id={id}>
+            {tiers.map(([at, color, o]) => (
+                <stop key={at} offset={at} stopColor={color} stopOpacity={o} />
+            ))}
+            <stop offset="1" stopColor={tiers[tiers.length - 1][1]} stopOpacity="0" />
+        </radialGradient>
+    );
+}
+
+export function AirDefs() {
+    return (
+        <>
+            <HeightFog id="hl-far-fog" from={118} to={206} density={0.62} />
+            <HeightFog id="hl-mid-fog" from={170} to={240} density={0.34} />
+            <Glow
+                id="hl-pool"
+                tiers={[
+                    [0, "var(--hero-land-haze)", 0.54],
+                    [0.35, "var(--hero-land-haze)", 0.32],
+                    [0.68, "var(--hero-land-haze)", 0.1],
+                ]}
+            />
+            <Glow
+                id="hl-moonwash"
+                tiers={[
+                    [0, "var(--hero-moon-halo)", 0.2],
+                    [0.4, "var(--hero-moon-halo)", 0.09],
+                ]}
+            />
+            <ellipse id="hl-shaft" cy="690" rx="34" ry="180" fill="url(#hl-moonwash)" />
+        </>
+    );
+}
+
+export function Shafts({
+    x,
+    y,
+    turns,
+}: {
+    x: number;
+    y: number;
+    turns: readonly (readonly [deg: number, wide: number, o: number])[];
+}) {
+    return (
+        <>
+            {turns.map(([deg, wide, o]) => (
+                <use
+                    key={deg}
+                    href="#hl-shaft"
+                    opacity={o}
+                    transform={`translate(${x} ${y})rotate(${deg})scale(${wide} 1)`}
+                />
+            ))}
+        </>
+    );
+}
+
+export function Pools({ land, lift, deep }: { land: readonly Ridge[]; lift: number; deep: number }) {
+    return (
+        <>
+            {land.flatMap(basins).map(({ x, y, rx }) => (
+                <ellipse key={x} cx={x} cy={y - lift} rx={rx} ry={deep} fill="url(#hl-pool)" />
+            ))}
+        </>
     );
 }
 
@@ -35,9 +111,11 @@ export function Relief({
     id,
     land,
     moon,
+    shape,
     depth = 1,
 }: {
     id: string;
+    shape: string;
     land: readonly Ridge[];
     moon: Moon;
     depth?: number;
@@ -60,7 +138,7 @@ export function Relief({
                     />
                 ))}
             </linearGradient>
-            <path d={land.map(ridgeFill).join("")} fill={`url(#${id})`} />
+            <use href={`#${shape}`} fill={`url(#${id})`} />
         </>
     );
 }
@@ -175,7 +253,8 @@ export const FOCAL = {
     lit: blend("--hero-land-mid", 66, "--hero-petal-shade"),
     leaf: blend("--hero-land-mid", 88, "--hero-petal-shade"),
     wood: blend("--hero-land-mid", 64, "--hero-land-haze"),
-    rim: blend("--hero-petal", 58, "--hero-land-mid"),
+    rim: blend("--hero-petal", 70, "--hero-land-mid"),
+    through: `color-mix(in srgb, ${blend("--hero-petal", 60, "--hero-moon-halo")} 34%, var(--hero-petal-shade))`,
 };
 
 export function Nursery() {
@@ -183,10 +262,10 @@ export function Nursery() {
         <g key={id} id={id}>
             <path d={shade} fill="var(--s)" />
             {wood && <path d={wood} fill={FOCAL.wood} />}
-            {puffs.map(({ leaf, rim }) => (
+            {puffs.map(({ leaf, rim }, i) => (
                 <Fragment key={leaf}>
                     <path d={leaf} fill={wood ? "url(#hl-bloom)" : "var(--l)"} />
-                    <path d={rim} fill={wood ? FOCAL.rim : "var(--r)"} />
+                    <path id={`${id}-r${i}`} d={rim} fill={wood ? `var(--w,${FOCAL.rim})` : "var(--r)"} />
                 </Fragment>
             ))}
         </g>

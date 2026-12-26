@@ -179,6 +179,13 @@ export function slopeTones(ridges: readonly Ridge[], moon: Moon): { at: number; 
     );
 }
 
+export const basins = (land: Ridge): { x: number; y: number; rx: number }[] =>
+    land.keys.flatMap(([x, y], i) => {
+        const [before, after] = [land.keys[i - 1], land.keys[i + 1]];
+        if (!before || !after || y < before[1] || y <= after[1]) return [];
+        return { x, y, rx: Math.round((after[0] - before[0]) * 0.85) };
+    });
+
 export function folds(
     line: readonly Pt[],
     gap: number,

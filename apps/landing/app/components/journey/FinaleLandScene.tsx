@@ -1,6 +1,6 @@
-import { BAND, Contact, Grad, Mirror, Mist, Relief, Trees } from "~/components/hero/LandKit";
-import { Massifs, SHRINE_LIGHT } from "~/components/hero/Massifs";
-import { Boat, DISTRICT_IDS, TownLife } from "~/components/hero/TownScene";
+import { BAND, Contact, Grad, Mirror, Pools, Relief, Shafts, Trees } from "~/components/hero/LandKit";
+import { Massifs } from "~/components/hero/Massifs";
+import { Boat, DISTRICT_IDS, TownLife, WARM_IDS } from "~/components/hero/TownScene";
 import { grove, plant, scatter } from "~/lib/flora";
 import { cssVars } from "~/lib/geometry";
 import { folds, LAND_H as H, LAND_W as W, litEdges, ridge, ridgeFill, type Moon } from "~/lib/terrain";
@@ -65,6 +65,12 @@ const BOATS = [
     { x: 902, y: 222, s: 0.7 },
 ];
 
+const SHAFTS = [
+    [21, 1, 0.5],
+    [12, 1.8, 0.6],
+    [-3, 0.8, 0.4],
+] as const;
+
 export function FinaleLandScene() {
     return (
         <div className="land-scene">
@@ -77,21 +83,20 @@ export function FinaleLandScene() {
                         top="color-mix(in srgb, var(--hero-land-haze) 45%, var(--hero-land-far))"
                         base="var(--color-twilight-void)"
                     />
-                    <Mist id="fl-mist" color="var(--hero-land-haze)" />
+                    <path id="fl-far-d" d={ridgeFill(FAR)} />
+                    <path id="fl-mid-d" d={ridgeFill(MID_W) + ridgeFill(MID_E)} />
                     <radialGradient id="fl-dawn">
                         <stop offset="0" stopColor="var(--hero-lamp)" stopOpacity=".24" />
                         <stop offset="1" stopColor="var(--hero-lamp)" stopOpacity="0" />
                     </radialGradient>
-                    <radialGradient id="fl-moonwash">
-                        <stop offset="0" stopColor="var(--hero-moon-halo)" stopOpacity=".14" />
-                        <stop offset="1" stopColor="var(--hero-moon-halo)" stopOpacity="0" />
-                    </radialGradient>
                 </defs>
 
                 <Massifs id="fl" flip cloud={0.6} />
-                <ellipse cx="1500" cy="130" rx="320" ry="56" fill="url(#fl-moonwash)" />
-                <path id="fl-far-land" d={ridgeFill(FAR)} fill="url(#fl-far)" />
-                <Relief id="fl-far-r" land={[FAR]} moon={-1} depth={0.7} />
+                <Shafts x={1603} y={-560} turns={SHAFTS} />
+                <Pools land={[FAR]} lift={4} deep={24} />
+                <ellipse cx="1520" cy="134" rx="350" ry="52" fill="url(#hl-moonwash)" />
+                <use id="fl-far-land" href="#fl-far-d" fill="url(#fl-far)" />
+                <Relief id="fl-far-r" shape="fl-far-d" land={[FAR]} moon={-1} depth={0.7} />
                 <path
                     d={FAR_RIM}
                     fill="none"
@@ -101,11 +106,14 @@ export function FinaleLandScene() {
                     opacity=".18"
                 />
                 <Trees id="fl-far-foot" flora={FAR_TREES} tone="far" moon={MOON} />
-                <rect y="132" width={W} height="70" fill="url(#fl-mist)" opacity=".55" />
+                <g id="fl-valley">
+                    <use href="#fl-far-d" fill="url(#hl-far-fog)" opacity=".6" />
+                    <Pools land={[MID_W, MID_E]} lift={6} deep={20} />
+                </g>
 
                 <Contact id="fl-mid-ao" land={[MID_W, MID_E]} />
-                <path id="fl-mid-land" d={ridgeFill(MID_W) + ridgeFill(MID_E)} fill="url(#fl-mid)" />
-                <Relief id="fl-mid-r" land={[MID_W, MID_E]} moon={-1} depth={0.6} />
+                <use id="fl-mid-land" href="#fl-mid-d" fill="url(#fl-mid)" />
+                <Relief id="fl-mid-r" shape="fl-mid-d" land={[MID_W, MID_E]} moon={-1} depth={0.6} />
                 <path d={MID_FOLDS} fill="var(--color-twilight-void)" opacity=".16" />
 
                 <g id="fl-mid-trees">
@@ -118,33 +126,23 @@ export function FinaleLandScene() {
                         <use href="#fl-peaks" />
                     </g>
                     <use href="#fl-far-land" />
-                    <rect y="132" width={W} height="70" fill="url(#fl-mist)" opacity=".55" />
+                    <use href="#fl-valley" />
                     <use href="#fl-mid-land" />
                     <use href="#fl-mid-trees" />
                 </Mirror>
                 <ellipse cx="1000" cy={WATER + 6} rx="380" ry="12" fill="url(#fl-dawn)" />
-                <ellipse
-                    cx="980"
-                    cy="215"
-                    rx="300"
-                    ry="7"
-                    fill="var(--hero-land-rim)"
-                    opacity=".1"
-                    filter="url(#fl-cloud)"
-                />
+                <ellipse cx="980" cy="215" rx="380" ry="16" fill="url(#hl-moonwash)" />
                 <use href="#hl-town" transform={MIRROR} />
             </svg>
 
             <svg {...BAND} className="hero-lamps">
                 <g transform={MIRROR}>
-                    <use
-                        href="#hl-lamp-dot"
-                        className="fl-lamp"
-                        style={cssVars({ "--k": 0 })}
-                        transform={`translate(${SHRINE_LIGHT.join(" ")})scale(1.1)`}
-                    />
+                    <use href="#hl-shrine" className="fl-lamp" style={cssVars({ "--k": 0 })} />
                     {DISTRICT_IDS.map((id, i) => (
-                        <use key={id} href={`#${id}`} className="fl-lamp" style={cssVars({ "--k": i * 2 + 1 })} />
+                        <g key={id} className="fl-lamp" style={cssVars({ "--k": i * 2 + 1 })}>
+                            <use href={`#${WARM_IDS[i]}`} />
+                            <use href={`#${id}`} />
+                        </g>
                     ))}
                 </g>
             </svg>

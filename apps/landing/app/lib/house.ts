@@ -20,6 +20,11 @@ export interface Pane {
     side: boolean;
 }
 
+interface Eave {
+    d: string;
+    tips: readonly Pt[];
+}
+
 interface Storey {
     wall: string;
     flank: string;
@@ -28,13 +33,14 @@ interface Storey {
     eave: string;
     ridge: string;
     panes: Pane[];
+    litEaves: Eave[];
 }
 
 export interface House extends Storey {
     foot: string;
     stack: string;
     chimney?: Pt;
-    hides: (pane: Pane) => boolean;
+    hides: (point: Pt) => boolean;
 }
 
 interface Block {
@@ -82,16 +88,23 @@ function storey(block: Block): Storey {
     const slopeL = `M${pt(tipL, top - lift)}Q${pt(l + w * 0.03, top - rise * 0.24)} ${pt(capL, top - rise)}`;
     const comb = `Q${pt(x, top - rise * 0.88)} ${pt(capR, top - rise)}`;
     const back = `l${pair(side, -up)}`;
+    const brow = `Q${pt(x, top + h * 0.2)} ${pt(tipL, top - lift)}`;
+    const panes = windows(block, top);
+    const tips: Pt[] = [
+        [tipL, top - lift],
+        [tipR, top - lift],
+    ];
     return {
         wall: `M${pt(l, b)}V${n1(top - 1)}h${num(w)}V${n1(b)}z`,
         flank: side ? `M${pt(r, b)}l${pair(side, -up)}V${n1(top - up - 1)}l${pair(-side, up)}z` : "",
-        roof: `${slopeL}${comb}Q${pt(r - w * 0.03, top - rise * 0.24)} ${pt(tipR, top - lift)}Q${pt(x, top + h * 0.2)} ${pt(tipL, top - lift)}z`,
+        roof: `${slopeL}${comb}Q${pt(r - w * 0.03, top - rise * 0.24)} ${pt(tipR, top - lift)}${brow}z`,
         gable: side
             ? `M${pt(capR, top - rise)}${back}Q${pt(r + side - w * 0.03, top - up - rise * 0.24)} ${pt(tipR + side, top - up - lift)}Q${pt(r + over * 0.4 + side / 2, top - up / 2 + 1)} ${pt(tipR, top - lift)}Q${pt(r - w * 0.03, top - rise * 0.24)} ${pt(capR, top - rise)}z`
             : "",
         eave: `M${pt(l, top - 0.6)}h${num(w)}v${num(h * 0.13 + 1)}q${pair(-w / 2, 1)} ${pair(-w, 0)}zM${pt(l, b - h * 0.1)}h${num(w)}V${n1(b)}h${num(-w)}z`,
         ridge: `${slopeL}${comb}${side ? back : ""}`,
-        panes: windows(block, top),
+        panes,
+        litEaves: panes.some(({ lit }) => lit) ? [{ d: `M${pt(tipR, top - lift)}${brow}`, tips }] : [],
     };
 }
 
@@ -103,6 +116,7 @@ const join = (a: Storey, b: Storey): Storey => ({
     eave: a.eave + b.eave,
     ridge: a.ridge + b.ridge,
     panes: [...a.panes, ...b.panes],
+    litEaves: [...a.litEaves, ...b.litEaves],
 });
 
 function stack(block: Block, upper: Plan["upper"]): { body: Storey; peak: number } {
@@ -120,7 +134,7 @@ export function house(line: readonly Pt[], { x, w, h, sink, panes, side = 0, upp
     const vent: Pt | undefined = chimney ? [n1(x + w * 0.2), n1(peak - 3)] : undefined;
     return {
         ...body,
-        hides: ({ x: px, y: py }) => px > x - w * 0.56 && px < x + w / 2 + side + 2 && py < b && py > peak - side * 0.3,
+        hides: ([px, py]) => px > x - w * 0.56 && px < x + w / 2 + side + 2 && py < b && py > peak - side * 0.3,
         foot: `M${pt(x - w / 2 - 1, b)}h${num(w + 2)}${side ? `l${pair(side, -side / 2)}` : ""}`,
         stack: vent ? `M${pt(vent[0] - 1.6, vent[1])}h3.2v7h-3.2z` : "",
         chimney: vent,
