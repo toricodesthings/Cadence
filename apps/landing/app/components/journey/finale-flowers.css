@@ -152,10 +152,13 @@
     animation: var(--hero-still, hero-pop 900ms var(--ease-out-quart) calc(var(--t0) * 2.6s) both var(--ff-draw));
 }
 .is-seed .ff-calyx {
-    animation: var(--hero-still, hero-pop 600ms var(--ease-out-quart) 2.4s both var(--ff-draw));
+    animation: var(--hero-still, hero-pop 600ms var(--ease-out-quart) 2.6s both var(--ff-draw));
 }
 .is-seed .ff-petal {
-    animation: var(--hero-still, ff-open 1500ms var(--ease-out-bloom) calc(2.5s + var(--i) * 70ms) both var(--ff-draw));
+    animation: var(
+        --hero-still,
+        ff-open 1500ms var(--ease-out-bloom) calc(2.65s + var(--i) * 70ms) both var(--ff-draw)
+    );
 }
 .is-seed .ff-halo {
     animation: var(--hero-still, hero-fade 1600ms var(--ease-sine) 2.9s both var(--ff-draw));
