@@ -105,9 +105,11 @@ export function LandLayers() {
                 <rect y="176" width={W} height="60" fill="url(#hl-mist)" opacity=".5" />
 
                 <rect y={HORIZON} width={W} height={H - HORIZON + 2} fill="url(#hl-lake)" />
-                <Mirror id="hl-lake-m" y={HORIZON} squash={0.5} strength={0.6}>
+                <Mirror id="hl-lake-m" y={HORIZON} squash={0.5} strength={0.82}>
+                    <rect width={W} height={HORIZON} fill="url(#hl-ghost)" opacity=".5" />
                     <use href="#hl-peaks" />
                     <use href="#hl-far-land" />
+                    <rect y="124" width={W} height="80" fill="url(#hl-mist)" />
                     <use href="#hl-mid-land" />
                     <use href="#hl-mid-trees" />
                 </Mirror>
@@ -135,7 +137,7 @@ export function LandLayers() {
             </svg>
 
             <div className="land-life hero-land-glow">
-                <TownLife id="hl" />
+                <TownLife id="hl" moon={424} />
                 <Boat id="hl" x={1118} y={243} s={0.8} k={0} />
             </div>
         </div>

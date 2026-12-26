@@ -112,11 +112,13 @@ export function FinaleLandScene() {
                     <Trees id="fl-mid-foot" flora={MID_TREES} tone="mid" moon={MOON} />
                 </g>
                 <rect y={WATER} width={W} height={H - WATER + 2} fill="url(#fl-lake)" />
-                <Mirror id="fl-lake-m" y={WATER} squash={0.5} strength={0.6}>
+                <Mirror id="fl-lake-m" y={WATER} squash={0.5} strength={0.82}>
+                    <rect width={W} height={WATER} fill="url(#fl-ghost)" opacity=".35" />
                     <g transform={MIRROR}>
                         <use href="#fl-peaks" />
                     </g>
                     <use href="#fl-far-land" />
+                    <rect y="132" width={W} height="70" fill="url(#fl-mist)" opacity=".55" />
                     <use href="#fl-mid-land" />
                     <use href="#fl-mid-trees" />
                 </Mirror>
@@ -148,7 +150,7 @@ export function FinaleLandScene() {
             </svg>
 
             <div className="land-life is-mirrored">
-                <TownLife id="fl" />
+                <TownLife id="fl" moon={385} />
             </div>
             {BOATS.map((boat, k) => (
                 <Boat key={boat.x} id="fl" {...boat} k={k} />

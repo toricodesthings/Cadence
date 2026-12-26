@@ -4,7 +4,7 @@ import { grove, plant, scatter } from "~/lib/flora";
 import { cssVars, n1, pt, yAt, type Pt } from "~/lib/geometry";
 import { house, type House, type Pane, type Plan } from "~/lib/house";
 import { folds, LAND_H as H, LAND_W as W, reeds, ridge, ridgeFill, type Ridge } from "~/lib/terrain";
-import { lightColumn, ripples } from "~/lib/water";
+import { lightColumn, mirror, ripples } from "~/lib/water";
 
 import { BAND, blend, Contact, Grad, Ground, Mirror, Reeds, Relief, ShoreContact, Trees } from "./LandKit";
 
@@ -72,6 +72,8 @@ const cluster = (land: Ridge, cx: number, plans: readonly Plan[]): House[] =>
 
 export const HORIZON = 212;
 const SHORE = 262;
+const GLOW_TOP = 150;
+const TOWN_SQUASH = 0.6;
 const QUAY = 594;
 const EDGE = 312;
 const MARKET = 1392;
@@ -157,7 +159,7 @@ const CAPE_REEDS =
     );
 
 const PIER = { x0: 470, x1: 604, y: 280 };
-const POSTS = [476, 512, 548, 584].map((x) => `M${x} ${PIER.y}h3v14h-3z`).join("");
+const POSTS = [476, 512, 548, 584].map((x) => `M${x} ${PIER.y + 3.5}h3v10.5h-3z`).join("");
 const PIER_POST: Pt = [598, PIER.y - 13];
 const PIER_D = `M${PIER.x0} ${PIER.y}H${PIER.x1}v3.5H${PIER.x0}zM516 ${PIER.y}l8-14h10l-4 14z${POSTS}M597 ${PIER.y}v-12h2v12z`;
 const PLANKS = Array.from({ length: 14 }, (_, i) => `M${PIER.x0 + 6 + i * 9} ${PIER.y + 0.5}v2.5`).join("");
@@ -194,10 +196,7 @@ const shoreAt = (x: number) => {
     const near = BANKS.find(({ keys }) => x >= keys[0][0] && x <= keys[keys.length - 1][0]);
     return near && yAt([...near.shore].reverse(), x);
 };
-const SHORE_D =
-    BANKS.map(({ foot }) => foot.replace("L", "M")).join("") +
-    CAPES.map(({ top }) => top).join("") +
-    `M${PIER.x0} 294H${PIER.x1}`;
+const SHORE_D = BANKS.map(ridgeFill).join("") + CAPES.map(({ top }) => top).join("") + `M${PIER.x0} 294H${PIER.x1}`;
 
 const paneAt = ({ x, y, size, side }: Pane) =>
     side ? `matrix(${n1(size * 0.62)} ${n1(-size * 0.31)} 0 ${size} ${x} ${y})` : `translate(${x} ${y})scale(${size})`;
@@ -271,7 +270,7 @@ export function TownDefs() {
                 ))}
             </g>
             <g id="hl-town">
-                <Mirror id="hl-shore" y={SHORE} squash={0.6} strength={0.7}>
+                <Mirror id="hl-shore" y={SHORE} squash={TOWN_SQUASH} strength={0.9}>
                     <use href="#hl-houses" />
                     <use href="#hl-ashore" />
                 </Mirror>
@@ -355,7 +354,11 @@ export function LampDefs() {
                 <circle r="5.5" fill="url(#hl-lamp)" />
                 <circle r="1" fill="var(--hero-lamp)" />
             </g>
-            {MOONLIGHT.map((sheen, k) => (
+            <clipPath id="hl-open-water">
+                <path d={`M0 ${SHORE}H${W}V${H + 2}H0Z${PIER_D}`} clipRule="evenodd" />
+            </clipPath>
+            <path id="hl-glade" d={MOON_GLADE} />
+            {SHEEN.map((sheen, k) => (
                 <Fragment key={sheen}>
                     <path id={`hl-gleam${k}`} d={GLEAMS.filter((_, i) => i % 2 === k).join("")} />
                     <path id={`hl-sheen${k}`} d={sheen} />
@@ -395,7 +398,6 @@ const columnsUnder = (lights: readonly number[], width: number, reach: number) =
     return groups.flatMap((xs) => {
         const x = (xs[0] + xs[xs.length - 1]) / 2;
         const y = shoreAt(x);
-        const overPier = x > PIER.x0 - 6 && x < PIER.x1 + 6;
         return y
             ? lightColumn({
                   x,
@@ -403,7 +405,6 @@ const columnsUnder = (lights: readonly number[], width: number, reach: number) =
                   reach,
                   width: width + xs.length,
                   seed: Math.round(x),
-                  behind: overPier ? [PIER.y - 1, PIER.y + 5] : undefined,
               })
             : [];
     });
@@ -425,12 +426,9 @@ const GLEAMS = [
         12,
     ),
 ];
-const MOONLIGHT = [
-    lightColumn({ x: 424, y: 268, reach: 34, width: 20, seed: 3 }) + ripples([840, 1010], [216, 236], 7, 4),
-    ripples([790, 1140], [220, 296], 16, 9),
-];
+const MOON_GLADE = lightColumn({ x: 0, y: 266, reach: 36, width: 17, seed: 3 });
+const SHEEN = [ripples([820, 1030], [215, 240], 12, 4), ripples([790, 1140], [220, 296], 16, 9)];
 
-const GLOW_TOP = 150;
 const SMOKE = HOUSES.flatMap(({ chimney }) => (chimney ? [chimney] : []));
 
 function Streak({ id, y, end }: { id: string; y: number; end: number }) {
@@ -442,7 +440,7 @@ function Streak({ id, y, end }: { id: string; y: number; end: number }) {
     );
 }
 
-export function TownLife({ id }: { id: string }) {
+export function TownLife({ id, moon }: { id: string; moon: number }) {
     return (
         <>
             {[0, 1].map((k) => (
@@ -455,7 +453,18 @@ export function TownLife({ id }: { id: string }) {
                     style={cssVars({ "--k": k })}
                 >
                     <Streak id={`${id}-streak${k}`} y={SHORE} end={H} />
-                    <use href={`#hl-gleam${k}`} stroke={`url(#${id}-streak${k})`} strokeWidth="1.3" />
+                    <g clipPath="url(#hl-open-water)">
+                        {k === 0 ? (
+                            <use href="#hl-glade" x={moon} stroke="var(--hero-moon)" strokeWidth=".9" opacity=".4" />
+                        ) : (
+                            <g transform={mirror(SHORE, TOWN_SQUASH)} opacity=".5">
+                                {DISTRICT_IDS.map((lit) => (
+                                    <use key={lit} href={`#${lit}`} />
+                                ))}
+                            </g>
+                        )}
+                        <use href={`#hl-gleam${k}`} stroke={`url(#${id}-streak${k})`} strokeWidth="1.3" />
+                    </g>
                     <use href={`#hl-sheen${k}`} stroke="var(--hero-moon)" strokeWidth=".9" opacity={k ? 0.16 : 0.42} />
                     {BULBS.filter((_, i) => i % 2 === k).map(([x, y]) => (
                         <Lamp key={x} x={x} y={y + 2} r={0.9} />

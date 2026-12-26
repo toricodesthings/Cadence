@@ -104,11 +104,12 @@ export function Mirror({
             </clipPath>
             <linearGradient id={`${id}-fresnel`} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stopColor="#fff" stopOpacity={strength} />
+                <stop offset=".5" stopColor="#fff" stopOpacity={strength * 0.68} />
                 <stop offset="1" stopColor="#fff" stopOpacity="0" />
             </linearGradient>
             <mask id={`${id}-depth`} maskUnits="userSpaceOnUse" x="0" {...water}>
                 <rect {...water} fill={`url(#${id}-fresnel)`} />
-                <path d={ripples([0, W], [y + 3, H], 44, y)} stroke="#000" strokeWidth="1.1" strokeOpacity=".45" />
+                <path d={ripples([0, W], [y + 3, H], 44, y)} stroke="#000" strokeWidth=".9" strokeOpacity=".32" />
             </mask>
             <g clipPath={`url(#${id}-water)`} mask={`url(#${id}-depth)`}>
                 <g transform={mirror(y, squash)}>{children}</g>

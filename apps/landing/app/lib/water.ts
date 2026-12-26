@@ -9,19 +9,17 @@ export interface Column {
     reach: number;
     width: number;
     seed: number;
-    behind?: Pt;
 }
 
-export function lightColumn({ x, y, reach, width, seed, behind }: Column): string {
+export function lightColumn({ x, y, reach, width, seed }: Column): string {
     const rand = rng(seed);
     let d = "";
-    for (let fall = 1; fall < reach;) {
+    for (let fall = 0.6; fall < reach;) {
         const t = fall / reach;
-        const half = width * (0.3 + 2.4 * t * (1 - t)) * (0.7 + rand() * 0.5);
-        const sway = (rand() - 0.5) * width * t;
-        const row = y + fall;
-        if (!behind || row < behind[0] || row > behind[1]) d += bar(x + sway, row, half);
-        fall += 2.1 + t * 2.2;
+        const spread = width * (0.4 + 0.9 * t);
+        const half = spread * (0.35 + rand() * 0.65);
+        d += bar(x + (rand() - 0.5) * spread * (0.3 + t), y + fall, half);
+        fall += 1.2 + t * 3 * (0.5 + rand());
     }
     return d;
 }
@@ -31,7 +29,7 @@ export function ripples([x0, x1]: Pt, [y0, y1]: Pt, count: number, seed: number)
     let d = "";
     for (let i = 0; i < count; i++) {
         const t = (i + rand()) / count;
-        const half = (14 + 34 * t) * (0.6 + rand() * 0.8);
+        const half = (8 + 30 * t) * (0.6 + rand() * 0.8);
         const x = x0 + half + rand() * (x1 - x0 - half * 2);
         d += bar(x, y0 + (y1 - y0) * t ** 1.5, half);
     }
