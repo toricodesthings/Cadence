@@ -1,5 +1,4 @@
 import { ButtonLink } from "~/components/ButtonLink";
-import { ArrowIcon } from "~/components/icons";
 import { StaticSvg } from "~/components/StaticSvg";
 import { cssVars } from "~/lib/geometry";
 import { FINALE, SIGN_UP_URL } from "~/lib/site";
@@ -35,7 +34,6 @@ export function Finale() {
                         </StaticSvg>
                         <ButtonLink className="finale-action" size="lg" href={SIGN_UP_URL} data-cloud="">
                             {FINALE.invite}
-                            <ArrowIcon className="button-icon button-arrow" />
                         </ButtonLink>
                     </div>
                     <p className="finale-reassurance">{FINALE.reassurance}</p>
