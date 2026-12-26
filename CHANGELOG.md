@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+A landing page that opens on a drawing logo over a moonlit valley, with lit houses and flowers that grow around Start free.
+
 ### Changed
 
 - Landing page: shorter, clearer copy in every section.
