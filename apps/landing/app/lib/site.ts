@@ -107,7 +107,7 @@ export const CHAPTERS = {
 export const EMILIE = {
     title: "Say it as it comes",
     accent: "as it comes",
-    body: "Tell Emilie, your AI companion, what's on your mind, or show her a photo of the syllabus. She works across all of Cadence, remembers what matters to you, and offers a best guess on the small calls. You choose what she may change.",
+    body: "Tell Emilie, your AI companion, what's on your mind, or show her a photo of the syllabus. She works across all of Cadence, remembers what matters to you, and offers a best guess on the small calls. You choose what\u00a0she\u00a0may\u00a0change.",
     glints: ["Memory you can read and erase", "Learns how long things take you", "Connect Claude and other AI apps"],
 };
 
