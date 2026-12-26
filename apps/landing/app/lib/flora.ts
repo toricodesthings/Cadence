@@ -290,7 +290,11 @@ export function scatter(
         const x = x0 + (x1 - x0) * rand();
         return { x, b: yAt(line, x) + 3, h: tall * (0.6 + rand() * 0.5), round: rand() < 0.35 };
     });
-    return { feet: [], trees: raise(seedlings, planting) };
+    const feet = seedlings.map(
+        ({ x, b, h }) =>
+            `M${pt(x - h * 0.6, b - 1)}q${pair(h * 0.6, -1.5)} ${pair(h * 1.2, 0)}q${pair(-h * 0.6, 3 + h * 0.3)} ${pair(-h * 1.2, 0)}z`,
+    );
+    return { feet, trees: raise(seedlings, planting) };
 }
 
 export const plant = (...groves: Flora[]): Flora => ({
