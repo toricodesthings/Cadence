@@ -32,11 +32,20 @@ const HALO = [
     [15, 0.07],
 ] as const;
 
+const CROWN_GLOW = [
+    [0, "var(--ember-prev)"],
+    [0.4, "var(--hero-ember)"],
+    [0.7, "var(--hero-ember)"],
+    [1, "transparent"],
+] as const;
+
 type Paint = {
     x: readonly [number, number];
     y: readonly [number, number];
-    stops: readonly string[];
+    stops: readonly (readonly [number, string])[];
 };
+const even = (...colors: string[]) => colors.map((color, i) => [i / (colors.length - 1), color] as const);
+
 type Paints = Record<"halo" | "grain" | "heart", Paint>;
 
 function paintsFor(name: SegmentName, crossing: boolean): Paints {
@@ -44,30 +53,31 @@ function paintsFor(name: SegmentName, crossing: boolean): Paints {
     const flat = (color: string): Paint => ({
         x: [0, 1],
         y: [0, 0],
-        stops: [color, color],
+        stops: even(color, color),
     });
     if (crossing) {
         const arrive = { x: [320, 0], y: [0, 0] } as const;
         return {
-            halo: { ...arrive, stops: ["var(--hero-ember)", "transparent"] },
+            halo: { ...arrive, stops: even("var(--hero-ember)", "transparent") },
             grain: {
                 ...arrive,
-                stops: ["var(--hero-wood-lit)", "var(--accent-primary)", "var(--color-twilight-text)"],
+                stops: even("var(--hero-wood-lit)", "var(--accent-primary)", "var(--color-twilight-text)"),
             },
             heart: {
                 ...arrive,
-                stops: [
+                stops: even(
                     "color-mix(in srgb, var(--hero-wood-heart) 75%, var(--hero-wood-lit))",
                     "color-mix(in srgb, var(--accent-primary) 70%, white)",
                     "var(--color-twilight-text)",
-                ],
+                ),
             },
         };
     }
+    const crown = name.startsWith("finale");
     const halo: Paint = {
         x: [0, 0],
-        y: [0, n1(h * 0.3)],
-        stops: ["var(--ember-prev)", "var(--hero-ember)"],
+        y: [0, crown ? 370 : n1(h * 0.3)],
+        stops: crown ? CROWN_GLOW : even("var(--ember-prev)", "var(--hero-ember)"),
     };
     if (name !== "finale") {
         return {
@@ -75,7 +85,7 @@ function paintsFor(name: SegmentName, crossing: boolean): Paints {
             grain: {
                 x: [400, 600],
                 y: [0, 0],
-                stops: ["var(--hero-wood-lit)", "var(--hero-wood)"],
+                stops: even("var(--hero-wood-lit)", "var(--hero-wood)"),
             },
             heart: flat(WOOD_HEART),
         };
@@ -85,15 +95,15 @@ function paintsFor(name: SegmentName, crossing: boolean): Paints {
         grain: {
             x: [0, 0],
             y: [0, 60],
-            stops: [
+            stops: even(
                 "color-mix(in srgb, var(--hero-branch-lit) 50%, var(--hero-branch-wood))",
                 "color-mix(in srgb, var(--hero-wood-lit) 50%, var(--hero-wood))",
-            ],
+            ),
         },
         heart: {
             x: [0, 0],
             y: [0, 60],
-            stops: ["color-mix(in srgb, var(--hero-branch-heart) 75%, var(--hero-branch-wood))", WOOD_HEART],
+            stops: even("color-mix(in srgb, var(--hero-branch-heart) 75%, var(--hero-branch-wood))", WOOD_HEART),
         },
     };
 }
@@ -123,8 +133,8 @@ export function SegmentDrawing({ name, crossing = false }: { name: SegmentName; 
                         x2={x[1]}
                         y2={y[1]}
                     >
-                        {stops.map((color, i) => (
-                            <stop key={i} offset={n1(i / (stops.length - 1))} stopColor={color} />
+                        {stops.map(([offset, color], i) => (
+                            <stop key={i} offset={offset} stopColor={color} />
                         ))}
                     </linearGradient>
                 ))}
