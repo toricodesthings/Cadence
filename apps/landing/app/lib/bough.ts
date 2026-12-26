@@ -34,6 +34,8 @@ export type Bough = {
     flowers: Flower[];
 };
 
+type Companion = { flower: Flower; spine: readonly Pt[] };
+
 type Growth = {
     spine: Pt[];
     w0: number;
@@ -131,6 +133,14 @@ function clear(points: readonly Pt[], other: readonly Pt[], room: number): boole
     return points.every((p) => other.every((b, i) => i === 0 || gap(p, other[i - 1], b) >= room));
 }
 
+function uncrowded(companions: readonly Companion[], grown: readonly (readonly Pt[])[], room: number): Flower[] {
+    return companions
+        .filter(({ flower, spine }) =>
+            grown.every((other) => other === spine || clear([[flower.x, flower.y]], other, room)),
+        )
+        .map(({ flower }) => flower);
+}
+
 function sprout(length: number, first: 1 | -1): Twig[] {
     if (length < 56) return [];
     const at = length >= 130 ? [0.34, 0.56, 0.76] : [0.42, 0.68];
@@ -169,6 +179,7 @@ export function growBough(spec: BoughSpec): Bough {
     const trunk = bspline(spec.keys);
     const pace = (0.6 * reach(trunk)[trunk.length - 1]) / spec.dur;
     const grown: (readonly Pt[])[] = [];
+    const companions: Companion[] = [];
     const queue: Growth[] = [
         {
             spine: trunk,
@@ -191,18 +202,22 @@ export function growBough(spec: BoughSpec): Bough {
         );
     };
 
-    function blossom(at: Pt, dir: Pt, ready: number, count: number) {
+    function blossom(spine: readonly Pt[], ready: number, count: number) {
         const { size } = spec.bloom;
+        const at = reach(spine);
         for (let i = 0; i < count; i++) {
-            const back = i * size * 0.85;
-            const off = i ? (i % 2 ? 1 : -1) * size * 0.7 : 0;
-            bough.flowers.push({
-                x: n1(at[0] - dir[0] * back - dir[1] * off),
-                y: n1(at[1] - dir[1] * back + dir[0] * off),
+            const [[x, y], along] = locate(spine, at, at[at.length - 1] - i * size * 1.1);
+            const [dx, dy] = unit(along);
+            const off = i ? (i % 2 ? 1 : -1) * size * 0.3 : 0;
+            const flower = {
+                x: n1(x - dy * off),
+                y: n1(y + dx * off),
                 size: n1(size * (i ? 0.74 : 1) * vary(0.08)),
                 rot: Math.round(rand() * 72),
                 at: Math.round(ready + i * 60),
-            });
+            };
+            if (i) companions.push({ flower, spine });
+            else bough.flowers.push(flower);
         }
     }
 
@@ -212,7 +227,7 @@ export function growBough(spec: BoughSpec): Bough {
         const ready = start + dur * 0.9;
         const { cluster, share } = spec.bloom;
         const count = depth <= 2 ? cluster : cluster && rand() < share ? Math.ceil(cluster / 3) : 0;
-        if (count) blossom(end, unit(sub(end, spine[spine.length - 2])), ready, count);
+        if (count) blossom(spine, ready, count);
         else bough.buds.push({ x: n1(end[0]), y: n1(end[1]), at: Math.round(ready) });
     }
 
@@ -270,5 +285,6 @@ export function growBough(spec: BoughSpec): Bough {
             });
         }
     }
+    bough.flowers.push(...uncrowded(companions, grown, 0.75 * spec.bloom.size));
     return bough;
 }
