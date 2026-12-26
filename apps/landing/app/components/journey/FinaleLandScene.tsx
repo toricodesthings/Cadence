@@ -1,20 +1,19 @@
 import {
     BEACON,
+    Contact,
     Grad,
-    LAND_H as H,
-    LAND_W as W,
-    Massifs,
-    Mist,
-    bankFill,
     grove,
     house,
-    ridgeFill,
-    ridgeLine,
+    Massifs,
+    Mist,
+    Reeds,
+    Relief,
     scatter,
 } from "~/components/hero/HeroLandscapeScene";
-import { cssVars, n1, pt, risingEdges, yAt, type Pt } from "~/lib/geometry";
+import { cssVars, n1, pt, yAt, type Pt } from "~/lib/geometry";
+import { folds, LAND_H as H, LAND_W as W, litEdges, reeds, ridge, ridgeFill } from "~/lib/terrain";
 
-const FAR = ridgeLine([
+const FAR = ridge([
     [0, 150],
     [220, 132],
     [430, 158],
@@ -26,7 +25,7 @@ const FAR = ridgeLine([
     [1740, 160],
     [1920, 138],
 ]);
-const MID_W = ridgeLine([
+const MID_W = ridge([
     [0, 186],
     [180, 176],
     [380, 192],
@@ -35,7 +34,7 @@ const MID_W = ridgeLine([
     [800, 214],
     [860, 234],
 ]);
-const MID_E = ridgeLine([
+const MID_E = ridge([
     [1100, 234],
     [1180, 212],
     [1300, 196],
@@ -44,7 +43,7 @@ const MID_E = ridgeLine([
     [1920, 180],
 ]);
 const WATER = 208;
-const NEAR_W = ridgeLine([
+const NEAR_W = ridge([
     [0, 236],
     [160, 226],
     [360, 240],
@@ -53,7 +52,7 @@ const NEAR_W = ridgeLine([
     [760, 262],
     [820, 302],
 ]);
-const NEAR_E = ridgeLine([
+const NEAR_E = ridge([
     [1240, 302],
     [1300, 262],
     [1420, 244],
@@ -61,7 +60,7 @@ const NEAR_E = ridgeLine([
     [1760, 246],
     [1920, 238],
 ]);
-const KNOLL = ridgeLine([
+const KNOLL = ridge([
     [180, 320],
     [250, 268],
     [340, 252],
@@ -71,36 +70,87 @@ const KNOLL = ridgeLine([
 ]);
 
 const FAR_TREES =
-    grove(FAR, 680, 12, 180, 11, 83) + grove(FAR, 1230, 16, 240, 12, 89) + scatter(FAR, 180, 480, 7, 8, 109);
+    grove(FAR.line, 680, 12, 180, 11, 83) +
+    grove(FAR.line, 1230, 16, 240, 12, 89) +
+    scatter(FAR.line, 180, 480, 7, 8, 109);
+const THICKET = [1086, 1374] as const;
+const FAR_RIM =
+    litEdges(
+        FAR.line.filter(([x]) => x < THICKET[0]),
+        -1,
+    ) +
+    litEdges(
+        FAR.line.filter(([x]) => x > THICKET[1]),
+        -1,
+    );
 const MID_TREES =
-    grove(MID_W, 210, 18, 220, 17, 61) +
-    grove(MID_W, 610, 10, 135, 15, 97) +
-    grove(MID_E, 1220, 9, 100, 15, 101) +
-    grove(MID_E, 1560, 20, 240, 18, 67);
+    grove(MID_W.line, 210, 18, 220, 17, 61) +
+    grove(MID_W.line, 610, 10, 135, 15, 97) +
+    grove(MID_E.line, 1220, 9, 100, 15, 101) +
+    grove(MID_E.line, 1560, 20, 240, 18, 67);
 const NEAR_TREES =
-    grove(NEAR_W, 196, 8, 130, 56, 71) +
-    grove(NEAR_W, 610, 5, 56, 21, 73) +
-    scatter(NEAR_W, 500, 580, 3, 18, 113) +
-    grove(NEAR_E, 1290, 5, 46, 23, 103) +
-    grove(NEAR_E, 1630, 6, 64, 28, 107) +
-    grove(NEAR_E, 1730, 8, 130, 58, 79);
+    grove(NEAR_W.line, 196, 8, 130, 56, 71) +
+    grove(NEAR_W.line, 610, 5, 56, 21, 73) +
+    scatter(NEAR_W.line, 500, 580, 3, 18, 113) +
+    grove(NEAR_E.line, 1290, 5, 46, 23, 103) +
+    grove(NEAR_E.line, 1630, 6, 64, 28, 107) +
+    grove(NEAR_E.line, 1730, 8, 130, 58, 79);
 
 const VILLAGE = [
-    house(NEAR_W, 300, 20, 9, 2, 1),
-    house(NEAR_W, 330, 26, 12, 5, 1),
-    house(NEAR_W, 368, 18, 9, 0, 1),
-    house(NEAR_W, 404, 28, 13, 4, 2),
-    house(NEAR_W, 444, 20, 10, 1, 1),
-    house(NEAR_W, 474, 16, 8, 3, 1),
+    house(NEAR_W.line, 300, 20, 9, 2, 1),
+    house(NEAR_W.line, 330, 26, 12, 5, 1),
+    house(NEAR_W.line, 368, 18, 9, 0, 1),
+    house(NEAR_W.line, 404, 28, 13, 4, 2),
+    house(NEAR_W.line, 444, 20, 10, 1, 1),
+    house(NEAR_W.line, 474, 16, 8, 3, 1),
 ];
 
 const HAMLET = [
-    house(NEAR_E, 1330, 30, 16, 2, 2),
-    house(NEAR_E, 1390, 42, 22, 0, 3),
-    house(NEAR_E, 1452, 28, 15, 4, 2),
-    house(NEAR_E, 1512, 36, 19, 1, 2),
-    house(NEAR_E, 1580, 24, 13, 5, 1),
+    house(NEAR_E.line, 1330, 30, 16, 2, 2),
+    house(NEAR_E.line, 1390, 42, 22, 0, 3),
+    house(NEAR_E.line, 1452, 28, 15, 4, 2),
+    house(NEAR_E.line, 1512, 36, 19, 1, 2),
+    house(NEAR_E.line, 1580, 24, 13, 5, 1),
 ];
+
+const MID_FOLDS = folds(MID_W.line, 90, 26, -1, 5) + folds(MID_E.line, 90, 26, -1, 6);
+const NEAR_FOLDS = folds(NEAR_W.line, 110, 40, -1, 7) + folds(NEAR_E.line, 110, 40, -1, 8);
+const NEAR_REEDS =
+    reeds(
+        NEAR_W.line,
+        [
+            [508, 18],
+            [540, 25],
+            [676, 24],
+            [704, 17],
+            [752, 22],
+        ],
+        -1,
+        31,
+    ) +
+    reeds(
+        NEAR_E.line,
+        [
+            [1258, 18],
+            [1618, 20],
+            [1664, 26],
+            [1850, 24],
+            [1884, 18],
+        ],
+        -1,
+        33,
+    );
+const KNOLL_REEDS = reeds(
+    KNOLL.line,
+    [
+        [262, 20],
+        [286, 15],
+        [512, 22],
+        [538, 16],
+    ],
+    -1,
+    35,
+);
 
 const HOUSES = [...VILLAGE, ...HAMLET];
 
@@ -123,8 +173,8 @@ const BULB_AT = BULBS.map(([x, y], k) => ({
 }));
 
 const SHORE: readonly Pt[] = [
-    [720, yAt(MID_W, 720) - 4],
-    [1262, yAt(MID_E, 1262) - 4],
+    [720, yAt(MID_W.line, 720) - 4],
+    [1262, yAt(MID_E.line, 1262) - 4],
 ];
 const SHRINE: Pt = [W - BEACON[0], BEACON[1]];
 
@@ -195,8 +245,9 @@ export function FinaleLandScene() {
                     <Massifs id="fl" flip cloud={0.6} />
                     <ellipse cx="1500" cy="130" rx="320" ry="56" fill="url(#fl-moonwash)" />
                     <path d={ridgeFill(FAR) + FAR_TREES} fill="url(#fl-far)" />
+                    <Relief id="fl-far-r" land={[FAR]} moon={-1} depth={0.7} />
                     <path
-                        d={risingEdges(FAR)}
+                        d={FAR_RIM}
                         fill="none"
                         stroke="var(--hero-land-rim)"
                         strokeWidth="1.2"
@@ -205,7 +256,10 @@ export function FinaleLandScene() {
                     />
                     <rect y="132" width={W} height="70" fill="url(#fl-mist)" opacity=".55" />
 
-                    <path d={bankFill(MID_W) + bankFill(MID_E) + MID_TREES} fill="url(#fl-mid)" />
+                    <Contact id="fl-mid-ao" land={[MID_W, MID_E]} />
+                    <path d={ridgeFill(MID_W) + ridgeFill(MID_E) + MID_TREES} fill="url(#fl-mid)" />
+                    <Relief id="fl-mid-r" land={[MID_W, MID_E]} moon={-1} />
+                    <path d={MID_FOLDS} fill="var(--color-twilight-void)" opacity=".16" />
 
                     <rect y={WATER} width={W} height={H - WATER + 2} fill="url(#fl-lake)" />
                     <ellipse cx="1000" cy={WATER + 6} rx="380" ry="12" fill="url(#fl-dawn)" />
@@ -235,10 +289,14 @@ export function FinaleLandScene() {
                         opacity=".4"
                     />
 
+                    <Contact id="fl-near-ao" land={[NEAR_W, NEAR_E]} />
                     <path
-                        d={bankFill(NEAR_W) + bankFill(NEAR_E) + NEAR_TREES + HOUSES.map((c) => c.body).join("")}
+                        d={ridgeFill(NEAR_W) + ridgeFill(NEAR_E) + NEAR_TREES + HOUSES.map((c) => c.body).join("")}
                         fill="url(#fl-near)"
                     />
+                    <Relief id="fl-near-r" land={[NEAR_W, NEAR_E]} moon={-1} depth={0.35} />
+                    <path d={NEAR_FOLDS} fill="var(--color-twilight-void)" opacity=".4" />
+                    <Reeds d={NEAR_REEDS} fill="var(--hero-land-near)" />
                     <ellipse cx="390" cy="242" rx="155" ry="45" fill="url(#fl-hearth)" />
                     <ellipse cx="1435" cy="244" rx="190" ry="60" fill="url(#fl-hearth)" />
                     <path
@@ -257,7 +315,10 @@ export function FinaleLandScene() {
                         opacity=".3"
                     />
                     <path d={STRING_WIRE} fill="none" stroke="var(--hero-land-near)" strokeWidth=".9" opacity=".8" />
-                    <path d={bankFill(KNOLL)} fill="url(#fl-knoll)" />
+                    <Contact id="fl-knoll-ao" land={[KNOLL]} />
+                    <path d={ridgeFill(KNOLL)} fill="url(#fl-knoll)" />
+                    <Relief id="fl-knoll-r" land={[KNOLL]} moon={-1} depth={0.35} />
+                    <Reeds d={KNOLL_REEDS} fill="var(--color-twilight-void)" />
                 </svg>
 
                 <svg {...BAND} className="hero-lamps">

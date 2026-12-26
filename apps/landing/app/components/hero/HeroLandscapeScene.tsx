@@ -1,30 +1,25 @@
-import { cssVars, n1, polyline, pt, risingEdges, rng, smoothThrough, yAt, type Pt } from "~/lib/geometry";
+import { cssVars, n1, pt, rng, yAt, type Pt } from "~/lib/geometry";
+import {
+    crag,
+    faces,
+    folds,
+    LAND_H as H,
+    LAND_W as W,
+    litEdges,
+    num,
+    pair,
+    reeds,
+    ridge,
+    ridgeFill,
+    slopeTones,
+    strata,
+    trace,
+    type Moon,
+    type Ridge,
+    type Summit,
+} from "~/lib/terrain";
 
-const W = 1920;
-const H = 300;
-
-export const ridgeLine = (keys: readonly Pt[]) => smoothThrough(keys, 10);
-export const ridgeFill = (line: readonly Pt[]) => `${polyline(line)}L${W},${H + 2}L0,${H + 2}Z`;
-export const bankFill = (line: readonly Pt[]) =>
-    `${polyline(line)}L${line[line.length - 1][0]},${H + 2}L${line[0][0]},${H + 2}Z`;
-export { W as LAND_W, H as LAND_H };
-
-function crag(keys: readonly Pt[], seed: number): Pt[] {
-    const rand = rng(seed);
-    const out: Pt[] = [keys[0]];
-    for (let i = 1; i < keys.length; i++) {
-        const [x0, y0] = keys[i - 1];
-        const [x1, y1] = keys[i];
-        const n = Math.max(1, Math.round((x1 - x0) / 13));
-        for (let k = 1; k <= n; k++) {
-            const t = k / n;
-            out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + (k < n ? (rand() - 0.5) * 2.2 : 0)]);
-        }
-    }
-    return smoothThrough(out, 4);
-}
-
-const GHOST = ridgeLine([
+const GHOST = ridge([
     [0, 112],
     [170, 100],
     [320, 108],
@@ -92,7 +87,7 @@ const PEAKS = crag(
     ],
     41,
 );
-const FAR = ridgeLine([
+const FAR = ridge([
     [0, 136],
     [120, 124],
     [260, 116],
@@ -110,7 +105,7 @@ const FAR = ridgeLine([
     [1800, 140],
     [1920, 120],
 ]);
-const MID = ridgeLine([
+const MID = ridge([
     [0, 178],
     [180, 166],
     [380, 192],
@@ -122,7 +117,7 @@ const MID = ridgeLine([
     [1640, 198],
     [1920, 174],
 ]);
-const TERRACE = ridgeLine([
+const TERRACE = ridge([
     [940, 300],
     [984, 246],
     [1036, 228],
@@ -133,7 +128,7 @@ const TERRACE = ridgeLine([
     [1452, 252],
     [1530, 300],
 ]);
-const NEAR = ridgeLine([
+const NEAR = ridge([
     [0, 236],
     [200, 226],
     [440, 248],
@@ -148,86 +143,71 @@ const NEAR = ridgeLine([
     [1920, 232],
 ]);
 
-const FOOT = 176;
-const lineTo = (points: readonly Pt[]) => points.map(([x, y]) => `L${pt(x, y)}`).join("");
-function faces(line: readonly Pt[], sx: number, west: number, east: number, lean: number, seed: number) {
-    const rand = rng(seed);
-    const [px, py] = line.reduce((best, p) => (Math.abs(p[0] - sx) < Math.abs(best[0] - sx) ? p : best));
-    const n = Math.max(3, Math.round((FOOT - py) / 15));
-    const bends: Pt[] = [[px, py]];
-    for (let k = 1; k <= n; k++) {
-        const t = k / n;
-        bends.push([
-            px + lean * t + (k < n ? (k % 2 ? 1 : -0.6) * (2 + rand() * 4) * (0.4 + t) : 0),
-            py + (FOOT - py) * t,
-        ]);
-    }
-    const spur = lineTo(smoothThrough(bends, 4).slice(1).reverse());
-    const face = (side: readonly Pt[]) => (side.length ? `M${pt(px, py)}${lineTo(side)}${spur}Z` : "");
-    return {
-        lit: face(line.filter(([x]) => x < px && x >= px - west).reverse()),
-        shade: face(line.filter(([x]) => x > px && x <= px + east)),
-    };
-}
-
-function rib(line: readonly Pt[], x: number, len: number, seed: number): string {
-    const rand = rng(seed);
-    const y = yAt(line, x);
-    const steps = 4;
-    const edge = (k: number, wide: number): Pt => {
-        const t = k / steps;
-        return [x + len * 0.5 * t + (k % 2 ? 3 : -2) * rand() + wide * t, y + len * t];
-    };
-    const down = Array.from({ length: steps }, (_, k) => edge(k + 1, len * 0.3));
-    const up = Array.from({ length: steps - 1 }, (_, k) => edge(steps - 1 - k, 0));
-    return `M${pt(x, y)}${lineTo(down)}${lineTo(up)}Z`;
-}
-
-const FACES = (
-    [
-        [318, 250, 350, 44, 5],
-        [402, 30, 0, 18, 9],
-        [850, 182, 212, 26, 11],
-        [1420, 358, 242, 50, 21],
-        [1534, 34, 0, 22, 25],
-        [1768, 106, 152, 28, 27],
-    ] as const
-).map(([x, west, east, lean, seed]) => faces(PEAKS, x, west, east, lean, seed));
+const SUMMITS: readonly Summit[] = [
+    { x: 318, west: 250, east: 350, lean: 44, seed: 5 },
+    { x: 402, west: 30, east: 0, lean: 18, seed: 9 },
+    { x: 850, west: 182, east: 212, lean: 26, seed: 11 },
+    { x: 1420, west: 358, east: 242, lean: 50, seed: 21 },
+    { x: 1534, west: 34, east: 0, lean: 22, seed: 25 },
+    { x: 1768, west: 106, east: 152, lean: 28, seed: 27 },
+];
+const FACES = SUMMITS.map((summit) => faces(PEAKS, summit));
 const PEAKS_LIT = FACES.map((f) => f.lit).join("");
-const PEAKS_SHADE =
-    FACES.map((f) => f.shade).join("") +
-    rib(PEAKS, 150, 46, 2) +
-    rib(PEAKS, 232, 58, 4) +
-    rib(PEAKS, 776, 30, 6) +
-    rib(PEAKS, 1210, 40, 8) +
-    rib(PEAKS, 1300, 60, 10) +
-    rib(PEAKS, 1366, 70, 12) +
-    rib(PEAKS, 1700, 44, 14);
+const PEAKS_SHADE = FACES.map((f) => f.shade).join("");
+const PEAKS_FILL = `${trace(PEAKS)}V${H + 2}H0Z`;
+const ROCK = strata(PEAKS, SUMMITS, 44);
+
+const chain = (pairs: readonly Pt[]) =>
+    pairs
+        .map(([x, y]) => pair(x, y))
+        .join(" ")
+        .replaceAll(" -", "-");
 
 function spruce(x: number, b: number, h: number, w: number): string {
     return (
-        `M${pt(x - w, b)}Q${pt(x - w * 0.62, b - h * 0.3)} ${pt(x - w * 0.4, b - h * 0.55)}` +
-        `Q${pt(x - w * 0.26, b - h * 0.82)} ${pt(x, b - h)}Q${pt(x + w * 0.26, b - h * 0.82)} ${pt(x + w * 0.4, b - h * 0.55)}` +
-        `Q${pt(x + w * 0.62, b - h * 0.3)} ${pt(x + w, b)}Z`
+        `M${pt(x - w, b)}q` +
+        chain([
+            [w * 0.38, -h * 0.3],
+            [w * 0.6, -h * 0.55],
+            [w * 0.14, -h * 0.27],
+            [w * 0.4, -h * 0.45],
+            [w * 0.26, h * 0.18],
+            [w * 0.4, h * 0.45],
+            [w * 0.22, h * 0.25],
+            [w * 0.6, h * 0.55],
+        ]) +
+        "Z"
     );
 }
 
 function fir(x: number, b: number, h: number, w: number): string {
-    let left = "";
-    let right = "";
+    const left: string[] = [];
+    const right: string[] = [];
+    let at = 0;
     for (let i = 0; i < 3; i++) {
         const out = w * (1 - i * 0.26);
         const tuck = w * (0.46 - i * 0.12);
-        const y = b - h * i * 0.27;
-        left += `L${pt(x - out, y)}Q${pt(x - out * 0.6, y - h * 0.1)} ${pt(x - tuck, y - h * 0.25)}`;
-        right = `L${pt(x + tuck, y - h * 0.25)}Q${pt(x + out * 0.6, y - h * 0.1)} ${pt(x + out, y)}` + right;
+        const drop = i ? h * 0.02 : 0;
+        const climb = chain([
+            [out * 0.4, -h * 0.1],
+            [out - tuck, -h * 0.25],
+        ]);
+        const fall = chain([
+            [out * 0.6 - tuck, h * 0.15],
+            [out - tuck, h * 0.25],
+        ]);
+        left.push(`l${pair(at - out, -drop)}q${climb}`);
+        right.unshift(`q${fall}l${pair(at - out, drop)}`);
+        at = tuck;
     }
-    return `M${pt(x, b)}${left}L${pt(x, b - h)}${right}Z`;
+    return `M${pt(x, b)}${left.join("")}l${pair(at, -h * 0.21)} ${pair(at, h * 0.21)}${right.join("")}Z`;
 }
 
 function canopy(x: number, b: number, h: number): string {
-    const disc = (cx: number, cy: number, r: number) =>
-        `M${pt(cx - r, cy)}a${n1(r)},${n1(r)} 0 1,1 ${n1(2 * r)},0a${n1(r)},${n1(r)} 0 1,1 ${n1(-2 * r)},0Z`;
+    const disc = (cx: number, cy: number, r: number) => {
+        const arc = `a${num(r)},${num(r)} 0 1,1 `;
+        return `M${pt(cx - r, cy)}${arc}${num(2 * r)},0${arc}${num(-2 * r)},0Z`;
+    };
     const r = h * 0.34;
     return disc(x, b - h + r, r) + disc(x - r * 0.7, b - r * 0.8, r * 0.8) + disc(x + r * 0.75, b - r * 0.75, r * 0.78);
 }
@@ -243,11 +223,7 @@ export function grove(
     const rand = rng(seed);
     const x0 = cx - spread * 0.6;
     const x1 = cx + spread * 0.6;
-    const under = line.filter(([x]) => x > x0 && x < x1).reverse();
-    let d =
-        `M${pt(x0, yAt(line, x0) + 6)}Q${pt(cx, yAt(line, cx) - hMax * 0.6)} ${pt(x1, yAt(line, x1) + 6)}` +
-        under.map(([x, y]) => `L${pt(x, y + 6)}`).join("") +
-        "Z";
+    let d = `M${pt(x0, yAt(line, x0) + 6)}Q${pt(cx, yAt(line, cx) - hMax * 0.6)} ${pt(x1, yAt(line, x1) + 6)}V${H}H${n1(x0)}Z`;
     for (let i = 0; i < count; i++) {
         const u = (i + 0.5) / count - 0.5 + (rand() - 0.5) * 0.18;
         const x = cx + u * spread;
@@ -296,39 +272,63 @@ export function house(line: readonly Pt[], x: number, w: number, h: number, sink
 }
 
 const FAR_TREES =
-    grove(FAR, 250, 14, 200, 10, 43) +
-    grove(FAR, 1170, 12, 170, 9, 47) +
-    grove(FAR, 1560, 16, 230, 11, 53) +
-    scatter(FAR, 560, 860, 9, 7, 59);
+    grove(FAR.line, 250, 14, 200, 10, 43) +
+    grove(FAR.line, 1170, 12, 170, 9, 47) +
+    grove(FAR.line, 1560, 16, 230, 11, 53) +
+    scatter(FAR.line, 560, 860, 9, 7, 59);
 const MID_TREES =
-    grove(MID, 150, 20, 210, 18, 7) +
-    grove(MID, 640, 12, 130, 15, 13) +
-    grove(MID, 1430, 22, 230, 19, 17) +
-    grove(MID, 1800, 16, 170, 16, 19) +
-    scatter(MID, 300, 480, 5, 12, 61) +
-    scatter(MID, 1020, 1280, 7, 12, 67);
+    grove(MID.line, 150, 20, 210, 18, 7) +
+    grove(MID.line, 640, 12, 130, 15, 13) +
+    grove(MID.line, 1430, 22, 230, 19, 17) +
+    grove(MID.line, 1800, 16, 170, 16, 19) +
+    scatter(MID.line, 300, 480, 5, 12, 61) +
+    scatter(MID.line, 1020, 1280, 7, 12, 67);
 const TERRACE_TREES =
-    grove(TERRACE, 1030, 5, 46, 26, 31) +
-    grove(TERRACE, 1166, 5, 76, 34, 71) +
-    grove(TERRACE, 1330, 7, 80, 30, 37) +
-    scatter(TERRACE, 1214, 1262, 2, 26, 73);
+    grove(TERRACE.line, 1030, 5, 46, 26, 31) +
+    grove(TERRACE.line, 1166, 5, 76, 34, 71) +
+    grove(TERRACE.line, 1330, 7, 80, 30, 37) +
+    scatter(TERRACE.line, 1214, 1262, 2, 26, 73);
 const NEAR_TREES =
-    grove(NEAR, 70, 9, 190, 58, 23) +
-    grove(NEAR, 330, 10, 170, 30, 79) +
-    grove(NEAR, 1600, 12, 210, 34, 29) +
-    grove(NEAR, 1860, 8, 170, 54, 83) +
-    scatter(NEAR, 520, 900, 6, 17, 89) +
-    scatter(NEAR, 1380, 1480, 3, 18, 97);
+    grove(NEAR.line, 70, 9, 190, 58, 23) +
+    grove(NEAR.line, 330, 10, 170, 30, 79) +
+    grove(NEAR.line, 1600, 12, 210, 34, 29) +
+    grove(NEAR.line, 1860, 8, 170, 54, 83) +
+    scatter(NEAR.line, 520, 900, 6, 17, 89) +
+    scatter(NEAR.line, 1380, 1480, 3, 18, 97);
 
 const HAMLET = [
-    house(TERRACE, 1066, 22, 12, 4, 1),
-    house(TERRACE, 1102, 32, 17, 0, 2),
-    house(TERRACE, 1146, 24, 13, 6, 1),
-    house(TERRACE, 1192, 38, 20, 1, 2),
-    house(TERRACE, 1240, 26, 14, 6, 1),
-    house(TERRACE, 1276, 20, 11, 2, 1),
+    house(TERRACE.line, 1066, 22, 12, 4, 1),
+    house(TERRACE.line, 1102, 32, 17, 0, 2),
+    house(TERRACE.line, 1146, 24, 13, 6, 1),
+    house(TERRACE.line, 1192, 38, 20, 1, 2),
+    house(TERRACE.line, 1240, 26, 14, 6, 1),
+    house(TERRACE.line, 1276, 20, 11, 2, 1),
 ];
-const FARM = house(MID, 556, 20, 10, 3, 1);
+const FARM = house(MID.line, 556, 20, 10, 3, 1);
+
+const MID_FOLDS = folds(MID.line, 90, 34, 1, 5);
+const NEAR_FOLDS = folds(NEAR.line, 110, 40, 1, 7);
+const NEAR_REEDS = reeds(
+    NEAR.line,
+    [
+        [214, 20],
+        [246, 27],
+        [452, 24],
+        [488, 17],
+        [566, 21],
+        [664, 23],
+        [700, 16],
+        [764, 19],
+        [1236, 18],
+        [1268, 24],
+        [1346, 17],
+        [1500, 22],
+        [1724, 26],
+        [1752, 18],
+    ],
+    1,
+    31,
+);
 
 const RIVER_FAR = "M236,165Q330,158 430,160T612,163Q700,165 772,172L772,175Q690,170 612,169T430,167Q330,166 236,169Z";
 const RIVER_NEAR =
@@ -340,7 +340,7 @@ const LANE: readonly Pt[] = [
     [1020, 237],
     [977, 251],
 ];
-const WAYSIDE: Pt = [1392, yAt(MID, 1392) + 9];
+const WAYSIDE: Pt = [1392, yAt(MID.line, 1392) + 9];
 
 export const BEACON: Pt = [1420, 8];
 
@@ -368,6 +368,55 @@ export function Mist({ id, color }: { id: string; color: string }) {
             <stop offset="1" stopColor={color} stopOpacity="0" />
         </linearGradient>
     );
+}
+
+export function Relief({
+    id,
+    land,
+    moon,
+    depth = 1,
+}: {
+    id: string;
+    land: readonly Ridge[];
+    moon: Moon;
+    depth?: number;
+}) {
+    return (
+        <>
+            <linearGradient
+                id={id}
+                gradientUnits="userSpaceOnUse"
+                x1="0"
+                x2={W}
+                gradientTransform={`translate(${-140 * moon}) skewX(${40 * moon})`}
+            >
+                {slopeTones(land, moon).map(({ at, tone }) => (
+                    <stop
+                        key={at}
+                        offset={Math.round((at / W) * 1000) / 1000}
+                        stopColor={tone > 0 ? "var(--hero-land-rim)" : "var(--color-twilight-void)"}
+                        stopOpacity={Math.round(Math.abs(tone) * (tone > 0 ? 0.12 : 0.34) * depth * 100) / 100}
+                    />
+                ))}
+            </linearGradient>
+            <path d={land.map(ridgeFill).join("")} fill={`url(#${id})`} />
+        </>
+    );
+}
+
+export function Contact({ id, land }: { id: string; land: readonly Ridge[] }) {
+    return (
+        <g fill="none" stroke="var(--color-twilight-void)" strokeOpacity=".042" strokeWidth="44">
+            <path id={id} d={land.map(({ top }) => top).join("")} />
+            {[34, 25, 17, 10, 4].map((width) => (
+                <use key={width} href={`#${id}`} strokeWidth={width} />
+            ))}
+        </g>
+    );
+}
+
+export function Reeds({ d, fill }: { d: string; fill: string }) {
+    return <path d={d} fill={fill} stroke="var(--hero-land-rim)" strokeWidth=".35" strokeOpacity=".2" />;
 }
 
 function Light({ at, x, y, r = 1.6 }: { at: number; x: number; y: number; r?: number }) {
@@ -406,12 +455,14 @@ export function Massifs({ id, rim, flip, cloud = 1 }: { id: string; rim?: string
             </defs>
             <path d={ridgeFill(GHOST)} fill={`url(#${id}-ghost)`} opacity=".5" filter={`url(#${id}-soft)`} />
             <g filter={`url(#${id}-soft)`}>
-                <path d={ridgeFill(PEAKS)} fill={`url(#${id}-distant)`} />
+                <path d={PEAKS_FILL} fill={`url(#${id}-distant)`} />
                 <path d={PEAKS_SHADE} fill={`url(#${id}-shade)`} />
                 <path className={rim} d={PEAKS_LIT} fill={`url(#${id}-lit)`} />
+                <path d={ROCK.cracks} fill={`url(#${id}-shade)`} />
+                <path className={rim} d={ROCK.ledges} fill={`url(#${id}-lit)`} />
                 <path
                     className={rim}
-                    d={risingEdges(PEAKS)}
+                    d={litEdges(PEAKS, 1)}
                     fill="none"
                     stroke="var(--hero-land-rim)"
                     strokeWidth="1.2"
@@ -488,9 +539,10 @@ export function LandLayers() {
                 <ellipse cx="430" cy="128" rx="330" ry="58" fill="url(#hl-moonwash)" />
 
                 <path d={ridgeFill(FAR) + FAR_TREES} fill="url(#hl-far)" />
+                <Relief id="hl-far-r" land={[FAR]} moon={1} />
                 <path
                     className="hero-land-rim"
-                    d={risingEdges(FAR)}
+                    d={litEdges(FAR.line, 1)}
                     fill="none"
                     stroke="var(--hero-land-rim)"
                     strokeWidth="1.2"
@@ -509,10 +561,13 @@ export function LandLayers() {
                     opacity=".55"
                 />
 
+                <Contact id="hl-mid-ao" land={[MID]} />
                 <path d={ridgeFill(MID) + MID_TREES + FARM.body} fill="url(#hl-mid)" />
+                <Relief id="hl-mid-r" land={[MID]} moon={1} />
+                <path d={MID_FOLDS} fill="var(--color-twilight-void)" opacity=".16" />
                 <path
                     className="hero-land-rim"
-                    d={risingEdges(MID)}
+                    d={litEdges(MID.line, 1)}
                     fill="none"
                     stroke="var(--hero-land-rim)"
                     strokeWidth="1"
@@ -538,10 +593,12 @@ export function LandLayers() {
                 <g className="hero-hamlet">
                     <ellipse className="hero-land-glow" cx="1166" cy="212" rx="240" ry="64" fill="url(#hl-village)" />
 
+                    <Contact id="hl-terrace-ao" land={[TERRACE]} />
                     <path
-                        d={bankFill(TERRACE) + TERRACE_TREES + HAMLET.map((c) => c.body).join("")}
+                        d={ridgeFill(TERRACE) + TERRACE_TREES + HAMLET.map((c) => c.body).join("")}
                         fill="url(#hl-terrace)"
                     />
+                    <Relief id="hl-terrace-r" land={[TERRACE]} moon={1} depth={0.7} />
                     <path
                         className="hero-land-rim"
                         d={HAMLET.map((c) => c.ridge).join("")}
@@ -557,7 +614,11 @@ export function LandLayers() {
                     </g>
                 </g>
 
+                <Contact id="hl-near-ao" land={[NEAR]} />
                 <path d={ridgeFill(NEAR) + NEAR_TREES} fill="url(#hl-near)" />
+                <Relief id="hl-near-r" land={[NEAR]} moon={1} depth={0.35} />
+                <path d={NEAR_FOLDS} fill="var(--color-twilight-void)" opacity=".4" />
+                <Reeds d={NEAR_REEDS} fill="var(--hero-land-near)" />
                 <rect y="226" width={W} height="60" fill="url(#hl-fog)" opacity=".45" />
             </svg>
 

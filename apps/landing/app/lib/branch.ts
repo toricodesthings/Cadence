@@ -39,7 +39,7 @@ function curveThrough(points: readonly Pt[], coarse = false): string {
     return out;
 }
 
-function smoothPath(points: readonly Pt[], coarse = false): string {
+export function smoothPath(points: readonly Pt[], coarse = false): string {
     const [x, y] = coarse ? [Math.round(points[0][0]), Math.round(points[0][1])] : r1(points[0]);
     return `M${x},${y}${curveThrough(points, coarse)}`;
 }
