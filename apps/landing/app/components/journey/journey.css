@@ -230,6 +230,8 @@
     --hue: var(--season, var(--accent-primary));
     display: inline-block;
     max-width: 100%;
+    margin-bottom: -0.15em;
+    padding-bottom: 0.15em;
     color: transparent;
     text-shadow: none;
     background: linear-gradient(100deg, color-mix(in srgb, var(--hue) 40%, var(--color-twilight-text)), var(--hue) 85%);
