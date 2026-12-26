@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+A redrawn landing page: one lakeside town at night, a more natural blossom bough and roomier, more colourful text.
+
 ### Changed
 
 - The landing page mountains and hills now have carved rock, soft moonlit slopes and foreground reeds.
