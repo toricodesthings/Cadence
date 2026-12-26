@@ -6,6 +6,7 @@ The introduction site on the root domain (`cadenceapp.cloud`). React Router v8 *
 ## 1. Non-Negotiables
 
 - Every route is prerendered at build time (`ssr: false` + `prerender`), so there is no request to read. No browser-only APIs (`window`, `localStorage`, `matchMedia`) at module scope or during render; they belong in effects. Pages must work before hydration: CTAs and cross-domain navigation are plain `<a>` links (`components/ButtonLink.tsx`).
+- Design contract: `design-contract.md` maps tokens and marks `/` and the landing page's own files under `landing` (leaving `/terms`, `/privacy`, and `/changelog` on app rules). Pass `--contract apps/landing/design-contract.md` when running `measure.mjs` from the repo root.
 - Colors, fonts, and motion come from `app/app.css`, which mirrors the brand layer of `apps/frontend/app/app.css` (the design source of truth).
   - Change a mirrored token there first, then here in the same change.
 - Reference `--accent-*`/`accent-*`, never `--color-lantern` directly; never hardcode a one-off hex in a component.

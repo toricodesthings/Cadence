@@ -43,6 +43,7 @@ A toast answers "where did it go?":
 
 ## Design
 
+- Design contract: `design-contract.md` maps tokens, primitives, and vocabulary (no landing routes). Pass `--contract apps/frontend/design-contract.md` when running `measure.mjs` from the repo root.
 - `tools/oxlint-cadence.mjs` enforces the `cadence/*` rules. Legacy files sit in `.oxlintrc.json` `"off"` overrides; clean and remove.
 - **Hierarchy & agency:** one obvious next step; no eyebrows/kickers repeating titles; empty states use `tasks/EmptyState`; each thing is said once. No forced onboarding or required setup. Every essential action works without hover, drag, gesture, or shortcut. Actions keep their name, icon, and outcome across surfaces; closing returns focus to the trigger.
 - **One meaning, one Lucide icon:**
