@@ -128,6 +128,7 @@
 .jsec {
     --front: 30vh;
     --reveal-at: 0.24;
+    --reveal-from: 12vh;
     --ember-prev: var(--hero-light);
     position: relative;
     width: min(78rem, 100% - 3rem);
@@ -352,19 +353,8 @@
 }
 
 .bough-crown-mobile,
-.bough-prelude-mobile,
-.bough-mobile {
+.bough-crossing {
     display: none;
-}
-
-.bough-strand {
-    display: none;
-    position: absolute;
-    left: 0.5rem;
-    top: -1px;
-    width: 1.5rem;
-    height: calc(100% - var(--bough-crossing) + 2px);
-    overflow: visible;
 }
 
 .seg-grow,
@@ -517,9 +507,6 @@
 
 .prelude {
     --reveal-at: 0.2;
-}
-.prelude-branch {
-    display: contents;
 }
 
 .prelude-words {
@@ -1288,15 +1275,13 @@
         --reveal-at: 0;
         width: calc(100% - 2rem);
         aspect-ratio: auto;
-        padding: 4rem 0 4rem 3rem;
     }
 
-    .jsec[data-bough-side] {
-        --bough-crossing: calc((100cqw - 4.5rem) / 2);
-        padding-block: 5rem calc(4rem + var(--bough-crossing));
-    }
-    .jsec[data-bough-side="right"] {
-        padding-inline: 0 3rem;
+    .chapter,
+    .emilie {
+        --bough-crossing: calc((100cqw - 3.625rem) / 2);
+        --reveal-from: calc(12vh + var(--bough-crossing) - 4rem);
+        padding-top: calc(var(--bough-crossing) + 0.625rem);
     }
 
     .chapter,
@@ -1374,19 +1359,10 @@
     .bough-feature-wide {
         display: none;
     }
-    .bough-mobile {
-        display: block;
-    }
-    .bough-strand {
-        display: block;
-    }
-    .bough-mobile[data-side="right"] .bough-strand {
-        left: auto;
-        right: 0.5rem;
-    }
     .bough-crossing {
+        display: block;
         position: absolute;
-        inset: auto 1.25rem 0;
+        inset: 0.375rem 1.5rem auto 0.125rem;
         height: var(--bough-crossing);
         view-timeline: --crossing block;
     }
@@ -1399,7 +1375,7 @@
 
     .prelude {
         width: 100%;
-        padding: clamp(6rem, 14svh, 9rem) 2rem 0;
+        padding: clamp(6rem, 14svh, 9rem) 2rem 4rem;
     }
 
     .prelude-words {
@@ -1435,24 +1411,7 @@
         letter-spacing: -0.04em;
     }
 
-    .prelude-branch {
-        display: block;
-        position: relative;
-        margin: 5rem -2rem 0;
-        height: calc((100vw - 2.25rem) / 2);
-        view-timeline: --prelude-branch block;
-    }
     .prelude .bough-prelude-wide {
-        display: none;
-    }
-    .prelude .bough-prelude-mobile {
-        display: block;
-        left: 2.25rem;
-    }
-    .prelude .bough-prelude-mobile .bough-seg {
-        display: block;
-    }
-    .prelude .bough-strand {
         display: none;
     }
 
@@ -1470,27 +1429,17 @@
             animation-timeline: --prelude-text;
             animation-range: entry 80% entry 100%;
         }
-        .prelude-branch :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower, .seg-ember) {
-            animation-timeline: --prelude-branch;
-            animation-range: entry calc(15% + var(--t0) * 70%) entry calc(15% + var(--t1) * 70%);
-        }
         .bough-crossing :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower, .seg-ember) {
             animation-timeline: --crossing;
-            animation-range: cover calc(30vh + var(--t0) * (100% - 100vh)) cover calc(30vh + var(--t1) * (100% - 100vh));
+            animation-range: cover calc(22vh + var(--t0) * (100% - 100vh)) cover calc(22vh + var(--t1) * (100% - 100vh));
         }
     }
 
     @supports not (animation-timeline: view()) {
-        .journey.is-live
-            .jsec
-            :is(.prelude-branch, .bough-crossing)
-            :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower) {
+        .journey.is-live .jsec .bough-crossing :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower) {
             animation-play-state: paused;
         }
-        .journey.is-live
-            .jsec
-            :is(.prelude-branch, .bough-crossing).is-grown
-            :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower) {
+        .journey.is-live .jsec .bough-crossing.is-grown :is(.seg-grow, .seg-grows, .seg-gutter, .seg-bud, .seg-flower) {
             animation-play-state: running;
         }
     }
@@ -1529,18 +1478,14 @@
     .finale-crown .bough-seg {
         display: block;
     }
-    .finale-crown .bough-strand {
-        display: none;
-    }
     .finale-crown .bough-crown-wide {
         display: none;
     }
     .finale-crown .bough-crown-mobile {
         display: block;
-        left: 2.25rem;
     }
     .finale-stage {
-        margin-top: 0;
+        margin-top: 1rem;
     }
     .finale-land {
         --land-shift: -8%;
@@ -1551,22 +1496,19 @@
     }
 
     .journey > .jsec {
-        contain-intrinsic-size: auto 1050px;
+        contain-intrinsic-size: auto 830px;
     }
     .journey > .prelude {
-        contain-intrinsic-size: auto 800px;
+        contain-intrinsic-size: auto 550px;
     }
     .journey > .emilie {
-        contain-intrinsic-size: auto 1350px;
+        contain-intrinsic-size: auto 1070px;
     }
     .journey > .constellation {
-        contain-intrinsic-size: auto 1300px;
-    }
-    .journey > .constellation {
-        --bough-crossing: 0px;
+        contain-intrinsic-size: auto 1180px;
     }
     .finale {
-        contain-intrinsic-size: auto 940px;
+        contain-intrinsic-size: auto 955px;
     }
 }
 
@@ -1619,24 +1561,18 @@
         }
     }
 
-    .bough-strand {
-        animation: var(--hero-still, journey-reach linear both);
-        animation-timeline: --seg;
-        animation-range: cover var(--front) cover calc(var(--front) + 100% - 100vh - var(--bough-crossing));
-    }
-
     .reveal {
         animation: var(--hero-still, journey-rise linear both);
         animation-timeline: --seg;
-        animation-range: cover calc(12vh + (var(--reveal-at) + var(--i) * 0.025) * (100% - 100vh)) cover
-            calc(12vh + (var(--reveal-at) + 0.12 + var(--i) * 0.025) * (100% - 100vh));
+        animation-range: cover calc(var(--reveal-from) + (var(--reveal-at) + var(--i) * 0.025) * (100% - 100vh)) cover
+            calc(var(--reveal-from) + (var(--reveal-at) + 0.12 + var(--i) * 0.025) * (100% - 100vh));
     }
 
     .reveal-panel {
         animation: var(--hero-still, journey-set linear both);
         animation-timeline: --seg;
-        animation-range: cover calc(12vh + (var(--reveal-at) + 0.06) * (100% - 100vh)) cover
-            calc(12vh + (var(--reveal-at) + 0.22) * (100% - 100vh));
+        animation-range: cover calc(var(--reveal-from) + (var(--reveal-at) + 0.06) * (100% - 100vh)) cover
+            calc(var(--reveal-from) + (var(--reveal-at) + 0.22) * (100% - 100vh));
     }
 
     .prelude-word {
@@ -1648,33 +1584,34 @@
     .prelude-crest-line {
         animation: var(--hero-still, journey-draw linear both);
         animation-timeline: --seg;
-        animation-range: cover calc(12vh + (var(--reveal-at) + 0.02) * (100% - 100vh)) cover
-            calc(12vh + (var(--reveal-at) + 0.2) * (100% - 100vh));
+        animation-range: cover calc(var(--reveal-from) + (var(--reveal-at) + 0.02) * (100% - 100vh)) cover
+            calc(var(--reveal-from) + (var(--reveal-at) + 0.2) * (100% - 100vh));
     }
 
     .prelude-swash-ink {
         animation: var(--hero-still, hero-grow linear both);
         animation-timeline: --seg;
-        animation-range: cover calc(12vh + (var(--reveal-at) + 0.1) * (100% - 100vh)) cover
-            calc(12vh + (var(--reveal-at) + 0.26) * (100% - 100vh));
+        animation-range: cover calc(var(--reveal-from) + (var(--reveal-at) + 0.1) * (100% - 100vh)) cover
+            calc(var(--reveal-from) + (var(--reveal-at) + 0.26) * (100% - 100vh));
     }
 
     .constellation-line {
         animation: var(--hero-still, hero-grow linear both);
         animation-timeline: --seg;
-        animation-range: cover calc(12vh + var(--d0) * (100% - 100vh)) cover calc(12vh + var(--d1) * (100% - 100vh));
+        animation-range: cover calc(var(--reveal-from) + var(--d0) * (100% - 100vh)) cover
+            calc(var(--reveal-from) + var(--d1) * (100% - 100vh));
     }
 
     .sigil-ink {
         animation: var(--hero-still, hero-grow linear both);
         animation-timeline: --seg;
-        animation-range: cover calc(12vh + (var(--reveal-at) + 0.02) * (100% - 100vh)) cover
-            calc(12vh + (var(--reveal-at) + 0.2) * (100% - 100vh));
+        animation-range: cover calc(var(--reveal-from) + (var(--reveal-at) + 0.02) * (100% - 100vh)) cover
+            calc(var(--reveal-from) + (var(--reveal-at) + 0.2) * (100% - 100vh));
     }
 
     .sigil-ink-late {
-        animation-range: cover calc(12vh + (var(--reveal-at) + 0.12) * (100% - 100vh)) cover
-            calc(12vh + (var(--reveal-at) + 0.26) * (100% - 100vh));
+        animation-range: cover calc(var(--reveal-from) + (var(--reveal-at) + 0.12) * (100% - 100vh)) cover
+            calc(var(--reveal-from) + (var(--reveal-at) + 0.26) * (100% - 100vh));
     }
 
     .finale-blossom .sigil-ink {
@@ -1775,15 +1712,6 @@
 @keyframes journey-dim {
     from {
         opacity: 0;
-    }
-}
-
-@keyframes journey-reach {
-    from {
-        clip-path: inset(0 0 100% 0);
-    }
-    to {
-        clip-path: inset(0 0 0 0);
     }
 }
 

@@ -2,7 +2,7 @@ import { StaticSvg } from "~/components/StaticSvg";
 import { cssVars, n1 } from "~/lib/geometry";
 import { CONSTELLATION } from "~/lib/site";
 
-import { BoughSegment, mobileBoughSide, segmentHeight } from "./BoughSegment";
+import { BoughSegment, segmentHeight } from "./BoughSegment";
 import { ChapterWords } from "./Chapter";
 
 type Side = "l" | "r";
@@ -37,7 +37,7 @@ const COMPANIONS: readonly (readonly [number, number, number, number])[] = [
     [48, 94, 2, 3],
     [53, 158, 4, 5],
     [51, 225, 6, 7],
-    [51, 294, 7, 8],
+    [50, 300, 7, 8],
 ];
 
 const WIDE_COMPANIONS: typeof COMPANIONS = [
@@ -128,7 +128,6 @@ export function Constellation() {
         <section
             className="jsec chapter constellation"
             data-panel="right"
-            data-bough-side={mobileBoughSide("constellation")}
             aria-labelledby="constellation-title"
             style={cssVars({ "--h": segmentHeight("constellation") })}
         >

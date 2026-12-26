@@ -19,7 +19,7 @@ The introduction site on the root domain (`cadenceapp.cloud`). React Router v8 *
 - First paint must style only what shows: the journey's sections are skipped until the reader nears them (`content-visibility: auto`, with `overflow-clip-margin` so the bough still overhangs and a `contain-intrinsic-size` where content sets the height), so keep new below-the-fold scenery inside a section.
 - Generated SVG geometry must stay deterministic (`lib/geometry.ts` re-exports `@cadence/geometry`: integer PRNG) so prerender and hydration match.
 - Static scene SVG goes through `components/StaticSvg.tsx`: it is rendered to a string at build time and never hydrated, and its body is passed only under `import.meta.env.SSR` so the generator code stays out of the client bundle (each scene lives in a `*Scene.tsx` module that only the SSR branch imports).
-- Anything JS reads or writes (`[data-depth]`, `.jsec`, `.prelude-branch`, `.bough-crossing`) stays a React element outside the static body, or is the `StaticSvg` element itself.
+- Anything JS reads or writes (`[data-depth]`, `.jsec`, `.bough-crossing`) stays a React element outside the static body, or is the `StaticSvg` element itself.
 - Same accessibility floor as the app: visible focus on every interactive element (never `outline-none` without a replacement), hit targets ≥44px, `cursor-pointer` on interactive surfaces, no twilight-muted text below `/90`.
 - Canonical URLs and site copy constants live in `app/lib/site.ts`; never inline dashboard, legal, or repo URLs.
 

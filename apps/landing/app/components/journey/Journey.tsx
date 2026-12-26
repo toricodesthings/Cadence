@@ -64,7 +64,7 @@ export function Journey() {
             onSection,
             { steps: [0.2], margin: 0.25 },
         );
-        const branches = Array.from(root.querySelectorAll(".prelude-branch, .bough-crossing"));
+        const branches = Array.from(root.querySelectorAll(".bough-crossing"));
         const stopBranches = !scrubs
             ? watchViewport(
                   branches,
@@ -160,9 +160,7 @@ export function Journey() {
                         .
                     </p>
                 </div>
-                <div className="prelude-branch">
-                    <BoughSegment name="prelude" />
-                </div>
+                <BoughSegment name="prelude" />
             </div>
 
             <Chapter copy={CHAPTERS.capture} segment="spring" drift="petal">

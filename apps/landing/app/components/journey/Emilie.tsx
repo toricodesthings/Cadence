@@ -1,7 +1,7 @@
 import { cssVars } from "~/lib/geometry";
 import { EMILIE } from "~/lib/site";
 
-import { BoughSegment, mobileBoughSide, segmentHeight } from "./BoughSegment";
+import { BoughSegment, segmentHeight } from "./BoughSegment";
 import { ChapterWords } from "./Chapter";
 import { Drift } from "./Drift";
 import { Panel } from "./Panel";
@@ -12,7 +12,6 @@ export function Emilie() {
         <section
             className="jsec emilie"
             data-prev="autumn"
-            data-bough-side={mobileBoughSide("emilie")}
             aria-labelledby="chapter-emilie"
             style={cssVars({ "--h": segmentHeight("emilie") })}
         >
