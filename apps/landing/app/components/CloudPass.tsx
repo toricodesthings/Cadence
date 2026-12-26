@@ -6,11 +6,13 @@ const NAVIGATE_MS = 350;
 let preconnected = false;
 const REDUCED_MS = 0;
 const FALLBACK_RESET_MS = 5000;
-const RES = 0.5;
+const RES = 0.35;
 
 type RGB = readonly [number, number, number];
 interface Palette {
+    ember: RGB;
     lit: RGB;
+    cool: RGB;
     body: RGB;
     shade: RGB;
     deep: RGB;
@@ -34,12 +36,13 @@ const rgba = (c: RGB, a = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 const BANKS: readonly Bank[] = [
-    { name: "back", seed: 11, density: 1, ground: true, tones: (p) => [p.body, mix(p.body, p.shade, 0.5), p.shade] },
-    { name: "mid", seed: 29, density: 0.72, ground: false, tones: (p) => [p.lit, p.body, mix(p.body, p.shade, 0.6)] },
-    { name: "front", seed: 47, density: 0.45, ground: false, tones: (p) => [p.lit, p.lit, p.body] },
+    { name: "back", seed: 11, density: 1, ground: true, tones: (p) => [p.cool, p.body, p.shade] },
+    { name: "mid", seed: 29, density: 0.72, ground: false, tones: (p) => [p.cool, p.body, p.shade] },
+    { name: "front", seed: 47, density: 0.45, ground: false, tones: (p) => [p.lit, p.body, p.shade] },
 ];
 
 const WHITE: RGB = [255, 255, 255];
+const RIM_DROP = 0.26;
 
 function readPalette(): Palette {
     const probe = document.createElement("span");
@@ -55,11 +58,12 @@ function readPalette(): Palette {
     const surface = read("--color-twilight-surface");
     const base = read("--color-twilight-base");
     probe.remove();
-    const lit = mix(WHITE, primary, 0.18);
-    const body = mix(WHITE, secondary, 0.3);
-    const shade = mix(mix(body, surface, 0.35), violet, 0.22);
-    const deep = mix(shade, base, 0.45);
-    return { lit, body, shade, deep };
+    const lit = mix(WHITE, primary, 0.3);
+    const cool = mix(WHITE, secondary, 0.42);
+    const body = mix(mix(surface, violet, 0.14), secondary, 0.36);
+    const shade = mix(mix(base, violet, 0.2), secondary, 0.09);
+    const deep = mix(base, violet, 0.06);
+    return { ember: primary, lit, cool, body, shade, deep };
 }
 
 interface Puff {
@@ -82,9 +86,19 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, r
     ctx.restore();
 }
 
+function puff(ctx: CanvasRenderingContext2D, { x, y, r }: Puff, c: RGB) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(c));
+    g.addColorStop(0.55, rgba(c, 0.9));
+    g.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+}
+
 function cluster(ctx: CanvasRenderingContext2D, r: () => number, x: number, y: number, R: number, tones: Tones) {
     const far = r() * 0.35;
-    const top = mix(tones[0], tones[1], far);
     const mid = mix(tones[1], tones[2], far);
     const low = tones[2];
     glow(ctx, x + R * 0.12, y + R * 0.2, R * 1.4, R * 0.85, low, 0.22);
@@ -108,21 +122,16 @@ function cluster(ctx: CanvasRenderingContext2D, r: () => number, x: number, y: n
     }
     puffs.sort((a, b) => b.y - a.y);
     const crest = y - R * 0.85;
-    const span = R * 1.5;
-    for (const p of puffs) {
-        const t = clamp01((p.y - crest) / span);
-        const c = t < 0.5 ? mix(top, mid, t * 2) : mix(mid, low, (t - 0.5) * 2);
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-        g.addColorStop(0, rgba(c));
-        g.addColorStop(0.5, rgba(c, 0.85));
-        g.addColorStop(1, rgba(c, 0));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, TAU);
-        ctx.fill();
+    const layers: readonly (readonly [drop: number, tone: (t: number) => RGB])[] = [
+        [0, (t) => mix(tones[0], mid, clamp01(t * 0.95))],
+        [RIM_DROP, () => mid],
+        [RIM_DROP * 2, () => low],
+    ];
+    for (const [drop, tone] of layers) {
+        for (const p of puffs) puff(ctx, { ...p, y: p.y + R * drop }, tone(clamp01((p.y - crest) / (R * 1.5))));
     }
+    glow(ctx, x, y - R * 0.55, R * 0.7, R * 0.3, tones[0], 0.3);
     glow(ctx, x, y + R * 0.42, R * 1.15, R * 0.34, low, 0.28);
-    glow(ctx, x + R * 0.15, y - R * 0.38, R * 0.8, R * 0.42, top, 0.55);
 }
 
 function paintBank(cv: HTMLCanvasElement, bank: Bank, pal: Palette, vw: number, vh: number) {
@@ -171,6 +180,13 @@ function paintBank(cv: HTMLCanvasElement, bank: Bank, pal: Palette, vw: number, 
         const rx = s * (0.18 + r() * 0.16);
         glow(ctx, x, y, rx, rx * 0.14, tones[0], 0.32);
     }
+
+    ctx.globalCompositeOperation = "source-atop";
+    const hearth = ctx.createLinearGradient(0, h * 0.6, 0, h);
+    hearth.addColorStop(0, rgba(pal.ember, 0));
+    hearth.addColorStop(1, rgba(pal.ember, 0.2));
+    ctx.fillStyle = hearth;
+    ctx.fillRect(0, 0, w, h);
 
     out.filter = `blur(${Math.max(2, Math.round(s * 0.014 * RES))}px)`;
     out.drawImage(buf, 0, 0);
