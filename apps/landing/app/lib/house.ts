@@ -22,7 +22,7 @@ export interface Pane {
 
 interface Eave {
     d: string;
-    tips: readonly Pt[];
+    points: readonly Pt[];
 }
 
 interface Storey {
@@ -90,10 +90,10 @@ function storey(block: Block): Storey {
     const back = `l${pair(side, -up)}`;
     const brow = `Q${pt(x, top + h * 0.2)} ${pt(tipL, top - lift)}`;
     const panes = windows(block, top);
-    const tips: Pt[] = [
-        [tipL, top - lift],
-        [tipR, top - lift],
-    ];
+    const points = Array.from({ length: 9 }, (_, i): Pt => {
+        const t = i / 8;
+        return [tipR + (tipL - tipR) * t, top - lift + 2 * t * (1 - t) * (h * 0.2 + lift)];
+    });
     return {
         wall: `M${pt(l, b)}V${n1(top - 1)}h${num(w)}V${n1(b)}z`,
         flank: side ? `M${pt(r, b)}l${pair(side, -up)}V${n1(top - up - 1)}l${pair(-side, up)}z` : "",
@@ -104,7 +104,7 @@ function storey(block: Block): Storey {
         eave: `M${pt(l, top - 0.6)}h${num(w)}v${num(h * 0.13 + 1)}q${pair(-w / 2, 1)} ${pair(-w, 0)}zM${pt(l, b - h * 0.1)}h${num(w)}V${n1(b)}h${num(-w)}z`,
         ridge: `${slopeL}${comb}${side ? back : ""}`,
         panes,
-        litEaves: panes.some(({ lit }) => lit) ? [{ d: `M${pt(tipR, top - lift)}${brow}`, tips }] : [],
+        litEaves: panes.some(({ lit }) => lit) ? [{ d: `M${pt(tipR, top - lift)}${brow}`, points }] : [],
     };
 }
 

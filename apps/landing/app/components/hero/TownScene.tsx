@@ -1,9 +1,9 @@
 import { Fragment } from "react";
 
-import { grove, plant, scatter, SPECIES, stand } from "~/lib/flora";
+import { grove, plant, scatter, stand } from "~/lib/flora";
 import { cssVars, n1, pt, yAt, type Pt } from "~/lib/geometry";
 import { house, type House, type Pane, type Plan } from "~/lib/house";
-import { folds, LAND_H as H, LAND_W as W, reeds, ridge, ridgeFill, type Ridge } from "~/lib/terrain";
+import { folds, LAND_H as H, LAND_W as W, reeds, ridge, ridgeFill, trace, type Ridge } from "~/lib/terrain";
 import { lightColumn, mirror, ripples } from "~/lib/water";
 
 import { BAND, blend, Contact, Glow, Grad, Ground, Mirror, Reeds, Relief, ShoreContact, Trees } from "./LandKit";
@@ -113,11 +113,20 @@ const [REAR, FRONT]: readonly House[][] = [
         ]),
     ],
 ];
+const visible = ({ d, points }: House["litEaves"][number]) => {
+    const runs: Pt[][] = [[]];
+    for (const p of points) {
+        if (FRONT.some((f) => f.hides(p))) runs.push([]);
+        else runs[runs.length - 1].push(p);
+    }
+    if (runs.length === 1) return [{ d, points }];
+    return runs.filter((run) => run.length > points.length / 2).map((run) => ({ d: trace(run), points: run }));
+};
 const ROWS = [
     REAR.map((h) => ({
         ...h,
         panes: h.panes.map((p) => ({ ...p, lit: p.lit && !FRONT.some((f) => f.hides([p.x, p.y])) })),
-        litEaves: h.litEaves.filter(({ tips }) => !FRONT.some((f) => tips.some(f.hides))),
+        litEaves: h.litEaves.flatMap(visible),
     })),
     FRONT,
 ];
@@ -353,8 +362,7 @@ const CANOPY = [...BEHIND.trees, ...ASHORE.trees].flatMap((tree) => {
     const side = lx < crown[0] ? 1 : -1;
     const lip: Pt = [crown[0] - side * tree.h * 0.2, crown[1]];
     if (away([lx, ly]) > SPILL_REACH || covered(lip)) return [];
-    const puffs = SPECIES.find(({ id }) => id === tree.id)?.puffs ?? [];
-    return puffs.map((_, i) => ({ ...tree, side, rim: `${tree.id}-r${i}` }) as const);
+    return { ...tree, side };
 });
 
 function Warmth({ id, district }: { id: string; district: number }) {
@@ -367,7 +375,7 @@ function Warmth({ id, district }: { id: string; district: number }) {
             <ellipse cx={cx} cy={shore} rx={n1(rx * 0.8)} ry="4" fill="url(#hl-hearth)" />
             <path
                 d={HOUSES.flatMap(({ litEaves }) => litEaves)
-                    .filter(({ tips }) => districtOf(tips[0][0]) === district)
+                    .filter(({ points }) => districtOf(points[0][0]) === district)
                     .map(({ d }) => d)
                     .join("")}
                 fill="none"
@@ -376,15 +384,14 @@ function Warmth({ id, district }: { id: string; district: number }) {
                 strokeLinecap="round"
                 opacity=".5"
             />
-            <g opacity=".7" style={cssVars({ "--r": EMBER, "--w": EMBER })}>
-                {canopy.map(({ side, rim, ...tree }) => (
-                    <use
-                        key={`${tree.x}-${rim}`}
-                        href={`#${rim}`}
-                        transform={`${side === -1 ? "scale(-1 1)" : ""}${stand(tree, side)}`}
-                    />
-                ))}
-            </g>
+            {canopy.map(({ side, ...tree }) => (
+                <use
+                    key={tree.x}
+                    href={`#${tree.id}-s`}
+                    style={cssVars({ "--s": `url(#hl-spill${side})` })}
+                    transform={stand(tree, 1)}
+                />
+            ))}
         </g>
     );
 }
@@ -408,6 +415,13 @@ export function LampDefs() {
                     [0.7, "var(--accent-ember)", 0.045],
                 ]}
             />
+            {[1, -1].map((side) => (
+                <linearGradient key={side} id={`hl-spill${side}`} x1={side === 1 ? 0 : 1} x2={side === 1 ? 1 : 0}>
+                    <stop offset="0" stopColor={EMBER} stopOpacity=".5" />
+                    <stop offset=".14" stopColor={EMBER} stopOpacity=".12" />
+                    <stop offset=".4" stopColor={EMBER} stopOpacity="0" />
+                </linearGradient>
+            ))}
             <g id="hl-lamp-dot">
                 <circle r="9" fill="url(#hl-lamp)" />
                 <circle r="1" fill="var(--hero-lamp)" />

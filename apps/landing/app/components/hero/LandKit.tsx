@@ -260,12 +260,12 @@ export const FOCAL = {
 export function Nursery() {
     return SPECIES.map(({ id, shade, wood, puffs }) => (
         <g key={id} id={id}>
-            <path d={shade} fill="var(--s)" />
+            <path id={`${id}-s`} d={shade} fill="var(--s)" />
             {wood && <path d={wood} fill={FOCAL.wood} />}
-            {puffs.map(({ leaf, rim }, i) => (
+            {puffs.map(({ leaf, rim }) => (
                 <Fragment key={leaf}>
                     <path d={leaf} fill={wood ? "url(#hl-bloom)" : "var(--l)"} />
-                    <path id={`${id}-r${i}`} d={rim} fill={wood ? `var(--w,${FOCAL.rim})` : "var(--r)"} />
+                    <path d={rim} fill={wood ? FOCAL.rim : "var(--r)"} />
                 </Fragment>
             ))}
         </g>
