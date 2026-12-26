@@ -169,8 +169,8 @@ interface Wire {
 }
 const hang = (bank: typeof WEST, x: number, up: number): Pt => [x, yAt(bank.line, x) + 6 - up];
 const WIRES: readonly Wire[] = [
-    { a: hang(WEST, QUAY - 90, 45), b: hang(WEST, QUAY - 26, 78), sag: 6, count: 4 },
-    { a: hang(EAST, MARKET + 65, 69), b: hang(EAST, MARKET + 133, 20), sag: 4, count: 4 },
+    { a: hang(WEST, QUAY - 90, 45), b: hang(WEST, QUAY - 25, 78), sag: 6, count: 4 },
+    { a: hang(EAST, MARKET + 63, 75), b: hang(EAST, MARKET + 123, 32), sag: 5, count: 4 },
 ];
 const along = ({ a, b, sag }: Wire, t: number): Pt => [
     n1(a[0] + (b[0] - a[0]) * t),
