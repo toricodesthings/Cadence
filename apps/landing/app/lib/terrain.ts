@@ -173,14 +173,23 @@ export function slopeTones(ridges: readonly Ridge[], moon: Moon): { at: number; 
     );
 }
 
-export function folds(line: readonly Pt[], gap: number, h: number, moon: Moon, seed: number): string {
+export function folds(
+    line: readonly Pt[],
+    gap: number,
+    h: number,
+    moon: Moon,
+    seed: number,
+    floor: number = LAND_H,
+): string {
     const rand = rng(seed);
     const end = line[line.length - 1][0];
     let d = "";
     for (let x = line[0][0] + gap * rand(); x < end; x += gap * (0.6 + rand() * 0.8)) {
-        const fall = h * (0.6 + rand() * 0.6);
+        const y = yAt(line, x);
+        const fall = Math.min(h * (0.6 + rand() * 0.6), floor - y);
         const run = fall * (1.1 + rand() * 1.2) * moon;
-        d += `M${pt(x, yAt(line, x))}q${pair(run * 0.2, fall * 0.55)} ${pair(run, fall)}q${pair(-run * 0.45, -fall * 0.3)} ${pair(-run + 14 * moon, -fall)}Z`;
+        if (fall < 10) continue;
+        d += `M${pt(x, y)}q${pair(run * 0.2, fall * 0.55)} ${pair(run, fall)}q${pair(-run * 0.45, -fall * 0.3)} ${pair(-run + 14 * moon, -fall)}Z`;
     }
     return d;
 }

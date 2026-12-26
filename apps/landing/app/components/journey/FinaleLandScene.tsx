@@ -43,6 +43,7 @@ const MID_E = ridge([
     [1920, 180],
 ]);
 const WATER = 208;
+const MID_FOLDS = folds(MID_W.line, 90, 26, -1, 5, WATER) + folds(MID_E.line, 90, 26, -1, 6, WATER);
 const NEAR_W = ridge([
     [0, 236],
     [160, 226],
@@ -113,7 +114,6 @@ const HAMLET = [
     house(NEAR_E.line, 1580, 24, 13, 5, 1),
 ];
 
-const MID_FOLDS = folds(MID_W.line, 90, 26, -1, 5) + folds(MID_E.line, 90, 26, -1, 6);
 const NEAR_FOLDS = folds(NEAR_W.line, 110, 40, -1, 7) + folds(NEAR_E.line, 110, 40, -1, 8);
 const NEAR_REEDS =
     reeds(
@@ -258,7 +258,7 @@ export function FinaleLandScene() {
 
                     <Contact id="fl-mid-ao" land={[MID_W, MID_E]} />
                     <path d={ridgeFill(MID_W) + ridgeFill(MID_E) + MID_TREES} fill="url(#fl-mid)" />
-                    <Relief id="fl-mid-r" land={[MID_W, MID_E]} moon={-1} />
+                    <Relief id="fl-mid-r" land={[MID_W, MID_E]} moon={-1} depth={0.6} />
                     <path d={MID_FOLDS} fill="var(--color-twilight-void)" opacity=".16" />
 
                     <rect y={WATER} width={W} height={H - WATER + 2} fill="url(#fl-lake)" />
