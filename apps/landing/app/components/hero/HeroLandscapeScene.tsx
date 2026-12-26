@@ -1,4 +1,6 @@
-import { cssVars, n1, pt, rng, yAt, type Pt } from "~/lib/geometry";
+import { grove, plant, scatter, SPECIES, stand, type Flora } from "~/lib/flora";
+import { cssVars, n1, yAt, type Pt } from "~/lib/geometry";
+import { house, type House } from "~/lib/house";
 import {
     crag,
     faces,
@@ -6,8 +8,6 @@ import {
     LAND_H as H,
     LAND_W as W,
     litEdges,
-    num,
-    pair,
     reeds,
     ridge,
     ridgeFill,
@@ -157,154 +157,46 @@ const PEAKS_SHADE = FACES.map((f) => f.shade).join("");
 const PEAKS_FILL = `${trace(PEAKS)}V${H + 2}H0Z`;
 const ROCK = strata(PEAKS, SUMMITS, 44);
 
-const chain = (pairs: readonly Pt[]) =>
-    pairs
-        .map(([x, y]) => pair(x, y))
-        .join(" ")
-        .replaceAll(" -", "-");
+const MOON: Moon = 1;
 
-function spruce(x: number, b: number, h: number, w: number): string {
-    return (
-        `M${pt(x - w, b)}q` +
-        chain([
-            [w * 0.38, -h * 0.3],
-            [w * 0.6, -h * 0.55],
-            [w * 0.14, -h * 0.27],
-            [w * 0.4, -h * 0.45],
-            [w * 0.26, h * 0.18],
-            [w * 0.4, h * 0.45],
-            [w * 0.22, h * 0.25],
-            [w * 0.6, h * 0.55],
-        ]) +
-        "Z"
-    );
-}
-
-function fir(x: number, b: number, h: number, w: number): string {
-    const left: string[] = [];
-    const right: string[] = [];
-    let at = 0;
-    for (let i = 0; i < 3; i++) {
-        const out = w * (1 - i * 0.26);
-        const tuck = w * (0.46 - i * 0.12);
-        const drop = i ? h * 0.02 : 0;
-        const climb = chain([
-            [out * 0.4, -h * 0.1],
-            [out - tuck, -h * 0.25],
-        ]);
-        const fall = chain([
-            [out * 0.6 - tuck, h * 0.15],
-            [out - tuck, h * 0.25],
-        ]);
-        left.push(`l${pair(at - out, -drop)}q${climb}`);
-        right.unshift(`q${fall}l${pair(at - out, drop)}`);
-        at = tuck;
-    }
-    return `M${pt(x, b)}${left.join("")}l${pair(at, -h * 0.21)} ${pair(at, h * 0.21)}${right.join("")}Z`;
-}
-
-function canopy(x: number, b: number, h: number): string {
-    const disc = (cx: number, cy: number, r: number) => {
-        const arc = `a${num(r)},${num(r)} 0 1,1 `;
-        return `M${pt(cx - r, cy)}${arc}${num(2 * r)},0${arc}${num(-2 * r)},0Z`;
-    };
-    const r = h * 0.34;
-    return disc(x, b - h + r, r) + disc(x - r * 0.7, b - r * 0.8, r * 0.8) + disc(x + r * 0.75, b - r * 0.75, r * 0.78);
-}
-
-export function grove(
-    line: readonly Pt[],
-    cx: number,
-    count: number,
-    spread: number,
-    hMax: number,
-    seed: number,
-): string {
-    const rand = rng(seed);
-    const x0 = cx - spread * 0.6;
-    const x1 = cx + spread * 0.6;
-    let d = `M${pt(x0, yAt(line, x0) + 6)}Q${pt(cx, yAt(line, cx) - hMax * 0.6)} ${pt(x1, yAt(line, x1) + 6)}V${H}H${n1(x0)}Z`;
-    for (let i = 0; i < count; i++) {
-        const u = (i + 0.5) / count - 0.5 + (rand() - 0.5) * 0.18;
-        const x = cx + u * spread;
-        const bell = 1 - Math.abs(u) * 1.3;
-        const h = hMax * (0.45 + 0.55 * bell) * (0.85 + rand() * 0.3);
-        const b = yAt(line, x) + 4 - hMax * 0.18 * bell;
-        const w = h * (0.34 + rand() * 0.08);
-        d += rand() < 0.4 ? canopy(x, b, h * 0.8) : h > 36 ? fir(x, b, h, w) : spruce(x, b, h, w);
-    }
-    return d;
-}
-
-export function scatter(line: readonly Pt[], x0: number, x1: number, count: number, h: number, seed: number): string {
-    const rand = rng(seed);
-    let d = "";
-    for (let i = 0; i < count; i++) {
-        const x = x0 + (x1 - x0) * rand();
-        const th = h * (0.6 + rand() * 0.5);
-        d += rand() < 0.35 ? canopy(x, yAt(line, x) + 3, th * 0.8) : spruce(x, yAt(line, x) + 3, th, th * 0.36);
-    }
-    return d;
-}
-
-export interface House {
-    body: string;
-    windows: Pt[];
-    ridge: string;
-    chimney?: Pt;
-}
-
-export function house(line: readonly Pt[], x: number, w: number, h: number, sink: number, panes: number): House {
-    const b = yAt(line, x) + 6 + sink;
-    const top = b - h;
-    const roof = top - h * 0.6;
-    const eave = w / 2 + 2.5;
-    const windows: Pt[] = [];
-    for (let i = 0; i < panes; i++) {
-        windows.push([n1(x + w * ((i + 0.5) / panes - 0.5)), n1(top + h * 0.38)]);
-    }
-    return {
-        body: `M${pt(x - w / 2, b)}L${pt(x - w / 2, top)}L${pt(x - eave, top)}L${pt(x, roof)}L${pt(x + eave, top)}L${pt(x + w / 2, top)}L${pt(x + w / 2, b)}Z`,
-        ridge: `M${pt(x - eave, top)}L${pt(x, roof)}`,
-        windows,
-        chimney: h >= 18 ? [n1(x + w * 0.26), n1(roof + h * 0.22)] : undefined,
-    };
-}
-
-const FAR_TREES =
-    grove(FAR.line, 250, 14, 200, 10, 43) +
-    grove(FAR.line, 1170, 12, 170, 9, 47) +
-    grove(FAR.line, 1560, 16, 230, 11, 53) +
-    scatter(FAR.line, 560, 860, 9, 7, 59);
-const MID_TREES =
-    grove(MID.line, 150, 20, 210, 18, 7) +
-    grove(MID.line, 640, 12, 130, 15, 13) +
-    grove(MID.line, 1430, 22, 230, 19, 17) +
-    grove(MID.line, 1800, 16, 170, 16, 19) +
-    scatter(MID.line, 300, 480, 5, 12, 61) +
-    scatter(MID.line, 1020, 1280, 7, 12, 67);
-const TERRACE_TREES =
-    grove(TERRACE.line, 1030, 5, 46, 26, 31) +
-    grove(TERRACE.line, 1166, 5, 76, 34, 71) +
-    grove(TERRACE.line, 1330, 7, 80, 30, 37) +
-    scatter(TERRACE.line, 1214, 1262, 2, 26, 73);
-const NEAR_TREES =
-    grove(NEAR.line, 70, 9, 190, 58, 23) +
-    grove(NEAR.line, 330, 10, 170, 30, 79) +
-    grove(NEAR.line, 1600, 12, 210, 34, 29) +
-    grove(NEAR.line, 1860, 8, 170, 54, 83) +
-    scatter(NEAR.line, 520, 900, 6, 17, 89) +
-    scatter(NEAR.line, 1380, 1480, 3, 18, 97);
+const FAR_TREES = plant(
+    grove(FAR.line, 250, 14, 200, 10, { seed: 43 }),
+    grove(FAR.line, 1170, 12, 170, 9, { seed: 47 }),
+    grove(FAR.line, 1560, 16, 230, 11, { seed: 53 }),
+    scatter(FAR.line, 560, 860, 9, 7, { seed: 59 }),
+);
+const MID_TREES = plant(
+    grove(MID.line, 150, 20, 210, 18, { seed: 7 }),
+    grove(MID.line, 640, 12, 130, 15, { seed: 13 }),
+    grove(MID.line, 1430, 22, 230, 19, { seed: 17 }),
+    grove(MID.line, 1800, 16, 170, 16, { seed: 19 }),
+    scatter(MID.line, 300, 480, 5, 12, { seed: 61 }),
+    scatter(MID.line, 1020, 1280, 7, 12, { seed: 67 }),
+);
+const TERRACE_TREES = plant(
+    grove(TERRACE.line, 1030, 5, 46, 26, { seed: 31 }),
+    grove(TERRACE.line, 1166, 5, 76, 34, { seed: 71 }),
+    grove(TERRACE.line, 1330, 7, 80, 30, { seed: 37 }),
+    scatter(TERRACE.line, 1214, 1262, 2, 26, { seed: 73, focal: 1 }),
+);
+const NEAR_TREES = plant(
+    grove(NEAR.line, 70, 9, 190, 58, { seed: 23, focal: 5 }),
+    grove(NEAR.line, 330, 10, 170, 30, { seed: 79 }),
+    grove(NEAR.line, 1600, 12, 210, 34, { seed: 29 }),
+    grove(NEAR.line, 1860, 8, 170, 54, { seed: 83, focal: 1 }),
+    scatter(NEAR.line, 520, 900, 6, 17, { seed: 89 }),
+    scatter(NEAR.line, 1380, 1480, 3, 18, { seed: 97 }),
+);
 
 const HAMLET = [
-    house(TERRACE.line, 1066, 22, 12, 4, 1),
-    house(TERRACE.line, 1102, 32, 17, 0, 2),
-    house(TERRACE.line, 1146, 24, 13, 6, 1),
-    house(TERRACE.line, 1192, 38, 20, 1, 2),
-    house(TERRACE.line, 1240, 26, 14, 6, 1),
-    house(TERRACE.line, 1276, 20, 11, 2, 1),
+    house(TERRACE.line, 1066, 22, 12, 4, 1, MOON),
+    house(TERRACE.line, 1102, 32, 17, 0, 2, MOON),
+    house(TERRACE.line, 1146, 24, 13, 6, 1, MOON),
+    house(TERRACE.line, 1192, 38, 20, 1, 2, MOON),
+    house(TERRACE.line, 1240, 26, 14, 6, 1, MOON),
+    house(TERRACE.line, 1276, 20, 11, 2, 1, MOON),
 ];
-const FARM = house(MID.line, 556, 20, 10, 3, 1);
+const FARM = house(MID.line, 556, 20, 10, 3, 1, MOON);
 
 const MID_FOLDS = folds(MID.line, 90, 34, 1, 5);
 const NEAR_FOLDS = folds(NEAR.line, 110, 40, 1, 7);
@@ -434,6 +326,117 @@ export function Reeds({ d }: { d: string }) {
     );
 }
 
+type Tone = "far" | "mid" | "terrace" | "near";
+
+const blend = (a: string, share: number, b: string) => `color-mix(in srgb, var(${a}) ${share}%, var(${b}))`;
+
+const TONES: Record<Tone, { shade: string; leaf: string; rim: string; foot: number }> = {
+    far: {
+        shade: blend("--hero-land-far", 75, "--hero-land-mid"),
+        leaf: blend("--hero-land-far", 70, "--hero-land-distant"),
+        rim: blend("--hero-land-rim", 26, "--hero-land-distant"),
+        foot: 0.3,
+    },
+    mid: {
+        shade: blend("--hero-land-mid", 45, "--hero-land-near"),
+        leaf: blend("--hero-land-mid", 62, "--hero-land-distant"),
+        rim: blend("--hero-land-rim", 36, "--hero-land-distant"),
+        foot: 0.5,
+    },
+    terrace: {
+        shade: blend("--hero-land-near", 80, "--color-twilight-void"),
+        leaf: blend("--hero-land-mid", 82, "--hero-land-distant"),
+        rim: blend("--hero-land-rim", 44, "--hero-land-mid"),
+        foot: 0.8,
+    },
+    near: {
+        shade: "var(--color-twilight-void)",
+        leaf: blend("--hero-land-near", 40, "--hero-land-mid"),
+        rim: blend("--hero-land-rim", 40, "--hero-land-mid"),
+        foot: 1,
+    },
+};
+const FOCAL = {
+    lit: blend("--hero-land-mid", 66, "--hero-petal-shade"),
+    leaf: blend("--hero-land-mid", 88, "--hero-petal-shade"),
+    wood: blend("--hero-land-mid", 64, "--hero-land-haze"),
+    rim: blend("--hero-petal", 58, "--hero-land-mid"),
+};
+
+function Nursery() {
+    return SPECIES.map(({ id, shade, leaf, rim, wood }) => (
+        <g key={id} id={id}>
+            <path d={shade} fill="var(--s)" />
+            {wood && <path d={wood} fill={FOCAL.wood} />}
+            <path d={leaf} fill={wood ? "url(#hl-bloom)" : "var(--l)"} />
+            <path d={rim} fill={wood ? FOCAL.rim : "var(--r)"} />
+        </g>
+    ));
+}
+
+function Ground({ d }: { d: string }) {
+    return (
+        <g fill="none" stroke="var(--color-twilight-void)" strokeLinecap="round" opacity=".16">
+            {[7, 3].map((width) => (
+                <path key={width} d={d} strokeWidth={width} />
+            ))}
+        </g>
+    );
+}
+
+export function Trees({ id, flora, tone, moon }: { id: string; flora: Flora; tone: Tone; moon: Moon }) {
+    const { shade, leaf, rim, foot } = TONES[tone];
+    return (
+        <>
+            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                <stop offset=".4" stopColor={shade} stopOpacity={foot} />
+                <stop offset="1" stopColor={shade} stopOpacity="0" />
+            </linearGradient>
+            {flora.feet.map((d) => (
+                <path key={d} d={d} fill={`url(#${id})`} />
+            ))}
+            <g
+                transform={moon === -1 ? "scale(-1 1)" : undefined}
+                style={cssVars({ "--s": shade, "--l": leaf, "--r": rim })}
+            >
+                {flora.trees.map((tree) => (
+                    <use key={tree.x} href={`#${tree.id}`} transform={stand(tree, moon)} />
+                ))}
+            </g>
+        </>
+    );
+}
+
+export function Houses({ houses, rim }: { houses: readonly House[]; rim?: string }) {
+    const all = (part: "wall" | "roof" | "stack" | "eave" | "ridge" | "frame" | "foot") =>
+        houses.map((c) => c[part]).join("");
+    return (
+        <>
+            <Ground d={all("foot")} />
+            <path d={all("wall")} fill={blend("--hero-land-far", 55, "--hero-land-near")} />
+            <path d={all("eave")} fill="var(--color-twilight-void)" opacity=".6" />
+            <path
+                d={all("frame")}
+                fill="var(--color-twilight-void)"
+                stroke={blend("--hero-lamp", 45, "--hero-land-near")}
+                strokeWidth=".5"
+            />
+            <path d={all("roof")} fill={blend("--hero-land-near", 70, "--hero-land-mid")} />
+            <path
+                className={rim}
+                d={all("ridge")}
+                fill="none"
+                stroke="var(--hero-land-rim)"
+                strokeWidth=".7"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                opacity=".5"
+            />
+            <path d={all("stack")} fill={blend("--hero-land-far", 45, "--hero-land-near")} />
+        </>
+    );
+}
+
 function Light({ at, x, y, r = 1.6 }: { at: number; x: number; y: number; r?: number }) {
     return (
         <g className="hero-lamp" style={cssVars({ "--at": `${at}ms` })}>
@@ -545,6 +548,8 @@ export function LandLayers() {
                         <stop offset="0" stopColor="var(--hero-lamp)" stopOpacity=".5" />
                         <stop offset="1" stopColor="var(--hero-lamp)" stopOpacity="0" />
                     </linearGradient>
+                    <Grad id="hl-bloom" top={FOCAL.lit} base={FOCAL.leaf} />
+                    <Nursery />
                     <filter id="hl-haze" x="-20%" y="-150%" width="140%" height="400%">
                         <feGaussianBlur stdDeviation="7 3" />
                     </filter>
@@ -553,7 +558,7 @@ export function LandLayers() {
                 <Massifs id="hl" rim="hero-land-rim" />
                 <ellipse cx="430" cy="128" rx="330" ry="58" fill="url(#hl-moonwash)" />
 
-                <path d={ridgeFill(FAR) + FAR_TREES} fill="url(#hl-far)" />
+                <path d={ridgeFill(FAR)} fill="url(#hl-far)" />
                 <Relief id="hl-far-r" land={[FAR]} moon={1} />
                 <path
                     className="hero-land-rim"
@@ -564,6 +569,7 @@ export function LandLayers() {
                     strokeLinecap="round"
                     opacity=".2"
                 />
+                <Trees id="hl-far-foot" flora={FAR_TREES} tone="far" moon={MOON} />
                 <rect y="124" width={W} height="80" fill="url(#hl-mist)" />
 
                 <path d={RIVER_FAR} fill="url(#hl-water)" />
@@ -577,7 +583,7 @@ export function LandLayers() {
                 />
 
                 <Contact id="hl-mid-ao" land={[MID]} />
-                <path d={ridgeFill(MID) + MID_TREES + FARM.body} fill="url(#hl-mid)" />
+                <path d={ridgeFill(MID)} fill="url(#hl-mid)" />
                 <Relief id="hl-mid-r" land={[MID]} moon={1} />
                 <path d={MID_FOLDS} fill="var(--color-twilight-void)" opacity=".16" />
                 <path
@@ -589,6 +595,8 @@ export function LandLayers() {
                     strokeLinecap="round"
                     opacity=".14"
                 />
+                <Trees id="hl-mid-foot" flora={MID_TREES} tone="mid" moon={MOON} />
+                <Houses houses={[FARM]} rim="hero-land-rim" />
                 <rect y="176" width={W} height="70" fill="url(#hl-mist)" opacity=".7" />
                 <g filter="url(#hl-haze)" fill="var(--hero-land-haze)">
                     <ellipse cx="330" cy="212" rx="250" ry="6" opacity=".3" />
@@ -609,20 +617,10 @@ export function LandLayers() {
                     <ellipse className="hero-land-glow" cx="1166" cy="212" rx="240" ry="64" fill="url(#hl-village)" />
 
                     <Contact id="hl-terrace-ao" land={[TERRACE]} />
-                    <path
-                        d={ridgeFill(TERRACE) + TERRACE_TREES + HAMLET.map((c) => c.body).join("")}
-                        fill="url(#hl-terrace)"
-                    />
+                    <path d={ridgeFill(TERRACE)} fill="url(#hl-terrace)" />
                     <Relief id="hl-terrace-r" land={[TERRACE]} moon={1} depth={0.7} />
-                    <path
-                        className="hero-land-rim"
-                        d={HAMLET.map((c) => c.ridge).join("")}
-                        fill="none"
-                        stroke="var(--hero-land-rim)"
-                        strokeWidth="1"
-                        strokeLinecap="round"
-                        opacity=".32"
-                    />
+                    <Trees id="hl-terrace-foot" flora={TERRACE_TREES} tone="terrace" moon={MOON} />
+                    <Houses houses={HAMLET} rim="hero-land-rim" />
                     <g className="hero-land-glow">
                         <ellipse cx="1170" cy="234" rx="160" ry="28" fill="url(#hl-village)" />
                         <rect x="969" y="255" width="3" height="13" rx="1.5" fill="url(#hl-streak)" />
@@ -630,9 +628,10 @@ export function LandLayers() {
                 </g>
 
                 <Contact id="hl-near-ao" land={[NEAR]} />
-                <path d={ridgeFill(NEAR) + NEAR_TREES} fill="url(#hl-near)" />
+                <path d={ridgeFill(NEAR)} fill="url(#hl-near)" />
                 <Relief id="hl-near-r" land={[NEAR]} moon={1} depth={0.35} />
                 <path d={NEAR_FOLDS} fill="var(--color-twilight-void)" opacity=".4" />
+                <Trees id="hl-near-foot" flora={NEAR_TREES} tone="near" moon={MOON} />
                 <Reeds d={NEAR_REEDS} />
                 <rect y="226" width={W} height="60" fill="url(#hl-fog)" opacity=".45" />
             </svg>

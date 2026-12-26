@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 
 - The landing page mountains and hills now have carved rock, soft moonlit slopes and foreground reeds.
+- The landing page villages now have curved, moonlit roofs, and the trees have layered leaves and soft shadows.
 
 ## [3.2.3] - 2026-12-25
 

@@ -1354,6 +1354,8 @@
     left: calc(50% + var(--dx));
     bottom: var(--b);
     width: 1%;
+    margin-left: -0.5%;
+    transform-origin: bottom;
     aspect-ratio: 1;
     border-radius: 50%;
     background: radial-gradient(

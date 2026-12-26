@@ -2,16 +2,17 @@ import {
     BEACON,
     Contact,
     Grad,
-    grove,
-    house,
+    Houses,
     Massifs,
     Mist,
     Reeds,
     Relief,
-    scatter,
+    Trees,
 } from "~/components/hero/HeroLandscapeScene";
+import { grove, plant, scatter } from "~/lib/flora";
 import { cssVars, n1, pt, yAt, type Pt } from "~/lib/geometry";
-import { folds, LAND_H as H, LAND_W as W, litEdges, reeds, ridge, ridgeFill } from "~/lib/terrain";
+import { house } from "~/lib/house";
+import { folds, LAND_H as H, LAND_W as W, litEdges, reeds, ridge, ridgeFill, type Moon } from "~/lib/terrain";
 
 const FAR = ridge([
     [0, 150],
@@ -70,10 +71,13 @@ const KNOLL = ridge([
     [600, 320],
 ]);
 
-const FAR_TREES =
-    grove(FAR.line, 680, 12, 180, 11, 83) +
-    grove(FAR.line, 1230, 16, 240, 12, 89) +
-    scatter(FAR.line, 180, 480, 7, 8, 109);
+const MOON: Moon = -1;
+
+const FAR_TREES = plant(
+    grove(FAR.line, 680, 12, 180, 11, { seed: 83 }),
+    grove(FAR.line, 1230, 16, 240, 12, { seed: 89 }),
+    scatter(FAR.line, 180, 480, 7, 8, { seed: 109 }),
+);
 const THICKET = [1086, 1374] as const;
 const FAR_RIM =
     litEdges(
@@ -84,34 +88,36 @@ const FAR_RIM =
         FAR.line.filter(([x]) => x > THICKET[1]),
         -1,
     );
-const MID_TREES =
-    grove(MID_W.line, 210, 18, 220, 17, 61) +
-    grove(MID_W.line, 610, 10, 135, 15, 97) +
-    grove(MID_E.line, 1220, 9, 100, 15, 101) +
-    grove(MID_E.line, 1560, 20, 240, 18, 67);
-const NEAR_TREES =
-    grove(NEAR_W.line, 196, 8, 130, 56, 71) +
-    grove(NEAR_W.line, 610, 5, 56, 21, 73) +
-    scatter(NEAR_W.line, 500, 580, 3, 18, 113) +
-    grove(NEAR_E.line, 1290, 5, 46, 23, 103) +
-    grove(NEAR_E.line, 1630, 6, 64, 28, 107) +
-    grove(NEAR_E.line, 1730, 8, 130, 58, 79);
+const MID_TREES = plant(
+    grove(MID_W.line, 210, 18, 220, 17, { seed: 61 }),
+    grove(MID_W.line, 610, 10, 135, 15, { seed: 97 }),
+    grove(MID_E.line, 1220, 9, 100, 15, { seed: 101 }),
+    grove(MID_E.line, 1560, 20, 240, 18, { seed: 67 }),
+);
+const NEAR_TREES = plant(
+    grove(NEAR_W.line, 196, 8, 130, 56, { seed: 71, focal: 7 }),
+    grove(NEAR_W.line, 610, 5, 56, 21, { seed: 73 }),
+    scatter(NEAR_W.line, 500, 580, 3, 18, { seed: 113 }),
+    grove(NEAR_E.line, 1290, 5, 46, 23, { seed: 103 }),
+    grove(NEAR_E.line, 1630, 6, 64, 28, { seed: 107 }),
+    grove(NEAR_E.line, 1730, 8, 130, 58, { seed: 79, focal: 0 }),
+);
 
 const VILLAGE = [
-    house(NEAR_W.line, 300, 20, 9, 2, 1),
-    house(NEAR_W.line, 330, 26, 12, 5, 1),
-    house(NEAR_W.line, 368, 18, 9, 0, 1),
-    house(NEAR_W.line, 404, 28, 13, 4, 2),
-    house(NEAR_W.line, 444, 20, 10, 1, 1),
-    house(NEAR_W.line, 474, 16, 8, 3, 1),
+    house(NEAR_W.line, 300, 20, 9, 2, 1, MOON),
+    house(NEAR_W.line, 330, 26, 12, 5, 1, MOON),
+    house(NEAR_W.line, 368, 18, 9, 0, 1, MOON),
+    house(NEAR_W.line, 404, 28, 13, 4, 2, MOON),
+    house(NEAR_W.line, 444, 20, 10, 1, 1, MOON),
+    house(NEAR_W.line, 474, 16, 8, 3, 1, MOON),
 ];
 
 const HAMLET = [
-    house(NEAR_E.line, 1330, 30, 16, 2, 2),
-    house(NEAR_E.line, 1390, 42, 22, 0, 3),
-    house(NEAR_E.line, 1452, 28, 15, 4, 2),
-    house(NEAR_E.line, 1512, 36, 19, 1, 2),
-    house(NEAR_E.line, 1580, 24, 13, 5, 1),
+    house(NEAR_E.line, 1330, 30, 16, 2, 2, MOON),
+    house(NEAR_E.line, 1390, 42, 22, 0, 3, MOON),
+    house(NEAR_E.line, 1452, 28, 15, 4, 2, MOON),
+    house(NEAR_E.line, 1512, 36, 19, 1, 2, MOON),
+    house(NEAR_E.line, 1580, 24, 13, 5, 1, MOON),
 ];
 
 const NEAR_FOLDS = folds(NEAR_W.line, 110, 40, -1, 7) + folds(NEAR_E.line, 110, 40, -1, 8);
@@ -244,7 +250,7 @@ export function FinaleLandScene() {
 
                     <Massifs id="fl" flip cloud={0.6} />
                     <ellipse cx="1500" cy="130" rx="320" ry="56" fill="url(#fl-moonwash)" />
-                    <path d={ridgeFill(FAR) + FAR_TREES} fill="url(#fl-far)" />
+                    <path d={ridgeFill(FAR)} fill="url(#fl-far)" />
                     <Relief id="fl-far-r" land={[FAR]} moon={-1} depth={0.7} />
                     <path
                         d={FAR_RIM}
@@ -254,13 +260,15 @@ export function FinaleLandScene() {
                         strokeLinecap="round"
                         opacity=".18"
                     />
+                    <Trees id="fl-far-foot" flora={FAR_TREES} tone="far" moon={MOON} />
                     <rect y="132" width={W} height="70" fill="url(#fl-mist)" opacity=".55" />
 
                     <Contact id="fl-mid-ao" land={[MID_W, MID_E]} />
-                    <path d={ridgeFill(MID_W) + ridgeFill(MID_E) + MID_TREES} fill="url(#fl-mid)" />
+                    <path d={ridgeFill(MID_W) + ridgeFill(MID_E)} fill="url(#fl-mid)" />
                     <Relief id="fl-mid-r" land={[MID_W, MID_E]} moon={-1} depth={0.6} />
                     <path d={MID_FOLDS} fill="var(--color-twilight-void)" opacity=".16" />
 
+                    <Trees id="fl-mid-foot" flora={MID_TREES} tone="mid" moon={MOON} />
                     <rect y={WATER} width={W} height={H - WATER + 2} fill="url(#fl-lake)" />
                     <ellipse cx="1000" cy={WATER + 6} rx="380" ry="12" fill="url(#fl-dawn)" />
                     <ellipse cx="1110" cy="251" rx="175" ry="33" fill="url(#fl-hearth)" />
@@ -290,12 +298,11 @@ export function FinaleLandScene() {
                     />
 
                     <Contact id="fl-near-ao" land={[NEAR_W, NEAR_E]} />
-                    <path
-                        d={ridgeFill(NEAR_W) + ridgeFill(NEAR_E) + NEAR_TREES + HOUSES.map((c) => c.body).join("")}
-                        fill="url(#fl-near)"
-                    />
+                    <path d={ridgeFill(NEAR_W) + ridgeFill(NEAR_E)} fill="url(#fl-near)" />
                     <Relief id="fl-near-r" land={[NEAR_W, NEAR_E]} moon={-1} depth={0.35} />
                     <path d={NEAR_FOLDS} fill="var(--color-twilight-void)" opacity=".4" />
+                    <Trees id="fl-near-foot" flora={NEAR_TREES} tone="near" moon={MOON} />
+                    <Houses houses={HOUSES} />
                     <Reeds d={NEAR_REEDS} />
                     <ellipse cx="390" cy="242" rx="155" ry="45" fill="url(#fl-hearth)" />
                     <ellipse cx="1435" cy="244" rx="190" ry="60" fill="url(#fl-hearth)" />
@@ -305,14 +312,6 @@ export function FinaleLandScene() {
                         stroke="var(--hero-lamp)"
                         strokeWidth="1.2"
                         opacity=".18"
-                    />
-                    <path
-                        d={HAMLET.map((c) => c.ridge).join("")}
-                        fill="none"
-                        stroke="var(--hero-land-rim)"
-                        strokeWidth="1"
-                        strokeLinecap="round"
-                        opacity=".3"
                     />
                     <path d={STRING_WIRE} fill="none" stroke="var(--hero-land-near)" strokeWidth=".9" opacity=".8" />
                     <Contact id="fl-knoll-ao" land={[KNOLL]} />
