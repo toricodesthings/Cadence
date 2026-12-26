@@ -7,7 +7,6 @@ export interface House {
     stack: string;
     eave: string;
     ridge: string;
-    frame: string;
     foot: string;
     windows: Pt[];
     chimney?: Pt;
@@ -63,7 +62,6 @@ export function house(
         stack,
         eave: `M${pt(x - w / 2, top - 0.6)}h${w}v${n1(h * 0.13 + 1)}q${pair(-w / 2, 1)} ${pair(-w, 0)}zM${pt(x - w / 2, b - h * 0.12)}h${w}V${n1(b)}h${-w}z`,
         ridge: `${curve(slope(moon))}H${n1(x + cap * moon)}`,
-        frame: windows.map(([wx, wy]) => `M${pt(wx - 2.5, wy - 2.1)}h5v5.9h-5z`).join(""),
         foot: `M${pt(x - w / 2 - 1, b)}h${w + 2}`,
         windows,
         chimney,

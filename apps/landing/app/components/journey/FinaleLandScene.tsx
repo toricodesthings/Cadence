@@ -158,8 +158,6 @@ const KNOLL_REEDS = reeds(
     35,
 );
 
-const HOUSES = [...VILLAGE, ...HAMLET];
-
 const STRING = { a: [1352, 246] as Pt, b: [1530, 240] as Pt, sag: 5 };
 const STRING_WIRE = `M${pt(...STRING.a)}Q${pt((STRING.a[0] + STRING.b[0]) / 2, (STRING.a[1] + STRING.b[1]) / 2 + STRING.sag * 2)} ${pt(...STRING.b)}`;
 const BULBS: Pt[] = Array.from({ length: 7 }, (_, i) => {
@@ -302,7 +300,8 @@ export function FinaleLandScene() {
                     <Relief id="fl-near-r" land={[NEAR_W, NEAR_E]} moon={-1} depth={0.35} />
                     <path d={NEAR_FOLDS} fill="var(--color-twilight-void)" opacity=".4" />
                     <Trees id="fl-near-foot" flora={NEAR_TREES} tone="near" moon={MOON} />
-                    <Houses houses={HOUSES} />
+                    <Houses houses={VILLAGE} light="lantern" />
+                    <Houses houses={HAMLET} />
                     <Reeds d={NEAR_REEDS} />
                     <ellipse cx="390" cy="242" rx="155" ry="45" fill="url(#fl-hearth)" />
                     <ellipse cx="1435" cy="244" rx="190" ry="60" fill="url(#fl-hearth)" />

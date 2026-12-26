@@ -1,5 +1,5 @@
 import { grove, plant, scatter, SPECIES, stand, type Flora } from "~/lib/flora";
-import { cssVars, n1, yAt, type Pt } from "~/lib/geometry";
+import { cssVars, n1, pt, yAt, type Pt } from "~/lib/geometry";
 import { house, type House } from "~/lib/house";
 import {
     crag,
@@ -407,16 +407,28 @@ export function Trees({ id, flora, tone, moon }: { id: string; flora: Flora; ton
     );
 }
 
-export function Houses({ houses, rim }: { houses: readonly House[]; rim?: string }) {
-    const all = (part: "wall" | "roof" | "stack" | "eave" | "ridge" | "frame" | "foot") =>
-        houses.map((c) => c[part]).join("");
+const FRAME_RISE = { pane: 2.1, lantern: 2.95 };
+
+export function Houses({
+    houses,
+    light = "pane",
+    rim,
+}: {
+    houses: readonly House[];
+    light?: keyof typeof FRAME_RISE;
+    rim?: string;
+}) {
+    const all = (part: "wall" | "roof" | "stack" | "eave" | "ridge" | "foot") => houses.map((c) => c[part]).join("");
     return (
         <>
             <Ground d={all("foot")} />
             <path d={all("wall")} fill={blend("--hero-land-far", 55, "--hero-land-near")} />
             <path d={all("eave")} fill="var(--color-twilight-void)" opacity=".6" />
             <path
-                d={all("frame")}
+                d={houses
+                    .flatMap(({ windows }) => windows)
+                    .map(([x, y]) => `M${pt(x - 2.5, y - FRAME_RISE[light])}h5v5.9h-5z`)
+                    .join("")}
                 fill="var(--color-twilight-void)"
                 stroke={blend("--hero-lamp", 45, "--hero-land-near")}
                 strokeWidth=".5"
