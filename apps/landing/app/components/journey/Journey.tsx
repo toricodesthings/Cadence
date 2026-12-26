@@ -42,18 +42,21 @@ export function Journey() {
         if (!scrubs) root.classList.add("is-live");
         const finale = root.querySelector(".finale");
         const crown = root.querySelector(".finale-crown");
+        const flowers = root.querySelector(".finale-flowers");
+        flowers?.classList.add("is-seed");
         let crownWatch: CrownWatch = { kind: "idle" };
         const onSection = (section: Element, share: number, near: boolean) => {
             section.classList.toggle("is-offscreen", share === 0);
             section.classList.toggle("is-far", !near);
-            if (!scrubs && share >= 0.2) section.classList.add("is-grown");
-            if (section === finale && near && crownWatch.kind === "idle" && crown) {
-                // The crown lives inside the finale, which the browser skips until it is near (content-visibility).
+            const grows = section === flowers ? share >= 0.6 : !scrubs && share >= 0.2;
+            if (grows) section.classList.add("is-grown");
+            if (section === finale && near && crownWatch.kind === "idle" && crown && flowers) {
+                // The crown and flowers live inside the finale, which the browser skips until it is near (content-visibility).
                 const raf = requestAnimationFrame(() => {
                     if (crownWatch.kind !== "scheduled") return;
                     crownWatch = {
                         kind: "watching",
-                        stop: watchViewport([crown], onSection, { steps: [0.2], margin: 0.25 }),
+                        stop: watchViewport([crown, flowers], onSection, { steps: [0.2, 0.6], margin: 0.25 }),
                     };
                 });
                 crownWatch = { kind: "scheduled", raf };

@@ -4,6 +4,7 @@
 @import "./components/hero/hero.css";
 @import "./components/hero/town.css";
 @import "./components/journey/journey.css";
+@import "./components/journey/finale-flowers.css";
 @import "./components/cloud-pass.css";
 
 @source "./**/*.{ts,tsx}";

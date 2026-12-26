@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 
 - The landing page valleys now hold layered mist and faint moonlight, and lit houses warm the ground around them.
+- The landing page now ends with two intertwined flowers that grow around Start free and sway in the wind.
 
 ## [3.2.4] - 2026-12-26
 

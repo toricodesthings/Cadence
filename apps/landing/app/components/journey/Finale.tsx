@@ -6,9 +6,9 @@ import { FINALE, SIGN_UP_URL } from "~/lib/site";
 
 import { BoughSegment, segmentHeight } from "./BoughSegment";
 import { Drift } from "./Drift";
+import { FinaleFlowersScene } from "./FinaleFlowersScene";
 import { FinaleLand } from "./FinaleLand";
 import { SkyBody } from "./FinaleSkyScene";
-import { Sigil } from "./Sigil";
 
 export function Finale() {
     return (
@@ -29,12 +29,15 @@ export function Finale() {
                 </h3>
                 <p className="finale-body">{FINALE.body}</p>
                 <div className="finale-invitation">
-                    <Sigil className="finale-blossom" blossom>
+                    <div className="finale-blossom">
+                        <StaticSvg as="div" className="finale-flowers" aria-hidden="true">
+                            {import.meta.env.SSR ? <FinaleFlowersScene /> : null}
+                        </StaticSvg>
                         <ButtonLink className="finale-action" size="lg" href={SIGN_UP_URL} data-cloud="">
                             {FINALE.invite}
                             <ArrowIcon className="button-icon button-arrow" />
                         </ButtonLink>
-                    </Sigil>
+                    </div>
                     <p className="finale-reassurance">{FINALE.reassurance}</p>
                 </div>
             </div>

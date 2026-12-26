@@ -158,7 +158,7 @@
     }
 
     .finale {
-        contain-intrinsic-size: auto 1450px;
+        contain-intrinsic-size: auto 1540px;
     }
 }
 
@@ -1195,68 +1195,6 @@
     padding-bottom: 1rem;
 }
 
-.finale-blossom {
-    --sigil: min(24rem, 100cqw - 2rem);
-    --blossom-light: color-mix(in srgb, var(--accent-ember) 45%, white);
-    flex: none;
-    view-timeline: --blossom block;
-}
-
-.finale-blossom .sigil-ring {
-    animation: none;
-}
-
-.finale-blossom .sigil-glow {
-    width: 86%;
-    background: radial-gradient(
-        closest-side,
-        color-mix(in srgb, var(--accent-ember) 16%, transparent),
-        color-mix(in srgb, var(--accent-ember) 7%, transparent) 55%,
-        transparent
-    );
-}
-
-.blossom-aura {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    pointer-events: none;
-    opacity: 0.5;
-    -webkit-mask: var(--blossom-mask) center / 100% 100% no-repeat;
-    mask: var(--blossom-mask) center / 100% 100% no-repeat;
-    transition: opacity var(--duration-expressive) var(--ease-out-quart);
-}
-
-.blossom-aura::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 142%;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    background: conic-gradient(
-        transparent 0 16%,
-        var(--blossom-light) 30%,
-        transparent 42% 66%,
-        var(--blossom-light) 80%,
-        transparent 92%
-    );
-    animation: var(--hero-still, button-aura 22s linear infinite var(--hero-loop, running));
-}
-
-.finale-blossom:has(.finale-action:is(:hover, :focus-visible)) .blossom-aura {
-    opacity: 1;
-}
-
-.sigil-petals {
-    fill: none;
-    stroke: var(--sigil-ink);
-    stroke-width: 0.8;
-    stroke-linejoin: round;
-}
-
 .finale-action.button {
     width: 54%;
     min-width: fit-content;
@@ -1516,7 +1454,7 @@
         contain-intrinsic-size: auto calc(821px + 42vw);
     }
     .finale {
-        contain-intrinsic-size: auto calc(760px + 44vw);
+        contain-intrinsic-size: auto calc(794px + 44vw);
     }
 }
 
@@ -1614,11 +1552,6 @@
     .sigil-ink-late {
         animation-range: cover calc(var(--reveal-from) + (var(--reveal-at) + 0.12) * (100% - 100vh)) cover
             calc(var(--reveal-from) + (var(--reveal-at) + 0.26) * (100% - 100vh));
-    }
-
-    .finale-blossom .sigil-ink {
-        animation-timeline: --blossom;
-        animation-range: entry 25% cover 38%;
     }
 
     .fl-lamp {
