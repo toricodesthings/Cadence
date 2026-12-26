@@ -151,7 +151,7 @@ function conifer(id: string, count: number, girth: number): Species {
     const rows = tiers(count, girth);
     const skirt = ({ out, y, tuck, up }: Tier) => {
         const run = out - tuck;
-        return `${at([-out, y])}${q([run * 0.62, up * 0.28], [run, up])}h${Math.round(tuck * 2 * TALL)}${q([run * 0.38, -up * 0.72], [run, -up])}${q([-out, up * 0.2], [-out * 2, 0])}z`;
+        return `${at([-out, y])}${q([run * 0.62, up * 0.28], [run, up])}h${Math.round(tuck * 2 * TALL)}${q([run * 0.38, -up * 0.72], [run, -up])}${q([-out, y ? up * 0.2 : -0.03], [-out * 2, 0])}z`;
     };
     const lit = ({ out, y, tuck, up }: Tier) => {
         const run = out - tuck;
