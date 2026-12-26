@@ -45,28 +45,28 @@ export function ChapterWords({
     className = "chapter-words",
     glintsClassName = "chapter-glints",
 }: {
-    copy: { eyebrow: ReactNode; title: ReactNode; body?: ReactNode; glints?: readonly string[] };
+    copy: { title: string; accent: string; body?: string; glints?: readonly string[] };
     titleId: string;
     className?: string;
     glintsClassName?: string;
 }) {
+    const [before, after] = copy.title.split(copy.accent);
     return (
         <div className={className}>
-            <p className="chapter-eyebrow reveal" style={cssVars({ "--i": 0 })}>
-                {copy.eyebrow}
-            </p>
-            <h3 id={titleId} className="chapter-title reveal font-display" style={cssVars({ "--i": 1 })}>
-                {copy.title}
+            <h3 id={titleId} className="chapter-title reveal font-display" style={cssVars({ "--i": 0 })}>
+                {before}
+                <span className="chapter-accent">{copy.accent}</span>
+                {after}
             </h3>
             {copy.body ? (
-                <p className="chapter-body reveal" style={cssVars({ "--i": 2 })}>
+                <p className="chapter-body reveal" style={cssVars({ "--i": 1 })}>
                     {copy.body}
                 </p>
             ) : null}
             {copy.glints ? (
                 <ul className={glintsClassName}>
                     {copy.glints.map((glint, k) => (
-                        <li key={glint} className="glint reveal" style={cssVars({ "--i": 3 + k })}>
+                        <li key={glint} className="glint reveal" style={cssVars({ "--i": 2 + k })}>
                             <span className="glint-star" aria-hidden="true" />
                             {glint}
                         </li>

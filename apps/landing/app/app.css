@@ -72,9 +72,9 @@
 
     --t-xs: 0.75rem;
     --t-sm: 0.875rem;
-    --t-base: 1rem;
+    --t-base: clamp(1rem, 0.925rem + 0.25vw, 1.0625rem);
     --t-lg: clamp(1.25rem, 2vw, 1.5rem);
-    --t-xl: clamp(2rem, 4vw, 3.25rem);
+    --t-xl: clamp(2rem, 1.5rem + 2.3vw, 3.25rem);
 
     --layer-bg: -2;
     --layer-behind: -1;

@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - The landing page now opens and closes on one lakeside town at night, with softer moonlit clouds into the app.
 - On phones, the landing page text and clips now use the full width, with the bough growing between sections.
 - The landing page bough now grows in smoother, more natural shapes, with softer blossoms and more room between twigs.
+- The landing page headings now carry each section's colour, with roomier text and sizes that scale smoothly.
 - The landing page lake now mirrors the mountains, trees and houses, with rippled lantern and moon light.
 
 ## [3.2.3] - 2026-12-25

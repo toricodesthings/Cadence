@@ -193,6 +193,10 @@
     grid-column: 3;
 }
 
+.chapter:not(.constellation) {
+    column-gap: clamp(0rem, 10rem - 12.5vw, 1.75rem);
+}
+
 .chapter[data-panel="left"] .chapter-words {
     grid-column: 3;
 }
@@ -212,41 +216,47 @@
         0 0 0.35rem var(--words-halo);
 }
 
-.chapter-eyebrow {
-    font-size: var(--t-xs);
-    font-weight: 500;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--accent-primary);
-}
-
 .chapter-title {
-    margin-top: 1rem;
+    max-width: 10.25em;
     font-size: var(--t-xl);
     font-weight: 500;
-    line-height: 1.05;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
     text-wrap: balance;
     color: var(--color-twilight-text);
 }
 
+.chapter-accent {
+    --hue: var(--season, var(--accent-primary));
+    display: inline-block;
+    max-width: 100%;
+    color: transparent;
+    text-shadow: none;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--hue) 40%, var(--color-twilight-text)), var(--hue) 85%);
+    background-clip: text;
+}
+
 .chapter-body {
-    max-width: 30rem;
-    margin-top: 1.25rem;
+    max-width: 32rem;
+    margin-top: 1.5rem;
     font-size: var(--t-base);
-    line-height: 1.6;
-    text-wrap: pretty;
+    line-height: 1.65;
+    text-wrap: balance;
     color: var(--color-twilight-text-soft);
 }
 
 .chapter-glints {
     display: grid;
-    gap: 0.6rem;
-    margin-top: 1.75rem;
+    gap: 0.875rem;
+    margin-top: 2rem;
+    font-size: var(--t-base);
+    line-height: 1.5;
+    text-wrap: balance;
 }
 
 .glint {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 0.75rem;
     color: var(--color-twilight-text);
 }
@@ -874,7 +884,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.6rem 2rem;
+    gap: 0.875rem 2rem;
 }
 
 .emilie-stage {
@@ -1267,16 +1277,17 @@
 
 @media (max-width: 1023px), (max-aspect-ratio: 4/5) {
     .jsec {
+        --gutter: clamp(1.25rem, 5vw, 4rem);
         --reveal-at: 0;
-        width: calc(100% - 2rem);
+        width: calc(100% - 2 * var(--gutter));
         aspect-ratio: auto;
     }
 
     .chapter,
     .emilie {
-        --bough-crossing: calc((100cqw - 3.625rem) / 2);
+        --bough-crossing: calc((100cqw - 2 * var(--gutter) - 1.625rem) / 2);
         --reveal-from: calc(20vh + var(--bough-crossing) - 4rem);
-        padding-top: calc(var(--bough-crossing) + 0.625rem);
+        padding-top: calc(var(--bough-crossing) + 0.75rem);
     }
 
     .chapter,
@@ -1284,7 +1295,7 @@
         display: block;
     }
     .chapter-panel {
-        margin-top: 2.5rem;
+        margin-top: 3rem;
     }
 
     .constellation-chart {
@@ -1453,8 +1464,8 @@
 
     .emilie-stage {
         grid-template-columns: 1fr;
-        gap: 1rem;
-        margin-top: 2rem;
+        gap: 1.5rem;
+        margin-top: 3rem;
     }
 
     .emilie-sigil {
@@ -1491,19 +1502,19 @@
     }
 
     .journey > .jsec {
-        contain-intrinsic-size: auto calc(410px + 62vw);
+        contain-intrinsic-size: auto calc(388px + 67vw);
     }
     .journey > .prelude {
-        contain-intrinsic-size: auto 370px;
+        contain-intrinsic-size: auto calc(264px + 28vw);
     }
     .journey > .emilie {
-        contain-intrinsic-size: auto calc(680px + 56vw);
+        contain-intrinsic-size: auto calc(742px + 51vw);
     }
     .journey > .constellation {
-        contain-intrinsic-size: auto calc(900px + 30vw);
+        contain-intrinsic-size: auto calc(821px + 42vw);
     }
     .finale {
-        contain-intrinsic-size: auto calc(765px + 42vw);
+        contain-intrinsic-size: auto calc(760px + 44vw);
     }
 }
 

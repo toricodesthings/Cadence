@@ -35,8 +35,7 @@ const HALO = [
 type Paint = {
     x: readonly [number, number];
     y: readonly [number, number];
-    from: string;
-    to: string;
+    stops: readonly string[];
 };
 type Paints = Record<"halo" | "grain" | "heart", Paint>;
 
@@ -45,30 +44,30 @@ function paintsFor(name: SegmentName, crossing: boolean): Paints {
     const flat = (color: string): Paint => ({
         x: [0, 1],
         y: [0, 0],
-        from: color,
-        to: color,
+        stops: [color, color],
     });
     if (crossing) {
         const arrive = { x: [320, 0], y: [0, 0] } as const;
         return {
-            halo: { ...arrive, from: "var(--hero-ember)", to: "transparent" },
+            halo: { ...arrive, stops: ["var(--hero-ember)", "transparent"] },
             grain: {
                 ...arrive,
-                from: "var(--hero-wood-lit)",
-                to: "var(--accent-primary)",
+                stops: ["var(--hero-wood-lit)", "var(--accent-primary)", "var(--color-twilight-text)"],
             },
             heart: {
                 ...arrive,
-                from: "color-mix(in srgb, var(--hero-wood-heart) 75%, var(--hero-wood-lit))",
-                to: "color-mix(in srgb, var(--accent-primary) 70%, white)",
+                stops: [
+                    "color-mix(in srgb, var(--hero-wood-heart) 75%, var(--hero-wood-lit))",
+                    "color-mix(in srgb, var(--accent-primary) 70%, white)",
+                    "var(--color-twilight-text)",
+                ],
             },
         };
     }
     const halo: Paint = {
         x: [0, 0],
         y: [0, n1(h * 0.3)],
-        from: "var(--ember-prev)",
-        to: "var(--hero-ember)",
+        stops: ["var(--ember-prev)", "var(--hero-ember)"],
     };
     if (name !== "finale") {
         return {
@@ -76,8 +75,7 @@ function paintsFor(name: SegmentName, crossing: boolean): Paints {
             grain: {
                 x: [400, 600],
                 y: [0, 0],
-                from: "var(--hero-wood-lit)",
-                to: "var(--hero-wood)",
+                stops: ["var(--hero-wood-lit)", "var(--hero-wood)"],
             },
             heart: flat(WOOD_HEART),
         };
@@ -87,14 +85,15 @@ function paintsFor(name: SegmentName, crossing: boolean): Paints {
         grain: {
             x: [0, 0],
             y: [0, 60],
-            from: "color-mix(in srgb, var(--hero-branch-lit) 50%, var(--hero-branch-wood))",
-            to: "color-mix(in srgb, var(--hero-wood-lit) 50%, var(--hero-wood))",
+            stops: [
+                "color-mix(in srgb, var(--hero-branch-lit) 50%, var(--hero-branch-wood))",
+                "color-mix(in srgb, var(--hero-wood-lit) 50%, var(--hero-wood))",
+            ],
         },
         heart: {
             x: [0, 0],
             y: [0, 60],
-            from: "color-mix(in srgb, var(--hero-branch-heart) 75%, var(--hero-branch-wood))",
-            to: WOOD_HEART,
+            stops: ["color-mix(in srgb, var(--hero-branch-heart) 75%, var(--hero-branch-wood))", WOOD_HEART],
         },
     };
 }
@@ -114,7 +113,7 @@ export function SegmentDrawing({ name, crossing = false }: { name: SegmentName; 
             focusable="false"
         >
             <defs>
-                {Object.entries(paintsFor(name, crossing)).map(([part, { x, y, from, to }]) => (
+                {Object.entries(paintsFor(name, crossing)).map(([part, { x, y, stops }]) => (
                     <linearGradient
                         key={part}
                         id={`${id}-${part}`}
@@ -124,8 +123,9 @@ export function SegmentDrawing({ name, crossing = false }: { name: SegmentName; 
                         x2={x[1]}
                         y2={y[1]}
                     >
-                        <stop offset="0" stopColor={from} />
-                        <stop offset="1" stopColor={to} />
+                        {stops.map((color, i) => (
+                            <stop key={i} offset={n1(i / (stops.length - 1))} stopColor={color} />
+                        ))}
                     </linearGradient>
                 ))}
                 <EmberBud id={`${id}-bud`} />
