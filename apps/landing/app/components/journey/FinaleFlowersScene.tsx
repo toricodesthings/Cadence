@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 
-import { cssVars, n1, pt, type Pt } from "~/lib/geometry";
+import { cssVars, n1, polyline, pt, type Pt } from "~/lib/geometry";
 
 const WIDTH = 400;
 const HEIGHT = 460;
-const STEPS = 4;
+const SAMPLES = 24;
+const SEAM = 3;
 
+type Hue = "amber" | "rose";
 type Curve = readonly [Pt, Pt, Pt, Pt];
 
 interface Leaf {
@@ -20,313 +22,240 @@ interface Tendril {
     d: string;
 }
 
-interface Bloom {
-    at: Pt;
-    turn: number;
-    size: number;
-}
+const ROOT_TAIL: Curve = [
+    [118, 432],
+    [126, 456],
+    [160, 454],
+    [180, 432],
+];
+const LOWER_TWIST: Curve = [
+    [180, 432],
+    [198, 412],
+    [218, 394],
+    [218, 366],
+];
+const UPPER_TWIST: Curve = [
+    [218, 366],
+    [218, 346],
+    [208, 334],
+    [196, 322],
+];
+const TWIST_TO_LIMB: Curve = [
+    [196, 322],
+    [178, 304],
+    [154, 291],
+    [128, 277],
+];
+const LOWER_LIMB: Curve = [
+    [128, 277],
+    [78, 250],
+    [19, 230],
+    [19, 168],
+];
+const UPPER_LIMB: Curve = [
+    [19, 168],
+    [19, 122],
+    [36, 100],
+    [64, 78],
+];
 
-interface Plant {
-    id: "amber" | "rose";
-    lag: number;
-    stem: readonly [
-        rootTail: Curve,
-        lowerTwist: Curve,
-        upperTwist: Curve,
-        twistToLimb: Curve,
-        lowerLimb: Curve,
-        upperLimb: Curve,
-    ];
-    low: { leaves: readonly Leaf[]; tendrils: readonly Tendril[] };
-    high: { leaves: readonly Leaf[]; tendrils: readonly Tendril[] };
-    bloom: Bloom;
-}
+const LOWER_LEAVES: readonly Leaf[] = [
+    { at: [96, 260], turn: 158, size: 52 },
+    { at: [62, 240], turn: -14, size: 46, flip: true },
+];
+const LOWER_TENDRILS: readonly Tendril[] = [{ at: [120, 273], d: "C120,294 104,308 90,303C79,298 83,285 93,289" }];
+const UPPER_LEAVES: readonly Leaf[] = [{ at: [20, 150], turn: -134, size: 36, flip: true }];
+const BLOOM = { at: [64, 78] as Pt, turn: 46 };
 
-const AMBER: Plant = {
-    id: "amber",
-    lag: 0,
-    stem: [
-        [
-            [124, 438],
-            [132, 456],
-            [160, 454],
-            [178, 434],
-        ],
-        [
-            [178, 434],
-            [196, 414],
-            [214, 394],
-            [214, 368],
-        ],
-        [
-            [214, 368],
-            [214, 350],
-            [205, 340],
-            [196, 328],
-        ],
-        [
-            [196, 328],
-            [180, 307],
-            [154, 293],
-            [128, 279],
-        ],
-        [
-            [128, 279],
-            [78, 252],
-            [20, 232],
-            [20, 172],
-        ],
-        [
-            [20, 172],
-            [20, 126],
-            [36, 106],
-            [64, 84],
-        ],
-    ],
-    low: {
-        leaves: [
-            { at: [92, 260], turn: 158, size: 46 },
-            { at: [58, 239], turn: -12, size: 40, flip: true },
-        ],
-        tendrils: [{ at: [112, 270], d: "C110,290 94,302 82,296C73,291 79,281 86,285" }],
-    },
-    high: { leaves: [{ at: [21, 154], turn: -112, size: 34, flip: true }], tendrils: [] },
-    bloom: { at: [64, 84], turn: 47, size: 1 },
+const smooth = (v: number) => {
+    const x = Math.max(0, Math.min(1, v));
+    return x * x * (3 - 2 * x);
 };
-
-const ROSE: Plant = {
-    id: "rose",
-    lag: -0.7,
-    stem: [
-        [
-            [286, 432],
-            [268, 442],
-            [240, 440],
-            [222, 428],
-        ],
-        [
-            [222, 428],
-            [202, 414],
-            [186, 394],
-            [186, 368],
-        ],
-        [
-            [186, 368],
-            [186, 350],
-            [195, 340],
-            [205, 328],
-        ],
-        [
-            [205, 328],
-            [221, 307],
-            [248, 295],
-            [274, 280],
-        ],
-        [
-            [274, 280],
-            [322, 252],
-            [381, 226],
-            [381, 162],
-        ],
-        [
-            [381, 162],
-            [381, 114],
-            [366, 92],
-            [338, 70],
-        ],
-    ],
-    low: {
-        leaves: [
-            { at: [306, 261], turn: 24, size: 44, flip: true },
-            { at: [352, 224], turn: -166, size: 38 },
-        ],
-        tendrils: [],
-    },
-    high: {
-        leaves: [{ at: [380, 146], turn: -66, size: 32 }],
-        tendrils: [{ at: [380, 136], d: "C364,130 353,138 355,148C357,156 367,153 364,146" }],
-    },
-    bloom: { at: [338, 70], turn: -51, size: 0.94 },
-};
-
-const mix = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-
-function cut([a, b, c, d]: Curve, t: number): [Curve, Curve] {
-    const [ab, bc, cd] = [mix(a, b, t), mix(b, c, t), mix(c, d, t)];
-    const [abc, bcd] = [mix(ab, bc, t), mix(bc, cd, t)];
-    const mid = mix(abc, bcd, t);
-    return [
-        [a, ab, abc, mid],
-        [mid, bcd, cd, d],
-    ];
-}
-
-function pieces(curve: Curve): Curve[] {
-    const out: Curve[] = [];
-    let rest = curve;
-    for (let left = STEPS; left > 1; left--) {
-        const [head, tail] = cut(rest, 1 / left);
-        out.push(head);
-        rest = tail;
-    }
-    return [...out, rest];
-}
-
+const share = (v: number) => Math.round(v * 1000) / 1000;
 const gap = (p: Pt, q: Pt) => Math.sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2);
 
-const span = ([a, b, c, d]: Curve) => (gap(a, d) + gap(a, b) + gap(b, c) + gap(c, d)) / 2;
+interface Node {
+    at: Pt;
+    normal: Pt;
+    t: number;
+    half: number;
+}
 
-const share = (v: number) => Math.round(v * 1000) / 1000;
+function sample([a, b, c, d]: Curve): Pick<Node, "at" | "normal">[] {
+    return Array.from({ length: SAMPLES + 1 }, (_, i) => {
+        const t = i / SAMPLES;
+        const u = 1 - t;
+        const on = (k: 0 | 1) => u ** 3 * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t ** 3 * d[k];
+        const run = (k: 0 | 1) => u * u * (b[k] - a[k]) + 2 * u * t * (c[k] - b[k]) + t * t * (d[k] - c[k]);
+        const [dx, dy] = [run(0), run(1)];
+        const length = Math.sqrt(dx * dx + dy * dy);
+        return { at: [on(0), on(1)], normal: [-dy / length, dx / length] };
+    });
+}
 
-function grow(stem: Plant["stem"]) {
-    const cuts = stem.map(pieces);
-    const total = cuts.flat().reduce((sum, c) => sum + span(c), 0);
+function growStem(curves: readonly Curve[]): Node[][] {
+    const sampled = curves.map(sample);
+    const steps = sampled.map((nodes) => nodes.map(({ at }, i) => (i ? gap(nodes[i - 1].at, at) : 0)));
+    const total = steps.flat().reduce((sum, step) => sum + step, 0);
     let run = 0;
-    return cuts.map((curve) =>
-        curve.map((c) => {
-            const t0 = run / total;
-            run += span(c);
-            const [a, b, d, e] = c;
-            return {
-                d: `M${pt(...a)}C${pt(...b)} ${pt(...d)} ${pt(...e)}`,
-                from: a,
-                width: n1((5.4 - 2.8 * t0) * Math.min(1, 0.3 + t0 * 5)),
-                t0: share(t0),
-                t1: share(run / total),
-            };
+    return sampled.map((nodes, k) =>
+        nodes.map((node, i) => {
+            run += steps[k][i];
+            const t = run / total;
+            return { ...node, t, half: (0.6 + 4.7 * smooth(t / 0.24)) * (1 - 0.5 * t) };
         }),
     );
 }
 
-type Strand = ReturnType<typeof grow>[number];
+const [ROOT, TWIST_LOW, TWIST_HIGH, TWIST_OUT, LOWER, UPPER] = growStem([
+    ROOT_TAIL,
+    LOWER_TWIST,
+    UPPER_TWIST,
+    TWIST_TO_LIMB,
+    LOWER_LIMB,
+    UPPER_LIMB,
+]);
 
-const whenStemReaches = (strand: Strand, at: Pt) =>
-    strand.reduce((best, piece) => (gap(piece.from, at) < gap(best.from, at) ? piece : best)).t1;
+function ribbon(nodes: readonly Node[], from: number, to: number): string {
+    const edge = (side: number) =>
+        nodes.map(({ at: [x, y], normal: [nx, ny], half }): Pt => [n2(x + nx * half * side), n2(y + ny * half * side)]);
+    return `M${[...edge(from), ...edge(to).reverse()].map((p) => p.join(",")).join("L")}Z`;
+}
 
-function Stem({ id, strands, shade = false }: { id: Plant["id"]; strands: readonly Strand[]; shade?: boolean }) {
-    const line = strands.flat();
-    const layer = (kind: string, scale: number, shown = line) => (
-        <g className={`ff-${kind}`} stroke={kind === "bark" ? `url(#ff-stem-${id})` : undefined}>
-            {shown.map(({ d, width, t0, t1 }) => (
+const n2 = (v: number) => Math.round(v * 100) / 100;
+
+const whenStemReaches = (nodes: readonly Node[], at: Pt) =>
+    share(nodes.reduce((best, node) => (gap(node.at, at) < gap(best.at, at) ? node : best)).t);
+
+const timing = (t0: number, t1: number) => cssVars({ "--t0": share(t0), "--t1": share(t1) });
+
+function Stem({
+    id,
+    hue,
+    nodes,
+    over,
+}: {
+    id: string;
+    hue: Hue;
+    nodes: readonly Node[];
+    over?: readonly [number, number];
+}) {
+    const [first, last] = [nodes[0], nodes[nodes.length - 1]];
+    const mask = `ff-reveal-${id}-${hue}`;
+    return (
+        <>
+            <mask
+                id={mask}
+                className="ff-reveal"
+                maskUnits="userSpaceOnUse"
+                x="-20"
+                y="-20"
+                width={WIDTH + 40}
+                height={HEIGHT + 40}
+            >
                 <path
-                    key={t0}
                     className="ff-grow"
-                    d={d}
+                    d={polyline(nodes.map(({ at }) => at))}
                     pathLength={1}
-                    strokeWidth={n1(width * scale)}
-                    style={cssVars({ "--t0": t0, "--t1": t1 })}
+                    strokeWidth={n1(2.6 * Math.max(...nodes.map(({ half }) => half)))}
+                    style={timing(first.t, last.t)}
                 />
-            ))}
-        </g>
-    );
-    return (
-        <>
-            {shade && layer("shade", 1.9, line.slice(2, 7))}
-            {layer("bark", 1)}
-            {layer("lit", 0.26)}
-        </>
-    );
-}
-
-function LeafShape({ at, turn, size: s, flip, t }: Leaf & { t: number }) {
-    const tip = pt(s, -s * 0.08);
-    return (
-        <g transform={`translate(${pt(...at)})rotate(${turn})${flip ? "scale(1 -1)" : ""}`}>
-            <g className="ff-leaf" style={cssVars({ "--t0": t })}>
-                <path
-                    d={`M0,0C${pt(s * 0.16, -s * 0.34)} ${pt(s * 0.62, -s * 0.4)} ${tip}C${pt(s * 0.74, s * 0.14)} ${pt(s * 0.28, s * 0.18)} 0,0Z`}
-                    fill="url(#ff-leaf)"
-                />
-                <path className="ff-vein" d={`M0,0Q${pt(s * 0.42, -s * 0.16)} ${pt(s * 0.86, -s * 0.08)}`} />
+            </mask>
+            <g mask={`url(#${mask})`}>
+                {over && <path className="ff-shade" d={ribbon(nodes.slice(...over), -1.3, 1.3)} />}
+                <path d={ribbon(nodes, -1, 1)} fill={`url(#ff-stem-${hue})`} />
+                <path className="ff-dusk" d={ribbon(nodes, -1, -0.3)} />
+                <path className="ff-lit" d={ribbon(nodes, 0.3, 0.72)} />
             </g>
-        </g>
+        </>
     );
 }
 
-function Greens({ id, strand, leaves, tendrils }: { id: Plant["id"]; strand: Strand } & Plant["low"]) {
-    return (
-        <>
-            {tendrils.map(({ at, d }) => (
-                <path
-                    key={d}
-                    className="ff-grow ff-tendril"
-                    d={`M${pt(...at)}${d}`}
-                    pathLength={1}
-                    stroke={`url(#ff-stem-${id})`}
-                    style={cssVars({
-                        "--t0": whenStemReaches(strand, at),
-                        "--t1": share(whenStemReaches(strand, at) + 0.3),
-                    })}
-                />
-            ))}
-            {leaves.map((leaf) => (
-                <LeafShape key={leaf.turn} {...leaf} t={whenStemReaches(strand, leaf.at)} />
-            ))}
-        </>
-    );
+function Leaves({ nodes, leaves }: { nodes: readonly Node[]; leaves: readonly Leaf[] }) {
+    return leaves.map(({ at, turn, size: s, flip }) => {
+        const tip = pt(s, -s * 0.1);
+        const spine = `M0,0C${pt(s * 0.3, -s * 0.16)} ${pt(s * 0.66, -s * 0.16)} ${tip}`;
+        return (
+            <g key={turn} transform={`translate(${pt(...at)})rotate(${turn})${flip ? "scale(1 -1)" : ""}`}>
+                <g className="ff-leaf" style={cssVars({ "--t0": whenStemReaches(nodes, at) })}>
+                    <path
+                        d={`M0,0C${pt(s * 0.14, -s * 0.36)} ${pt(s * 0.6, -s * 0.44)} ${tip}C${pt(s * 0.74, s * 0.16)} ${pt(s * 0.28, s * 0.2)} 0,0Z`}
+                        fill="url(#ff-leaf)"
+                    />
+                    <path
+                        className="ff-leaf-fold"
+                        d={`${spine}C${pt(s * 0.74, s * 0.16)} ${pt(s * 0.28, s * 0.2)} 0,0Z`}
+                    />
+                    <path className="ff-vein" d={spine} />
+                </g>
+            </g>
+        );
+    });
 }
 
 function petal(length: number, girth: number, outwardLean: number): string {
     const tip = pt(outwardLean, -length);
-    return `M0,0C${pt(-girth, -length * 0.22)} ${pt(-girth * 0.9 + outwardLean * 0.3, -length * 0.74)} ${tip}C${pt(girth * 0.9 + outwardLean * 0.3, -length * 0.7)} ${pt(girth, -length * 0.2)} 0,0Z`;
+    return `M0,0C${pt(-girth, -length * 0.24)} ${pt(-girth * 0.95 + outwardLean * 0.3, -length * 0.76)} ${tip}C${pt(girth * 0.95 + outwardLean * 0.3, -length * 0.76)} ${pt(girth, -length * 0.24)} 0,0Z`;
 }
 
-const PETALS: readonly {
-    turn: number;
-    length: number;
-    girth: number;
-    outwardLean: number;
-    tone: "back" | "front" | "heart";
-}[] = [
-    { turn: -17, length: 70, girth: 18, outwardLean: -6, tone: "back" },
-    { turn: 17, length: 70, girth: 18, outwardLean: 6, tone: "back" },
-    { turn: -66, length: 50, girth: 14, outwardLean: -15, tone: "back" },
-    { turn: 66, length: 50, girth: 14, outwardLean: 15, tone: "back" },
-    { turn: -43, length: 62, girth: 19, outwardLean: -14, tone: "front" },
-    { turn: 43, length: 62, girth: 19, outwardLean: 14, tone: "front" },
-    { turn: 0, length: 73, girth: 19, outwardLean: 0, tone: "front" },
-    { turn: -23, length: 57, girth: 16, outwardLean: -8, tone: "front" },
-    { turn: 23, length: 57, girth: 16, outwardLean: 8, tone: "front" },
-    { turn: 0, length: 50, girth: 11, outwardLean: 0, tone: "heart" },
+type Tone = "back" | "front" | "heart";
+
+const pair = (turn: number, length: number, girth: number, lean: number, tone: Tone) =>
+    [-1, 1].map((side) => ({ turn: turn * side, length, girth, lean: lean * side, tone }));
+
+const PETALS = [
+    ...pair(18, 72, 18, 5, "back"),
+    ...pair(68, 50, 15, 14, "back"),
+    ...pair(44, 63, 19, 13, "front"),
+    { turn: 0, length: 75, girth: 19, lean: 0, tone: "front" as const },
+    ...pair(22, 57, 16, 8, "front"),
+    { turn: 0, length: 50, girth: 12, lean: 0, tone: "heart" as const },
 ];
 
-function Head({ id, bloom: { at, turn, size } }: Pick<Plant, "id" | "bloom">) {
+const STAMENS = [-34, -17, 0, 17, 34];
+
+function Head({ hue }: { hue: Hue }) {
     return (
         <>
             <defs>
-                <radialGradient id={`ff-halo-${id}`}>
+                <radialGradient id={`ff-halo-${hue}`}>
                     <stop offset="0" stopColor="var(--ff-tone)" stopOpacity=".26" />
                     <stop offset=".5" stopColor="var(--ff-tone)" stopOpacity=".08" />
                     <stop offset="1" stopColor="var(--ff-tone)" stopOpacity="0" />
                 </radialGradient>
                 {(["back", "front", "heart"] as const).map((tone) => (
-                    <linearGradient key={tone} id={`ff-${tone}-${id}`} x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient key={tone} id={`ff-${tone}-${hue}`} x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0" stopColor={`var(--ff-${tone}-tip)`} />
                         <stop offset="1" stopColor={`var(--ff-${tone}-base)`} />
                     </linearGradient>
                 ))}
             </defs>
-            <g transform={`translate(${pt(...at)})rotate(${turn})scale(${size})`}>
-                <circle className="ff-halo" cy="-36" r="74" fill={`url(#ff-halo-${id})`} />
-                {PETALS.map(({ turn: a, length, girth, outwardLean, tone }, i) => (
-                    <g key={i} className="ff-petal" style={cssVars({ "--a": `${a}deg`, "--i": i })}>
+            <g transform={`translate(${pt(...BLOOM.at)})rotate(${BLOOM.turn})`}>
+                <circle className="ff-halo" cy="-36" r="74" fill={`url(#ff-halo-${hue})`} />
+                {PETALS.map(({ turn, length, girth, lean, tone }, i) => (
+                    <g key={i} className="ff-petal" style={cssVars({ "--a": `${turn}deg`, "--i": i })}>
                         <path
                             className={`ff-${tone}`}
-                            d={petal(length, girth, outwardLean)}
-                            fill={`url(#ff-${tone}-${id})`}
+                            d={petal(length, girth, lean)}
+                            fill={`url(#ff-${tone}-${hue})`}
                         />
                         <path
                             className="ff-vein"
-                            d={`M0,-8Q0,${n1(-length * 0.5)} ${pt(outwardLean * 0.8, -length * 0.84)}`}
+                            d={`M0,-14Q0,${n1(-length * 0.5)} ${pt(lean * 0.8, -length * 0.84)}`}
                         />
                     </g>
                 ))}
-                <g className="ff-calyx">
-                    <path
-                        d="M0,5C-9,3 -13,-5 -13,-13C-7,-11 -3,-7 0,-1C3,-7 7,-11 13,-13C13,-5 9,3 0,5Z"
-                        fill="url(#ff-leaf)"
-                    />
-                </g>
+                {STAMENS.map((turn, i) => (
+                    <g key={turn} className="ff-petal" style={cssVars({ "--a": `${turn}deg`, "--i": 10 + i })}>
+                        <path className="ff-filament" d="M0,-6V-29" />
+                        <circle className="ff-pollen" cy="-30" r="1.7" />
+                    </g>
+                ))}
+                <path
+                    className="ff-calyx"
+                    d="M0,6C-7,5 -9.5,-1 -9,-8C-5,-5 5,-5 9,-8C9.5,-1 7,5 0,6Z"
+                    fill={`url(#ff-stem-${hue})`}
+                />
             </g>
         </>
     );
@@ -346,7 +275,7 @@ function Bend({ at: [x, y], sway, lag, children }: { at: Pt; sway: number; lag: 
                 "--x": `${n1((x / WIDTH) * 100)}%`,
                 "--y": `${n1((y / HEIGHT) * 100)}%`,
                 "--sway": `${sway}deg`,
-                "--lag": `${n1(lag)}s`,
+                "--lag": `${lag}s`,
             })}
         >
             {children}
@@ -354,22 +283,35 @@ function Bend({ at: [x, y], sway, lag, children }: { at: Pt; sway: number; lag: 
     );
 }
 
-function Limb({ plant: { id, lag, stem, low, high, bloom }, strands }: { plant: Plant; strands: readonly Strand[] }) {
+function Plant({ hue }: { hue: Hue }) {
     return (
-        <span className={`ff-plant ff-${id}`}>
-            <Bend at={stem[4][0]} sway={0.8} lag={lag}>
+        <span className={`ff-plant ff-${hue}`}>
+            <Bend at={LOWER_LIMB[0]} sway={0.8} lag={0}>
                 <Sheet>
-                    <Greens id={id} strand={strands[4]} {...low} />
-                    <Stem id={id} strands={[strands[4]]} />
+                    {LOWER_TENDRILS.map(({ at, d }) => {
+                        const t = whenStemReaches(LOWER, at);
+                        return (
+                            <path
+                                key={d}
+                                className="ff-grow ff-tendril"
+                                d={`M${pt(...at)}${d}`}
+                                pathLength={1}
+                                stroke={`url(#ff-stem-${hue})`}
+                                style={timing(t, t + 0.3)}
+                            />
+                        );
+                    })}
+                    <Leaves nodes={LOWER} leaves={LOWER_LEAVES} />
+                    <Stem id="lower" hue={hue} nodes={[...TWIST_OUT.slice(-SEAM), ...LOWER]} />
                 </Sheet>
-                <Bend at={stem[5][0]} sway={1.5} lag={lag - 6.9}>
+                <Bend at={UPPER_LIMB[0]} sway={1.5} lag={-6.9}>
                     <Sheet>
-                        <Greens id={id} strand={strands[5]} {...high} />
-                        <Stem id={id} strands={[strands[5]]} />
+                        <Leaves nodes={UPPER} leaves={UPPER_LEAVES} />
+                        <Stem id="upper" hue={hue} nodes={[...LOWER.slice(-SEAM), ...UPPER]} />
                     </Sheet>
-                    <Bend at={bloom.at} sway={3.4} lag={lag - 6}>
+                    <Bend at={BLOOM.at} sway={3.4} lag={-6}>
                         <Sheet>
-                            <Head id={id} bloom={bloom} />
+                            <Head hue={hue} />
                         </Sheet>
                     </Bend>
                 </Bend>
@@ -378,25 +320,29 @@ function Limb({ plant: { id, lag, stem, low, high, bloom }, strands }: { plant: 
     );
 }
 
+const Mirrored = ({ children }: { children: ReactNode }) => (
+    <g transform={`translate(${WIDTH} 0)scale(-1 1)`}>{children}</g>
+);
+
 export function FinaleFlowersScene() {
-    const amber = grow(AMBER.stem);
-    const rose = grow(ROSE.stem);
+    const low = [...ROOT, ...TWIST_LOW];
+    const high = [...TWIST_LOW.slice(-SEAM), ...TWIST_HIGH, ...TWIST_OUT];
     return (
         <>
             <Sheet>
                 <defs>
-                    {(["amber", "rose"] as const).map((id) => (
+                    {(["amber", "rose"] as const).map((hue) => (
                         <linearGradient
-                            key={id}
-                            id={`ff-stem-${id}`}
+                            key={hue}
+                            id={`ff-stem-${hue}`}
                             gradientUnits="userSpaceOnUse"
                             x1="0"
                             y1={HEIGHT}
                             x2="0"
                             y2="60"
                         >
-                            <stop offset="0" stopColor={`var(--ff-stem-${id})`} />
-                            <stop offset="1" stopColor={`var(--ff-neck-${id})`} />
+                            <stop offset="0" stopColor={`var(--ff-stem-${hue})`} />
+                            <stop offset="1" stopColor={`var(--ff-neck-${hue})`} />
                         </linearGradient>
                     ))}
                     <linearGradient id="ff-leaf" x1="0" y1="0" x2="1" y2="0">
@@ -404,13 +350,15 @@ export function FinaleFlowersScene() {
                         <stop offset="1" stopColor="var(--ff-leaf-tip)" />
                     </linearGradient>
                 </defs>
-                <Stem id="amber" strands={amber.slice(0, 2)} />
-                <Stem id="rose" strands={rose.slice(0, 2)} shade />
-                <Stem id="rose" strands={rose.slice(2, 4)} />
-                <Stem id="amber" strands={amber.slice(2, 4)} shade />
+                <Stem id="low" hue="amber" nodes={low} />
+                <Mirrored>
+                    <Stem id="low" hue="rose" nodes={low} over={[SAMPLES + 4, -8]} />
+                    <Stem id="high" hue="rose" nodes={high} />
+                </Mirrored>
+                <Stem id="high" hue="amber" nodes={high} over={[8, SAMPLES + 10]} />
             </Sheet>
-            <Limb plant={AMBER} strands={amber} />
-            <Limb plant={ROSE} strands={rose} />
+            <Plant hue="amber" />
+            <Plant hue="rose" />
         </>
     );
 }
