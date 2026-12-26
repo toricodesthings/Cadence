@@ -158,7 +158,7 @@
     }
 
     .finale {
-        contain-intrinsic-size: auto 1535px;
+        contain-intrinsic-size: auto 1450px;
     }
 }
 
@@ -1496,19 +1496,19 @@
     }
 
     .journey > .jsec {
-        contain-intrinsic-size: auto 830px;
+        contain-intrinsic-size: auto calc(410px + 62vw);
     }
     .journey > .prelude {
-        contain-intrinsic-size: auto 550px;
+        contain-intrinsic-size: auto 370px;
     }
     .journey > .emilie {
-        contain-intrinsic-size: auto 1070px;
+        contain-intrinsic-size: auto calc(680px + 56vw);
     }
     .journey > .constellation {
-        contain-intrinsic-size: auto 1180px;
+        contain-intrinsic-size: auto calc(900px + 30vw);
     }
     .finale {
-        contain-intrinsic-size: auto 955px;
+        contain-intrinsic-size: auto calc(765px + 42vw);
     }
 }
 
