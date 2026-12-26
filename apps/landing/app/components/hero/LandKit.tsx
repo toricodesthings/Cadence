@@ -119,14 +119,7 @@ export function Mirror({
 
 export function ShoreContact({ id, d }: { id: string; d: string }) {
     return (
-        <g
-            fill="none"
-            stroke="var(--color-twilight-void)"
-            strokeOpacity=".3"
-            strokeWidth="11"
-            strokeLinecap="round"
-            opacity=".6"
-        >
+        <g fill="none" stroke="var(--color-twilight-void)" strokeOpacity=".3" strokeWidth="11" opacity=".6">
             <path id={id} d={d} />
             {[7, 3].map((width) => (
                 <use key={width} href={`#${id}`} strokeWidth={width} />
