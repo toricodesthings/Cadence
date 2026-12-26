@@ -7,11 +7,12 @@ import { watchViewport } from "~/lib/viewport";
 
 import { HeroBough } from "./HeroBough";
 import { HeroLandscape } from "./HeroLandscape";
+import { HeroLogo } from "./HeroLogo";
 import { HeroSky } from "./HeroSky";
 import { HeroWordmark } from "./HeroWordmark";
 
-const INTRO_MS = 2900;
-const PARALLAX_AT = 2600;
+const INTRO_MS = 1600;
+const PARALLAX_AT = 1400;
 
 const SPARKS: readonly (readonly [number, number, number, number, number])[] = [
     [16, 64, 6, 40, 11],
@@ -107,7 +108,11 @@ export function Hero() {
                     el.style.translate = `${(x * depth).toFixed(2)}px ${xOnly ? 0 : (y * depth).toFixed(2)}px`;
                 }
                 if (Math.abs(tx - x) + Math.abs(ty - y) > 0.002) {
-                    state = { kind: "running", raf: requestAnimationFrame(tick), last: now };
+                    state = {
+                        kind: "running",
+                        raf: requestAnimationFrame(tick),
+                        last: now,
+                    };
                 } else {
                     state = { kind: "idle" };
                 }
@@ -178,7 +183,6 @@ export function Hero() {
                 <HeroBough name="pl" className="hero-bough-pl" />
                 <HeroBough name="pr" className="hero-bough-pr" />
             </div>
-            <div className="hero-flare hero-rm-hide" aria-hidden="true" />
             <div className="hero-layer hero-sparks hero-rm-hide" aria-hidden="true">
                 {SPARKS.map(([x, y, size, dx, dur], i) => (
                     <span
@@ -198,6 +202,7 @@ export function Hero() {
             </div>
             <div className="hero-layer hero-vignette" aria-hidden="true" />
             <div className="hero-dim" aria-hidden="true" />
+            <HeroLogo />
             <HeroWordmark />
             <span className="hero-cue" aria-hidden="true" />
         </section>

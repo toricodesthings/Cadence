@@ -4,7 +4,7 @@ import { folds, LAND_H as H, LAND_W as W, litEdges, ridge, ridgeFill } from "~/l
 
 import { AirDefs, BAND, Contact, FOCAL, Grad, Mirror, Nursery, Pools, Relief, Shafts, Trees } from "./LandKit";
 import { Massifs } from "./Massifs";
-import { Boat, DISTRICT_IDS, HORIZON, LampDefs, TownDefs, TownLife, WARM_IDS } from "./TownScene";
+import { Boat, BOUNCE_LIGHTS, HORIZON, LAMP_LIGHTS, LampDefs, LightPatch, TownDefs, TownLife } from "./TownScene";
 
 const FAR = ridge([
     [0, 136],
@@ -77,15 +77,22 @@ export function LandLayers() {
                     <TownDefs />
                 </defs>
 
-                <Massifs id="hl" rim="hero-land-rim" />
-                <Shafts x={425} y={-600} turns={SHAFTS} />
+                <Massifs id="hl" />
+            </svg>
+
+            <div className="land-shafts">
+                <svg {...BAND}>
+                    <Shafts x={425} y={-600} turns={SHAFTS} />
+                </svg>
+            </div>
+
+            <svg {...BAND}>
                 <Pools land={[FAR]} lift={4} deep={26} />
                 <ellipse cx="450" cy="128" rx="360" ry="54" fill="url(#hl-moonwash)" />
 
                 <use id="hl-far-land" href="#hl-far-d" fill="url(#hl-far)" />
                 <Relief id="hl-far-r" shape="hl-far-d" land={[FAR]} moon={1} />
                 <path
-                    className="hero-land-rim"
                     d={litEdges(FAR.line, 1)}
                     fill="none"
                     stroke="var(--hero-land-rim)"
@@ -105,7 +112,6 @@ export function LandLayers() {
                 <Relief id="hl-mid-r" shape="hl-mid-d" land={[MID]} moon={1} />
                 <path d={MID_FOLDS} fill="var(--color-twilight-void)" opacity=".16" />
                 <path
-                    className="hero-land-rim"
                     d={litEdges(MID.line, 1)}
                     fill="none"
                     stroke="var(--hero-land-rim)"
@@ -130,28 +136,37 @@ export function LandLayers() {
                 <use href="#hl-town" />
             </svg>
 
-            <svg {...BAND} className="hero-lamps">
+            <div className="land-night">
+                <span />
+                <span />
+                <span />
+            </div>
+            <span className="town-air" style={cssVars({ "--x": "31%", "--at": "380ms" })} />
+            <span className="town-air" style={cssVars({ "--x": "73%", "--at": "520ms" })} />
+
+            <svg {...BAND}>
                 <defs>
                     <LampDefs />
                 </defs>
-                <g className="hero-land-glow">
-                    {WARM_IDS.map((id) => (
-                        <use key={id} href={`#${id}`} />
-                    ))}
-                </g>
-                <use href="#hl-shrine" className="hero-lamp" style={cssVars({ "--at": "1560ms" })} />
-                {DISTRICT_IDS.map((id, i) => (
-                    <use
-                        key={id}
-                        href={`#${id}`}
+            </svg>
+            <div className="hero-lamps">
+                {BOUNCE_LIGHTS.map((light, i) => (
+                    <LightPatch key={light.id} light={light} className="hero-bounce" at={340 + i * 70} />
+                ))}
+                {LAMP_LIGHTS.map((light, i, all) => (
+                    <LightPatch
+                        key={light.id}
+                        light={light}
                         className="hero-lamp"
-                        style={cssVars({ "--at": `${1680 + i * 90}ms` })}
+                        at={220 + Math.round((((i * 7) % all.length) / all.length) * 760)}
                     />
                 ))}
-            </svg>
+            </div>
 
-            <div className="land-life hero-land-glow">
+            <div className="land-life hero-gleams">
                 <TownLife id="hl" moon={424} />
+            </div>
+            <div className="land-life">
                 <Boat id="hl" x={1118} y={243} s={0.8} k={0} />
             </div>
         </div>

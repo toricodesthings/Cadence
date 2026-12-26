@@ -8,6 +8,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 
+- Landing page: shorter, clearer copy in every section.
+- The landing page now opens with the Cadence logo drawing itself while the page loads, then a quicker intro.
+- The landing page now lights up as it opens: moonlight spreads over the valley and houses turn on their lamps.
 - The landing page valleys now hold layered mist and faint moonlight, and lit houses warm the ground around them.
 - The landing page now ends with two intertwined flowers that grow around Start free and sway in the wind.
 

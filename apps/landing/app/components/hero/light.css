@@ -1,0 +1,228 @@
+.hero-night > span,
+.land-night,
+.land-night > span {
+    position: absolute;
+    inset: 0;
+}
+
+.hero-night > span,
+.land-night > span {
+    --dark: color-mix(in srgb, var(--color-twilight-void) var(--unlit), transparent);
+    opacity: 0;
+    animation: var(
+        --hero-still,
+        hero-dispel calc(var(--for) * var(--hero-dur-scale)) var(--ease-sine) calc(var(--at) * var(--hero-dur-scale))
+            both
+    );
+}
+
+.hero-night > span {
+    --unlit: 68%;
+    --d1: color-mix(in srgb, var(--color-twilight-void) 16%, transparent);
+    --d2: color-mix(in srgb, var(--color-twilight-void) 43%, transparent);
+    --d3: color-mix(in srgb, var(--color-twilight-void) 62%, transparent);
+    --reach: circle 130vmax at calc(50% - 540 * var(--su)) calc(50% - 310 * var(--su));
+}
+
+.hero-night > :nth-child(1) {
+    --at: 60ms;
+    --for: 700ms;
+    background: radial-gradient(
+        var(--reach),
+        var(--dark) 6%,
+        var(--d3) 14%,
+        var(--d2) 22%,
+        var(--d1) 30%,
+        transparent 38%
+    );
+}
+
+.hero-night > :nth-child(2) {
+    --at: 260ms;
+    --for: 800ms;
+    background: radial-gradient(
+        var(--reach),
+        transparent 6%,
+        var(--d1) 14%,
+        var(--d2) 22%,
+        var(--d3) 30%,
+        var(--dark) 38%,
+        var(--d3) 46%,
+        var(--d2) 54%,
+        var(--d1) 62%,
+        transparent 70%
+    );
+}
+
+.hero-night > :nth-child(3) {
+    --at: 480ms;
+    --for: 900ms;
+    background: radial-gradient(
+        var(--reach),
+        transparent 38%,
+        var(--d1) 46%,
+        var(--d2) 54%,
+        var(--d3) 62%,
+        var(--dark) 70%
+    );
+}
+
+.land-night {
+    top: -12%;
+}
+
+.land-night > span {
+    --unlit: 62%;
+    background: radial-gradient(ellipse var(--wide) 96% at var(--x) 100%, var(--dark) 40%, transparent);
+}
+
+.land-night > :nth-child(1) {
+    --x: 16%;
+    --wide: 38%;
+    --at: 240ms;
+    --for: 750ms;
+}
+
+.land-night > :nth-child(2) {
+    --x: 52%;
+    --wide: 34%;
+    --at: 420ms;
+    --for: 800ms;
+}
+
+.land-night > :nth-child(3) {
+    --x: 88%;
+    --wide: 38%;
+    --at: 620ms;
+    --for: 850ms;
+}
+
+.hero-lamps {
+    position: absolute;
+    inset: 0;
+}
+
+.hero-lamps > svg {
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    height: var(--h);
+}
+
+.hero-moon-disc {
+    animation: var(
+        --hero-still,
+        hero-kindle calc(700ms * var(--hero-dur-scale)) var(--ease-sine) calc(40ms * var(--hero-dur-scale)) both
+    );
+}
+
+.hero-moon-air {
+    position: absolute;
+    inset: 0;
+    transform-origin: 21.875% 21.3%;
+    animation: var(
+        --hero-still,
+        hero-swell calc(1100ms * var(--hero-dur-scale)) var(--ease-out-quart) calc(80ms * var(--hero-dur-scale)) both
+    );
+}
+
+.hero-starlight {
+    animation: var(
+        --hero-still,
+        hero-kindle calc(800ms * var(--hero-dur-scale)) var(--ease-sine) calc(160ms * var(--hero-dur-scale)) both
+    );
+}
+
+.land-shafts {
+    position: absolute;
+    inset: 0;
+    transform-origin: 22% -200%;
+    animation: var(
+        --hero-still,
+        hero-pour calc(1050ms * var(--hero-dur-scale)) var(--ease-out-quart) calc(300ms * var(--hero-dur-scale)) both
+    );
+}
+
+.hero-lamp,
+.town-boat-light {
+    animation: var(
+        --hero-still,
+        hero-strike calc(420ms * var(--hero-dur-scale)) linear calc(var(--at, 700ms) * var(--hero-dur-scale)) both
+    );
+}
+
+.hero-bounce,
+.hero-gleams {
+    animation: var(
+        --hero-still,
+        hero-fade calc(850ms * var(--hero-dur-scale)) var(--ease-sine) calc(var(--at, 400ms) * var(--hero-dur-scale))
+            both
+    );
+}
+
+.town-air {
+    position: absolute;
+    left: var(--x);
+    bottom: 6%;
+    width: 30%;
+    height: 120%;
+    margin-left: -15%;
+    transform-origin: 50% 88%;
+    background: radial-gradient(
+        50% 88% at 50% 88%,
+        color-mix(in srgb, var(--hero-hearth) 26%, transparent),
+        color-mix(in srgb, var(--hero-hearth) 10%, transparent) 38%,
+        color-mix(in srgb, var(--accent-ember) 3%, transparent) 70%,
+        transparent
+    );
+    opacity: 0.4;
+    animation: var(
+        --hero-still,
+        town-air calc(1050ms * var(--hero-dur-scale)) var(--ease-sine) calc(var(--at) * var(--hero-dur-scale)) both
+    );
+}
+
+@keyframes hero-dispel {
+    from {
+        opacity: 1;
+    }
+}
+
+@keyframes hero-swell {
+    from {
+        opacity: 0;
+        transform: scale(0.35);
+    }
+}
+
+@keyframes hero-pour {
+    from {
+        opacity: 0;
+        transform: scaleY(0.55);
+    }
+}
+
+@keyframes hero-strike {
+    0% {
+        opacity: 0;
+    }
+    14% {
+        opacity: 0.85;
+    }
+    30% {
+        opacity: 0.35;
+    }
+    62% {
+        opacity: 1;
+    }
+}
+
+@keyframes town-air {
+    from {
+        opacity: 0;
+        transform: scale(0.5, 0.3);
+    }
+    60% {
+        opacity: 1;
+    }
+}

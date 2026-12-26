@@ -1,6 +1,6 @@
 import { ButtonLink } from "~/components/ButtonLink";
 import { ArrowIcon, GitHubIcon } from "~/components/icons";
-import { HERO_SENTENCE, REPO_URL, SIGN_UP_LABEL, SIGN_UP_URL, SITE_NAME, SITE_TAGLINE } from "~/lib/site";
+import { HERO_SENTENCE, REPO_URL, SIGN_UP_LABEL, SIGN_UP_URL, SITE_NAME } from "~/lib/site";
 import { cssVars } from "~/lib/geometry";
 
 export function HeroWordmark() {
@@ -69,8 +69,7 @@ export function HeroWordmark() {
                     <span className="hero-divider-nib" />
                 </span>
             </div>
-            <p className="hero-tagline font-display text-[length:var(--t-lg)] text-twilight-text">{SITE_TAGLINE}</p>
-            <p className="hero-sentence text-[length:var(--t-base)] text-twilight-text-soft">{HERO_SENTENCE}</p>
+            <p className="hero-sentence font-display text-twilight-text">{HERO_SENTENCE}</p>
             <div className="hero-actions">
                 <ButtonLink
                     href={SIGN_UP_URL}

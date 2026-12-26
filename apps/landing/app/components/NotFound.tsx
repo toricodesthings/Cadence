@@ -10,7 +10,6 @@ export function NotFound() {
 
     return (
         <main id="main" className="hero lost">
-            <div className="hero-layer hero-sky" aria-hidden="true" />
             <div className="hero-layer hero-dusk" aria-hidden="true" />
             <HeroBough name="pl" className="hero-bough-pl" />
             <HeroBough name="pr" className="hero-bough-pr" />

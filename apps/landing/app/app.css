@@ -2,7 +2,9 @@
 @import "@fontsource-variable/sora";
 @import "@fontsource-variable/outfit";
 @import "./components/hero/hero.css";
+@import "./components/hero/logo.css";
 @import "./components/hero/town.css";
+@import "./components/hero/light.css";
 @import "./components/journey/journey.css";
 @import "./components/journey/finale-flowers.css";
 @import "./components/cloud-pass.css";
@@ -426,9 +428,9 @@
     }
 
     .button-lg {
-        --btn-h: 3rem;
-        --btn-r: 1rem;
-        font-size: var(--t-base);
+        --btn-h: 3.75rem;
+        --btn-r: 1.25rem;
+        font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);
     }
 
     .button-lantern.button-lg {
@@ -579,6 +581,19 @@
             rotate var(--duration-expressive) var(--ease-out-bloom),
             scale var(--duration-expressive) var(--ease-out-bloom),
             box-shadow var(--duration-smooth) var(--ease-out-quart);
+    }
+
+    .button-lg .button-gem {
+        width: 9px;
+        height: 9px;
+        margin-top: -4.5px;
+    }
+
+    .button-lg .button-gem-l {
+        left: -4.5px;
+    }
+    .button-lg .button-gem-r {
+        right: -4.5px;
     }
 
     .button-gem-l {

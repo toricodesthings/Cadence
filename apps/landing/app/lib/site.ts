@@ -7,22 +7,27 @@ export const TERMS_PATH = "/terms";
 export const CHANGELOG_PATH = "/changelog";
 
 export const SPECULATION_RULES = JSON.stringify({
-    prefetch: [{ where: { href_matches: ["/", TERMS_PATH, PRIVACY_PATH, CHANGELOG_PATH] }, eagerness: "moderate" }],
+    prefetch: [
+        {
+            where: { href_matches: ["/", TERMS_PATH, PRIVACY_PATH, CHANGELOG_PATH] },
+            eagerness: "moderate",
+        },
+    ],
 });
 export const REPO_URL = "https://github.com/toricodesthings/Cadence";
 export const ISSUES_URL = `${REPO_URL}/issues`;
 
 export const SITE_NAME = "Cadence";
 export const SITE_TAGLINE = "A planner for the life you have";
-export const HERO_SENTENCE = "Plans that bend with you, through the bright days and the quiet ones.";
+export const HERO_SENTENCE = "A planner that bends with you,\nfor the life you have.";
 export const SITE_DESCRIPTION =
-    "Make room for real life with Cadence: a free planner for tasks, routines and your calendar, with an AI companion to help turn loose thoughts into next steps.";
+    "Cadence is a free, open-source planner for tasks, routines and your calendar. Miss a day? Start again from today.";
 export const SIGN_UP_LABEL = "Start free";
 
 export type Season = "spring" | "summer" | "autumn" | "winter";
 
 export const PRELUDE = {
-    lead: "Some days you plan a whole new chapter. Some days you turn one page.",
+    lead: "Some days you plan a whole chapter. Some days you turn one page.",
     line: "Cadence is made for the",
     year: "whole year",
 };
@@ -44,12 +49,8 @@ export const CHAPTERS = {
         panel: "right",
         title: "Set it down. Sort it later",
         accent: "Sort it later",
-        body: "A thought doesn't have to be a task yet. Set it down with no list, no date, no decision. When you're ready, Cadence suggests where it might belong.",
-        glints: [
-            "Tick off a thought without making a task",
-            "Drag a thought straight onto a day",
-            "Sort them all in one tap, with one Undo",
-        ],
+        body: "No list, no date, no deciding. Catch the thought before it goes, and Cadence suggests a home for it when you're ready.",
+        glints: ["Tick it off without ever filing it", "Drag it straight onto a day", "Sort the whole pile in one tap"],
     },
     plan: {
         id: "plan",
@@ -57,11 +58,11 @@ export const CHAPTERS = {
         panel: "left",
         title: "Big plans. Small beginnings",
         accent: "Small beginnings",
-        body: "Plan in rows, on a board, or not at all. A task holds only what you give it, and when it's due stays apart from the day you'll do it.",
+        body: "A title is enough. Add more only when it helps. Due Friday, doing it Wednesday? Cadence keeps both.",
         glints: [
-            "Waiting on someone? Set a check-in day",
-            "Hide a task until the day it matters",
-            "Open the app a task needs in one tap",
+            "A list or a board, your choice",
+            "Waiting on someone? Set a check-in",
+            "Out of sight until the day it matters",
         ],
     },
     time: {
@@ -70,11 +71,11 @@ export const CHAPTERS = {
         panel: "right",
         title: "See where the day has room",
         accent: "day has room",
-        body: "Day, week, month and year, with tasks, routines, events and holidays together. Drag a task into an open hour. When life shifts, the plan moves with it.",
+        body: "Classes, shifts, tasks and routines on one calendar. Spot an open hour and drag something in.",
         glints: [
-            "Class timetables that run all term",
-            "Rent carries over. Class just passes.",
+            "Enter a class timetable once a term",
             "Keep a date without choosing an hour",
+            "Fit today's tasks into the gaps",
         ],
     },
     rhythm: {
@@ -83,55 +84,51 @@ export const CHAPTERS = {
         panel: "left",
         title: "A rhythm you can return to",
         accent: "rhythm",
-        body: "Build a morning in small steps, or a dose three times a day. Check in, skip, or log a day you forgot. When life gets loud, pause for a fortnight; your history stays.",
-        glints: [
-            "Tick or skip each step on its own",
-            "Every set time checked off by itself",
-            "Streaks show only if they help",
-        ],
+        body: "A morning in small steps, or a dose three times a day. Skip one, or pause for a while. Your history stays.",
+        glints: ["Forgot to tick one? Log it later", "Do it together, or take turns", "Streaks you can switch off"],
     },
     today: {
         id: "today",
         panel: "right",
         title: "Lost\u00a0a\u00a0week? Start from today",
         accent: "Start from today",
-        body: "Missed classes and skipped routines just pass, and unfinished tasks wait under Still open. Once a week, a two-minute Reset gives each loose end a next step and lays out the week ahead.",
-        glints: [
-            "Fit today's tasks into its open gaps",
-            "Huddle to rearrange the week in a chat",
-            "Slipping tasks offer smaller steps",
-        ],
+        body: "Missed routines simply pass. Unfinished tasks wait quietly, and a two-minute weekly Reset gives each a next step.",
+        glints: ["Rearrange the week by chatting", "Stuck on a task? Make it smaller", "The Reset is always optional"],
     },
 } satisfies Record<string, ChapterCopy>;
 
 export const EMILIE = {
     title: "Say it as it comes",
     accent: "as it comes",
-    body: "Tell Emilie, your AI companion, what's on your mind, or show her a photo of the syllabus. She works across all of Cadence, remembers what matters to you, and offers a best guess on the small calls. You choose what\u00a0she\u00a0may\u00a0change.",
-    glints: ["Memory you can read and erase", "Learns how long things take you", "Connect Claude and other AI apps"],
+    body: "Ramble, or snap your syllabus. Emilie, your AI companion, turns it into a plan, and you choose what\u00a0she\u00a0may\u00a0change.",
+    glints: [
+        "Remembers you. Erase any of it.",
+        "Learns how long things really take",
+        "Bring Claude or other AI apps too",
+    ],
 };
 
 export const CONSTELLATION = {
-    title: "A whole world in the details",
-    accent: "in the details",
+    title: "Small things, thought through",
+    accent: "thought through",
     stars: [
-        { name: "Focus views", gloss: "Your own saved filters" },
+        { name: "Focus views", gloss: "Only what matters now" },
         { name: "Reminders", gloss: "A nudge. Then quiet." },
         { name: "Search", gloss: "Finds it, typos and all" },
-        { name: "Task notes", gloss: "Space for the whole idea" },
-        { name: "Events", gloss: "Yearly dates, counted down" },
-        { name: "Offline edits", gloss: "Edit now. Sync later." },
+        { name: "Task notes", gloss: "Room for the messy bits" },
+        { name: "Events", gloss: "Birthdays, counted down" },
+        { name: "Offline edits", gloss: "No signal? Keep going." },
         { name: "Undo", gloss: "Take back almost anything" },
-        { name: "Appearance", gloss: "Undeniably yours to customize" },
-        { name: "Desktop", gloss: "A home beyond the browser" },
+        { name: "Appearance", gloss: "Make the twilight yours" },
+        { name: "Desktop", gloss: "Capture from any app" },
     ],
 };
 
 export const FINALE = {
     title: "And then, it's spring again",
-    body: "Start with one thought. Let the rest take shape.",
+    body: "Start with one thought. The rest can wait.",
     invite: SIGN_UP_LABEL,
-    reassurance: "Free to use. No subscription.",
+    reassurance: "No paid tier. Open source.",
 };
 
 export const NOT_FOUND = {

@@ -12,7 +12,10 @@ import { SHRINE_EAVES, SHRINE_LIGHT } from "./Massifs";
 interface Bank extends Ridge {
     shore: readonly Pt[];
 }
-const bank = (keys: readonly Pt[], shore: readonly Pt[]): Bank => ({ ...ridge(keys, shore), shore });
+const bank = (keys: readonly Pt[], shore: readonly Pt[]): Bank => ({
+    ...ridge(keys, shore),
+    shore,
+});
 
 const WEST = bank(
     [
@@ -84,16 +87,41 @@ const [REAR, FRONT]: readonly House[][] = [
     [
         ...cluster(WEST, EDGE, [
             { x: -35, w: 30, h: 16, sink: 0, panes: "01" },
-            { x: 35, w: 33, h: 18, side: 16, sink: 2, panes: "10s", upper: { h: 15, panes: "01" } },
+            {
+                x: 35,
+                w: 33,
+                h: 18,
+                side: 16,
+                sink: 2,
+                panes: "10s",
+                upper: { h: 15, panes: "01" },
+            },
         ]),
         ...cluster(WEST, QUAY, [
             { x: -125, w: 44, h: 20, side: 19, sink: 2, panes: "01d" },
-            { x: 0, w: 57, h: 34, side: 29, sink: 8, panes: "111s", upper: { h: 30, panes: "11s" } },
+            {
+                x: 0,
+                w: 57,
+                h: 34,
+                side: 29,
+                sink: 8,
+                panes: "111s",
+                upper: { h: 30, panes: "11s" },
+            },
             { x: 108, w: 41, h: 22, side: 17, sink: 0, panes: "11", chimney: true },
         ]),
         ...cluster(EAST, MARKET, [
             { x: -60, w: 41, h: 20, side: 19, sink: 1, panes: "01d" },
-            { x: 24, w: 49, h: 26, side: 23, sink: 2, panes: "111s", upper: { h: 22, panes: "10d" }, chimney: true },
+            {
+                x: 24,
+                w: 49,
+                h: 26,
+                side: 23,
+                sink: 2,
+                panes: "111s",
+                upper: { h: 22, panes: "10d" },
+                chimney: true,
+            },
             { x: 109, w: 38, h: 18, side: 16, sink: 1, panes: "10" },
         ]),
         ...cluster(EAST, LANE_END, [
@@ -104,7 +132,15 @@ const [REAR, FRONT]: readonly House[][] = [
     [
         ...cluster(WEST, EDGE, [{ x: -5, w: 38, h: 15, side: 16, sink: 20, panes: "110" }]),
         ...cluster(WEST, QUAY, [
-            { x: -71, w: 54, h: 20, side: 23, sink: 20, panes: "1011s", chimney: true },
+            {
+                x: -71,
+                w: 54,
+                h: 20,
+                side: 23,
+                sink: 20,
+                panes: "1011s",
+                chimney: true,
+            },
             { x: 66, w: 46, h: 19, side: 18, sink: 21, panes: "011d" },
         ]),
         ...cluster(EAST, MARKET, [
@@ -125,7 +161,10 @@ const visible = ({ d, points }: House["litEaves"][number]) => {
 const ROWS = [
     REAR.map((h) => ({
         ...h,
-        panes: h.panes.map((p) => ({ ...p, lit: p.lit && !FRONT.some((f) => f.hides([p.x, p.y])) })),
+        panes: h.panes.map((p) => ({
+            ...p,
+            lit: p.lit && !FRONT.some((f) => f.hides([p.x, p.y])),
+        })),
         litEaves: h.litEaves.flatMap(visible),
     })),
     FRONT,
@@ -191,8 +230,18 @@ interface Wire {
 }
 const hang = (land: Ridge, x: number, up: number): Pt => [x, yAt(land.line, x) + 6 - up];
 const WIRES: readonly Wire[] = [
-    { a: hang(WEST, QUAY - 90, 45), b: hang(WEST, QUAY - 25, 78), sag: 6, count: 4 },
-    { a: hang(EAST, MARKET + 63, 75), b: hang(EAST, MARKET + 123, 32), sag: 5, count: 4 },
+    {
+        a: hang(WEST, QUAY - 90, 45),
+        b: hang(WEST, QUAY - 25, 78),
+        sag: 6,
+        count: 4,
+    },
+    {
+        a: hang(EAST, MARKET + 63, 75),
+        b: hang(EAST, MARKET + 123, 32),
+        sag: 5,
+        count: 4,
+    },
 ];
 const along = ({ a, b, sag }: Wire, t: number): Pt => [
     n1(a[0] + (b[0] - a[0]) * t),
@@ -338,10 +387,13 @@ function Lamp({ x, y, r }: { x: number; y: number; r: number }) {
 const DISTRICTS = [EDGE, QUAY, MARKET, LANE_END];
 const districtOf = (x: number) =>
     DISTRICTS.reduce((best, cx, i) => (Math.abs(cx - x) < Math.abs(DISTRICTS[best] - x) ? i : best), 0);
-const LIT = HOUSES.flatMap(({ panes }) => panes).filter(({ lit }) => lit);
+const LIT_HOUSES = HOUSES.map(({ panes }) => panes.filter(({ lit }) => lit)).filter((panes) => panes.length > 0);
+const LIT = LIT_HOUSES.flat();
 const LAMPS: readonly Pt[] = [...POSTS_LIT, PIER_POST];
 
 export const DISTRICT_IDS = DISTRICTS.map((_, i) => `hl-lit${i}`);
+const homeId = (i: number) => `hl-home${i}`;
+const postId = (i: number) => `hl-post${i}`;
 export const WARM_IDS = DISTRICTS.map((_, i) => `hl-warm${i}`);
 
 const EMBER = "var(--hero-hearth)";
@@ -352,6 +404,52 @@ const HEARTHS: readonly (readonly [x: number, y: number, rx: number, ry: number]
     [LANE_END, 224, 100, 20],
 ];
 const SPILL_REACH = 64;
+
+interface Light {
+    id: string;
+    box: readonly [x: number, y: number, w: number, h: number];
+}
+const lightAround = (id: string, points: readonly Pt[], padX: number, padY = padX): Light => {
+    const xs = points.map(([x]) => x);
+    const ys = points.map(([, y]) => y);
+    const [x, y] = [Math.min(...xs) - padX, Math.min(...ys) - padY];
+    return { id, box: [n1(x), n1(y), n1(Math.max(...xs) + padX - x), n1(Math.max(...ys) + padY - y)] };
+};
+export const LAMP_LIGHTS: readonly Light[] = [
+    lightAround("hl-shrine", [SHRINE_LIGHT], 48, 24),
+    ...LIT_HOUSES.map((panes, i) =>
+        lightAround(
+            homeId(i),
+            panes.map(({ x, y }): Pt => [x, y]),
+            Math.max(...panes.map(({ size }) => size)) * 4,
+        ),
+    ),
+    ...LAMPS.map((lamp, i) => lightAround(postId(i), [lamp], 14)),
+];
+export const BOUNCE_LIGHTS: readonly Light[] = HEARTHS.map(([cx, cy, rx], i) =>
+    lightAround(WARM_IDS[i], [[cx, cy]], rx + 40, 60),
+);
+
+export function LightPatch({ light: { id, box }, className, at }: { light: Light; className: string; at: number }) {
+    const [x, y, w, h] = box;
+    return (
+        <svg
+            className={className}
+            viewBox={box.join(" ")}
+            aria-hidden="true"
+            focusable="false"
+            style={cssVars({
+                "--x": `${(x / W) * 100}%`,
+                "--y": `${(y / H) * 100}%`,
+                "--w": `${(w / W) * 100}%`,
+                "--h": `${(h / H) * 100}%`,
+                "--at": `${at}ms`,
+            })}
+        >
+            <use href={`#${id}`} />
+        </svg>
+    );
+}
 const LIGHTS: readonly Pt[] = [...LIT.map(({ x, y }): Pt => [x, y]), ...LAMPS, ...BULBS];
 
 const CANOPY = [...BEHIND.trees, ...ASHORE.trees].flatMap((tree) => {
@@ -450,12 +548,24 @@ export function LampDefs() {
             </g>
             {DISTRICT_IDS.map((id, i) => (
                 <g key={id} id={id}>
-                    {LIT.filter(({ x }) => districtOf(x) === i).map((p) => (
-                        <use key={`${p.x},${p.y}`} href="#hl-pane" transform={paneAt(p)} />
-                    ))}
-                    {LAMPS.filter(([x]) => districtOf(x) === i).map(([x, y]) => (
-                        <Lamp key={x} x={x} y={y} r={1.3} />
-                    ))}
+                    {LIT_HOUSES.map(
+                        (panes, home) =>
+                            districtOf(panes[0].x) === i && (
+                                <g key={home} id={homeId(home)}>
+                                    {panes.map((p) => (
+                                        <use key={`${p.x},${p.y}`} href="#hl-pane" transform={paneAt(p)} />
+                                    ))}
+                                </g>
+                            ),
+                    )}
+                    {LAMPS.map(
+                        ([x, y], post) =>
+                            districtOf(x) === i && (
+                                <g key={post} id={postId(post)}>
+                                    <Lamp x={x} y={y} r={1.3} />
+                                </g>
+                            ),
+                    )}
                 </g>
             ))}
         </>
@@ -565,17 +675,25 @@ const WAKE = lightColumn({ x: 0, y: 8, reach: 22, width: 4.5, seed: 12 });
 
 export function Boat({ id, x, y, s, k }: { id: string; x: number; y: number; s: number; k: number }) {
     return (
-        <div className="town-boat" style={cssVars({ ...spot(x, y + 22 * s, k), "--w": `${n1((60 * s * 100) / W)}%` })}>
+        <div
+            className="town-boat"
+            style={cssVars({
+                ...spot(x, y + 22 * s, k),
+                "--w": `${n1((60 * s * 100) / W)}%`,
+            })}
+        >
             <svg viewBox="-30 -28 60 50" aria-hidden="true" focusable="false">
                 <Streak id={`${id}-wake${k}`} y={6} end={30} />
                 <g fill="var(--color-twilight-void)">
                     <ellipse cy="7" rx="23" ry="3.4" opacity=".4" />
                     <path d={HULL} transform="matrix(1 0 0 -.8 0 13)" opacity=".45" />
                 </g>
-                <path d={WAKE} stroke={`url(#${id}-wake${k})`} strokeWidth="1.3" strokeLinecap="round" />
                 <path d={HULL} fill="var(--hero-land-near)" />
                 <path d="M0,0V-10" stroke="var(--hero-land-near)" strokeWidth="1.4" />
-                <Lamp x={0} y={-10} r={1.6} />
+                <g className="town-boat-light">
+                    <path d={WAKE} stroke={`url(#${id}-wake${k})`} strokeWidth="1.3" strokeLinecap="round" />
+                    <Lamp x={0} y={-10} r={1.6} />
+                </g>
             </svg>
         </div>
     );

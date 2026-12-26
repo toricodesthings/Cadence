@@ -68,26 +68,28 @@ export function HeroSkyStage() {
     return (
         <>
             <div className="hero-moon">
-                <svg className="hero-stars" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
-                    <defs>
-                        <radialGradient id="hs-moon-wide">
-                            <stop offset="0" stopColor="var(--hero-moon-halo)" stopOpacity=".14" />
-                            <stop offset="1" stopColor="var(--hero-moon-halo)" stopOpacity="0" />
-                        </radialGradient>
-                        <radialGradient id="hs-moon-near">
-                            <stop offset=".25" stopColor="var(--hero-moon)" stopOpacity=".14" />
-                            <stop offset="1" stopColor="var(--hero-moon)" stopOpacity="0" />
-                        </radialGradient>
-                    </defs>
-                    <g className="hero-star-t3">
+                <div className="hero-moon-air">
+                    <svg className="hero-stars" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+                        <defs>
+                            <radialGradient id="hs-moon-wide">
+                                <stop offset="0" stopColor="var(--hero-moon-halo)" stopOpacity=".14" />
+                                <stop offset="1" stopColor="var(--hero-moon-halo)" stopOpacity="0" />
+                            </radialGradient>
+                            <radialGradient id="hs-moon-near">
+                                <stop offset=".25" stopColor="var(--hero-moon)" stopOpacity=".14" />
+                                <stop offset="1" stopColor="var(--hero-moon)" stopOpacity="0" />
+                            </radialGradient>
+                        </defs>
                         <circle cx={MOON[0]} cy={MOON[1]} r="280" fill="url(#hs-moon-wide)" />
                         <circle cx={MOON[0]} cy={MOON[1]} r="96" fill="url(#hs-moon-near)" />
-                        <circle cx={MOON[0]} cy={MOON[1]} r="22" fill="var(--hero-moon)" opacity=".62" />
-                        <path d={MARIA} fill="var(--hero-sky-zenith)" opacity=".07" />
-                    </g>
+                    </svg>
+                </div>
+                <svg className="hero-stars hero-moon-disc" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+                    <circle cx={MOON[0]} cy={MOON[1]} r="22" fill="var(--hero-moon)" opacity=".62" />
+                    <path d={MARIA} fill="var(--hero-sky-zenith)" opacity=".07" />
                 </svg>
             </div>
-            <svg className="hero-stars" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+            <svg className="hero-stars hero-starlight" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
                 {TIER_PATHS.flatMap(([stars, cls]) => [
                     <path
                         key={`${cls}c`}
@@ -103,12 +105,7 @@ export function HeroSkyStage() {
                     />,
                 ])}
                 {BIG.map((s, i) => (
-                    <g
-                        key={i}
-                        className="hero-star-big"
-                        fill={s.warm ? "var(--hero-star-warm)" : "var(--hero-star-cool)"}
-                        style={cssVars({ "--at": `${240 + i * 60}ms` })}
-                    >
+                    <g key={i} fill={s.warm ? "var(--hero-star-warm)" : "var(--hero-star-cool)"}>
                         <circle cx={n1(s.x)} cy={n1(s.y)} r="2.3" />
                         <path
                             d={`M${pt(s.x - 8, s.y)}L${pt(s.x + 8, s.y)}M${pt(s.x, s.y - 8)}L${pt(s.x, s.y + 8)}`}

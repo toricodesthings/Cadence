@@ -2,9 +2,11 @@ export const INTRO_KEY = "cadence-intro";
 
 const HOLD = "data-hero-hold";
 
-const HOLD_MAX_MS = 3000;
+const HOLD_MAX_MS = 8000;
 
-export const HEAD_SCRIPT = `try{var d=document.documentElement;d.setAttribute("${HOLD}","");setTimeout(function(){d.removeAttribute("${HOLD}")},${HOLD_MAX_MS});if(sessionStorage.getItem("${INTRO_KEY}"))d.setAttribute("data-hero-return","")}catch(e){}`;
+const LOAD_GRACE_MS = 1500;
+
+export const HEAD_SCRIPT = `try{var d=document.documentElement,r=function(){d.removeAttribute("${HOLD}")};d.setAttribute("${HOLD}","");setTimeout(r,${HOLD_MAX_MS});addEventListener("load",function(){setTimeout(r,${LOAD_GRACE_MS})});["pointerdown","keydown","touchstart","scroll"].forEach(function(e){addEventListener(e,r,{once:true,passive:true})});d.setAttribute(sessionStorage.getItem("${INTRO_KEY}")?"data-hero-return":"data-hero-logo","")}catch(e){}`;
 
 const root = () => document.documentElement;
 
@@ -12,15 +14,21 @@ export function startIntro() {
     root().removeAttribute(HOLD);
 }
 
+function logoDrawn(): Promise<unknown> {
+    const draw = document.querySelector(".hero-logo-ink")?.getAnimations()[0];
+    return draw ? draw.finished.catch(() => undefined) : Promise.resolve();
+}
+
 export function releaseIntro(): () => void {
     let cancelled = false;
-    const release = () => {
+    const idle = () =>
+        new Promise<void>((resolve) => {
+            if (typeof window.requestIdleCallback === "function")
+                window.requestIdleCallback(() => resolve(), { timeout: 600 });
+            else window.setTimeout(resolve, 50);
+        });
+    Promise.all([document.fonts.ready.then(idle), logoDrawn()]).then(() => {
         if (!cancelled) requestAnimationFrame(startIntro);
-    };
-    document.fonts.ready.then(() => {
-        if (cancelled) return;
-        if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(release, { timeout: 600 });
-        else window.setTimeout(release, 50);
     });
     return () => {
         cancelled = true;

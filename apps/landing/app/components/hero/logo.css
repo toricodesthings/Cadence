@@ -1,0 +1,190 @@
+@property --logo-grow {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 1;
+}
+
+.hero-logo {
+    --logo-haze: color-mix(in srgb, var(--color-personal) 42%, var(--accent-ember));
+    position: absolute;
+    left: 50%;
+    top: 50svh;
+    width: clamp(8rem, min(37vw, 25svh), 14rem);
+    aspect-ratio: 1;
+    translate: -48% -48.5%;
+    display: none;
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root[data-hero-logo] .hero:not(.is-settled) .hero-logo {
+        display: block;
+    }
+}
+
+.hero-logo svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent-primary) 14%, transparent))
+        drop-shadow(0 0 18px color-mix(in srgb, var(--logo-haze) 22%, transparent));
+}
+
+.hero-logo-core {
+    stroke: var(--hero-lamp);
+    stroke-width: 9;
+    stroke-opacity: 0.34;
+    transform: translate(-4px, -5px);
+}
+
+.hero-logo-ink::before {
+    content: "";
+    position: absolute;
+    inset: -70%;
+    border-radius: 50%;
+    opacity: var(--logo-grow);
+    background: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--logo-haze) 11%, transparent),
+        color-mix(in srgb, var(--logo-haze) 4%, transparent) 50%,
+        transparent
+    );
+}
+
+.hero-logo-ink {
+    animation:
+        hero-logo-draw 750ms linear both,
+        hero-logo-undraw 500ms linear forwards,
+        hero-logo-leave 500ms var(--ease-sine) forwards;
+}
+
+.lg-part {
+    --t: clamp(0, (var(--logo-grow) - var(--from, 0)) / var(--span, 1), 1);
+    --e: calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
+}
+
+path.lg-part {
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc((1 - var(--e)) * 1px);
+    opacity: calc(var(--t) * 40);
+}
+
+.lg-petal {
+    scale: var(--e);
+    rotate: calc((1 - var(--e)) * -50deg);
+}
+
+[id$="lg-orbit"] {
+    --from: 0;
+    --span: 0.543;
+}
+[id$="lg-orbit-inner"] {
+    --from: 0.087;
+    --span: 0.326;
+}
+[id$="lg-swash"] {
+    --from: 0.152;
+    --span: 0.348;
+}
+[id$="lg-horizon"] {
+    --from: 0.217;
+    --span: 0.457;
+}
+[id$="lg-horizon-tail"] {
+    --from: 0.652;
+    --span: 0.109;
+}
+[id$="lg-dash-2"] {
+    --from: 0.435;
+    --span: 0.109;
+}
+[id$="lg-dash-1"] {
+    --from: 0.5;
+    --span: 0.109;
+}
+[id$="lg-petal-3"] {
+    --from: 0.13;
+    --span: 0.174;
+}
+[id$="lg-petal-2"] {
+    --from: 0.163;
+    --span: 0.174;
+}
+[id$="lg-petal-4"] {
+    --from: 0.217;
+    --span: 0.239;
+}
+[id$="lg-petal-1"] {
+    --from: 0.196;
+    --span: 0.174;
+}
+[id$="lg-check"] {
+    --from: 0.525;
+    --span: 0.261;
+}
+[id$="lg-petal-5"] {
+    --from: 0.848;
+    --span: 0.13;
+}
+[id$="lg-petal-6"] {
+    --from: 0.87;
+    --span: 0.13;
+}
+
+.hero-logo .lg-petal:is([id$="lg-petal-7"], [id$="lg-petal-8"]) {
+    scale: none;
+    rotate: none;
+    animation:
+        hero-pop 150ms var(--ease-out-quart) 600ms both,
+        hero-logo-fall 420ms cubic-bezier(0.45, 0, 0.75, 0.75) var(--fall-delay, 0ms) forwards;
+}
+
+[id$="lg-petal-8"] {
+    --fall-delay: 60ms;
+}
+
+:root[data-hero-hold] .hero-logo-ink {
+    animation-play-state: running, paused, paused;
+}
+
+:root[data-hero-hold] .hero-logo .lg-petal:is([id$="lg-petal-7"], [id$="lg-petal-8"]) {
+    animation-play-state: running, paused;
+}
+
+@keyframes hero-logo-draw {
+    from {
+        --logo-grow: 0;
+    }
+    to {
+        --logo-grow: 1;
+    }
+}
+
+@keyframes hero-logo-undraw {
+    to {
+        --logo-grow: 0;
+    }
+}
+
+@keyframes hero-logo-leave {
+    70% {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+        transform: scale(1.08);
+        visibility: hidden;
+    }
+}
+
+@keyframes hero-logo-fall {
+    60% {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+        transform: translate(-10px, 130px) rotate(70deg) scale(0.9);
+    }
+}

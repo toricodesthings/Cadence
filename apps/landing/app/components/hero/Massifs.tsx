@@ -101,7 +101,7 @@ const SHRINE: Pt = [1534, 37];
 export const SHRINE_LIGHT: Pt = [SHRINE[0], SHRINE[1] - 4.5];
 export const SHRINE_EAVES = `M${pt(SHRINE[0] - 8, SHRINE[1] - 7.4)}q8 1.6 16 0M${pt(SHRINE[0] - 6.5, SHRINE[1] - 14.4)}q6.5 1.4 13 0`;
 
-export function Massifs({ id, rim, flip, cloud = 1 }: { id: string; rim?: string; flip?: boolean; cloud?: number }) {
+export function Massifs({ id, flip, cloud = 1 }: { id: string; flip?: boolean; cloud?: number }) {
     return (
         <g transform={flip ? `translate(${W}) scale(-1 1)` : undefined}>
             <defs>
@@ -129,11 +129,10 @@ export function Massifs({ id, rim, flip, cloud = 1 }: { id: string; rim?: string
                     <path d={PEAKS_FILL} fill={`url(#${id}-distant)`} />
                     <path d={PEAKS_SHADE} fill={`url(#${id}-shade)`} />
                 </g>
-                <path className={rim} d={PEAKS_LIT} fill={`url(#${id}-lit)`} />
+                <path d={PEAKS_LIT} fill={`url(#${id}-lit)`} />
                 <path d={ROCK.cracks} fill={`url(#${id}-shade)`} />
-                <path className={rim} d={ROCK.ledges} fill={`url(#${id}-lit)`} />
+                <path d={ROCK.ledges} fill={`url(#${id}-lit)`} />
                 <path
-                    className={rim}
                     d={litEdges(PEAKS, 1)}
                     fill="none"
                     stroke="var(--hero-land-rim)"
