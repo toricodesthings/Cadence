@@ -42,14 +42,6 @@ jobs:
               if: ${{ !cancelled() && steps.install.outcome == 'success' }}
               run: pnpm lint --continue
 
-            - name: Test
-              if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-              run: pnpm test --continue
-
-            - name: Test (time zones)
-              if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-              run: pnpm test:tz --continue
-
             - name: Build
               id: build
               if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -61,6 +53,41 @@ jobs:
                   pnpm --filter @cadence/backend exec wrangler deploy --dry-run --env=""
                   pnpm --filter @cadence/frontend exec wrangler deploy --dry-run --env=""
                   pnpm --filter @cadence/landing exec wrangler deploy --dry-run
+
+    test:
+        name: Test ${{ matrix.suite }} ${{ matrix.zone }} ${{ matrix.shard }}
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                suite: [backend, rest]
+                # "rest" is every other workspace with tests, run once per time zone; the backend runs in UTC only.
+                zone: [UTC, America/Toronto, America/Los_Angeles, Pacific/Kiritimati, Pacific/Pago_Pago]
+                shard: [1/2, 2/2]
+                exclude:
+                    - suite: backend
+                include:
+                    - { suite: backend, zone: UTC, shard: 1/6 }
+                    - { suite: backend, zone: UTC, shard: 2/6 }
+                    - { suite: backend, zone: UTC, shard: 3/6 }
+                    - { suite: backend, zone: UTC, shard: 4/6 }
+                    - { suite: backend, zone: UTC, shard: 5/6 }
+                    - { suite: backend, zone: UTC, shard: 6/6 }
+        env:
+            VITE_API_BASE_URL: https://api.cadenceapp.cloud
+        steps:
+            - uses: actions/checkout@v7
+            - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: .node-version
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - name: Test
+              env:
+                  TZ: ${{ matrix.zone }}
+                  FILTER: ${{ matrix.suite == 'backend' && '@cadence/backend' || '!@cadence/backend' }}
+              run: pnpm turbo run test --continue --filter="$FILTER" -- --shard=${{ matrix.shard }}
 
     security:
         name: Security

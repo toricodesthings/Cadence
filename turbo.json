@@ -47,12 +47,14 @@
             "outputs": []
         },
         "test": {
+            "env": ["TZ"],
             "outputs": []
         },
         "test:tz": {
             "outputs": []
         },
         "@cadence/package-tests#test": {
+            "env": ["TZ"],
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/*/src/**"],
             "outputs": []
         },
