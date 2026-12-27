@@ -112,36 +112,31 @@ export function Massifs({ id, flip, cloud = 1 }: { id: string; flip?: boolean; c
                 />
                 <Grad id={`${id}-distant`} top="var(--hero-land-distant)" base="var(--hero-land-haze)" />
                 <linearGradient id={`${id}-lit`} gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="134">
-                    <stop offset="0" stopColor="var(--hero-land-rim)" stopOpacity=".3" />
+                    <stop offset="0" stopColor="var(--hero-land-rim)" stopOpacity=".22" />
                     <stop offset="1" stopColor="var(--hero-land-rim)" stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id={`${id}-shade`} gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="134">
                     <stop offset="0" stopColor="var(--hero-land-mid)" stopOpacity=".6" />
                     <stop offset="1" stopColor="var(--hero-land-mid)" stopOpacity="0" />
                 </linearGradient>
-                <filter id={`${id}-soft`} x="-5%" y="-20%" width="110%" height="140%">
-                    <feGaussianBlur stdDeviation="1" />
-                </filter>
             </defs>
-            <path d={ridgeFill(GHOST)} fill={`url(#${id}-ghost)`} opacity=".5" filter={`url(#${id}-soft)`} />
-            <g filter={`url(#${id}-soft)`}>
-                <g id={`${id}-peaks`}>
-                    <path d={PEAKS_FILL} fill={`url(#${id}-distant)`} />
-                    <path d={PEAKS_SHADE} fill={`url(#${id}-shade)`} />
-                </g>
-                <path d={PEAKS_LIT} fill={`url(#${id}-lit)`} />
-                <path d={ROCK.cracks} fill={`url(#${id}-shade)`} />
-                <path d={ROCK.ledges} fill={`url(#${id}-lit)`} />
-                <path
-                    d={litEdges(PEAKS, 1)}
-                    fill="none"
-                    stroke="var(--hero-land-rim)"
-                    strokeWidth="1.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    opacity=".34"
-                />
+            <path d={ridgeFill(GHOST)} fill={`url(#${id}-ghost)`} opacity=".5" />
+            <g id={`${id}-peaks`}>
+                <path d={PEAKS_FILL} fill={`url(#${id}-distant)`} />
+                <path d={PEAKS_SHADE} fill={`url(#${id}-shade)`} />
             </g>
+            <path d={PEAKS_LIT} fill={`url(#${id}-lit)`} />
+            <path d={ROCK.cracks} fill={`url(#${id}-shade)`} />
+            <path d={ROCK.ledges} fill={`url(#${id}-lit)`} />
+            <path
+                d={litEdges(PEAKS, 1)}
+                fill="none"
+                stroke="var(--hero-land-rim)"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity=".24"
+            />
             <path
                 d={PAGODA}
                 transform={`translate(${pt(...SHRINE)})scale(.5)`}
