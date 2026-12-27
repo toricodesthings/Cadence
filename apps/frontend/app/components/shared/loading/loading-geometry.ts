@@ -1,33 +1,31 @@
 import type { CSSProperties } from "react";
-import { cosR, n1, pt, rad, rng, sinR } from "@cadence/geometry";
+import { cosR, n1, pair, pt, rad, rng, sinR, smoothPath, type Pt } from "@cadence/geometry";
 
 export * from "@cadence/geometry";
 
 export const cssVars = (vars: Record<string, string | number>): CSSProperties => vars as CSSProperties;
 
-const SHAPE_TOKEN = /[A-Za-z]|-?\d*\.?\d+/g;
+const SHAPE_NUMBER = /-?\d*\.?\d+/g;
+
+export const ground = (crest: readonly Pt[]) => `${smoothPath(crest)}L1920,1080H0Z`;
 
 export function placeShape(shape: string, cx: number, cy: number, scale: number, rotDeg: number): string {
     const a = rad(rotDeg);
     const cos = cosR(a) * scale;
     const sin = sinR(a) * scale;
-    const parts: string[] = [];
-    let pendingX: number | null = null;
-    for (const tk of shape.match(SHAPE_TOKEN) ?? []) {
-        if (/[A-Za-z]/.test(tk)) {
-            parts.push(tk);
-            pendingX = null;
-            continue;
-        }
-        const val = parseFloat(tk);
-        if (pendingX === null) {
-            pendingX = val;
-            continue;
-        }
-        parts.push(pt(cx + pendingX * cos - val * sin, cy + pendingX * sin + val * cos));
-        pendingX = null;
+    let from: Pt = [0, 0];
+    let d = "";
+    for (const [, letter, args] of shape.matchAll(/([A-Z])([^A-Z]*)/g)) {
+        const v = (args.match(SHAPE_NUMBER) ?? []).map(Number);
+        const points = Array.from({ length: v.length / 2 }, (_, i): Pt => {
+            const [x, y] = [v[2 * i], v[2 * i + 1]];
+            return [n1(cx + x * cos - y * sin), n1(cy + x * sin + y * cos)];
+        });
+        const steps = points.map(([x, y]) => pair(x - from[0], y - from[1]));
+        d += (letter === "M" ? "M" : letter.toLowerCase()) + steps.join(" ").replaceAll(" -", "-");
+        from = points.at(-1) ?? from;
     }
-    return parts.join(" ");
+    return d;
 }
 
 export function cloud(cx: number, base: number, w: number, h: number, seed: number): string {
