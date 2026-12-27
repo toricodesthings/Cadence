@@ -262,8 +262,12 @@
     );
     --hero-land-haze: color-mix(
         in srgb,
-        color-mix(in srgb, var(--color-twilight-surface) 64.6%, var(--hero-atmosphere)) 50%,
-        color-mix(in srgb, var(--color-twilight-surface) 42%, var(--accent-ember))
+        var(--color-twilight-surface) 71%,
+        color-mix(
+            in srgb,
+            var(--accent-ember) 57%,
+            color-mix(in srgb, var(--hero-atmosphere) 52%, var(--accent-secondary))
+        )
     );
     --hero-land-rim: color-mix(
         in srgb,
