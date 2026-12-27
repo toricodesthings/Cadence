@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.2.7] - 2026-12-27
+
 A richer loading valley with a sky for every season, and a lighter, sturdier first load.
 
 ### Changed
