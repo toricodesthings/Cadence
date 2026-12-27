@@ -3,6 +3,12 @@ import { cleanup } from "@testing-library/react";
 import * as webStreams from "node:stream/web";
 import { performance as nodePerformance } from "node:perf_hooks";
 
+// Production components get their features from the LazyMotion in root.tsx, which component tests don't render.
+vi.mock("framer-motion", async (load) => {
+    const motion = await load<typeof import("framer-motion")>();
+    return { ...motion, m: motion.motion };
+});
+
 // The vmThreads jsdom context lacks these Node globals, and code behind `?.` would skip silently.
 for (const name of [
     "ReadableStream",

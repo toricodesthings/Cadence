@@ -1,3 +1,5 @@
+import { DeferredMount } from "../shared/DeferredMount";
+import { lazyNamed } from "../shared/lazy-named";
 import { Fragment, useState } from "react";
 import logoSvg from "../../../public/logo.svg?raw";
 import { weekdayOf } from "@cadence/domain/time";
@@ -40,7 +42,8 @@ import { AssistantSigil } from "../assistant/AssistantSigil";
 import { CADENCE_PRIVACY_URL, CADENCE_TERMS_URL } from "../../lib/constants/app-info";
 import { openExternalUrl } from "../../platform/runtime";
 import { cn } from "../../lib/utils";
-import { DeveloperTools } from "./DeveloperTools";
+
+const DeveloperTools = lazyNamed(() => import("./DeveloperTools"), "DeveloperTools");
 
 const NAV_LINKS = [
     {
@@ -428,7 +431,9 @@ export function IconRail({
 
             <SyncButton />
 
-            {canUseDeveloperTools ? <DeveloperTools /> : null}
+            <DeferredMount active={canUseDeveloperTools}>
+                <DeveloperTools />
+            </DeferredMount>
 
             <div className="w-[40%] h-px bg-twilight-border my-1 rounded-full opacity-50" aria-hidden="true" />
             <ProfileMenu

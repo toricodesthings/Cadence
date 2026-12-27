@@ -99,7 +99,7 @@ vi.mock("../../../app/hooks/tasks/use-update-task", () => ({
 vi.mock("../../../app/hooks/tasks/use-subtasks", () => ({
     useSubtasksByTaskIds: () => ({ data: {} }),
 }));
-vi.mock("../../../app/components/holding/PlaceSheet", () => ({
+vi.mock("../../../app/components/holding/placing", () => ({
     useWeekLoad: () => ({ lightest: "2026-11-25" }),
     usePlaceTask: () => vi.fn(),
     useThoughtAsTask: () => vi.fn(),

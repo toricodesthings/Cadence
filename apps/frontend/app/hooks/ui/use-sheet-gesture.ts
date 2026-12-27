@@ -1,4 +1,4 @@
-import { animate, useMotionValue, useReducedMotionConfig, useTransform } from "framer-motion";
+import { animateSingleValue, useMotionValue, useReducedMotionConfig, useTransform } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { SPRINGS } from "../../lib/constants/motion";
 
@@ -76,7 +76,7 @@ export function useSheetGesture({
         let base = 0;
         let mode: SheetDecision | null = null;
         let samples: Sample[] = [];
-        const settle = () => animate(y, 0, latest.current.reduced ? { duration: 0 } : SPRINGS.GLIDE);
+        const settle = () => animateSingleValue(y, 0, latest.current.reduced ? { duration: 0 } : SPRINGS.GLIDE);
 
         // A moving sheet is held at once, without waiting for SLOP.
         const grab = (target: Element) => {

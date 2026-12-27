@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { Calendar, CalendarDays, CalendarHeart, CheckSquare, ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
@@ -15,7 +15,7 @@ import { EmptyState } from "../tasks/EmptyState";
 import { SharedMark } from "../sharing/SharedMark";
 import { TaskContextMenu } from "../tasks/TaskContextMenu";
 import { PlanningOfferChip } from "../tasks/PlanningOfferChip";
-import { PLACE_DROP, dayLabel, useWeekLoad } from "./PlaceSheet";
+import { PLACE_DROP, useWeekLoad } from "./placing";
 import { PlaceCaptureTray } from "./PlaceCaptureTray";
 import { RoutineMark } from "../habits/RoutineMark";
 import { Reveal } from "../shared/Reveal";
@@ -26,6 +26,7 @@ import {
     formatWeekdayNarrow,
     getWeekStart,
     toTimeValue,
+    formatShortDateLabel,
 } from "../../lib/utils/date-format";
 import { getUserZone, useToday } from "../../lib/utils/user-zone";
 import { dayLoads } from "../../lib/utils/task/day-load";
@@ -374,7 +375,7 @@ export function HoldingPlannerPanel({
                                 </button>
                             </Tip>
                         </div>
-                        <motion.div
+                        <m.div
                             key={weekStart}
                             ref={gridRef}
                             role="group"
@@ -399,7 +400,7 @@ export function HoldingPlannerPanel({
                                     onSelect={() => select(iso)}
                                 />
                             ))}
-                        </motion.div>
+                        </m.div>
                     </section>
 
                     <section aria-live="polite" aria-label="Day" className="surface-card rounded-[24px] p-4">
@@ -600,7 +601,7 @@ function DayTile({
 }) {
     const { setNodeRef, isOver } = useDroppable({ id: PLACE_DROP + iso, disabled: isPast || !canDrop });
     const tone = tileTone(isOver, isSelected, dragging && canDrop && !isPast);
-    const label = [dayLabel(iso), isToday ? "Today" : null, pulse?.label].filter(Boolean).join(", ");
+    const label = [formatShortDateLabel(iso), isToday ? "Today" : null, pulse?.label].filter(Boolean).join(", ");
     return (
         <button
             ref={setNodeRef}

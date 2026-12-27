@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, CheckCheck } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { Tip } from "../primitives";
 
 export type ReceiptState = "sent" | "delivered" | "read";
@@ -32,7 +32,7 @@ export function ReadReceipt({ state: target }: { state: ReceiptState }) {
         <Tip label={LABELS[state]} side="top">
             <div className="flex items-center justify-center" aria-label={LABELS[state]} role="status">
                 <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span
+                    <m.span
                         key={state}
                         initial={{ opacity: 0, y: 3, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -41,7 +41,7 @@ export function ReadReceipt({ state: target }: { state: ReceiptState }) {
                         className={`inline-flex ${tint}`}
                     >
                         <Icon size={13} strokeWidth={2.5} />
-                    </motion.span>
+                    </m.span>
                 </AnimatePresence>
             </div>
         </Tip>

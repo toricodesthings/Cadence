@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import { PanelRight } from "lucide-react";
 import { AssistantSigil } from "../assistant/AssistantSigil";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Tip } from "../primitives";
 import type { RailView } from "../../stores/right-panel-store";
 import { SPRINGS } from "../../lib/constants/motion";
@@ -44,7 +44,7 @@ export function RailViewToggle({
                                 }`}
                             >
                                 {active ? (
-                                    <motion.span
+                                    <m.span
                                         layoutId="rail-toggle-active"
                                         className="absolute inset-0 rounded-full bg-accent-primary/18 ring-1 ring-accent-primary/25"
                                         transition={SPRINGS.GLIDE}

@@ -1,7 +1,10 @@
 import React, { useState } from "react";
 import { PickerSurface } from "../shared/PickerSurface";
 import type { Instant, LocalDate } from "@cadence/domain/time";
-import { QuickScheduleSurface, type ScheduleUpdates } from "./QuickScheduleSurface";
+import type { ScheduleUpdates } from "./QuickScheduleSurface";
+import { lazyWarm } from "../shared/lazy-named";
+
+const QuickScheduleSurface = lazyWarm(() => import("./QuickScheduleSurface"), "QuickScheduleSurface");
 
 interface DeadlinePickerPopoverProps {
     children: React.ReactElement<React.HTMLAttributes<HTMLElement>>;

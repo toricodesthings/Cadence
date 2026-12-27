@@ -1,7 +1,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { IconRail } from "./IconRail";
 import { SidebarPanel } from "./SidebarPanel";
 import { useSidebarStore } from "../../stores/sidebar-store";
@@ -90,7 +90,7 @@ export function Sidebar({
             ) : null}
             <AnimatePresence initial={false}>
                 {panelOpen && (
-                    <motion.div
+                    <m.div
                         id="sidebar-panel"
                         key="sidebar-panel"
                         initial={{ width: 0 }}
@@ -104,7 +104,7 @@ export function Sidebar({
                                 : "relative shrink-0 group/sidebar"
                         }
                     >
-                        <motion.div
+                        <m.div
                             initial={{ x: -32, opacity: 0 }}
                             animate={{ x: 0, opacity: 1 }}
                             exit={{ x: -24, opacity: 0 }}
@@ -138,8 +138,8 @@ export function Sidebar({
                                     ${resizing ? "bg-accent-primary/40" : "hover:bg-accent-primary/20"}
                                 `}
                             />
-                        </motion.div>
-                    </motion.div>
+                        </m.div>
+                    </m.div>
                 )}
             </AnimatePresence>
         </aside>

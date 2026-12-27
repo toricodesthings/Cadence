@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { motion, useReducedMotionConfig } from "framer-motion";
+import { m, useReducedMotionConfig } from "framer-motion";
 import { X, EllipsisVertical, Maximize2, Minimize2, SquarePen } from "lucide-react";
 import { Tip } from "../primitives";
 import { AssistantSigil } from "./AssistantSigil";
@@ -62,7 +62,7 @@ export function AssistantHeader({
                         {assistantName}
                     </h2>
                     {title ? (
-                        <motion.span
+                        <m.span
                             key={title}
                             initial={reduceMotion ? false : { opacity: 0, y: 2 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -70,7 +70,7 @@ export function AssistantHeader({
                             className="block truncate text-[11px] leading-4 font-medium text-twilight-text-muted"
                         >
                             {title}
-                        </motion.span>
+                        </m.span>
                     ) : (
                         <span role="status" className={`text-[11px] leading-4 font-medium ${status.text}`}>
                             {status.label}

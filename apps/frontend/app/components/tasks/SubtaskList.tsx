@@ -1,7 +1,7 @@
 import React, { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { inlineEditKeys } from "../../lib/utils/inline-edit-keys";
 import { X, GripVertical } from "lucide-react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import {
     useSubtasks,
     useCreateSubtask,
@@ -60,7 +60,7 @@ export function EditableSubtaskRow<T extends EditableItem>({
     const draft = useTitleDraft(subtask.title, (next) => onTitleChange(subtask.id, next));
 
     return (
-        <motion.div
+        <m.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             className={`group flex items-center gap-2 py-3 ${isDragging ? "opacity-50" : "opacity-100"}`}
@@ -96,7 +96,7 @@ export function EditableSubtaskRow<T extends EditableItem>({
             >
                 <X size={16} />
             </button>
-        </motion.div>
+        </m.div>
     );
 }
 

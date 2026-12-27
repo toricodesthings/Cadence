@@ -1,5 +1,6 @@
-import { useState, useEffect, useMemo, useCallback, useContext, useRef } from "react";
-import { StartupRenderContext } from "./core/use-workspace-startup";
+import { useMemo, useCallback, useRef } from "react";
+import { lazyModule, useLazyModule } from "./core/use-lazy-module";
+import { warmLater } from "../components/shared/lazy-named";
 import type { ParseResult, ParsedEntity } from "@cadence/nlp/core";
 import type { SourceSurface } from "@cadence/nlp/core";
 import type { TaskPriority } from "@cadence/contracts/task";
@@ -9,52 +10,18 @@ import type { QuickAddParsedToken, QuickAddParseResult } from "../lib/utils/quic
 import { nlpClock } from "../lib/utils/date-format";
 import { getUserZone } from "../lib/utils/user-zone";
 
-let parseModuleCache: { parse: (typeof import("@cadence/nlp/parse"))["parse"] } | null = null;
-let parseModulePromise: Promise<void> | null = null;
-
-function ensureParseModule(): Promise<void> {
-    if (parseModuleCache) return Promise.resolve();
-    if (parseModulePromise) return parseModulePromise;
-    parseModulePromise = import("@cadence/nlp/parse").then((mod) => {
-        parseModuleCache = { parse: mod.parse };
-    });
-    return parseModulePromise;
-}
-
 export type ParseFn = (typeof import("@cadence/nlp/parse"))["parse"];
 
-export async function loadParse(): Promise<ParseFn> {
-    await ensureParseModule();
-    return parseModuleCache!.parse;
-}
+const parser = lazyModule(async () => {
+    const { parse } = await import("@cadence/nlp/parse");
+    return { parse };
+});
 
-export function useParseModule(needed: boolean): ParseFn | null {
-    const [parse, setParse] = useState<ParseFn | null>(() => parseModuleCache?.parse ?? null);
-    const trackRender = useContext(StartupRenderContext);
-    useEffect(() => {
-        if (!needed || parse) return;
-        let active = true;
-        let pending = true;
-        const settle = () => {
-            if (pending) {
-                pending = false;
-                trackRender(-1);
-            }
-        };
-        trackRender(1);
-        void ensureParseModule()
-            .then(() => {
-                if (active) setParse(() => parseModuleCache!.parse);
-            })
-            .catch(() => undefined)
-            .finally(settle);
-        return () => {
-            active = false;
-            settle();
-        };
-    }, [needed, parse, trackRender]);
-    return parse;
-}
+warmLater(parser.load);
+
+export const loadParse = async (): Promise<ParseFn> => (await parser.load()).parse;
+
+export const useParseModule = (needed: boolean): ParseFn | null => useLazyModule(parser, needed)?.parse ?? null;
 
 const ALL_FIELDS: ReadonlySet<DraftField> = new Set<DraftField>([
     "dueDate",

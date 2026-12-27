@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ChevronLeft, ChevronRight, Sun } from "lucide-react";
 import { Tip } from "../primitives/Tooltip";
 import { SPRINGS } from "../../lib/constants/motion";
@@ -83,7 +83,7 @@ export function PeriodTodayPill({
     return (
         <AnimatePresence>
             {show ? (
-                <motion.div
+                <m.div
                     key="back-to-today"
                     initial={hidden}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -99,7 +99,7 @@ export function PeriodTodayPill({
                         <Sun size={16} className="text-accent-primary" aria-hidden="true" />
                         Today
                     </button>
-                </motion.div>
+                </m.div>
             ) : null}
         </AnimatePresence>
     );

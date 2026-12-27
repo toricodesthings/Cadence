@@ -1,16 +1,17 @@
+import { lazyNamed } from "./components/shared/lazy-named";
 import { QueryClient, QueryCache, MutationCache, defaultShouldDehydrateQuery } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { isWarming } from "./components/shared/lazy-named";
 import { STALE_TIMES } from "./lib/api/query-keys";
 import { createIDBPersister } from "./lib/api/persister";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { ApiErrorResponse } from "./types/api";
 import { AuthStateProvider, useAuthState } from "./hooks/auth/use-auth-state";
 import { BackgroundLayer } from "./components/settings/appearance/BackgroundLayer";
 import { Toaster } from "./components/feedback/Toaster";
 import { AutoTagOfferDialog } from "./components/tags/AutoTagOfferDialog";
-import { UpdateDialog } from "./components/desktop/UpdateDialog";
 import { WorkspaceStartup } from "./components/layout/WorkspaceStartup";
 import { OfflineBanner } from "./components/shared/OfflineBanner";
 import { Provider as TooltipProvider } from "./components/primitives/Tooltip";
@@ -43,6 +44,8 @@ import {
     useCheckingDesktopUpdate,
     useRequiredDesktopVersion,
 } from "./platform/desktop-update-state";
+
+const UpdateDialog = lazyNamed(() => import("./components/desktop/UpdateDialog"), "UpdateDialog");
 
 async function reloadToLatest() {
     const worker = navigator.serviceWorker?.controller;
@@ -213,6 +216,7 @@ function AccountProviders({ children }: { children: ReactNode }) {
     useEffect(() => {
         const onPreloadError = (event: Event) => {
             event.preventDefault();
+            if (isWarming()) return;
             if (!navigator.onLine) {
                 toast.info("This screen isn't available offline yet.", { id: "offline-chunk" });
                 return;
@@ -288,7 +292,15 @@ function RequiredDesktopUpdateGate() {
     };
 
     return (
-        <UpdateDialog variant="required" update={update} minVersion={minVersion} checking={checking} onRetry={retry} />
+        <Suspense fallback={null}>
+            <UpdateDialog
+                variant="required"
+                update={update}
+                minVersion={minVersion}
+                checking={checking}
+                onRetry={retry}
+            />
+        </Suspense>
     );
 }
 

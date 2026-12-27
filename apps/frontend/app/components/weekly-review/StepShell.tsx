@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { ChevronLeft, ChevronRight, Check, type LucideIcon } from "lucide-react";
 import { Button } from "../primitives/Button";
 import { EmptyState } from "../tasks/EmptyState";
@@ -113,13 +113,8 @@ export function StepEmpty({ icon, title }: { icon: LucideIcon; title: string }) 
 
 export function ResolvingRow({ children }: { children: ReactNode }) {
     return (
-        <motion.div
-            layout
-            initial={false}
-            exit={{ opacity: 0, height: 0, overflow: "hidden" }}
-            transition={SPRINGS.SNAP}
-        >
+        <m.div layout initial={false} exit={{ opacity: 0, height: 0, overflow: "hidden" }} transition={SPRINGS.SNAP}>
             {children}
-        </motion.div>
+        </m.div>
     );
 }

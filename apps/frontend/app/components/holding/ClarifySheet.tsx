@@ -30,7 +30,7 @@ import { QuickScheduleSurface, type ScheduleUpdates } from "../tasks/QuickSchedu
 import type { Instant, LocalDate } from "@cadence/domain/time";
 import { today } from "../../lib/utils/user-zone";
 import { CaptureDayChips, placeFields } from "./CaptureDayChips";
-import { useWeekLoad } from "./PlaceSheet";
+import { useWeekLoad } from "./placing";
 
 interface ClarifySheetProps {
     item: InboxItem;

@@ -1,6 +1,6 @@
 import { fitHeight } from "../../lib/utils/dom";
 import React, { useEffect, useRef, useState, type RefObject } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import {
     X,
     ArrowUp,
@@ -138,14 +138,14 @@ function ComposerNotice({ online, inputNotice }: { online: boolean; inputNotice:
     return (
         <AnimatePresence>
             {!online || inputNotice ? (
-                <motion.p
+                <m.p
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     className="mb-1.5 text-center text-[11px] text-twilight-text-muted"
                 >
                     {!online ? "You’re offline — I’ll be here when you’re back." : inputNotice}
-                </motion.p>
+                </m.p>
             ) : null}
         </AnimatePresence>
     );

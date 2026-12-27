@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { cn } from "../../lib/utils";
 import { radioProps } from "../../lib/utils/radio-keys";
 import { useLensScrub } from "../../hooks/ui/use-lens-scrub";
@@ -62,7 +62,7 @@ export function SegmentedControl<T extends string>({
             )}
             style={{ "--segment-tone": tone } as CSSProperties}
         >
-            <motion.span
+            <m.span
                 aria-hidden="true"
                 className={cn(
                     "glass-edge pointer-events-none absolute left-0 border [--edge-strength:0.6]",

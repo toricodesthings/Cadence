@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { ChevronLeft } from "lucide-react";
-import { motion, useReducedMotionConfig } from "framer-motion";
+import { m, useReducedMotionConfig } from "framer-motion";
 import { Tip } from "../primitives";
 import { EASE_OUT_EXPO } from "../../lib/constants/motion";
 
@@ -28,7 +28,7 @@ export function OverlayPanel({
     const reduceMotion = useReducedMotionConfig();
 
     return (
-        <motion.div
+        <m.div
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
@@ -56,6 +56,6 @@ export function OverlayPanel({
                 {action}
             </header>
             {children}
-        </motion.div>
+        </m.div>
     );
 }

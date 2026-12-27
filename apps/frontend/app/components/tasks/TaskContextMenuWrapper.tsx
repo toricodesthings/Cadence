@@ -1,11 +1,13 @@
+import { lazyWarm } from "../shared/lazy-named";
 import React, { useRef, useState } from "react";
 import * as ContextMenu from "../primitives/ContextMenu";
-import { TaskMenuItems } from "./TaskContextMenu";
 import { RenameTaskDialog } from "./RenameTaskDialog";
 import { trackUsageEvent } from "../../lib/api/track-event";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useTaskDetailIntentStore } from "../../stores/task-detail-intent-store";
 import type { Task } from "@cadence/contracts/task";
+
+const TaskMenuItems = lazyWarm(() => import("./TaskMenuItems"), "TaskMenuItems");
 
 export interface TaskContextMenuWrapperProps {
     task: Task;

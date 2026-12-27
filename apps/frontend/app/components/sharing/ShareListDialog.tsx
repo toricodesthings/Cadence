@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import {
     Check,
     ChevronDown,
@@ -107,7 +107,7 @@ export function CopyLinkButton({ onCopy, pending }: { onCopy: (done: () => void)
                 onClick={() => onCopy(() => setCopied(true))}
             >
                 <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span
+                    <m.span
                         key={copied ? "copied" : "copy"}
                         initial={{ opacity: 0, scale: 0.85, filter: "blur(4px)" }}
                         animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
@@ -121,7 +121,7 @@ export function CopyLinkButton({ onCopy, pending }: { onCopy: (done: () => void)
                             <Copy size={15} aria-hidden="true" />
                         )}
                         {copied ? "Copied" : "Copy link"}
-                    </motion.span>
+                    </m.span>
                 </AnimatePresence>
             </Button>
             <span className="sr-only" role="status">

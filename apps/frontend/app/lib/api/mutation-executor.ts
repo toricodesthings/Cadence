@@ -13,7 +13,6 @@ import {
 } from "./offline-wal";
 import { cancelWorkspaceQueries, invalidateWorkspaceCaches } from "./workspace-cache";
 import { chunk } from "../utils";
-import { reconcileNote } from "../notes/note-merge";
 import { ApiErrorResponse, isNetworkFailure } from "../../types/api";
 import { reason } from "../utils/error-toast";
 
@@ -182,6 +181,7 @@ async function reconcileQueuedNote(op: Extract<MutationOp, { type: "upsert_note"
     const res = await authenticatedFetch(noteUrl, { authenticated: true });
     if (!res.ok) throw await parseApiError(res);
     const current = ((await res.json()) as { data: { body: string; version: number } | null }).data;
+    const { reconcileNote } = await import("../notes/note-merge");
     const outcome = reconcileNote(op.payload.baseBody, op.payload.body, current?.body ?? "");
     if (outcome.kind === "same") return "done";
     if (outcome.kind === "conflict") return "conflict";

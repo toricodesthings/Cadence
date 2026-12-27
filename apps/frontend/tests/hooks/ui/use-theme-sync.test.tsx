@@ -25,6 +25,15 @@ function apply(appearance: unknown) {
 }
 
 describe("useThemeSync", () => {
+    it("leaves the painted theme alone until the colour maths has loaded", async () => {
+        root.setAttribute("data-theme", "daylight");
+        mocks.settings = { appearance: { theme: "twilight", backgroundMode: "color", backgroundColor: "#203040" } };
+        renderHook(() => useThemeSync());
+        expect(root.getAttribute("data-theme")).toBe("daylight");
+        expect(localStorage.getItem("cadence-appearance")).toBeNull();
+        await vi.waitFor(() => expect(root.getAttribute("data-bg-mode")).toBe("custom"));
+        expect(root.hasAttribute("data-theme")).toBe(false);
+    });
     beforeEach(() => {
         for (const { name } of Array.from(root.attributes)) root.removeAttribute(name);
         localStorage.clear();

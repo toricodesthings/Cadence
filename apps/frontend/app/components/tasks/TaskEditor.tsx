@@ -1,6 +1,6 @@
 import { useDraft } from "../../hooks/ui/use-draft";
 import { TaskMetadata } from "./TaskMetadata";
-import { takerLabel } from "./TaskContextMenu";
+import { takerLabel } from "./TaskMenuItems";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import {
     Calendar,
@@ -22,7 +22,7 @@ import {
     Undo2,
     type LucideIcon,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { Reveal } from "../shared/Reveal";
 import { planningOn, resolveMode } from "@cadence/contracts/memory-mode";
 import { useTask } from "../../hooks/tasks/use-tasks";
@@ -315,11 +315,11 @@ function NotesSection({
 
             <AnimatePresence initial={false}>
                 {open ? (
-                    <motion.div key="notes-panel" {...PANE_IN} className="flex shrink-0 flex-col gap-3">
+                    <m.div key="notes-panel" {...PANE_IN} className="flex shrink-0 flex-col gap-3">
                         <Suspense fallback={<TaskNoteSkeleton />}>
                             <TaskNoteInline taskId={taskId} onOpenRoom={onOpenRoom} />
                         </Suspense>
-                    </motion.div>
+                    </m.div>
                 ) : null}
             </AnimatePresence>
         </>
@@ -349,7 +349,7 @@ function SubtasksSection({
 
             <AnimatePresence initial={false}>
                 {open ? (
-                    <motion.div
+                    <m.div
                         key="subtasks-panel"
                         {...PANE_IN}
                         className={`${CARD} flex min-h-64 flex-1 flex-col overflow-hidden px-4 py-3`}
@@ -360,7 +360,7 @@ function SubtasksSection({
                         <div className="min-h-0 flex-1 overflow-y-auto pr-1 scrollbar-thin">
                             <SubtaskList taskId={taskId} focusAdd={focusAdd} onFocused={onFocused} />
                         </div>
-                    </motion.div>
+                    </m.div>
                 ) : null}
             </AnimatePresence>
         </>

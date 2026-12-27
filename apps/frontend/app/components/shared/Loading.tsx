@@ -1,17 +1,11 @@
-import { LoadingDefs } from "./loading/LoadingDefs";
-import { LoadingSky, LoadingSkyMotion } from "./loading/LoadingSky";
-import { LoadingMountains } from "./loading/LoadingMountains";
-import { LoadingCityscape } from "./loading/LoadingCityscape";
-import { LoadingWater } from "./loading/LoadingWater";
-import { LoadingLanterns } from "./loading/LoadingLanterns";
-import { LoadingParticles } from "./loading/LoadingParticles";
-import { LoadingFrame } from "./loading/LoadingFrame";
 import { LoadingForeground } from "./loading/LoadingForeground";
+import { LoadingBackdrop } from "./loading/LoadingBackdrop";
 import { startFlight } from "./loading/flight";
 import { releaseSceneTextures } from "./loading/release-textures";
 import "./loading/loading-tokens.css";
 import "./loading/loading-scene.css";
-import { memo, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { lazyWarm, warmDeferred } from "./lazy-named";
+import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 type Request = { title?: string; progress?: number; since: number };
@@ -69,12 +63,19 @@ const setSlot = (el: HTMLElement | null) => {
     publish();
 };
 
-const leave = (last: Request) => publish(last);
+let startReveal = () => {};
+export const revealing = new Promise<void>((resolve) => (startReveal = resolve));
+
+const leave = (last: Request) => {
+    publish(last);
+    if (!requests.length) startReveal();
+};
 const flown = () => {
     if (requests.length) return;
     sceneSince = -1;
     publish();
     releaseSceneTextures();
+    warmDeferred();
 };
 
 function request(entry: Request) {
@@ -148,32 +149,33 @@ function LoadingScene({ title, progress, leaving }: { title?: string; progress?:
             aria-hidden={leaving || undefined}
             className="loading-screen layer-loading-screen fixed inset-0 flex items-center justify-center overflow-hidden"
         >
-            <LoadingBackdrop />
+            <Backdrop />
             <LoadingForeground title={title} progress={progress} slotRef={setSlot} />
         </div>
     );
 }
 
-const LoadingBackdrop = memo(function LoadingBackdrop() {
+const LaterBackdrop = lazyWarm(() => import("./loading/LoadingBackdrop"), "LoadingBackdrop");
+
+// React leaves the children of a hydrated `dangerouslySetInnerHTML` element alone, so the scene in index.html
+// stays on screen without shipping its JavaScript.
+const Backdrop = memo(function Backdrop() {
+    const ref = useRef<HTMLDivElement>(null);
+    const [inPage, setInPage] = useState(() => sceneSince === 0);
+    useLayoutEffect(() => {
+        if (inPage && !ref.current?.firstChild) setInPage(false);
+    }, [inPage]);
+    if (import.meta.env.SSR)
+        return (
+            <div className="contents">
+                <LoadingBackdrop />
+            </div>
+        );
+    if (inPage)
+        return <div ref={ref} className="contents" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />;
     return (
-        <>
-            <div className="loading-stage" aria-hidden="true">
-                <svg className="ls-layer" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
-                    <LoadingDefs />
-                    <LoadingSky />
-                </svg>
-                <LoadingSkyMotion />
-                <LoadingMountains />
-                <LoadingLanterns plane="far" />
-                <LoadingCityscape />
-                <LoadingWater />
-                <LoadingLanterns plane="near" />
-            </div>
-            <LoadingParticles />
-            <div className="ls-fly-frame" aria-hidden="true">
-                <LoadingFrame />
-            </div>
-            <div className="ls-vignette" aria-hidden="true" />
-        </>
+        <div className="contents">
+            <LaterBackdrop />
+        </div>
     );
 });

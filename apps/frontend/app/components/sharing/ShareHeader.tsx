@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
+import { AnimatePresence, m, useReducedMotionConfig } from "framer-motion";
 import { useState } from "react";
 import { Users } from "lucide-react";
 import type { Project } from "@cadence/contracts/project";
@@ -57,7 +57,7 @@ export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () 
                 const here = onlineIds.has(person.userId);
                 const apart = spread || (here && onlineIds.has(shown[index - 1]?.userId ?? ""));
                 return (
-                    <motion.span
+                    <m.span
                         key={person.userId}
                         layout="position"
                         style={{ zIndex: shown.length - index }}
@@ -82,7 +82,7 @@ export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () 
                                 />
                                 <AnimatePresence initial={false}>
                                     {here && (
-                                        <motion.span
+                                        <m.span
                                             aria-hidden="true"
                                             initial={{ opacity: 0, scale: 0.95 }}
                                             animate={{ opacity: 1, scale: 1 }}
@@ -94,7 +94,7 @@ export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () 
                                 </AnimatePresence>
                             </button>
                         </Tip>
-                    </motion.span>
+                    </m.span>
                 );
             })}
             {more > 0 && (

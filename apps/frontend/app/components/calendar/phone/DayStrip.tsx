@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useDroppable } from "@dnd-kit/core";
 import type { LocalDate } from "@cadence/domain/time";
 import { dayHeading, dayOfMonth, weekdayName } from "../../../lib/utils/calendar/calendar-math";
@@ -94,9 +94,9 @@ export function DayStrip({ weekDates, selectedIso, loads, markedDays, onSelect, 
     const weekKey = weekDates[0] ?? "";
 
     return (
-        <motion.div {...dragProps} className="shrink-0 overflow-hidden px-3 pb-2 pt-1 select-none">
+        <m.div {...dragProps} className="shrink-0 overflow-hidden px-3 pb-2 pt-1 select-none">
             <AnimatePresence initial={false} custom={custom} mode="popLayout">
-                <motion.div
+                <m.div
                     key={weekKey}
                     custom={custom}
                     variants={slideVariants}
@@ -121,8 +121,8 @@ export function DayStrip({ weekDates, selectedIso, loads, markedDays, onSelect, 
                             />
                         );
                     })}
-                </motion.div>
+                </m.div>
             </AnimatePresence>
-        </motion.div>
+        </m.div>
     );
 }

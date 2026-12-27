@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { LoaderCircle, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { McpScope } from "@cadence/contracts/connections";
 export { RouteErrorBoundary as ErrorBoundary } from "../components/shared/RouteErrorBoundary";
@@ -66,12 +66,12 @@ export default function ConnectRoute() {
     let body: React.ReactNode;
     if (key === "expired" || !view.data) {
         body = (
-            <motion.div variants={rise} className="py-4 text-center">
+            <m.div variants={rise} className="py-4 text-center">
                 <h1 className="font-display text-xl font-semibold text-twilight-text">This link has expired</h1>
                 <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-twilight-text-soft">
                     It was already answered or sat too long. Start connecting again from your assistant.
                 </p>
-            </motion.div>
+            </m.div>
         );
     } else if (key === "done") {
         body = <Connected clientName={view.data.clientName} />;
@@ -92,7 +92,7 @@ export default function ConnectRoute() {
     return (
         <CardPage>
             <AnimatePresence mode="wait" initial={false}>
-                <motion.div
+                <m.div
                     key={key}
                     variants={stagger}
                     initial="hidden"
@@ -101,7 +101,7 @@ export default function ConnectRoute() {
                     className="flex flex-col gap-4"
                 >
                     {body}
-                </motion.div>
+                </m.div>
             </AnimatePresence>
         </CardPage>
     );
@@ -122,7 +122,7 @@ type ConnectAskProps = {
 function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond }: ConnectAskProps) {
     return (
         <>
-            <motion.header variants={rise} className="text-center">
+            <m.header variants={rise} className="text-center">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-primary/80">
                     Connect an assistant
                 </p>
@@ -146,19 +146,19 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
                         Signed in as {email}
                     </p>
                 )}
-            </motion.header>
+            </m.header>
 
             {client.localRedirect && (
-                <motion.p
+                <m.p
                     variants={rise}
                     className="flex items-start gap-2 rounded-xl border border-caution/20 bg-caution/[0.06] px-3 py-2 text-xs leading-5 text-twilight-text"
                 >
                     <TriangleAlert size={14} className="mt-0.5 shrink-0 text-caution" aria-hidden />
                     Access goes to an app on this computer. Continue only if you just started connecting from it.
-                </motion.p>
+                </m.p>
             )}
 
-            <motion.fieldset variants={rise} className="flex flex-col gap-2">
+            <m.fieldset variants={rise} className="flex flex-col gap-2">
                 <legend className="mb-1.5 text-xs font-medium text-twilight-text-muted">It would be able to</legend>
                 {(Object.keys(MCP_SCOPE_COPY) as McpScope[]).map((scope) => {
                     const on = chosen.has(scope);
@@ -195,16 +195,16 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
                         </label>
                     );
                 })}
-            </motion.fieldset>
+            </m.fieldset>
 
-            <motion.p variants={rise} className="flex gap-2.5 text-xs leading-5 text-twilight-text-muted">
+            <m.p variants={rise} className="flex gap-2.5 text-xs leading-5 text-twilight-text-muted">
                 <ShieldCheck size={14} className="mt-px shrink-0 text-twilight-text-soft" aria-hidden />
                 <span>
                     {
                         "Your assistant asks you before each change. It can change some settings, like reminders and routine streaks, never privacy, sign-in or memory. Disconnect anytime in Settings › Integrations; that stops new access, not what it already read."
                     }
                 </span>
-            </motion.p>
+            </m.p>
 
             {failed && (
                 <p role="alert" className="text-center text-sm text-feedback-error">
@@ -212,7 +212,7 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
                 </p>
             )}
 
-            <motion.div variants={rise} className="flex gap-3">
+            <m.div variants={rise} className="flex gap-3">
                 <Button
                     variant="secondary"
                     size="md"
@@ -230,7 +230,7 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
                 >
                     {leaving ? <LoaderCircle size={16} className="animate-spin" aria-label="Connecting" /> : "Allow"}
                 </Button>
-            </motion.div>
+            </m.div>
         </>
     );
 }
@@ -238,7 +238,7 @@ function ConnectAsk({ client, email, chosen, setScopes, leaving, failed, respond
 function Connected({ clientName }: { clientName: string }) {
     return (
         <div className="flex flex-col items-center py-4 text-center" role="status">
-            <motion.div
+            <m.div
                 variants={{
                     hidden: { scale: 0.85, opacity: 0 },
                     show: { scale: 1, opacity: 1, transition: { duration: 0.45, ease: EASE } },
@@ -246,7 +246,7 @@ function Connected({ clientName }: { clientName: string }) {
                 className="grid h-20 w-20 place-items-center rounded-full bg-accent-primary/10 text-accent-primary shadow-[0_0_48px_color-mix(in_srgb,var(--accent-primary)_28%,transparent)]"
             >
                 <svg viewBox="0 0 52 52" className="h-20 w-20" fill="none" aria-hidden>
-                    <motion.circle
+                    <m.circle
                         cx="26"
                         cy="26"
                         r="24"
@@ -259,7 +259,7 @@ function Connected({ clientName }: { clientName: string }) {
                             show: { pathLength: 1, transition: { duration: 0.6, ease: EASE } },
                         }}
                     />
-                    <motion.path
+                    <m.path
                         d="M16 27l7 7 13-15"
                         stroke="currentColor"
                         strokeWidth="3"
@@ -271,16 +271,16 @@ function Connected({ clientName }: { clientName: string }) {
                         }}
                     />
                 </svg>
-            </motion.div>
-            <motion.h1
+            </m.div>
+            <m.h1
                 variants={rise}
                 className="mt-5 font-display text-2xl font-semibold tracking-tight text-twilight-text"
             >
                 Connected
-            </motion.h1>
-            <motion.p variants={rise} className="mt-1.5 text-sm text-twilight-text-soft">
+            </m.h1>
+            <m.p variants={rise} className="mt-1.5 text-sm text-twilight-text-soft">
                 Taking you back to {clientName}…
-            </motion.p>
+            </m.p>
         </div>
     );
 }

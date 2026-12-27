@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { Check, ChevronRight, LoaderCircle, Inbox, X } from "lucide-react";
 import { AssistantSigil } from "./AssistantSigil";
-import { motion, useReducedMotionConfig } from "framer-motion";
+import { m, useReducedMotionConfig } from "framer-motion";
 import { Reveal } from "../shared/Reveal";
 import { EASE_OUT_EXPO, SPRINGS } from "../../lib/constants/motion";
 
@@ -27,14 +27,14 @@ function formatInput(input: unknown): string {
 
 function SettlePop({ still, children }: { still: boolean | null; children: ReactNode }) {
     return (
-        <motion.span
+        <m.span
             initial={still ? false : { scale: 0.4, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={SETTLE_POP}
             className="inline-flex"
         >
             {children}
-        </motion.span>
+        </m.span>
     );
 }
 
@@ -70,7 +70,7 @@ export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pendin
 
     return (
         <div className="flex flex-col items-start gap-1.5" role="status" aria-live="polite">
-            <motion.button
+            <m.button
                 type="button"
                 disabled={!expandable}
                 onClick={() => setOpen((o) => !o)}
@@ -92,7 +92,7 @@ export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pendin
                 {expandable ? (
                     <ChevronRight size={11} className={`opacity-60 transition-transform ${open ? "rotate-90" : ""}`} />
                 ) : null}
-            </motion.button>
+            </m.button>
             <Reveal open={open} className="w-full">
                 <ul className="w-full max-w-full space-y-1 rounded-xl border border-twilight-border bg-twilight-surface px-3 py-2 text-[11px] text-twilight-text-muted">
                     {calls.map((c, i) => {
@@ -127,7 +127,7 @@ export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pendin
 export function WriteConfirmChip({ label }: { label: string }) {
     const reduceMotion = useReducedMotionConfig();
     return (
-        <motion.span
+        <m.span
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.15, ease: EASE_OUT_EXPO }}
@@ -140,6 +140,6 @@ export function WriteConfirmChip({ label }: { label: string }) {
                 <Inbox size={11} />
             </SettlePop>
             <span>{label}</span>
-        </motion.span>
+        </m.span>
     );
 }

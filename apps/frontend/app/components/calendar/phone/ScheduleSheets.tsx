@@ -1,9 +1,10 @@
+import { formatShortDateLabel } from "../../../lib/utils/date-format";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Check } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import { UtilitySheet } from "../../shared/UtilitySheet";
 import { Button } from "../../primitives/Button";
-import { dayLabel, usePlaceTask } from "../../holding/PlaceSheet";
+import { usePlaceTask } from "../../holding/placing";
 
 export function ReadyToPlaceSheet({
     open,
@@ -19,7 +20,7 @@ export function ReadyToPlaceSheet({
     const place = usePlaceTask();
     return (
         <UtilitySheet
-            title={`Place on ${dayLabel(dateIso)}`}
+            title={`Place on ${formatShortDateLabel(dateIso)}`}
             subtitle="Ready tasks from Capture"
             open={open}
             onClose={onClose}

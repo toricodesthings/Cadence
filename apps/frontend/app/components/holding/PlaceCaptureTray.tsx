@@ -5,7 +5,7 @@ import { Button } from "../primitives/Button";
 import { Reveal } from "../shared/Reveal";
 import { useCaptureFeed } from "../../hooks/inbox/use-capture-feed";
 import { formatWeekdayShort, placementLabel } from "../../lib/utils/date-format";
-import { usePlaceTask, usePlaceThought } from "./PlaceSheet";
+import { usePlaceTask, usePlaceThought } from "./placing";
 
 export function PlaceCaptureTray({ day }: { day: LocalDate }) {
     const feed = useCaptureFeed();

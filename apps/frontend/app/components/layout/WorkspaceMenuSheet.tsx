@@ -1,7 +1,7 @@
 import { useCaptureFeed } from "../../hooks/inbox/use-capture-feed";
 import { useState, type ReactNode } from "react";
 import { useMatch, useNavigate } from "react-router";
-import { motion, useReducedMotionConfig } from "framer-motion";
+import { m, useReducedMotionConfig } from "framer-motion";
 import { CalendarRange, CheckCircle2, Inbox, Plus, Sun, Trash2 } from "lucide-react";
 import { useSettings } from "../../hooks/core/use-settings";
 import { UtilitySheet } from "../shared/UtilitySheet";
@@ -235,7 +235,7 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
             onBack={view === "menu" ? undefined : () => setView("menu")}
             backLabel="Back to workspace"
         >
-            <motion.div
+            <m.div
                 key={view}
                 initial={{ opacity: 0, x: reduceMotion ? 0 : view === "menu" ? -40 : 40 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -304,7 +304,7 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
                         {secondaryViews(settings?.tasks, close)}
                     </>
                 )}
-            </motion.div>
+            </m.div>
         </UtilitySheet>
     );
 }

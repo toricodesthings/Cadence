@@ -1,7 +1,7 @@
 import { fitHeight } from "../../lib/utils/dom";
 import React, { useEffect, useRef, useState } from "react";
 import { Copy, Pencil, RotateCcw } from "lucide-react";
-import { motion, useReducedMotionConfig } from "framer-motion";
+import { m, useReducedMotionConfig } from "framer-motion";
 import { toast } from "sonner";
 import * as ContextMenu from "../primitives/ContextMenu";
 import { Markdown } from "./Markdown";
@@ -321,7 +321,7 @@ export function ChatMessage({
     const showRow = !editing && hasActionRow({ isTouch, latest, isUser, text, meta });
 
     return (
-        <motion.div
+        <m.div
             {...bubbleIn(reduceMotion)}
             className={`group/msg flex gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}
         >
@@ -363,6 +363,6 @@ export function ChatMessage({
                 userInitial={userInitial}
                 receipt={receipt}
             />
-        </motion.div>
+        </m.div>
     );
 }

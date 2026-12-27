@@ -5,7 +5,7 @@ import { useSettings } from "../../hooks/core/use-settings";
 import type { Subtask } from "@cadence/contracts/subtask";
 import type { Task } from "@cadence/contracts/task";
 import { CalendarClock, Pause } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useEffect, useState } from "react";
 import { supportsManualTaskCompletion } from "../../lib/utils/task/task-scheduling";
 import { trackUsageEvent } from "../../lib/api/track-event";
@@ -148,7 +148,7 @@ function CheckMark({
         <>
             <AnimatePresence>
                 {isPendingComplete && (
-                    <motion.span
+                    <m.span
                         key="countdown-halo"
                         initial={{ opacity: 0, scale: 0.92 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -163,7 +163,7 @@ function CheckMark({
                 )}
             </AnimatePresence>
 
-            <motion.span
+            <m.span
                 animate={
                     confirmed
                         ? {
@@ -181,7 +181,7 @@ function CheckMark({
             >
                 <AnimatePresence mode="wait" initial={false}>
                     {confirmed ? (
-                        <motion.svg
+                        <m.svg
                             key="check"
                             width="12"
                             height="12"
@@ -191,7 +191,7 @@ function CheckMark({
                             {...MARK_POP}
                             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                         >
-                            <motion.path
+                            <m.path
                                 d="M2 5L4 7L8 3"
                                 stroke="currentColor"
                                 strokeWidth="1.5"
@@ -201,14 +201,14 @@ function CheckMark({
                                 animate={{ pathLength: 1 }}
                                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                             />
-                        </motion.svg>
+                        </m.svg>
                     ) : isWaiting ? (
-                        <motion.div key="pause" {...MARK_POP} transition={{ duration: 0.18 }}>
+                        <m.div key="pause" {...MARK_POP} transition={{ duration: 0.18 }}>
                             <Pause className="h-3 w-3" />
-                        </motion.div>
+                        </m.div>
                     ) : null}
                 </AnimatePresence>
-            </motion.span>
+            </m.span>
 
             <AnimatePresence>
                 {sparkleKey > 0 && <CelebrationBurst key={sparkleKey} compact={compact} />}
@@ -342,7 +342,7 @@ function CelebrationBurst({ compact }: { compact: boolean }) {
                 const tx = Math.cos(rad) * radius;
                 const ty = Math.sin(rad) * radius;
                 return (
-                    <motion.span
+                    <m.span
                         key={angle}
                         className="absolute rounded-full bg-accent-primary"
                         style={{ width: 3, height: 3 }}

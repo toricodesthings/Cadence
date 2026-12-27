@@ -1,6 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { TaskCard } from "./TaskCard";
 import type { Tag } from "@cadence/contracts/tag";
 import type { Subtask } from "@cadence/contracts/subtask";
@@ -49,7 +49,7 @@ export function SortableTaskCard({
     };
 
     return (
-        <motion.div
+        <m.div
             ref={setNodeRef}
             style={style}
             data-dnd-card
@@ -75,6 +75,6 @@ export function SortableTaskCard({
                 rationaleLabel={rationaleLabel}
                 dragHandleProps={reorderable ? { ref: setActivatorNodeRef, listeners, attributes } : undefined}
             />
-        </motion.div>
+        </m.div>
     );
 }

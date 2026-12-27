@@ -40,7 +40,7 @@ vi.mock("../../../app/hooks/sections/use-sections", () => ({
 }));
 vi.mock("../../../app/hooks/tags/use-tags", () => ({ useTags: () => ({ data: [] }) }));
 vi.mock("../../../app/hooks/use-nlp-parse", () => ({ useNlpParse: parse, TASK_FIELDS: new Set() }));
-vi.mock("../../../app/components/holding/PlaceSheet", () => ({ useWeekLoad: () => ({ lightest: "2026-09-18" }) }));
+vi.mock("../../../app/components/holding/placing", () => ({ useWeekLoad: () => ({ lightest: "2026-09-18" }) }));
 vi.mock("../../../app/components/tasks/TagField", () => ({ TagField: () => null }));
 vi.mock("../../../app/components/tasks/DraftRow", () => ({ DraftRow: () => null }));
 vi.mock("../../../app/components/tasks/QuickScheduleSurface", () => ({

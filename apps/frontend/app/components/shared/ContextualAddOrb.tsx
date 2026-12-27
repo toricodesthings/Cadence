@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { CalendarHeart, CheckSquare, Flame, MessageSquare, Plus } from "lucide-react";
 import { Tip } from "../primitives/Tooltip";
 import type { QuickAddTab } from "../quick-add/QuickAddSurface";
@@ -41,7 +41,7 @@ export function ContextualAddOrb({
         <div className="layer-floating-bar pointer-events-none mobile-floating-action fixed bottom-5 right-4 flex flex-col items-end gap-3 sm:right-5">
             <AnimatePresence>
                 {open ? (
-                    <motion.div
+                    <m.div
                         key="scrim"
                         aria-hidden="true"
                         initial={{ opacity: 0 }}
@@ -54,9 +54,9 @@ export function ContextualAddOrb({
             </AnimatePresence>
             <AnimatePresence>
                 {open ? (
-                    <motion.div className="pointer-events-auto relative flex flex-col items-end gap-2">
+                    <m.div className="pointer-events-auto relative flex flex-col items-end gap-2">
                         {OPTIONS.map(({ tab, label, icon: Icon }, index) => (
-                            <motion.button
+                            <m.button
                                 key={tab}
                                 type="button"
                                 initial={{ opacity: 0, x: 16 }}
@@ -73,9 +73,9 @@ export function ContextualAddOrb({
                                     <Icon size={15} aria-hidden="true" />
                                 </span>
                                 <span>{label}</span>
-                            </motion.button>
+                            </m.button>
                         ))}
-                    </motion.div>
+                    </m.div>
                 ) : null}
             </AnimatePresence>
 

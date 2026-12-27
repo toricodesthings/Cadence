@@ -17,7 +17,6 @@ export interface PhotoPalette {
 
 const DARK_SURFACE_MAX_LUMINANCE = 0.22;
 const MIN_ACCENT_CONTRAST = 4.5;
-const MAX_BLUR_PX = 40;
 
 function clamp(value: number, min: number, max: number): number {
     return Math.max(min, Math.min(max, value));
@@ -146,8 +145,4 @@ export function derivePhotoAccentTokens(accent: string, swatches: string[], tone
         "--accent-surface": withAlpha(primary, tone.isDark ? 0.025 : 0.02),
         "--accent-on-primary": onAccent(primary),
     };
-}
-
-export function blurPixels(blur: number): number {
-    return Math.round((clamp(blur, 0, 100) / 100) * MAX_BLUR_PX);
 }

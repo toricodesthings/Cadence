@@ -1,3 +1,4 @@
+import { lazyWarm } from "../shared/lazy-named";
 import { newRowId } from "../../lib/api/optimistic-id";
 import {
     COLLECTION_ROW_SURFACE,
@@ -30,7 +31,6 @@ import { useCaptureActions } from "../../hooks/inbox/use-capture-actions";
 import { useUpdateTask } from "../../hooks/tasks/use-update-task";
 import { useSettings } from "../../hooks/core/use-settings";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
-import { MonthCalendar } from "../shared/DatePicker";
 import type { Instant, LocalDate } from "@cadence/domain/time";
 import { placementLabel, relativeTime, toDay } from "../../lib/utils/date-format";
 import { today } from "../../lib/utils/user-zone";
@@ -53,12 +53,14 @@ import * as ContextMenu from "../primitives/ContextMenu";
 import type { GenericMenu } from "../primitives/menu-styles";
 import { MoveToSubmenu } from "../tasks/MoveToSubmenu";
 import { toastName, toastUndo } from "../../lib/utils/undo-toast";
-import { PlaceDraggable, usePlaceTask, type CaptureColumn } from "./PlaceSheet";
+import { PlaceDraggable, usePlaceTask, type CaptureColumn } from "./placing";
 import { useCreateInboxItem } from "../../hooks/inbox/use-create-inbox-item";
 import { useDeleteInboxItem } from "../../hooks/inbox/use-delete-inbox-item";
 import { DAY_PILL, DAY_PILL_PLAIN, DAY_PILL_SUGGESTED, placeFields } from "./CaptureDayChips";
 import { toast } from "sonner";
 import { PendingMark } from "../shared/PendingMark";
+
+const MonthCalendar = lazyWarm(() => import("../shared/MonthCalendar"), "MonthCalendar");
 
 const PRESS_SLOP_PX = 10;
 

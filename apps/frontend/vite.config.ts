@@ -1,7 +1,8 @@
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
-import { pureContracts } from "./build-pure-contracts";
+import { sharedChunks } from "./build-chunks";
+import { pureContracts, trimRrule } from "./build-trims";
 import { repoRelease } from "../../tools/release-info";
 
 const release = repoRelease();
@@ -10,13 +11,12 @@ const buildId = Date.now().toString(36);
 // A vm context cannot redefine `window.location` or register Node module hooks.
 const REAL_REALM_TESTS = ["tests/app.test.ts", "tests/routes/auth.test.tsx", "tests/lib/auth/session-prefetch.test.ts"];
 
-const vendor = (names: string) =>
-    new RegExp(String.raw`node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:${names})[\\/]`);
-
 export default defineConfig(({ mode }) => ({
     plugins: [
         tailwindcss(),
         pureContracts(),
+        trimRrule(),
+        sharedChunks(),
         ...(mode === "test" ? [] : [reactRouter()]),
         {
             name: "cadence-build-id",
@@ -52,17 +52,12 @@ export default defineConfig(({ mode }) => ({
     },
     build: {
         rolldownOptions: {
-            output: {
-                codeSplitting: {
-                    groups: [
-                        {
-                            name: "vendor-react",
-                            test: vendor("react|react-dom|react-router|scheduler|cookie|set-cookie-parser"),
-                        },
-                        { name: "vendor-query", test: vendor("@tanstack") },
-                        { name: "vendor-motion", test: vendor("framer-motion|motion-dom|motion-utils") },
-                    ],
-                },
+            optimization: { inlineConst: { mode: "smart", pass: 3 } },
+            treeshake: {
+                moduleSideEffects: [
+                    { test: /[\\/]app[\\/](?!entry)[^?]+\.tsx?$/, sideEffects: false },
+                    { test: /[\\/]node_modules[\\/]rrule[\\/]/, sideEffects: false },
+                ],
             },
         },
     },

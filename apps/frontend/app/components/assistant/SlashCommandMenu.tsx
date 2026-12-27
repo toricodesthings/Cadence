@@ -1,5 +1,5 @@
 import { Brain, Eraser, Gauge, History, type LucideIcon, Settings } from "lucide-react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import type { SlashCommand, SlashCommandId } from "../../lib/ai/slash-commands";
 import { cn } from "../../lib/utils";
 
@@ -24,7 +24,7 @@ export function SlashCommandMenu({
     onPick: (command: SlashCommand) => void;
 }) {
     return (
-        <motion.div
+        <m.div
             id={SLASH_MENU_ID}
             role="listbox"
             aria-label="Commands"
@@ -64,6 +64,6 @@ export function SlashCommandMenu({
                     </div>
                 );
             })}
-        </motion.div>
+        </m.div>
     );
 }

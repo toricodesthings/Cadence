@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { formatDuration } from "../../lib/utils/calendar/schedule-day";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { CalendarClock, ChevronRight, Flag, Flame, Sun } from "lucide-react";
 import type { useWeekRoom } from "../../hooks/core/use-week-room";
 import { useReducedMotionSetting } from "../../hooks/ui/use-reduced-motion";
@@ -332,7 +332,7 @@ export function WeekView({
                 ))}
             </ol>
             <AnimatePresence mode="wait" initial={false}>
-                <motion.div
+                <m.div
                     key={day.day}
                     initial={{ opacity: 0, transform: reduced ? "none" : "translateY(6px)" }}
                     animate={{ opacity: 1, transform: "translateY(0px)" }}
@@ -346,7 +346,7 @@ export function WeekView({
                         onOpenTask={onOpenTask}
                         onOpenRoutine={onOpenRoutine}
                     />
-                </motion.div>
+                </m.div>
             </AnimatePresence>
         </div>
     );

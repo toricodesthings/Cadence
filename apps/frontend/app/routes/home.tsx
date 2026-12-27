@@ -19,7 +19,7 @@ import { Button } from "../components/primitives/Button";
 import { Tip } from "../components/primitives/Tooltip";
 import { ResponsiveOverlayPanel } from "../components/shared/ResponsiveOverlayPanel";
 import { HoldingPlannerPanel } from "../components/holding/HoldingPlannerPanel";
-import { PlaceDndProvider } from "../components/holding/PlaceSheet";
+import { PlaceDndProvider } from "../components/holding/placing";
 import { EditSidePanel } from "../components/shared/EditSidePanel";
 import { useRightPanelStore } from "../stores/right-panel-store";
 import { useAssistantStore } from "../stores/assistant-store";

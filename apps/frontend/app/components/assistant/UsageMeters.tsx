@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CalendarRange, Clock, Hourglass, Image, type LucideIcon } from "lucide-react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import type { AiUsage } from "@cadence/contracts/ai";
 import { Skeleton } from "../primitives";
 import { describeUsageMeters, type UsageMeter } from "../../lib/ai/usage";
@@ -83,7 +83,7 @@ export function UsageMeters({
                             aria-valuetext={[meter.headline, meter.caption, meter.reset].filter(Boolean).join(". ")}
                             className="h-2 overflow-hidden rounded-full bg-twilight-surface"
                         >
-                            <motion.div
+                            <m.div
                                 initial={reduceMotion ? false : { width: 0 }}
                                 animate={{ width: `${percent}%` }}
                                 transition={{ duration: reduceMotion ? 0 : 0.7, ease: EASE_OUT_EXPO }}

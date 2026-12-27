@@ -1,7 +1,7 @@
 import { CalendarItem, RoutineRing, calendarTone, useCalendarItemPresentation } from "./CalendarItem";
 import { scheduleKind, type ScheduleKind } from "../../lib/utils/calendar/schedule-day";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import type { Task, TaskPriority } from "@cadence/contracts/task";
@@ -146,7 +146,7 @@ function ChipShell({
 }) {
     return (
         <CalendarItem task={chip.task} onSelect={chip.onSelect} tipSide={chip.tipSide} dragging={chip.isDragging}>
-            <motion.div
+            <m.div
                 ref={chip.setRef}
                 style={style}
                 {...chip.listeners}
@@ -156,7 +156,7 @@ function ChipShell({
                 onClick={chip.open}
             >
                 {children}
-            </motion.div>
+            </m.div>
         </CalendarItem>
     );
 }

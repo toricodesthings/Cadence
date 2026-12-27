@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
+import { AnimatePresence, m, useReducedMotionConfig } from "framer-motion";
 import { ChevronLeft, ChevronRight, EllipsisVertical } from "lucide-react";
 import { Tip } from "../primitives/Tooltip";
 import * as Popover from "../primitives/Popover";
@@ -91,12 +91,7 @@ export function ControlsSheet({ title, description, sections, triggerLabel = "Pa
             >
                 <AnimatePresence initial={false} mode="wait">
                     {drillSection ? (
-                        <motion.div
-                            key={drillSection.id}
-                            {...slide(18)}
-                            transition={{ duration }}
-                            className="space-y-2"
-                        >
+                        <m.div key={drillSection.id} {...slide(18)} transition={{ duration }} className="space-y-2">
                             <button
                                 type="button"
                                 onClick={() => setDrillId(null)}
@@ -106,11 +101,11 @@ export function ControlsSheet({ title, description, sections, triggerLabel = "Pa
                                 {drillSection.label}
                             </button>
                             <div className="px-1 pb-1">{drillSection.content}</div>
-                        </motion.div>
+                        </m.div>
                     ) : (
-                        <motion.div key="root" {...slide(-18)} transition={{ duration }} className="space-y-3">
+                        <m.div key="root" {...slide(-18)} transition={{ duration }} className="space-y-3">
                             {sectionList(description, sections, setDrillId)}
-                        </motion.div>
+                        </m.div>
                     )}
                 </AnimatePresence>
             </Popover.Content>

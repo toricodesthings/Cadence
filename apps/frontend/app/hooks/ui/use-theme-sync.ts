@@ -4,8 +4,8 @@ import { setDateFormatConfig, WEEK_START_INDEX } from "../../lib/utils/date-form
 import { useDesktopLayoutScale } from "./use-desktop-layout-scale";
 import { IS_DESKTOP_RUNTIME } from "../../platform/runtime";
 import { syncNativeWindowTheme } from "../../platform/desktop-shell";
-import { deriveCustomTokens, buildGradientCSS, gradientBaseHex } from "../../lib/themes/background-tokens";
-import { autoAccent, derivePhotoAccentTokens, derivePhotoTone } from "../../lib/themes/image-palette";
+import { colours, type Colours } from "../../lib/themes/colours";
+import { useLazyModule } from "../core/use-lazy-module";
 import { GRADIENT_PRESETS } from "../../lib/themes/gradient-presets";
 import { THEME_PRESET_MAP, type ThemePresetId } from "../../lib/themes/theme-presets";
 import { resolveLoadingSeason } from "../../lib/themes/season";
@@ -17,19 +17,17 @@ function useRootAttribute(name: string, value: string | null) {
     }, [name, value]);
 }
 
+const gradientOf = (backgroundMode: string, backgroundGradient: string | null, themePreset: string) =>
+    backgroundMode === "theme"
+        ? THEME_PRESET_MAP[themePreset as ThemePresetId]?.suggestedGradient
+        : GRADIENT_PRESETS.find((g) => g.id === backgroundGradient);
+
 function customBackgroundTokens(
-    photoBase: string | null,
-    backgroundMode: string,
-    backgroundColor: string | null,
-    backgroundGradient: string | null,
-    themePreset: string,
+    { deriveCustomTokens, gradientBaseHex, buildGradientCSS }: Colours,
+    base: string | null,
+    gradient: ReturnType<typeof gradientOf>,
 ): Record<string, string> | null {
-    if (photoBase) return deriveCustomTokens(photoBase);
-    if (backgroundMode !== "theme" && backgroundColor) return deriveCustomTokens(backgroundColor);
-    const gradient =
-        backgroundMode === "theme"
-            ? THEME_PRESET_MAP[themePreset as ThemePresetId]?.suggestedGradient
-            : GRADIENT_PRESETS.find((g) => g.id === backgroundGradient);
+    if (base) return deriveCustomTokens(base);
     if (!gradient) return null;
     const { color1, color2, direction } = gradient;
     return {
@@ -79,24 +77,38 @@ function useRootLook({ motion, accentIntensity, density, palette, themePreset }:
     );
 }
 
+function useCustomColours(appearance: Settings["appearance"] | undefined, themePreset: string) {
+    const { backgroundMode, backgroundColor, backgroundGradient, backgroundImage } = backgroundOf(appearance);
+    const image = backgroundMode === "image" ? backgroundImage : null;
+    const colour = backgroundMode === "theme" ? null : backgroundColor;
+    const gradient = gradientOf(backgroundMode, backgroundGradient, themePreset);
+    const customised = Boolean(image || colour || gradient);
+    const kit = useLazyModule(colours, customised);
+    const ready = !customised || kit !== null;
+
+    const photo = useMemo(() => {
+        if (!image || !kit) return null;
+        const tone = kit.derivePhotoTone(image.dominant, image.brightness);
+        const accent = image.accent ?? kit.autoAccent(image.swatches, tone.base);
+        return { tone, accentTokens: kit.derivePhotoAccentTokens(accent, image.swatches, tone) };
+    }, [image, kit]);
+    return { kit, ready, photo, colour, gradient };
+}
+
 export function useThemeSync() {
     const { data: settings } = useSettings();
     const { layoutScale, scaleFactor } = useDesktopLayoutScale();
     const look = lookOf(settings?.appearance);
     const { theme, motion, palette, themePreset, loadingSeason } = look;
-    const { backgroundMode, backgroundColor, backgroundGradient, backgroundImage } = backgroundOf(settings?.appearance);
+    const { backgroundMode } = backgroundOf(settings?.appearance);
     const { timeDisplay, dateStyle, weekStart } = dateFormatOf(settings?.dateTime);
 
-    const photo = useMemo(() => {
-        if (backgroundMode !== "image" || !backgroundImage) return null;
-        const tone = derivePhotoTone(backgroundImage.dominant, backgroundImage.brightness);
-        const accent = backgroundImage.accent ?? autoAccent(backgroundImage.swatches, tone.base);
-        return { tone, accentTokens: derivePhotoAccentTokens(accent, backgroundImage.swatches, tone) };
-    }, [backgroundMode, backgroundImage]);
+    const { kit, ready, photo, colour, gradient } = useCustomColours(settings?.appearance, themePreset);
 
     const effectiveTheme = photo ? (photo.tone.isDark ? "twilight" : "daylight") : theme;
 
     useEffect(() => {
+        if (!ready) return;
         const root = document.documentElement;
 
         function apply(resolved: "twilight" | "daylight") {
@@ -117,14 +129,14 @@ export function useThemeSync() {
         }
 
         apply(effectiveTheme as "twilight" | "daylight");
-    }, [effectiveTheme]);
+    }, [effectiveTheme, ready]);
 
     useEffect(() => {
-        if (!IS_DESKTOP_RUNTIME) return;
+        if (!IS_DESKTOP_RUNTIME || !ready) return;
         void syncNativeWindowTheme(
             effectiveTheme === "daylight" ? "daylight" : effectiveTheme === "system" ? "system" : "twilight",
         );
-    }, [effectiveTheme]);
+    }, [effectiveTheme, ready]);
 
     useRootLook(look);
 
@@ -133,18 +145,12 @@ export function useThemeSync() {
     }, [loadingSeason]);
 
     const customBgTokens = useMemo(
-        () =>
-            customBackgroundTokens(
-                photo?.tone.base ?? null,
-                backgroundMode,
-                backgroundColor,
-                backgroundGradient,
-                themePreset,
-            ),
-        [photo, backgroundMode, backgroundColor, backgroundGradient, themePreset],
+        () => (kit ? customBackgroundTokens(kit, photo?.tone.base ?? colour, gradient) : null),
+        [kit, photo, colour, gradient],
     );
 
     useEffect(() => {
+        if (!ready) return;
         const root = document.documentElement;
         if (!customBgTokens) {
             root.removeAttribute("data-bg-mode");
@@ -168,9 +174,10 @@ export function useThemeSync() {
                 root.style.setProperty(key, value);
             }
         }
-    }, [customBgTokens]);
+    }, [customBgTokens, ready]);
 
     useEffect(() => {
+        if (!ready) return;
         const root = document.documentElement;
         const style = root.style;
 
@@ -187,7 +194,7 @@ export function useThemeSync() {
         root.setAttribute("data-bg-image", "on");
         for (const [key, value] of Object.entries(photo.accentTokens)) style.setProperty(key, value);
         style.setProperty("--bg-photo-scrim", photo.tone.scrim);
-    }, [photo]);
+    }, [photo, ready]);
 
     useEffect(() => {
         const root = document.documentElement;
@@ -203,6 +210,7 @@ export function useThemeSync() {
     }, [layoutScale, scaleFactor]);
 
     useEffect(() => {
+        if (!ready) return;
         try {
             localStorage.setItem(
                 "cadence-appearance",
@@ -216,7 +224,7 @@ export function useThemeSync() {
                 }),
             );
         } catch {}
-    }, [effectiveTheme, palette, themePreset, backgroundMode, motion, loadingSeason]);
+    }, [effectiveTheme, palette, themePreset, backgroundMode, motion, loadingSeason, ready]);
 
     useEffect(() => {
         setDateFormatConfig({

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ResizableSidePanel } from "./ResizableSidePanel";
 import { useReducedMotionSetting } from "../../hooks/ui/use-reduced-motion";
 
@@ -28,7 +28,7 @@ export function EditSidePanelRail({
     return (
         <AnimatePresence initial={false}>
             {children ? (
-                <motion.div
+                <m.div
                     key="edit-side-panel-rail"
                     data-edit-panel-rail
                     initial={{ width: 0, opacity: 0 }}
@@ -37,7 +37,7 @@ export function EditSidePanelRail({
                     transition={transition}
                     className="flex h-full shrink-0 self-stretch items-stretch overflow-hidden"
                 >
-                    <motion.div
+                    <m.div
                         initial={{ x: reducedMotion ? 0 : 24 }}
                         animate={{ x: 0 }}
                         exit={{ x: reducedMotion ? 0 : 24 }}
@@ -53,8 +53,8 @@ export function EditSidePanelRail({
                         >
                             {children}
                         </ResizableSidePanel>
-                    </motion.div>
-                </motion.div>
+                    </m.div>
+                </m.div>
             ) : null}
         </AnimatePresence>
     );

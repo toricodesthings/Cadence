@@ -1,11 +1,11 @@
 import { useShallow } from "zustand/react/shallow";
-import { lazyNamed } from "../shared/lazy-named";
+import { lazyDialog, lazyNamed, lazyWarm } from "../shared/lazy-named";
 import { Button } from "../primitives/Button";
 import { Sidebar } from "../sidebar/Sidebar";
 import { IconRail } from "../sidebar/IconRail";
 import { NotificationPreview } from "../notifications/NotificationPreview";
 import { MobileHeaderActions, MobileTabBar } from "./MobileNavigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useNavigate, useLocation } from "react-router";
 import * as Tooltip from "../primitives/Tooltip";
 import { Download, Menu, PanelLeftClose, PanelLeftOpen, PanelRightClose } from "lucide-react";
@@ -19,7 +19,6 @@ import { useKeyboardShortcuts } from "../../hooks/core/use-keyboard-shortcuts";
 import { Loading } from "../shared/Loading";
 import { AssistantPanelSkeleton } from "../shared/DetailPanelSkeleton";
 import { DeferredMount } from "../shared/DeferredMount";
-import { FindTimeSheet } from "../tasks/FindTimeSheet";
 import { useFindTimeStore } from "../../stores/find-time-store";
 import type { CSSProperties } from "react";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -48,12 +47,13 @@ import { useAvailableDesktopUpdate } from "../../platform/desktop-update-state";
 import { DESKTOP_LAYOUT_SCALE_DEFAULT, useDesktopLayoutScale } from "../../hooks/ui/use-desktop-layout-scale";
 import { HeaderMenuClaimProvider, HeaderScaleMenu } from "./LayoutScaleMenu";
 import { LegalConsentGate } from "../legal/LegalConsentGate";
-import { SyncInspectorDialog } from "../desktop/SyncInspectorDialog";
 import { useWorkspaceSync } from "../../hooks/core/use-workspace-sync";
 import type { Season } from "../../lib/themes/season";
 import { useDesktopCommandPreferences } from "../../hooks/ui/use-desktop-command-preferences";
 import { useDesktopShell } from "../../hooks/ui/use-desktop-shell";
 
+const FindTimeSheet = lazyWarm(() => import("../tasks/FindTimeSheet"), "FindTimeSheet");
+const SyncInspectorDialog = lazyDialog(() => import("../desktop/SyncInspectorDialog"), "SyncInspectorDialog");
 const CommandPalette = lazyNamed(() => import("../command-palette/CommandPalette"), "CommandPalette");
 const AssistantSidePanel = lazyNamed(() => import("../assistant/AssistantSidePanel"), "AssistantSidePanel");
 const MobileSearchSheet = lazyNamed(() => import("../command-palette/MobileSearchSheet"), "MobileSearchSheet");
@@ -628,7 +628,7 @@ function pageHeader({
 
 function contextRail(contextInRail: boolean, sidePanel: React.ReactNode) {
     return (
-        <motion.div
+        <m.div
             initial={false}
             inert={!contextInRail}
             animate={{ opacity: contextInRail ? 1 : 0, x: contextInRail ? 0 : -16 }}
@@ -643,13 +643,13 @@ function contextRail(contextInRail: boolean, sidePanel: React.ReactNode) {
             className="flex h-full self-stretch items-stretch"
         >
             {sidePanel}
-        </motion.div>
+        </m.div>
     );
 }
 
 function assistantRailPanel(assistant: Assistant, assistantInRail: boolean) {
     return (
-        <motion.div
+        <m.div
             key="assistant-side-panel"
             inert={!assistantInRail}
             initial={{ width: 0 }}
@@ -666,7 +666,7 @@ function assistantRailPanel(assistant: Assistant, assistantInRail: boolean) {
             }}
             className="flex h-full self-stretch shrink-0 items-stretch"
         >
-            <motion.div
+            <m.div
                 initial={{ x: 16, opacity: 0 }}
                 animate={{ x: assistantInRail ? 0 : 16, opacity: assistantInRail ? 1 : 0 }}
                 transition={RAIL_SWITCH_MOTION}
@@ -679,8 +679,8 @@ function assistantRailPanel(assistant: Assistant, assistantInRail: boolean) {
                         onWidthChange={assistant.setAssistantPanelWidth}
                     />
                 </Suspense>
-            </motion.div>
-        </motion.div>
+            </m.div>
+        </m.div>
     );
 }
 

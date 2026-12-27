@@ -1,4 +1,4 @@
-import { animate, useMotionValue, useReducedMotionConfig, useTransform } from "framer-motion";
+import { animateSingleValue, useMotionValue, useReducedMotionConfig, useTransform } from "framer-motion";
 import {
     useCallback,
     useEffect,
@@ -82,8 +82,8 @@ export function useLensScrub({
             const base = baseWidthRef.current;
             if (!target || base <= 0) return;
             const transition = instant || reduced ? { duration: 0 } : SPRINGS.GLIDE;
-            void animate(x, target.left + (target.width - base) / 2, transition);
-            void animate(widthScale, target.width / base, transition);
+            void animateSingleValue(x, target.left + (target.width - base) / 2, transition);
+            void animateSingleValue(widthScale, target.width / base, transition);
             if (rememberAs) lastRest.set(rememberAs, target);
         },
         [reduced, rememberAs, widthScale, x],
@@ -129,7 +129,7 @@ export function useLensScrub({
             press.current = null;
             setHeld(false);
             setHoverIndex(null);
-            void animate(heldScale, 1, reduced ? { duration: 0 } : SPRINGS.SNAP);
+            void animateSingleValue(heldScale, 1, reduced ? { duration: 0 } : SPRINGS.SNAP);
             if (!current?.scrubbing) return;
             const index = commit ? current.hover : null;
             glideTo(index ?? activeIndex);
@@ -152,7 +152,7 @@ export function useLensScrub({
             measure();
             press.current = { id: event.pointerId, startX: event.clientX, scrubbing: false, hover: null };
             setHeld(true);
-            void animate(heldScale, HELD_SCALE, reduced ? { duration: 0 } : SPRINGS.SNAP);
+            void animateSingleValue(heldScale, HELD_SCALE, reduced ? { duration: 0 } : SPRINGS.SNAP);
         },
         onPointerMove: (event: ReactPointerEvent) => {
             const current = press.current;

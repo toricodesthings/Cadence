@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 export { RouteErrorBoundary as ErrorBoundary } from "../components/shared/RouteErrorBoundary";
 import { MainLayout } from "../components/layout/MainLayout";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { useShellMode } from "../hooks/ui/use-shell-mode";
 import { useDeviceValue } from "../hooks/ui/use-device-flag";
 import { useKeyboardInset } from "../hooks/ui/use-keyboard-inset";
@@ -285,7 +285,7 @@ export default function WeeklyReview() {
 
                 <div className="relative z-10 flex flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 pt-6 sm:px-8 md:px-12 md:pt-10">
                     <AnimatePresence mode="popLayout" initial={false} custom={custom}>
-                        <motion.div
+                        <m.div
                             key={currentStep}
                             custom={custom}
                             variants={slideVariants}
@@ -296,7 +296,7 @@ export default function WeeklyReview() {
                             className={currentStep === 0 ? "my-auto pb-8" : "flex flex-1 flex-col pb-8"}
                         >
                             {step}
-                        </motion.div>
+                        </m.div>
                     </AnimatePresence>
                     {resetFooter({
                         currentStep,

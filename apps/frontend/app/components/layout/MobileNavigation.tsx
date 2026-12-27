@@ -2,7 +2,7 @@ import { useRoutineDueCount } from "../../hooks/habits/use-routine-due-count";
 import { ActivityBadge } from "../primitives/ActivityBadge";
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Bell, Calendar, Flame, Inbox, LayoutGrid, Search } from "lucide-react";
 import { AssistantSigil } from "../assistant/AssistantSigil";
 import { Tip } from "../primitives/Tooltip";
@@ -41,7 +41,7 @@ export function MobileTabBar() {
                 data-held={held || undefined}
                 className="mobile-dock glass glass-edge relative mx-auto flex w-full max-w-sm touch-none items-stretch gap-1 rounded-full p-1.5"
             >
-                <motion.span
+                <m.span
                     aria-hidden="true"
                     className="dock-lens glass-edge pointer-events-none absolute inset-y-1.5 left-0 rounded-full"
                     style={{ x: lens.x, width: lens.width, scaleX: lens.scaleX, scaleY: lens.scaleY }}

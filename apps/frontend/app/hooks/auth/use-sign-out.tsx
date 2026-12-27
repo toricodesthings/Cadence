@@ -4,7 +4,7 @@ import { Button } from "../../components/primitives/Button";
 import { clearWal, getWalSnapshot } from "../../lib/api/offline-wal";
 import { useWalEntries } from "../../lib/api/mutation-outbox";
 import { useAuthState } from "./use-auth-state";
-import { discardNoteSessions, flushNoteSessions, unsyncedNoteCount } from "../../lib/notes/note-registry";
+import { discardNoteSessions, flushNoteSessions, unsyncedNoteCount } from "../../lib/notes/note-sessions";
 import { clearNoteJournal } from "../../lib/notes/note-journal";
 import { forgetThisDevice } from "../../lib/notifications/device-delivery";
 import { forgetRoute } from "../../lib/resume-route";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { blurPixels } from "../../../app/lib/themes/blur-pixels";
 import {
     autoAccent,
-    blurPixels,
     derivePhotoAccentTokens,
     derivePhotoTone,
     ensureAccentContrast,

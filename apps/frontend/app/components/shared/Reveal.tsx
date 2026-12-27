@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
+import { AnimatePresence, m, useReducedMotionConfig } from "framer-motion";
 import { EASE_OUT_EXPO } from "../../lib/constants/motion";
 
 export function Reveal({
@@ -19,7 +19,7 @@ export function Reveal({
     return (
         <AnimatePresence initial={animateOnMount}>
             {open ? (
-                <motion.div
+                <m.div
                     id={id}
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
@@ -28,7 +28,7 @@ export function Reveal({
                     className={`focus-inset shrink-0 overflow-hidden ${className}`}
                 >
                     {children}
-                </motion.div>
+                </m.div>
             ) : null}
         </AnimatePresence>
     );

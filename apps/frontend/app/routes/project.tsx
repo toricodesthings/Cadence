@@ -1,3 +1,4 @@
+import { lazyDialog } from "../components/shared/lazy-named";
 import { InListContext } from "../components/tasks/TaskCard";
 import { TaskRouteControls } from "../components/shared/TaskRouteControls";
 import { useTaskIntelligence } from "../hooks/core/use-task-intelligence";
@@ -11,7 +12,6 @@ import { useProjects } from "../hooks/projects/use-projects";
 import { useDeleteProject } from "../hooks/projects/use-delete-project";
 import { useListAccess } from "../hooks/sharing/use-list-access";
 import { ShareHeader } from "../components/sharing/ShareHeader";
-import { ShareListDialog } from "../components/sharing/ShareListDialog";
 import { ConfirmDanger } from "../components/shared/ConfirmDanger";
 import { useLeaveList } from "../hooks/sharing/use-share-list";
 import { useTasks } from "../hooks/tasks/use-tasks";
@@ -41,9 +41,12 @@ import { useResolveHabit } from "../hooks/habits/use-resolve-habit";
 import { addDays, type LocalDate } from "@cadence/domain/time";
 import { dayOfInstant, nlpClock } from "../lib/utils/date-format";
 import { useToday } from "../lib/utils/user-zone";
-import { EditListDialog } from "../components/shared/EditListDialog";
 import { ContextualAddOrb } from "../components/shared/ContextualAddOrb";
 import { ProjectSectionsSheet, ProjectTaskSheet, UNSECTIONED_ID } from "../components/tasks/ProjectSheets";
+
+const EditListDialog = lazyDialog(() => import("../components/shared/EditListDialog"), "EditListDialog");
+
+const ShareListDialog = lazyDialog(() => import("../components/sharing/ShareListDialog"), "ShareListDialog");
 
 function LinkedHabitRow({
     habit,

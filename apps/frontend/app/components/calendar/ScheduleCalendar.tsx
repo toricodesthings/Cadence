@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { CalendarChipActionsContext, type CalendarChipActions } from "./CalendarItem";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { slideVariants, type SlideCustom, SPRINGS } from "../../lib/constants/motion";
 import { daysBetween } from "@cadence/domain/time";
 import { CalendarGrid } from "./CalendarGrid";
@@ -306,12 +306,12 @@ export function ScheduleCalendar(props: ScheduleCalendarProps) {
                 ) : null}
 
                 <div className="flex-1 min-h-0 relative flex overflow-hidden">
-                    <motion.div
+                    <m.div
                         {...dragProps}
                         className={`flex-1 min-w-0 relative overflow-hidden${shell.isCompact ? " select-none" : ""}`}
                     >
                         <AnimatePresence initial={false} custom={slideCustom} mode="wait">
-                            <motion.div
+                            <m.div
                                 key={viewKeyOf(navigation, weekDates)}
                                 custom={slideCustom}
                                 variants={slideVariants}
@@ -330,9 +330,9 @@ export function ScheduleCalendar(props: ScheduleCalendarProps) {
                                 className="absolute inset-0 flex flex-col"
                             >
                                 <Pane {...props} />
-                            </motion.div>
+                            </m.div>
                         </AnimatePresence>
-                    </motion.div>
+                    </m.div>
                 </div>
                 {shell.isLaptop ? (
                     <PeriodDock

@@ -4,7 +4,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useFocusScopeBranch } from "@radix-ui/react-focus-scope";
 import { X } from "lucide-react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { cn } from "../../lib/utils";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useKeyboardInset } from "../../hooks/ui/use-keyboard-inset";
@@ -87,10 +87,7 @@ function DialogBackdrop({
     if (!sheet) return <DialogOverlay instant={instant} />;
     return (
         <DialogPrimitive.Overlay asChild>
-            <motion.div
-                style={{ opacity: backdropOpacity }}
-                className={cn(DIALOG_OVERLAY, instant && DIALOG_INSTANT)}
-            />
+            <m.div style={{ opacity: backdropOpacity }} className={cn(DIALOG_OVERLAY, instant && DIALOG_INSTANT)} />
         </DialogPrimitive.Overlay>
     );
 }
@@ -178,9 +175,9 @@ const DialogContent = ({
                 {...props}
             >
                 {sheet ? (
-                    <motion.div ref={setSheetEl} style={{ y, ...keyboardStyle(keyboard, aboveKeyboard) }}>
+                    <m.div ref={setSheetEl} style={{ y, ...keyboardStyle(keyboard, aboveKeyboard) }}>
                         {content}
-                    </motion.div>
+                    </m.div>
                 ) : (
                     content
                 )}

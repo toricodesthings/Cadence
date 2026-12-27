@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode, type Ref, memo, useLayoutEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
+import { AnimatePresence, m, useReducedMotionConfig } from "framer-motion";
 import { ArrowDown, Sunrise, AlarmClock, Inbox } from "lucide-react";
 import * as ScrollArea from "../primitives/ScrollArea";
 import { AssistantMessagesSkeleton } from "../shared/DetailPanelSkeleton";
@@ -83,7 +83,7 @@ export function StarterPrompts({ submitText }: { submitText: (text: string) => v
 
 function RestoringThread({ reduceMotion }: { reduceMotion: boolean | null }) {
     return (
-        <motion.div
+        <m.div
             role="status"
             aria-label="Loading your last conversation"
             initial={reduceMotion ? false : { opacity: 0.6 }}
@@ -92,7 +92,7 @@ function RestoringThread({ reduceMotion }: { reduceMotion: boolean | null }) {
             className="flex flex-col gap-6 pt-2"
         >
             <AssistantMessagesSkeleton />
-        </motion.div>
+        </m.div>
     );
 }
 
@@ -182,7 +182,7 @@ function AwaitingReply({
     return (
         <AnimatePresence>
             {awaiting ? (
-                <motion.div
+                <m.div
                     initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
                     animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
@@ -193,7 +193,7 @@ function AwaitingReply({
                     <div className="rounded-[20px] rounded-tl-md border border-wash/[0.06] bg-panel-raised/70 px-4 py-3.5">
                         <TypingDots name={assistantName} />
                     </div>
-                </motion.div>
+                </m.div>
             ) : null}
         </AnimatePresence>
     );
@@ -380,7 +380,7 @@ export function AssistantThread({
 
             <AnimatePresence>
                 {showJump ? (
-                    <motion.button
+                    <m.button
                         type="button"
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -391,7 +391,7 @@ export function AssistantThread({
                         className="glass-surface absolute bottom-3 left-1/2 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full text-twilight-text-soft shadow-lg transition-colors hover:text-twilight-text cursor-pointer"
                     >
                         <ArrowDown size={16} aria-hidden />
-                    </motion.button>
+                    </m.button>
                 ) : null}
             </AnimatePresence>
         </div>

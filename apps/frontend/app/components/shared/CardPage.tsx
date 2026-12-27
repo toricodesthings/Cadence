@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { motion, type Variants } from "framer-motion";
-import { StarField } from "./loading/LoadingSky";
+import { m, type Variants } from "framer-motion";
+import { StarField } from "./loading/StarField";
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
 export const stagger: Variants = { show: { transition: { staggerChildren: 0.06, delayChildren: 0.08 } } };
@@ -25,7 +25,7 @@ export function CardPage({
     return (
         <Wrapper className="relative flex min-h-dvh items-center justify-center bg-twilight px-4 py-6 safe-top safe-bottom">
             <StarField className="pointer-events-none fixed inset-0 h-full w-full" />
-            <motion.div
+            <m.div
                 initial={{ opacity: 0, y: 16, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.6, ease: EASE }}
@@ -50,7 +50,7 @@ export function CardPage({
                     </header>
                 )}
                 {children}
-            </motion.div>
+            </m.div>
         </Wrapper>
     );
 }

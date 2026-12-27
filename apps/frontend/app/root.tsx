@@ -1,6 +1,7 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
 import { Loading, LoadingHost } from "./components/shared/Loading";
+import { MotionFeatures } from "./components/layout/MotionFeatures";
 import { CardPage } from "./components/shared/CardPage";
 import { ErrorDetails } from "./components/shared/ErrorDetails";
 import { Button } from "./components/primitives/Button";
@@ -73,7 +74,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <Links />
             </head>
             <body className="bg-twilight text-twilight-text">
-                {children}
+                <MotionFeatures>{children}</MotionFeatures>
                 <LoadingHost />
                 <ScrollRestoration />
                 <Scripts />

@@ -1,7 +1,7 @@
 import { HeaderAddButton } from "../components/shared/HeaderAddButton";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useSearchParams } from "react-router";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 export { RouteErrorBoundary as ErrorBoundary } from "../components/shared/RouteErrorBoundary";
 import { MainLayout } from "../components/layout/MainLayout";
 import { addDays, weekdayOf, type LocalDate, isoMonthStart } from "@cadence/domain/time";
@@ -363,7 +363,7 @@ function routinesPeriod({
     }
     return (
         <AnimatePresence initial={false} custom={{ direction, distance: bloom ? 28 : 0 }} mode="wait">
-            <motion.div
+            <m.div
                 key={`${displayMode}-${periodStart}`}
                 custom={{ direction, distance: direction && bloom ? 28 : 0 }}
                 variants={slideVariants}
@@ -384,7 +384,7 @@ function routinesPeriod({
                         weekStartsOn={weekStartsOn}
                     />
                 )}
-            </motion.div>
+            </m.div>
         </AnimatePresence>
     );
 }

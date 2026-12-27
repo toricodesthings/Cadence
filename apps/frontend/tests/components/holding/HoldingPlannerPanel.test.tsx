@@ -26,7 +26,7 @@ vi.mock("../../../app/lib/utils/user-zone", async (orig) => ({
     ...(await orig<typeof import("../../../app/lib/utils/user-zone")>()),
     useToday: () => "2026-11-25",
 }));
-vi.mock("../../../app/components/holding/PlaceSheet", () => ({
+vi.mock("../../../app/components/holding/placing", () => ({
     PLACE_DROP: "place:",
     dayLabel: (day: string) => day,
     useWeekLoad: () => ({ tasks: mocks.tasks }),

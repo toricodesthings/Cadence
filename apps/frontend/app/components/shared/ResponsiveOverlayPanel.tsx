@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { motion, type MotionValue } from "framer-motion";
+import { m, type MotionValue } from "framer-motion";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { ToasterFocusBranch } from "../primitives/Dialog";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
@@ -164,7 +164,7 @@ export function ResponsiveOverlayPanel({
         <DialogPrimitive.Root open={open} onOpenChange={(next) => !next && onClose()}>
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Overlay className={`${BACKDROP_LAYER[layer]} sheet-fade fixed inset-0`}>
-                    <motion.div style={{ opacity: backdropOpacity }} className="absolute inset-0 bg-twilight-void/85" />
+                    <m.div style={{ opacity: backdropOpacity }} className="absolute inset-0 bg-twilight-void/85" />
                 </DialogPrimitive.Overlay>
 
                 <DialogPrimitive.Content
@@ -174,7 +174,7 @@ export function ResponsiveOverlayPanel({
                     onCloseAutoFocus={openerFocus.onCloseAutoFocus}
                     onEscapeKeyDown={keepOwnedEscape}
                 >
-                    <motion.aside
+                    <m.aside
                         ref={attachPanel}
                         style={sheetStyle(
                             { isPeekMobile, isMobile, keyboard, aboveKeyboard, fit, isTablet: shell.isTablet },
@@ -192,7 +192,7 @@ export function ResponsiveOverlayPanel({
                         <div className={fill ? "flex min-h-0 flex-1 flex-col" : "mobile-sheet-body scrollbar-thin"}>
                             {children}
                         </div>
-                    </motion.aside>
+                    </m.aside>
                 </DialogPrimitive.Content>
             </DialogPrimitive.Portal>
         </DialogPrimitive.Root>

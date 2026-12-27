@@ -30,7 +30,7 @@ vi.mock("../../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ d
 vi.mock("../../../app/hooks/inbox/use-create-inbox-item", () => ({ useCreateInboxItem: () => ({ mutate: vi.fn() }) }));
 vi.mock("../../../app/hooks/inbox/use-delete-inbox-item", () => ({ useDeleteInboxItem: () => ({ mutate: vi.fn() }) }));
 stubTouch(false);
-vi.mock("../../../app/components/holding/PlaceSheet", () => ({
+vi.mock("../../../app/components/holding/placing", () => ({
     PlaceDraggable: ({ children }: any) => children,
     usePlaceTask: () => vi.fn(),
 }));

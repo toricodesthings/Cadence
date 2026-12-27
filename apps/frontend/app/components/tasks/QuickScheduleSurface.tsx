@@ -10,7 +10,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { Tip, TimePicker } from "../primitives";
-import { MonthCalendar } from "../shared/DatePicker";
+import { MonthCalendar } from "../shared/MonthCalendar";
 import { RecurrencePicker } from "./RecurrencePicker";
 import { addDays, weekdayOf, type Instant, type LocalDate, type WallTime } from "@cadence/domain/time";
 import { blockEnd, dayOfInstant, fromTimeValue, toTimeValue } from "../../lib/utils/date-format";

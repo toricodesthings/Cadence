@@ -1,7 +1,7 @@
 import { useCopied } from "../../hooks/ui/use-copied";
 import React from "react";
 import { Copy, Check, RotateCcw, Pencil } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { toast } from "sonner";
 import { Tip } from "../primitives";
 
@@ -50,7 +50,7 @@ export function MessageActions({
         >
             <ActionButton label="Copy message" onClick={handleCopy}>
                 <AnimatePresence mode="wait" initial={false}>
-                    <motion.span
+                    <m.span
                         key={copied ? "check" : "copy"}
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
@@ -59,7 +59,7 @@ export function MessageActions({
                         className={copied ? "text-feedback-success" : undefined}
                     >
                         {copied ? <Check size={14} strokeWidth={2.5} /> : <Copy size={14} />}
-                    </motion.span>
+                    </m.span>
                 </AnimatePresence>
             </ActionButton>
 

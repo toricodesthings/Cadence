@@ -3,7 +3,7 @@ import { getTaskRecurrenceSummary } from "../lib/utils/task/task-scheduling";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { CalendarHeart, Flame, FolderOpen, LoaderCircle, Link2Off, Users, type LucideIcon } from "lucide-react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 export { RouteErrorBoundary as ErrorBoundary } from "../components/shared/RouteErrorBoundary";
 import type { EventInvitePreview, ListInvitePreview, RoutineInvitePreview } from "@cadence/contracts/sharing";
 import { RoutineMark } from "../components/habits/RoutineMark";
@@ -63,15 +63,15 @@ export function AcceptCard({
     const DetailIcon = details?.icon;
     return (
         <CardPage>
-            <motion.div variants={stagger} initial="hidden" animate="show" className="flex flex-col items-center">
-                <motion.p
+            <m.div variants={stagger} initial="hidden" animate="show" className="flex flex-col items-center">
+                <m.p
                     variants={rise}
                     className="inline-flex max-w-full items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm text-twilight-text-soft surface-control"
                 >
                     <AvatarFace person={{ name: ownerName, image: ownerImage }} size={24} />
                     <span className="min-w-0 truncate">{fromLine}</span>
-                </motion.p>
-                <motion.header variants={rise} className="mt-5 flex w-full flex-col items-center text-center">
+                </m.p>
+                <m.header variants={rise} className="mt-5 flex w-full flex-col items-center text-center">
                     <div
                         aria-hidden="true"
                         className="grid size-28 place-items-center rounded-full text-[4.5rem] leading-none"
@@ -96,8 +96,8 @@ export function AcceptCard({
                             ))}
                         </p>
                     ) : null}
-                </motion.header>
-                <motion.div variants={rise} className="mt-8 flex w-full flex-col gap-3">
+                </m.header>
+                <m.div variants={rise} className="mt-8 flex w-full flex-col gap-3">
                     <p className="text-center text-xs leading-5 text-twilight-text-soft text-pretty">
                         <Users size={13} className="mr-1.5 inline -mt-0.5" aria-hidden="true" />
                         {privacyLine}
@@ -120,8 +120,8 @@ export function AcceptCard({
                             )}
                         </Button>
                     </div>
-                </motion.div>
-            </motion.div>
+                </m.div>
+            </m.div>
         </CardPage>
     );
 }

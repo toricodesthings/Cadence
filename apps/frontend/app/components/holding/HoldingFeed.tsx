@@ -24,7 +24,7 @@ import { CaptureDayChips } from "./CaptureDayChips";
 import type { LocalDate, WallTime } from "@cadence/domain/time";
 import { dayOfInstant, fromTimeValue, nlpClock, toDay } from "../../lib/utils/date-format";
 import { today } from "../../lib/utils/user-zone";
-import { useWeekLoad, usePlaceTask, useThoughtAsTask, CaptureColumnDrop } from "./PlaceSheet";
+import { useWeekLoad, usePlaceTask, useThoughtAsTask, CaptureColumnDrop } from "./placing";
 import { toast } from "sonner";
 import { toastUndo } from "../../lib/utils/undo-toast";
 import { useUnprocessInbox } from "../../hooks/inbox/use-unprocess-inbox";

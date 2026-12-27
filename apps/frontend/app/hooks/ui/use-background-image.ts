@@ -10,7 +10,6 @@ import {
     clearCachedBackgroundImages,
     readCachedBackgroundImage,
 } from "../../lib/themes/background-image-cache";
-import { extractPhotoPalette } from "../../lib/themes/image-palette";
 import { compressBackgroundImage, readImagePixels } from "../../lib/utils/image";
 import { useSettingsCache } from "../core/use-settings";
 import { useObjectUrl } from "./use-object-url";
@@ -68,6 +67,7 @@ export function useUploadBackgroundImage() {
         mutationFn: async (file: File) => {
             const generation = backgroundCacheGeneration();
             const compressed = await compressBackgroundImage(file);
+            const { extractPhotoPalette } = await import("../../lib/themes/image-palette");
             const { dominant, swatches } = extractPhotoPalette(await readImagePixels(compressed));
             if (!isBackgroundCacheCurrent(generation))
                 throw new Error("Session changed. Please choose your photo again.");

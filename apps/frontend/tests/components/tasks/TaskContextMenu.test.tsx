@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as DropdownMenu from "../../../app/components/primitives/DropdownMenu";
 import { Provider } from "../../../app/components/primitives/Tooltip";
-import { TaskContextMenu, TaskMenuItems } from "../../../app/components/tasks/TaskContextMenu";
+import { TaskContextMenu } from "../../../app/components/tasks/TaskContextMenu";
+import { TaskMenuItems } from "../../../app/components/tasks/TaskMenuItems";
 import { makeTask } from "../../support/helpers";
 
 const mutate = vi.fn();

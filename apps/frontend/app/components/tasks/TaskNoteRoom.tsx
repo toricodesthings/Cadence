@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDeviceFlag } from "../../hooks/ui/use-device-flag";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { Check, ChevronLeft, LoaderCircle, ListTree, Pencil, Plus, X, Type } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
@@ -440,7 +440,7 @@ function PhoneNoteHeader({
                 <div className="relative flex shrink-0 items-center">
                     <AnimatePresence mode="popLayout" initial={false}>
                         {editing ? (
-                            <motion.div key="done" {...crossfade}>
+                            <m.div key="done" {...crossfade}>
                                 <button
                                     type="button"
                                     onClick={onDone}
@@ -459,15 +459,15 @@ function PhoneNoteHeader({
                                     )}
                                     <span className="max-[359px]:sr-only">Done</span>
                                 </button>
-                            </motion.div>
+                            </m.div>
                         ) : (
-                            <motion.div key="back" {...crossfade} className="header-glass -ml-1 flex">
+                            <m.div key="back" {...crossfade} className="header-glass -ml-1 flex">
                                 <Tip label="Close note">
                                     <button type="button" onClick={onBack} aria-label="Close note">
                                         <ChevronLeft size={22} aria-hidden="true" />
                                     </button>
                                 </Tip>
-                            </motion.div>
+                            </m.div>
                         )}
                     </AnimatePresence>
                 </div>
@@ -737,7 +737,7 @@ export function TaskNoteRoom() {
     return (
         <AnimatePresence>
             {taskId !== null && (
-                <motion.div
+                <m.div
                     key="note-room"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -746,7 +746,7 @@ export function TaskNoteRoom() {
                     className="layer-fullscreen-surface fixed inset-0"
                 >
                     <NoteRoomInner taskId={taskId} taskTitle={taskTitle} onClose={close} />
-                </motion.div>
+                </m.div>
             )}
         </AnimatePresence>
     );

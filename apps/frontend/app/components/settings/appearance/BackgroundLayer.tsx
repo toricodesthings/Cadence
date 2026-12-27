@@ -3,20 +3,13 @@ import { useSettings } from "../../../hooks/core/use-settings";
 import { useBackgroundImageUrl } from "../../../hooks/ui/use-background-image";
 import { GRADIENT_PRESETS } from "../../../lib/themes/gradient-presets";
 import { THEME_PRESET_MAP, type ThemePresetId } from "../../../lib/themes/theme-presets";
-import { buildGradientCSS } from "../../../lib/themes/background-tokens";
-import { blurPixels } from "../../../lib/themes/image-palette";
+import { useLazyModule } from "../../../hooks/core/use-lazy-module";
+import { colours } from "../../../lib/themes/colours";
+import { blurPixels } from "../../../lib/themes/blur-pixels";
 
-function backgroundStyle(mode: string, color: string | null, gradient: string | null, themePreset: ThemePresetId) {
-    if (mode === "theme") {
-        const suggested = THEME_PRESET_MAP[themePreset]?.suggestedGradient;
-        return suggested
-            ? { background: buildGradientCSS(suggested.color1, suggested.color2, suggested.direction) }
-            : null;
-    }
-    if (mode !== "custom") return null;
-    const preset = gradient ? GRADIENT_PRESETS.find((g) => g.id === gradient) : undefined;
-    if (preset) return { background: buildGradientCSS(preset.color1, preset.color2, preset.direction) };
-    return color ? { background: color } : null;
+function gradientOf(mode: string, gradient: string | null, themePreset: ThemePresetId) {
+    if (mode === "theme") return THEME_PRESET_MAP[themePreset]?.suggestedGradient;
+    return mode === "custom" && gradient ? GRADIENT_PRESETS.find((g) => g.id === gradient) : undefined;
 }
 
 type Appearance = NonNullable<ReturnType<typeof useSettings>["data"]>["appearance"];
@@ -64,14 +57,16 @@ export function BackgroundLayer() {
     const { bgMode, bgColor, bgGradient, themePreset, photo } = backgroundChoice(settings?.appearance);
     const photoUrl = useBackgroundImageUrl(photo?.id);
 
-    const style = useMemo(
-        () => backgroundStyle(bgMode, bgColor, bgGradient, themePreset),
-        [bgMode, bgColor, bgGradient, themePreset],
-    );
+    const gradient = gradientOf(bgMode, bgGradient, themePreset);
+    const css = useLazyModule(colours, Boolean(gradient))?.buildGradientCSS;
+    const background = useMemo(() => {
+        if (gradient) return css?.(gradient.color1, gradient.color2, gradient.direction) ?? null;
+        return bgMode === "custom" ? bgColor : null;
+    }, [gradient, css, bgMode, bgColor]);
 
     if (photo) return <PhotoBackground photo={photo} url={photoUrl} />;
 
-    if (!style) return null;
+    if (!background) return null;
 
-    return <div className="pointer-events-none fixed inset-0" style={style} aria-hidden="true" />;
+    return <div className="pointer-events-none fixed inset-0" style={{ background }} aria-hidden="true" />;
 }

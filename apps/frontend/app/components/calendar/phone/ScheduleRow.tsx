@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useTransform, type MotionValue, type PanInfo } from "framer-motion";
+import { m, useMotionValue, useTransform, type MotionValue, type PanInfo } from "framer-motion";
 import { useDraggable } from "@dnd-kit/core";
 import { Check, CalendarDays, ArrowRight, Clock } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
@@ -132,7 +132,7 @@ function SwipeTray({
     const anchor = taskDays(task)[0];
     const laterLabel = !anchor || anchor <= today() ? "Tomorrow" : "Next day";
     return (
-        <motion.div
+        <m.div
             ref={trayRef}
             style={{ opacity }}
             className="absolute inset-y-0 right-0 flex items-center gap-1.5 pr-2"
@@ -177,7 +177,7 @@ function SwipeTray({
                     {laterToday.time}
                 </button>
             ) : null}
-        </motion.div>
+        </m.div>
     );
 }
 
@@ -205,7 +205,7 @@ function SwipeSurface({
     children: React.ReactNode;
 }) {
     return (
-        <motion.div
+        <m.div
             drag={swipeable ? "x" : false}
             dragDirectionLock
             dragConstraints={{ left: movable ? -actionsWidth : 0, right: 0 }}
@@ -219,7 +219,7 @@ function SwipeSurface({
             className="relative rounded-[26px]"
         >
             {children}
-        </motion.div>
+        </m.div>
     );
 }
 
@@ -290,13 +290,13 @@ export function ScheduleRow({
             className={`relative overflow-hidden rounded-[26px] transition-opacity ${past || isDragging ? "opacity-55" : ""}`}
         >
             {canSwipeRight ? (
-                <motion.div
+                <m.div
                     aria-hidden="true"
                     style={{ opacity: doneOpacity }}
                     className="absolute inset-0 flex items-center rounded-[26px] bg-accent-primary/15 pl-5 text-accent-primary"
                 >
                     <Check size={18} />
-                </motion.div>
+                </m.div>
             ) : null}
             {movable ? (
                 <SwipeTray

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { EASE_OUT_EXPO } from "../../lib/constants/motion";
 import { PAGE_GAP, useColumnSwipe } from "../../hooks/ui/use-column-swipe";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
@@ -187,9 +187,9 @@ function compactBoard({
             </div>
 
             <div ref={swipe.ref} className="min-h-0 flex-1 overflow-hidden">
-                <motion.div style={{ x: swipe.x }} className="relative h-full">
+                <m.div style={{ x: swipe.x }} className="relative h-full">
                     {peekPage(swipe.peek, prevColumn, "right-full", { marginRight: PAGE_GAP })}
-                    <motion.div
+                    <m.div
                         key={activeColumn.id}
                         initial={enterFrom ? { x: enterFrom * 32, opacity: 0 } : false}
                         animate={{ x: 0, opacity: 1 }}
@@ -197,9 +197,9 @@ function compactBoard({
                         className="h-full"
                     >
                         <BoardColumnShell {...activeColumn} titleHidden />
-                    </motion.div>
+                    </m.div>
                     {peekPage(swipe.peek, nextColumn, "left-full", { marginLeft: PAGE_GAP })}
-                </motion.div>
+                </m.div>
             </div>
         </div>
     );

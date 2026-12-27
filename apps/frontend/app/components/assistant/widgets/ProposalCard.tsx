@@ -2,7 +2,7 @@ import React from "react";
 import { Check, X, LoaderCircle, Plus, Minus, type LucideIcon } from "lucide-react";
 import type { Tag } from "@cadence/contracts/tag";
 import { resolveTagColor } from "../../../lib/utils/color-resolver";
-import { AnimatePresence, motion, useReducedMotionConfig } from "framer-motion";
+import { AnimatePresence, m, useReducedMotionConfig } from "framer-motion";
 import { Button, type ButtonVariant } from "../../primitives/Button";
 import { Skeleton } from "../../primitives/Skeleton";
 import { EASE_OUT_EXPO } from "../../../lib/constants/motion";
@@ -170,18 +170,18 @@ export function ProposalCard({
     };
 
     return (
-        <motion.div layout={!reduceMotion} transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}>
+        <m.div layout={!reduceMotion} transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}>
             <AnimatePresence mode="wait" initial={false}>
                 {phase === "skeleton" ? (
-                    <motion.div key="skeleton" {...fade} transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}>
+                    <m.div key="skeleton" {...fade} transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}>
                         <SkeletonCard />
-                    </motion.div>
+                    </m.div>
                 ) : phase === "resolved" ? (
-                    <motion.div key="resolved" {...fade} transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}>
+                    <m.div key="resolved" {...fade} transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}>
                         <ResolvedFooter committed={!!resolvedCommitted} text={resolvedText ?? ""} />
-                    </motion.div>
+                    </m.div>
                 ) : (
-                    <motion.div
+                    <m.div
                         key="interactive"
                         {...fade}
                         transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
@@ -203,10 +203,10 @@ export function ProposalCard({
                         >
                             {children}
                         </ProposalBody>
-                    </motion.div>
+                    </m.div>
                 )}
             </AnimatePresence>
-        </motion.div>
+        </m.div>
     );
 }
 

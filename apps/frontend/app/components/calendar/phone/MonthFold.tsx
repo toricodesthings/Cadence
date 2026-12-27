@@ -1,6 +1,6 @@
 import { getDaysInMonth, isoDay, monthCells } from "@cadence/domain/time";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import type { LocalDate } from "@cadence/domain/time";
@@ -215,7 +215,7 @@ export function MonthFold({
                             const visible = !folded || week.includes(selectedIso);
                             if (!visible) return null;
                             return (
-                                <motion.div
+                                <m.div
                                     key={week.find(Boolean)}
                                     role="row"
                                     initial={{ height: 0, opacity: 0 }}
@@ -239,7 +239,7 @@ export function MonthFold({
                                             />
                                         );
                                     })}
-                                </motion.div>
+                                </m.div>
                             );
                         })}
                     </AnimatePresence>

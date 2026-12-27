@@ -1,4 +1,4 @@
-import { animate, useMotionValue, useReducedMotionConfig } from "framer-motion";
+import { animateSingleValue, useMotionValue, useReducedMotionConfig } from "framer-motion";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { SPRINGS } from "../../lib/constants/motion";
 
@@ -128,11 +128,13 @@ export function useColumnSwipe({
             const settle = (to: number, velocity: number, done: () => void) => {
                 const id = ++flight.current;
                 const { reduced: still } = latest.current;
-                void animate(x, to, still ? { duration: 0 } : { ...SPRINGS.GLIDE, velocity: velocity * 1000 }).then(
-                    () => {
-                        if (flight.current === id) done();
-                    },
-                );
+                void animateSingleValue(
+                    x,
+                    to,
+                    still ? { duration: 0 } : { ...SPRINGS.GLIDE, velocity: velocity * 1000 },
+                ).then(() => {
+                    if (flight.current === id) done();
+                });
             };
             const cancel = () => {
                 const g = gesture.current;

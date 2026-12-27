@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { EmptyState } from "../tasks/EmptyState";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { Check, CheckCircle2, ChevronDown, Clock } from "lucide-react";
 import type { Habit } from "@cadence/contracts/habit";
 import { nextOpenTime, routineTimeOn, timeMarksOn, timeProgress } from "@cadence/domain/repeats";
@@ -215,14 +215,14 @@ export function RoutineAgendaList({
                     <AnimatePresence initial={false}>
                         {open.map((item) =>
                             fold ? (
-                                <motion.div
+                                <m.div
                                     key={item.habitId}
                                     exit={{ opacity: 0, height: 0 }}
                                     transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
                                     className="overflow-hidden"
                                 >
                                     {row(item)}
-                                </motion.div>
+                                </m.div>
                             ) : (
                                 row(item)
                             ),

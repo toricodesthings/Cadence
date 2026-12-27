@@ -1,15 +1,18 @@
+import { lazyDialog } from "../shared/lazy-named";
 import { PlainNavCount } from "./PlainNavCount";
-import { EditListDialog } from "../shared/EditListDialog";
 import { Fragment, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { EllipsisVertical, Pencil, Trash2, Users } from "lucide-react";
 import type { Project } from "@cadence/contracts/project";
 import { isOwnList } from "../../hooks/sharing/use-list-access";
-import { ShareListDialog } from "../sharing/ShareListDialog";
 import * as DropdownMenu from "../primitives/DropdownMenu";
 import * as ContextMenu from "../primitives/ContextMenu";
 import { useDeleteProject } from "../../hooks/projects/use-delete-project";
 import { trackUsageEvent } from "../../lib/api/track-event";
+
+const ShareListDialog = lazyDialog(() => import("../sharing/ShareListDialog"), "ShareListDialog");
+
+const EditListDialog = lazyDialog(() => import("../shared/EditListDialog"), "EditListDialog");
 
 interface ProjectLinkProps {
     id: string;

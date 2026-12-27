@@ -7,7 +7,7 @@ import { EmptyState } from "./EmptyState";
 import { ChevronRight, Columns3, EllipsisVertical } from "lucide-react";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { TaskList } from "../tasks/TaskList";
 
 import { useSortSensors } from "../../hooks/ui/use-sort-sensors";
@@ -466,7 +466,7 @@ function SectionTasks({
     subtasks,
 }: SectionTasksProps) {
     return (
-        <motion.div
+        <m.div
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -496,6 +496,6 @@ function SectionTasks({
                     />
                 </div>
             )}
-        </motion.div>
+        </m.div>
     );
 }

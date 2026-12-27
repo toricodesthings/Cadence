@@ -1,7 +1,7 @@
 import { useCopied } from "../../hooks/ui/use-copied";
 import { useState } from "react";
 import { CircleAlert, RotateCcw, Copy, ChevronDown, Send, ImageUp } from "lucide-react";
-import { motion, useReducedMotionConfig } from "framer-motion";
+import { m, useReducedMotionConfig } from "framer-motion";
 import { Button } from "../primitives/Button";
 import type { StreamError } from "../../lib/ai/stream-error";
 import { bubbleIn } from "../../lib/constants/motion";
@@ -39,7 +39,7 @@ export function ChatErrorBubble({
     const copyDetails = () => void copy(errorRef(error));
 
     return (
-        <motion.div {...bubbleIn(reduceMotion)} className="flex items-start gap-2 pl-9" role="alert">
+        <m.div {...bubbleIn(reduceMotion)} className="flex items-start gap-2 pl-9" role="alert">
             <div className="max-w-[80%] rounded-2xl rounded-bl-md border border-feedback-error/20 bg-feedback-error/10 px-3.5 py-2.5">
                 <div className="flex items-start gap-2">
                     <CircleAlert size={14} className="mt-0.5 shrink-0 text-feedback-error" />
@@ -111,6 +111,6 @@ export function ChatErrorBubble({
                     </div>
                 </Reveal>
             </div>
-        </motion.div>
+        </m.div>
     );
 }

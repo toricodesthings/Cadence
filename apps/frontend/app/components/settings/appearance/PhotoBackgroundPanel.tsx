@@ -8,7 +8,7 @@ import { cn } from "../../../lib/utils";
 import * as AlertDialog from "../../primitives/AlertDialog";
 import { Tip } from "../../primitives/Tooltip";
 import { useDeleteBackgroundImage, useBackgroundImageUrl } from "../../../hooks/ui/use-background-image";
-import { blurPixels } from "../../../lib/themes/image-palette";
+import { blurPixels } from "../../../lib/themes/blur-pixels";
 import { RangeSlider } from "./RangeSlider";
 import { toastError } from "../../../lib/utils/error-toast";
 

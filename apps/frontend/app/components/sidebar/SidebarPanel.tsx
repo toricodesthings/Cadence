@@ -21,7 +21,7 @@ import { useTags } from "../../hooks/tags/use-tags";
 import { useTagReorder } from "../../hooks/tags/use-tag-reorder";
 import { useTagFilter } from "../../hooks/tags/use-tag-filter";
 import { useSettings } from "../../hooks/core/use-settings";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { SPRINGS } from "../../lib/constants/motion";
 
 function listsContent({
@@ -248,7 +248,7 @@ export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
                                 onDrop={tagOrder.onDrop}
                             >
                                 {(tagSearch ? filteredTags : tagOrder.ordered).map((tag, index) => (
-                                    <motion.div
+                                    <m.div
                                         key={tag.id}
                                         layout={tagOrder.active ? "position" : false}
                                         transition={SPRINGS.GLIDE}
@@ -270,7 +270,7 @@ export function SidebarPanel({ onSearchOpen }: { onSearchOpen?: () => void }) {
                                             isActive={activeTagId === tag.id}
                                             onClick={() => handleToggleTag(tag.id)}
                                         />
-                                    </motion.div>
+                                    </m.div>
                                 ))}
                             </div>
                             {showCreateTag && (
