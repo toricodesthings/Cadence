@@ -21,13 +21,25 @@ export function Grad({ id, top, base }: { id: string; top: string; base: string 
     );
 }
 
-export function HeightFog({ id, from, to, density }: { id: string; from: number; to: number; density: number }) {
+export function HeightFog({
+    id,
+    tone,
+    from,
+    to,
+    density,
+}: {
+    id: string;
+    tone: string;
+    from: number;
+    to: number;
+    density: number;
+}) {
     return (
         <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1={from} x2="0" y2={to}>
-            <stop offset="0" stopColor="var(--hero-land-haze)" stopOpacity="0" />
-            <stop offset=".32" stopColor="var(--hero-land-haze)" stopOpacity={density * 0.36} />
-            <stop offset=".62" stopColor="var(--hero-land-haze)" stopOpacity={density} />
-            <stop offset="1" stopColor="var(--hero-land-haze)" stopOpacity="0" />
+            <stop offset="0" stopColor={tone} stopOpacity="0" />
+            <stop offset=".32" stopColor={tone} stopOpacity={density * 0.36} />
+            <stop offset=".62" stopColor={tone} stopOpacity={density} />
+            <stop offset="1" stopColor={tone} stopOpacity="0" />
         </linearGradient>
     );
 }
@@ -52,8 +64,8 @@ export function Glow({
 export function AirDefs() {
     return (
         <>
-            <HeightFog id="hl-far-fog" from={118} to={206} density={0.62} />
-            <HeightFog id="hl-mid-fog" from={170} to={240} density={0.34} />
+            <HeightFog id="hl-far-fog" tone="var(--hero-land-haze)" from={118} to={206} density={0.62} />
+            <HeightFog id="hl-mid-fog" tone="var(--hero-land-water)" from={170} to={240} density={0.34} />
             <Glow
                 id="hl-pool"
                 tiers={[

@@ -78,11 +78,7 @@ export function FinaleLandScene() {
                 <defs>
                     <Grad id="fl-far" top="var(--hero-land-far)" base="var(--hero-land-haze)" />
                     <Grad id="fl-mid" top="var(--hero-land-mid)" base="var(--hero-land-far)" />
-                    <Grad
-                        id="fl-lake"
-                        top="color-mix(in srgb, var(--hero-land-haze) 45%, var(--hero-land-far))"
-                        base="var(--color-twilight-void)"
-                    />
+                    <Grad id="fl-lake" top="var(--hero-land-water)" base="var(--color-twilight-void)" />
                     <path id="fl-far-d" d={ridgeFill(FAR)} />
                     <path id="fl-mid-d" d={ridgeFill(MID_W) + ridgeFill(MID_E)} />
                     <radialGradient id="fl-dawn">

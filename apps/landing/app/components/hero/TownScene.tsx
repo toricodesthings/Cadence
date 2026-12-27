@@ -316,7 +316,7 @@ export function TownDefs() {
             />
             <Grad
                 id="hl-lake"
-                top={blend("--hero-land-haze", 40, "--hero-land-far")}
+                top="var(--hero-land-water)"
                 base={blend("--hero-land-far", 26, "--color-twilight-void")}
             />
             <path id="hl-sash" d="M-.62-.8h1.24v1.6h-1.24z" fill="var(--color-twilight-void)" />

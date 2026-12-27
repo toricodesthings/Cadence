@@ -190,12 +190,16 @@
     --hero-moon: color-mix(in srgb, var(--color-twilight-text) 88%, var(--accent-tertiary));
     --hero-moon-halo: color-mix(in srgb, var(--accent-secondary) 40%, var(--color-twilight-text));
     --hero-land-distant: color-mix(in srgb, var(--color-twilight-surface) 80%, var(--color-violet));
-    --hero-land-far: color-mix(in srgb, var(--color-twilight-base) 85%, var(--color-violet));
-    --hero-land-mid: color-mix(in srgb, var(--color-twilight-deep) 88%, var(--color-violet));
+    --hero-land-far: color-mix(in srgb, var(--color-twilight-base) 90%, var(--color-sapphire));
+    --hero-land-mid: color-mix(in srgb, var(--color-twilight-deep) 94%, var(--color-sapphire));
     --hero-land-near: color-mix(in srgb, var(--color-twilight-void) 92%, var(--color-violet));
     --hero-land-haze: color-mix(in srgb, var(--hero-dusk-horizon) 70%, var(--accent-primary) 30%);
     --hero-land-rim: color-mix(in srgb, var(--accent-secondary) 70%, var(--color-twilight-text));
-    --hero-land-water: color-mix(in srgb, var(--hero-land-haze) 45%, var(--hero-land-rim));
+    --hero-land-water: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--hero-land-haze) 34%, var(--hero-land-far)) 90%,
+        var(--accent-secondary)
+    );
     --hero-lamp: color-mix(in srgb, var(--hero-light) 85%, white);
     --hero-hearth: color-mix(in srgb, var(--accent-ember) 48%, var(--hero-lamp));
 }

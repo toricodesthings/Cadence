@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- The landing page valleys now sit in cool shadow, so the lit houses glow warmer and the lake fades softly into the page.
+
 ## [3.2.5] - 2026-12-26
 
 A landing page that opens on a drawing logo over a moonlit valley, with lit houses and flowers that grow around Start free.

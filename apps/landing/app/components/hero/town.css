@@ -7,6 +7,14 @@
     translate: calc(var(--land-shift, 0%) - 50%) 0;
 }
 
+.land-scene::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 9%;
+    background: linear-gradient(to top, var(--color-twilight-void), transparent);
+}
+
 .land-life,
 .land-scene svg {
     position: absolute;
