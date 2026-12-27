@@ -11,8 +11,13 @@
     content: "";
     position: absolute;
     inset: auto 0 0;
-    height: 9%;
-    background: linear-gradient(to top, var(--color-twilight-void), transparent);
+    height: 6%;
+    background: linear-gradient(
+        to top,
+        var(--color-twilight-void),
+        color-mix(in srgb, var(--color-twilight-void) 32%, transparent) 45%,
+        transparent
+    );
 }
 
 .land-life,
