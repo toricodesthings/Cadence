@@ -146,6 +146,28 @@ const POOLS: Puffs = [
     [1500, 934, 210, 26],
     [1720, 924, 170, 28],
 ];
+const SHADOWS: Puffs = [
+    [250, 1000, 150, 22],
+    [500, 986, 110, 16],
+    [748, 936, 90, 13],
+    [1700, 946, 110, 14],
+    [1900, 942, 130, 14],
+];
+const DOORSTEPS: Puffs = [
+    [550, 946, 170, 26],
+    [868, 962, 95, 20],
+    [1072, 962, 95, 20],
+    [1500, 970, 210, 30],
+    [1770, 944, 150, 26],
+];
+const FACADES: Puffs = [
+    [70, 935, 190, 80],
+    [400, 940, 90, 50],
+    [570, 900, 150, 44],
+    [1500, 928, 160, 44],
+    [1740, 885, 120, 56],
+    [1890, 905, 80, 40],
+];
 const HOSHIGAKI: readonly (readonly [number, number])[] = [
     [355, 901],
     [425, 901],
@@ -223,6 +245,8 @@ export function LoadingCityscape() {
                     ))}
                 </g>
 
+                <ellipse className="ls-unlit" cx="980" cy="880" rx="520" ry="110" fill="url(#ls-contact)" />
+
                 <g className="ls-spring">
                     <rect x="0" y="850" width="1920" height="230" fill="var(--loading-sky-horizon)" opacity="0.12" />
                     <ellipse cx="960" cy="900" rx="800" ry="80" fill="var(--loading-sky-horizon)" opacity="0.08" />
@@ -275,6 +299,8 @@ export function LoadingCityscape() {
                     <MistPuffs puffs={POOLS} fill="url(#ls-spill)" />
                 </g>
 
+                <MistPuffs puffs={SHADOWS} fill="url(#ls-contact)" />
+
                 <use href="#ls-water-shape" fill="url(#water-grad)" />
                 <use href="#ls-water-shape" fill="url(#ls-sky-mirror)" />
                 <g mask="url(#ls-reflect-mask)" opacity=".62">
@@ -309,6 +335,18 @@ export function LoadingCityscape() {
                 <path d={PIER_SHADE} fill="url(#ls-pier-shade)" />
                 <path d={TERRACE_SHADE} fill="var(--loading-building-back-top)" opacity=".42" />
                 <use className="ls-warm" href="#ls-terrace-shape" fill="url(#ls-lantern-spill)" />
+
+                <g className="ls-warm">
+                    <MistPuffs puffs={DOORSTEPS} fill="url(#ls-spill)" />
+                </g>
+                <use
+                    href="#ls-waterline"
+                    fill="none"
+                    stroke="var(--ls-lake-far)"
+                    strokeWidth="1.6"
+                    opacity=".7"
+                    mask="url(#ls-water-mask)"
+                />
 
                 <path className="ls-crowns" d={FALLEN_PETALS} fill="var(--ls-sakura-lit)" opacity=".7" />
 
@@ -346,6 +384,10 @@ export function LoadingCityscape() {
                             <use key={`${x}-${y}`} href="#ls-chochin" x={x} y={y} />
                         ))}
                     </g>
+                </g>
+
+                <g className="ls-warm">
+                    <MistPuffs puffs={FACADES} fill="url(#ls-spill)" opacity=".6" />
                 </g>
 
                 <use href="#ls-pier-shape" fill="url(#wood-side)" />

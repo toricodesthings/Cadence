@@ -320,9 +320,9 @@ const Fog = ({ puffs }: { puffs: Puffs }) => (
 );
 
 const SHAFTS: readonly (readonly [x: number, y: number, half: number])[] = [
-    [130, 760, 110],
-    [395, 860, 60],
-    [690, 840, 96],
+    [90, 760, 190],
+    [370, 860, 130],
+    [690, 840, 180],
 ];
 const SHAFT_TIERS = [1, 0.87, 0.74, 0.61, 0.48, 0.35, 0.22].map((k) =>
     SHAFTS.map(([x, y, half]) => `M560,300L${pt(x - half * k, y)}H${n1(x + half * k)}Z`).join(""),

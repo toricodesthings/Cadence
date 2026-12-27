@@ -354,9 +354,15 @@ const WATER: readonly Gradient[] = [
         "",
         "0 var(--ls-ripple) .6, .42 var(--loading-water-top), .66 var(--loading-water-mid), 1 var(--loading-water-deep)",
     ],
-    ["linear", "ls-reflect-fade", vertical("985", "1080"), "#fff", "0 1, .3 .66, .65 .24, 1 0"],
+    ["linear", "ls-reflect-fade", vertical("985", "1080"), "#fff", "0 1, .4 .9, .75 .6, 1 .3"],
     ["linear", "ls-stream-tint", vertical("890", "985"), "var(--loading-mountain-mid)", "0 0, .5 .2, 1 .6"],
-    ["linear", "ls-sky-mirror", vertical("985", "1080"), "var(--loading-sky-horizon)", "0 .3, .55 .4, 1 .06"],
+    [
+        "linear",
+        "ls-sky-mirror",
+        vertical("975", "1080"),
+        "",
+        "0 var(--ls-lake-far) .85, .45 var(--ls-lake-near) .8, 1 var(--ls-lake-near) .55",
+    ],
     [
         "linear",
         "ls-lamp-bars",
@@ -385,7 +391,7 @@ const GLOWS: readonly Gradient[] = [
     bloom("ls-bulb-glow", "var(--loading-flame-core)", "var(--loading-flame-mid)"),
     bloom("ls-window-glow", "var(--loading-window-center)", "var(--loading-window-edge)"),
     ["radial", "ls-ember", {}, "var(--ls-afterglow)", "0 0.42, 0.5 0.14, 1 0"],
-    ["radial", "ls-spill", {}, "var(--loading-flame-edge)", "0 .42, .4 .16, .7 .04, 1 0"],
+    ["radial", "ls-spill", {}, "var(--loading-flame-edge)", "0 .6, .4 .24, .7 .06, 1 0"],
     [
         "radial",
         "ls-lantern-spill",

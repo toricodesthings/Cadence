@@ -73,6 +73,9 @@
 .ls-warm {
     opacity: calc(var(--ls-window-glow-o) * 1.7);
 }
+.ls-unlit {
+    opacity: calc(var(--ls-window-glow-o) * 1.6);
+}
 .ls-fog {
     opacity: var(--ls-fog-o);
 }

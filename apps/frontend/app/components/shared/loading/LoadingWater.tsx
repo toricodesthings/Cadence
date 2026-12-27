@@ -69,14 +69,14 @@ export function LoadingWater() {
                     <g mask="url(#ls-water-mask)">
                         <ellipse cx="1010" cy="990" rx="440" ry="46" fill="url(#ls-ember)" />
                         <g mask="url(#ls-reflect-mask)">
-                            <g opacity=".5">
-                                <g transform="matrix(1 0 0 -.5 0 1452)" opacity=".42">
+                            <g opacity=".85">
+                                <g transform="matrix(1 0 0 -.4 0 1355)" opacity=".5">
                                     <use href="#ls-mid-town" />
                                 </g>
-                                <use href="#ls-hero-town" transform={mirror(985, 1)} />
+                                <use href="#ls-hero-town" transform={mirror(985, 0.6)} />
                             </g>
                         </g>
-                        <use href="#ls-sheen-0" stroke="var(--ls-ripple)" strokeWidth="1.1" opacity=".3" />
+                        <use href="#ls-sheen-0" stroke="var(--ls-ripple)" strokeWidth="1.2" opacity=".6" />
                         <use href="#ls-sheen-1" stroke="var(--loading-water-deep)" strokeWidth="1.6" opacity=".25" />
                         <g className="ls-key ls-key-move">
                             <ellipse cx="560" cy="1030" rx="60" ry="52" fill="url(#ls-key-halo)" />
@@ -90,7 +90,10 @@ export function LoadingWater() {
                         <g className="ls-warm" strokeWidth=".6">
                             <defs>
                                 {BARS.map((d, i) => (
-                                    <path key={d} id={`ls-bars-${i}`} d={d} />
+                                    <g key={d} id={`ls-bars-${i}`}>
+                                        <ellipse cy="9" rx="11" ry="22" fill="url(#ls-spill)" stroke="none" />
+                                        <path d={d} />
+                                    </g>
                                 ))}
                             </defs>
                             <g stroke="url(#ls-lamp-bars)">

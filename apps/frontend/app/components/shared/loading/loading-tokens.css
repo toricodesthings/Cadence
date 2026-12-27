@@ -59,11 +59,14 @@
     --ls-stars-26: none;
     --ls-lantern-opacity: 1;
     --ls-spring-cloud: 0.2;
-    --ls-window-glow-o: 0.4;
+    --ls-window-glow-o: 0.5;
     --ls-fog: color-mix(in srgb, var(--loading-mist) 55%, var(--ls-afterglow));
     --ls-fog-o: 0.75;
     --ls-shaft: var(--loading-rim);
-    --ls-shaft-o: 0.8;
+    --ls-shaft-o: 0.34;
+    --ls-moon-o: 0.82;
+    --ls-lake-far: color-mix(in srgb, var(--loading-sky-horizon) 74%, var(--loading-rim));
+    --ls-lake-near: color-mix(in srgb, var(--loading-sky-zenith) 84%, var(--loading-rim));
 
     --ls-star-cool: #dfe8ff;
     --ls-star-warm: #ffe9c4;
@@ -97,7 +100,7 @@
     --ls-cloud-base: color-mix(in srgb, var(--loading-sky-plum) 55%, var(--loading-sky-glow));
     --ls-cloud-rim: var(--loading-key);
     --ls-lan-glow: color-mix(in srgb, var(--loading-flame-edge) 80%, var(--accent-primary, #ff9d00));
-    --ls-ripple: color-mix(in srgb, var(--loading-water-top) 70%, var(--loading-rim));
+    --ls-ripple: color-mix(in srgb, var(--loading-water-top) 52%, var(--loading-rim));
 
     --ls-aura-a: color-mix(in srgb, var(--accent-primary) 15%, transparent);
     --ls-aura-b: color-mix(in srgb, var(--accent-primary) 5%, transparent);
@@ -156,7 +159,7 @@
     --ls-window-glow-o: 0.6;
     --ls-fog: var(--loading-mist);
     --ls-fog-o: 0.9;
-    --ls-shaft-o: 0.2;
+    --ls-shaft-o: 0.12;
     --ls-rain: #d6d0c4;
     --ls-cloud-o: 0.7;
     --ls-star-cool: var(--loading-star-color);
@@ -206,11 +209,14 @@
     --ls-night: none;
     --ls-lan-opt: none;
     --ls-lantern-opacity: 0.85;
-    --ls-window-glow-o: 0.28;
+    --ls-window-glow-o: 0.36;
+    --ls-lake-far: color-mix(in srgb, var(--loading-water-top) 72%, var(--loading-rim));
+    --ls-lake-near: var(--loading-water-mid);
     --ls-fog: color-mix(in srgb, var(--loading-mist-warm) 70%, var(--loading-key));
     --ls-fog-o: 0.6;
     --ls-shaft: var(--loading-key);
-    --ls-shaft-o: 1;
+    --ls-shaft-o: 0.6;
+    --ls-moon-o: 1;
     --ls-cloud-top: color-mix(in srgb, var(--loading-key) 62%, var(--loading-mist));
     --ls-cloud-base: color-mix(in srgb, var(--loading-sky-mid) 55%, var(--loading-mist-warm));
     --ls-wordmark-halo: color-mix(in srgb, var(--loading-sky-zenith) 36%, transparent);
@@ -259,7 +265,7 @@
     --ls-window-glow-o: 0.55;
     --ls-fog: color-mix(in srgb, var(--loading-mist) 80%, var(--loading-rim));
     --ls-fog-o: 0.6;
-    --ls-shaft-o: 0.6;
+    --ls-shaft-o: 0.26;
     --ls-cloud-o: 0.45;
     --ls-moon-filter: blur(0.8px);
     --ls-snow: #dce8fa;
@@ -289,6 +295,8 @@
     --ls-lantern-opacity: 0.5;
     --ls-spring-cloud: 0.5;
     --ls-window-glow-o: 0.12;
+    --ls-lake-far: color-mix(in srgb, var(--loading-water-top) 66%, var(--loading-rim));
+    --ls-lake-near: var(--loading-water-mid);
     --ls-fog: color-mix(in srgb, var(--loading-mist) 70%, var(--loading-mist-warm));
     --ls-aura-a: color-mix(in srgb, var(--accent-primary) 10%, transparent);
     --ls-aura-b: color-mix(in srgb, var(--accent-primary) 3%, transparent);
@@ -397,6 +405,8 @@
     --loading-water-top: #c8a868;
     --loading-water-mid: #a88850;
     --loading-water-deep: #8a6a38;
+    --ls-lake-far: #b9bda4;
+    --ls-lake-near: #6f8a88;
     --loading-particle-color: #c87030;
     --loading-roof-front-start: #c86028;
     --loading-roof-front-end: #803818;
