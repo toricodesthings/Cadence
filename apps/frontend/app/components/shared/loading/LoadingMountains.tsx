@@ -40,7 +40,9 @@ function faces(points: readonly Pt[], [px, left, right, drop, lean]: Peak, seed:
     }
     const down = trace(spine).replace(/^M[^l]*/, "");
     const side = (from: number, to: number) => every(points, 5).filter(([x]) => x > from && x < to);
+    const terrace = [40, 46, 24, 28, 12].map((w, i): Pt => [spine[5 - i][0] + w, spine[5 - i][1] - 6]);
     return {
+        core: `${trace([...spine, ...terrace])}Z`,
         lit: `${smoothPath([...side(px - left, px), top])}${down}Z`,
         shade: `${smoothPath([...side(px, px + right).reverse(), top])}${down}Z`,
     };
@@ -72,18 +74,11 @@ function ribs(points: readonly Pt[], [px, left, right, drop]: Peak, side: 1 | -1
     return d;
 }
 
-function core([px, , , drop, lean]: Peak, top: number): string {
-    const at = (t: number, w: number): Pt => [px + lean * t + w, top + drop * t];
-    return `${trace([at(0, 0), at(0.3, 12), at(0.36, 26), at(0.62, 24), at(0.7, 48), at(1, 40), at(1, 0)])}Z`;
-}
-
 type Peak = readonly [x: number, left: number, right: number, drop: number, lean: number];
 const allFaces = (points: readonly Pt[], peaks: readonly Peak[], seed: number) =>
     peaks.map((peak, i) => faces(points, peak, seed + i));
 const allRibs = (points: readonly Pt[], peaks: readonly Peak[], side: 1 | -1, seed: number) =>
-    peaks.map((peak, i) => ribs(points, peak, side, seed + i)).join("");
-const cores = (points: readonly Pt[], peaks: readonly Peak[]) =>
-    peaks.map((peak) => core(peak, yAt(points, peak[0]))).join("");
+    peaks.map((peak, i) => ribs(points, peak, side, seed + i));
 
 const DISTANT = crest(
     [
@@ -118,7 +113,6 @@ const DISTANT_PEAKS: readonly Peak[] = [
 ];
 const DISTANT_FACES = allFaces(DISTANT, DISTANT_PEAKS, 31);
 const DISTANT_GULLIES = allRibs(DISTANT, DISTANT_PEAKS, 1, 131);
-const DISTANT_SPURS = allRibs(DISTANT, DISTANT_PEAKS, -1, 231);
 
 const FAR = crest(
     [
@@ -162,7 +156,7 @@ const FAR_PEAKS: readonly Peak[] = [
     [1700, 250, 200, 300, 50],
 ];
 const FAR_FACES = allFaces(FAR, FAR_PEAKS, 41);
-const FAR_GULLIES = allRibs(FAR, FAR_PEAKS, 1, 141) + cores(FAR, FAR_PEAKS);
+const FAR_GULLIES = allRibs(FAR, FAR_PEAKS, 1, 141);
 const FAR_SPURS = allRibs(FAR, FAR_PEAKS, -1, 241);
 
 const MID_FAR = crest(
@@ -255,7 +249,8 @@ const VALLEY_AO = {
     opacity: 0.2,
 };
 
-const facePaths = <K extends "lit" | "shade">(faces: readonly Record<K, string>[], side: K) =>
+const plain = (paths: readonly string[]) => paths.map((d) => <path key={d} d={d} />);
+const facePaths = <K extends "lit" | "shade" | "core">(faces: readonly Record<K, string>[], side: K) =>
     faces.map((f) => <path key={f[side]} d={f[side]} />);
 
 export function LoadingMountains() {
@@ -280,10 +275,9 @@ export function LoadingMountains() {
                         </g>
                         <g fill="url(#ls-face-shade)" opacity=".5">
                             {facePaths(DISTANT_FACES, "shade")}
-                            <path d={DISTANT_GULLIES} />
+                            {plain(DISTANT_GULLIES)}
                         </g>
                         <use className="ls-key" href="#ls-distant-ridge" fill="url(#ls-moonlight)" opacity=".6" />
-                        <path className="ls-key" d={DISTANT_SPURS} fill="var(--loading-rim)" opacity=".06" />
                         <path
                             d={DISTANT_RIM}
                             fill="none"
@@ -315,9 +309,14 @@ export function LoadingMountains() {
                                 <path key={f.shade} d={f.shade} opacity=".4" />
                             ))}
                         </g>
-                        <path d={FAR_GULLIES} fill="url(#ls-strata-shade)" />
-                        <path className="ls-key" d={FAR_SPURS} fill="url(#ls-strata-lit)" />
-                        <use href="#ls-midfar-ridge" {...VALLEY_AO} />
+                        <g fill="url(#ls-strata-shade)">
+                            {plain(FAR_GULLIES)}
+                            {facePaths(FAR_FACES, "core")}
+                        </g>
+                        <g className="ls-key" fill="url(#ls-strata-lit)">
+                            {plain(FAR_SPURS)}
+                        </g>
+                        <use href="#ls-woods" {...VALLEY_AO} strokeWidth="7" strokeLinejoin="round" />
                     </g>
                     <rect y="620" width="1920" height="240" fill="url(#ls-haze-near)" />
                     <g filter="url(#ls-blur-midfar)">

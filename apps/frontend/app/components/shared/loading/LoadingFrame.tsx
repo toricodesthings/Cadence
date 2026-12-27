@@ -170,7 +170,7 @@ function Grass({
                 viewBox="0 0 240 300"
                 style={cssVars({ "--swd": `${blades[0]}s`, "--amp": `${blades[1]}deg`, "--delay": "-1.3s" })}
             >
-                <path d={art.blades} fill="var(--loading-frame)" />
+                <path d={art.blades} fill="color-mix(in srgb, var(--ls-grass) 38%, var(--loading-frame))" />
                 <path d={art.edges} fill="none" stroke="var(--loading-frame-rim)" strokeWidth=".9" opacity=".42" />
             </svg>
             <svg

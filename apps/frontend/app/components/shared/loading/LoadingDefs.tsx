@@ -295,6 +295,7 @@ const SCENERY: readonly Gradient[] = [
     ["linear", "mountain-back-1", vertical("520", "800"), "", "0 var(--loading-mountain-far), 1 var(--ls-far-base)"],
     ["linear", "mountain-back-2", vertical("640", "900"), "", "0 var(--loading-mountain-mid), 1 var(--ls-midfar-base)"],
     ["linear", "mountain-mid", vertical("760", "1060"), "", "0 var(--loading-mountain-near), 1 var(--ls-near-base)"],
+    ["linear", "ls-pier-shade", DOWN, "var(--loading-building-back-top)", "0 .6, .4 .4, 1 0"],
     ["radial", "ls-contact", {}, "var(--loading-building-back-top)", "0 .55, .45 .3, 1 0"],
 ];
 

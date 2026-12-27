@@ -215,7 +215,8 @@ export function LoadingCityscape() {
 
                 <use href="#ls-terrace-shape" fill="url(#ls-ishigaki)" />
                 <path d={TERRACE_CAPS} stroke="var(--loading-rim)" strokeWidth="1" opacity=".3" fill="none" />
-                <path d={TERRACE_SHADE + PIER_SHADE} fill="var(--loading-building-back-top)" opacity=".42" />
+                <path d={PIER_SHADE} fill="url(#ls-pier-shade)" />
+                <path d={TERRACE_SHADE} fill="var(--loading-building-back-top)" opacity=".42" />
 
                 <g id="ls-hero-town">
                     <use href="#building-b" x="0" y="680" transform="scale(1.2) translate(-20, -50)" />
