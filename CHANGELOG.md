@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+A richer loading valley with a sky for every season, and a lighter, sturdier first load.
+
 ### Changed
 
 - The loading screen has more depth: carved mountains, woods that turn with the seasons and a lantern-lit bridge.
