@@ -67,12 +67,15 @@
     --ls-near-base: color-mix(in srgb, var(--loading-mountain-near) 62%, var(--loading-mist-warm));
     --ls-distant-base: color-mix(in srgb, var(--loading-haze-far) 70%, var(--loading-sky-glow));
     --ls-shrine: color-mix(in srgb, var(--loading-haze-far) 72%, var(--loading-mountain-far));
-    --ls-canopy: color-mix(in srgb, var(--loading-foliage-shade) 50%, var(--loading-mountain-mid));
     --ls-crown-lit: color-mix(in srgb, var(--loading-foliage-lit) 45%, var(--loading-foliage-shade));
     --ls-bough-leaf: color-mix(in srgb, var(--loading-foliage-lit) 32%, var(--loading-foliage-shade));
     --ls-bough-lit: color-mix(in srgb, var(--loading-foliage-lit) 56%, var(--loading-foliage-shade));
     --ls-ground: color-mix(in srgb, var(--loading-mountain-near) 78%, var(--loading-building-back-base));
     --ls-stone: color-mix(in srgb, var(--loading-building-back-base) 45%, var(--loading-mountain-near));
+    --ls-wood-rim: color-mix(in srgb, var(--loading-mountain-mid) 86%, var(--loading-rim));
+    --ls-trail: color-mix(in srgb, var(--ls-near-base) 72%, var(--loading-rim));
+    --ls-turf-lit: color-mix(in srgb, var(--ls-near-base) 60%, var(--loading-foliage-lit));
+    --ls-plaster: color-mix(in srgb, var(--loading-building-front-base) 86%, var(--loading-window-center));
     --ls-window-dark: color-mix(in srgb, var(--loading-building-front-top) 70%, var(--loading-sky-mid));
     --ls-persimmon: color-mix(in srgb, var(--loading-foliage-lit) 75%, var(--loading-flame-mid));
     --ls-petal: #f4c2d0;
@@ -244,6 +247,7 @@
     --ls-cloud-o: 0.45;
     --ls-moon-filter: blur(0.8px);
     --ls-snow: #dce8fa;
+    --ls-trail: var(--loading-mountain-mid);
     --ls-fir: color-mix(in srgb, #1e4a3c 70%, var(--loading-mountain-near));
     --ls-fir-lit: color-mix(in srgb, #2f6b52 60%, var(--loading-rim));
     --ls-star-cool: var(--loading-star-color);

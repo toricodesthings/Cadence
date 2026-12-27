@@ -4,6 +4,7 @@ import {
     GINKGO_HALF,
     GINKGO_LEAF,
     GINKGO_VEINS,
+    leafDabs,
     MAPLE_HALF,
     MAPLE_LEAF,
     MAPLE_VEINS,
@@ -12,6 +13,7 @@ import {
     TERRACE_D,
     wallFrame,
     wallShade,
+    wallTexture,
     WATER_D,
     type Roof,
     type Walls,
@@ -107,18 +109,28 @@ function RoofTiles({ of }: { of: Roof }) {
     );
 }
 
-const Timber = ({ walls, posts, rail }: { walls: Walls; posts: readonly number[]; rail: number }) => (
-    <>
-        <path
-            d={wallFrame(walls, posts, rail)}
-            fill="none"
-            stroke="var(--loading-building-front-top)"
-            strokeWidth="2.4"
-            opacity=".5"
-        />
-        <path d={wallShade(walls)} fill="var(--loading-building-back-top)" opacity=".58" />
-    </>
-);
+type TimberProps = { walls: Walls; posts: readonly number[]; rail: number; seed: number; plaster?: boolean };
+
+const Timber = ({ walls, posts, rail, seed, plaster }: TimberProps) => {
+    const { coat, dark, light, seams, grain } = wallTexture(walls, rail, seed, plaster);
+    return (
+        <>
+            {coat && <path d={coat} fill="var(--ls-plaster)" />}
+            <path d={dark} fill="var(--loading-building-front-top)" opacity=".26" />
+            <path d={light} fill="var(--ls-plaster)" opacity=".2" />
+            <path d={seams} fill="none" stroke="var(--loading-building-back-top)" strokeWidth=".9" opacity=".5" />
+            <path d={grain} fill="none" stroke="var(--loading-building-back-top)" strokeWidth=".5" opacity=".38" />
+            <path
+                d={wallFrame(walls, posts, rail)}
+                fill="none"
+                stroke="var(--loading-building-front-top)"
+                strokeWidth="2.6"
+                opacity=".72"
+            />
+            <path d={wallShade(walls)} fill="var(--loading-building-back-top)" opacity=".58" />
+        </>
+    );
+};
 
 const CROWNS = {
     "ls-crown-a": {
@@ -146,6 +158,7 @@ const CROWNS = {
             ],
             73,
         ),
+        leaves: [leafDabs([-4, -30, 60, 30], 38, 1, 81), leafDabs([-8, -36, 48, 24], 30, 0.15, 82)],
     },
     "ls-crown-b": {
         shade: foliage(
@@ -174,6 +187,7 @@ const CROWNS = {
             ],
             76,
         ),
+        leaves: [leafDabs([2, -30, 60, 30], 38, 1, 83), leafDabs([0, -38, 48, 24], 30, 0.15, 84)],
     },
 };
 const TRUNK =
@@ -268,11 +282,14 @@ const SCENERY: readonly Gradient[] = [
         "",
         "0 var(--loading-key), .86 var(--loading-key-edge), .94 var(--loading-key-edge) .55, 1 var(--loading-key-edge) 0",
     ],
+    ["radial", "ls-key-corona", {}, "var(--loading-key)", "0 .5, .56 .42, .7 .16, 1 0"],
+    ["radial", "ls-moon-limb", {}, "var(--loading-sky-zenith)", "0 0, .5 .03, .78 .16, .87 .26, .94 .14, 1 0"],
     ["linear", "ls-column-grad", vertical("985", "1080"), "var(--loading-key-edge)", "0 .35, 1 .12"],
-    ["linear", "ls-face-lit", DOWN, "var(--loading-rim)", "0 .2, .85 0"],
-    ["linear", "ls-face-shade", { x1: "0", y1: "0", x2: ".6", y2: "1" }, "var(--loading-sky-zenith)", "0 .46, .72 0"],
+    ["linear", "ls-face-lit", { x1: "1", y1: "0", x2: ".2", y2: ".8" }, "var(--loading-rim)", "0 .24, .72 0"],
+    ["linear", "ls-face-shade", { x1: "0", y1: "0", x2: ".8", y2: ".9" }, "var(--loading-sky-zenith)", "0 .46, .72 0"],
     ["linear", "ls-strata-shade", DOWN, "var(--loading-mountain-near)", "0 .34, .5 .24, 1 0"],
-    ["linear", "ls-strata-lit", DOWN, "var(--loading-rim)", "0 .16, .8 0"],
+    ["linear", "ls-gully", DOWN, "var(--loading-mountain-near)", "0 .5, .5 .34, 1 0"],
+    ["linear", "ls-gully-lit", DOWN, "var(--loading-rim)", "0 .16, .5 .1, 1 0"],
     ["linear", "ls-snow-face", DOWN, "var(--ls-snow)", "0 .5, .8 0"],
     ["linear", "ls-snow-hill", vertical("670", "860"), "var(--ls-snow)", "0 .2, 1 .04"],
     ["linear", "ls-snow-knoll", vertical("780", "1000"), "var(--ls-snow)", "0 .34, 1 .06"],
@@ -348,7 +365,13 @@ const GLOWS: readonly Gradient[] = [
 
 const CLOUDS: readonly Gradient[] = [
     ["linear", "ls-overcast", vertical("0", "470"), "var(--ls-cloud-top)", "0 .9, .5 .5, 1 0"],
-    ["linear", "ls-cloud-grad", DOWN, "", "0 var(--ls-cloud-top), .35 var(--ls-cloud-top), 1 var(--ls-cloud-base)"],
+    [
+        "linear",
+        "ls-cloud-grad",
+        DOWN,
+        "",
+        "0 var(--ls-cloud-top), .4 var(--ls-cloud-top), .78 var(--ls-cloud-base) .8, 1 var(--ls-cloud-base) 0",
+    ],
     ["linear", "ls-cloud-edge", DOWN, "var(--ls-cloud-rim)", "0 .85, .45 .2, .75 0"],
 ];
 
@@ -449,9 +472,6 @@ export function LoadingDefs() {
             {CLOUDS.map(gradient)}
 
             {blur("ls-blur-far", 5)}
-            {blur("ls-blur-distant", 2.6)}
-            {blur("ls-blur-ridge", 1.2)}
-            {blur("ls-blur-midfar", 0.7)}
             {blur("ls-blur-frame", 1.5)}
             {blur("ls-blur-grass", 1)}
             {blur("ls-blur-plume", 1.6)}
@@ -532,6 +552,7 @@ export function LoadingDefs() {
                     walls={{ left: 0, right: 80, top: 0, foot: 90, side: [50, -25], overhang: 14 }}
                     posts={[38]}
                     rail={72}
+                    seed={11}
                 />
                 <polygon points="-10,-10 90,-10 140,-35 40,-35" fill="var(--loading-building-front-top)" />
                 <path d="M -15,-5 Q 40,15 95,-5 L 75,-40 Q 40,-30 5,-40 Z" fill="url(#roof-front)" />
@@ -545,6 +566,7 @@ export function LoadingDefs() {
                     walls={{ left: 0, right: 150, top: 100, foot: 220, side: [80, -40], overhang: 24 }}
                     posts={[50, 95]}
                     rail={184}
+                    seed={12}
                 />
                 <path d="M -25,100 Q 75,130 175,100 L 140,40 Q 75,50 10,40 Z" fill="url(#roof-front)" />
                 <path d="M 175,100 L 260,60 L 225,0 L 140,40 Z" fill="url(#roof-side)" />
@@ -554,7 +576,9 @@ export function LoadingDefs() {
                 <Timber
                     walls={{ left: 20, right: 130, top: -20, foot: 80, side: [60, -30], overhang: 17 }}
                     posts={[68]}
-                    rail={62}
+                    rail={56}
+                    seed={13}
+                    plaster
                 />
                 <polygon points="10,80 140,80 140,90 10,90" fill="url(#wood-front)" />
                 <polygon points="140,80 200,50 200,60 140,90" fill="url(#wood-side)" />
@@ -568,7 +592,9 @@ export function LoadingDefs() {
                 <Timber
                     walls={{ left: 0, right: 200, top: 0, foot: 60, side: [60, -30], overhang: 11 }}
                     posts={[48, 88, 128, 168]}
-                    rail={50}
+                    rail={47}
+                    seed={14}
+                    plaster
                 />
                 <path d="M -20,0 Q 100,20 220,0 L 180,-60 Q 100,-45 20,-60 Z" fill="url(#roof-front)" />
                 <path d="M 220,0 L 290,-35 L 250,-90 L 180,-60 Z" fill="url(#roof-side)" />
@@ -677,12 +703,14 @@ export function LoadingDefs() {
                 </g>
             </g>
 
-            {Object.entries(CROWNS).map(([id, { shade, body, lit }]) => (
+            {Object.entries(CROWNS).map(([id, { shade, body, lit, leaves }]) => (
                 <g key={id} id={id}>
-                    <path d={shade} transform="translate(-1.8 -1.8)" fill="var(--loading-rim)" opacity=".28" />
+                    <path d={shade} transform="translate(-1 -1.2)" fill="var(--loading-rim)" opacity=".2" />
                     <path d={shade} fill="var(--ls-leaf-shade, var(--loading-foliage-shade))" />
                     <path d={body} fill="var(--ls-leaf-body, var(--ls-crown-lit))" />
                     <path d={lit} fill="var(--ls-leaf-lit, var(--ls-bough-lit))" />
+                    <path d={leaves[0]} fill="var(--ls-leaf-shade, var(--loading-foliage-shade))" />
+                    <path d={leaves[1]} fill="var(--ls-leaf-lit, var(--ls-bough-lit))" />
                 </g>
             ))}
             <path id="ls-trunk" d={TRUNK} fill="var(--loading-foliage-shade)" />

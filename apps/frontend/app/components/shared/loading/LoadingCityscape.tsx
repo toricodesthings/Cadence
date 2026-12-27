@@ -3,6 +3,12 @@ import {
     ground,
     MAPLE_LEAF,
     n1,
+    num,
+    pair,
+    pt,
+    risingEdges,
+    rng,
+    trace,
     PIER_EDGES,
     PIER_PLANKS,
     PIER_SHADE,
@@ -40,6 +46,60 @@ const MID_KEYS: readonly Pt[] = [
 ];
 const MID = smoothThrough(MID_KEYS, 8);
 
+const TRAIL_LINE: readonly Pt[] = smoothThrough(
+    [
+        [1030, 1000],
+        [1088, 966],
+        [1120, 940],
+        [1078, 918],
+        [1096, 896],
+        [1168, 880],
+        [1196, 860],
+        [1160, 840],
+        [1152, 822],
+        [1184, 804],
+        [1190, 787],
+    ],
+    5,
+);
+const trailWidth = (y: number) => 2.5 + ((y - 787) / 213) * 13;
+const TRAIL = `${trace([
+    ...TRAIL_LINE.map(([x, y]): Pt => [x - trailWidth(y), y]),
+    ...[...TRAIL_LINE].reverse().map(([x, y]): Pt => [x + trailWidth(y), y + 1]),
+])}Z`;
+
+const KNOLL_RIM = risingEdges(MID.filter(([x]) => x > 640 && x < 1190));
+const KNOLL = (() => {
+    const rand = rng(61);
+    const onTrail = (x: number, y: number) =>
+        TRAIL_LINE.some(([tx, ty]) => Math.abs(ty - y) < 9 && Math.abs(tx - x) < trailWidth(y) + 5);
+    const inside = (x: number, y: number) => y > yAt(MID, x) + 4 && y < 985 && !onTrail(x, y);
+    const grass = ["", "", ""];
+    let [swales, steps] = ["", ""];
+    const tuft = (x: number, y: number, h: number) => {
+        const [w, a, b] = [h * 0.3, h * (0.7 + rand() * 0.4), h * (0.8 + rand() * 0.5)].map(Math.round);
+        return `M${pair(Math.round(x), Math.round(y))}l${pair(-w, -a)} ${pair(w + 1, a)} ${pair(1, -b)} ${pair(1, b)} ${pair(w + 1, 1 - a)} ${pair(-w, a)}Z`;
+    };
+    for (let i = 0; i < 95; i++) {
+        const x = 650 + rand() * 760;
+        const y = yAt(MID, x) + 6 + rand() * (975 - yAt(MID, x));
+        if (inside(x, y)) grass[i % 2] += tuft(x, y, 4 + Math.max(0, y - 800) / 32 + rand() * 3);
+    }
+    for (let x = 660; x < 1410; x += 6 + rand() * 15) grass[2] += tuft(x, yAt(MID, x) + 2, 5 + rand() * 4);
+    for (let i = 0; i < 26; i++) {
+        const x = 700 + rand() * 660;
+        const y = yAt(MID, x) + 10 + rand() * 130;
+        const w = 34 + rand() * 60;
+        const tilt = (yAt(MID, x + w) - yAt(MID, x)) * 0.35;
+        if (inside(x, y) && inside(x + w, y + tilt))
+            swales += `M${pt(x, y)}q${pair(w * 0.45, tilt * 0.3 - 5)} ${pair(w, tilt)}q${pair(-w * 0.5, 5 - tilt * 0.2)} ${pair(-w, -tilt)}Z`;
+    }
+    TRAIL_LINE.forEach(([x, y], i) => {
+        if (i % 2) steps += `M${pt(x - trailWidth(y), y)}h${num(trailWidth(y) * 2)}`;
+    });
+    return { grass, swales, steps };
+})();
+
 const MAPLES: readonly (readonly [x: number, scale: number, flip: boolean])[] = [
     [1012, 0.4, true],
     [1058, 0.58, false],
@@ -69,6 +129,21 @@ const SAKURA = cssVars({
     "--ls-leaf-lit": "var(--ls-sakura-lit)",
 });
 const crown = (flip: boolean) => (flip ? "#ls-crown-b" : "#ls-crown-a");
+const SCRUB: readonly (readonly [x: number, y: number, size: number])[] = [
+    [735, 1000, 0.3],
+    [822, 953, 0.24],
+    [858, 930, 0.18],
+    [936, 879, 0.22],
+    [1030, 827, 0.26],
+    [1092, 806, 0.2],
+    [1226, 806, 0.22],
+    [1268, 830, 0.28],
+    [1306, 872, 0.24],
+    [1008, 912, 0.16],
+    [1106, 854, 0.17],
+    [1230, 868, 0.2],
+    [1352, 940, 0.26],
+];
 const FALLEN_PETALS =
     "M1092,872l5,-1.6l-1,3.4ZM1118,880l4.6,1l-3,2.4ZM1060,884l4,-2.4l.6,3.4ZM1140,866l4.4,.4l-2.4,2.8ZM1104,896l4.6,-1l-1.6,3.2Z";
 
@@ -126,18 +201,26 @@ export function LoadingCityscape() {
                     ))}
                 </g>
                 <use href="#ls-knoll" fill="url(#mountain-mid)" />
-                <use
-                    href="#ls-knoll"
-                    fill="none"
-                    stroke="var(--ls-near-base)"
-                    strokeWidth="10"
-                    opacity=".35"
-                    filter="url(#ls-blur-ridge)"
-                />
                 <use className="ls-key" href="#ls-knoll" fill="url(#ls-moonlight)" opacity=".55" />
                 <use href="#ls-knoll" fill="url(#ls-town-bounce)" />
                 <use className="ls-winter" href="#ls-knoll" fill="url(#ls-snow-knoll)" />
                 <use href="#ls-knoll" fill="url(#ls-lee)" />
+                <path d={KNOLL.swales} fill="var(--loading-mountain-near)" opacity=".3" />
+                <path d={TRAIL} fill="var(--ls-trail)" opacity=".55" />
+                <path d={KNOLL.steps} stroke="var(--loading-mountain-near)" strokeWidth="1.2" opacity=".6" />
+                <path d={KNOLL.grass[0]} fill="var(--loading-mountain-near)" opacity=".5" />
+                <path d={KNOLL.grass[1]} fill="var(--ls-turf-lit)" opacity=".5" />
+                <path d={KNOLL.grass[2]} fill="var(--loading-mountain-near)" />
+                <path d={KNOLL_RIM} fill="none" stroke="var(--loading-rim)" strokeWidth="1.2" opacity=".22" />
+                <g className="ls-crowns">
+                    {SCRUB.map(([x, y, size], i) => (
+                        <use
+                            key={x}
+                            href={crown(i % 2 === 0)}
+                            transform={`translate(${x} ${y}) scale(${size} ${n1(size * 70) / 100})`}
+                        />
+                    ))}
+                </g>
                 <g className="ls-crowns">
                     <g fill="url(#ls-contact)">
                         {SLOPE_MAPLES.map(([x, y, sc]) => (
@@ -168,7 +251,7 @@ export function LoadingCityscape() {
                     </g>
                 </g>
 
-                <g fill="var(--ls-ground)" filter="url(#ls-blur-midfar)">
+                <g fill="var(--ls-ground)">
                     <path d="M-20,922 Q150,914 330,926 T700,934 C770,938 800,982 880,995 L-20,995 Z" />
                     <path d="M1150,995 C1230,988 1255,936 1330,930 Q1500,918 1700,928 T1940,924 L1940,995 Z" />
                 </g>

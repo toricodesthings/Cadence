@@ -30,23 +30,15 @@ export function placeShape(shape: string, cx: number, cy: number, scale: number,
 
 export function cloud(cx: number, base: number, w: number, h: number, seed: number): string {
     const rand = rng(seed);
-    const left = cx - w / 2;
-    let d = `M${pt(left, base)}A${n1(w / 2)},${n1(h * 0.35)} 0 0,1 ${pt(left + w, base)}Z`;
-    const n = Math.max(4, Math.round(w / (h * 0.55)));
-    const rEnd = h * 0.36;
-    for (let i = 0; i < n; i++) {
-        const t = i / (n - 1);
-        const swell = 1 - Math.abs(t - 0.5) * 2;
-        const r = rEnd + h * 0.26 * swell * (0.8 + rand() * 0.4);
-        const x = left + 0.8 * rEnd + (w - 1.6 * rEnd) * t + (rand() - 0.5) * h * 0.12;
-        d += `M${pt(x - 0.8 * r, base)}A${n1(r)},${n1(r)} 0 1,1 ${pt(x + 0.8 * r, base)}Z`;
-    }
-    const crowns = 2 + Math.floor(rand() * 2);
-    for (let k = 0; k < crowns; k++) {
-        const x = cx + (k - (crowns - 1) / 2) * h * 0.5 + (rand() - 0.5) * h * 0.15;
-        const y = base - h * (0.78 + rand() * 0.08);
-        const r = h * (0.28 + rand() * 0.08);
-        d += `M${pt(x - r, y)}a${n1(r)},${n1(r)} 0 1,1 ${n1(2 * r)},0a${n1(r)},${n1(r)} 0 1,1 ${n1(-2 * r)},0`;
+    const peak = 0.34 + rand() * 0.32;
+    const puff = (x: number, y: number, rx: number, ry: number) =>
+        `M${pt(x - rx, y)}a${n1(rx)},${n1(ry)} 0 1,1 ${n1(2 * rx)},0a${n1(rx)},${n1(ry)} 0 1,1 ${n1(-2 * rx)},0`;
+    let d = puff(cx, base - h * 0.12, w / 2, h * 0.13);
+    for (let t = 0.07; t < 0.93; t += 0.035 + rand() * 0.05) {
+        const swell = 1 - Math.abs(t - peak) / Math.max(peak, 1 - peak);
+        const r = h * (0.1 + swell * swell * (0.16 + rand() * 0.2));
+        const y = base - h * (0.14 + swell * swell * (0.2 + rand() * 0.28));
+        d += puff(cx + (t - 0.5) * w, y, r * (1.15 + rand() * 0.5), r);
     }
     return d;
 }
@@ -88,6 +80,59 @@ export function wallShade({ left, right, top, foot, side: [run, rise], overhang 
     );
 }
 
+type OnWall = (x: number, y: number) => string;
+type WallInk = { dark: string; light: string; seams: string; grain: string };
+
+function boards(
+    ink: WallInk,
+    at: OnWall,
+    [left, right, top, foot]: readonly number[],
+    pitch: number,
+    rand: () => number,
+) {
+    for (let x = left; x < right - 2;) {
+        const next = Math.min(right, x + pitch * (0.8 + rand() * 0.5));
+        const board = `M${at(x, top)}L${at(next, top)}L${at(next, foot)}L${at(x, foot)}Z`;
+        const tone = rand();
+        if (tone < 0.3) ink.dark += board;
+        else if (tone > 0.72) ink.light += board;
+        const middle = x + (next - x) * (0.3 + rand() * 0.4);
+        const start = top + rand() * (foot - top) * 0.7;
+        ink.grain += `M${at(middle, start)}L${at(middle + 0.4, Math.min(foot, start + 6 + rand() * 22))}`;
+        const joint = top + (foot - top) * (0.25 + rand() * 0.6);
+        ink.seams += `M${at(next, top)}L${at(next, foot)}`;
+        if (rand() < 0.35) ink.seams += `M${at(x, joint)}L${at(next, joint)}`;
+        x = next;
+    }
+}
+
+function weathering(ink: WallInk, at: OnWall, [left, right, top, foot]: readonly number[], rand: () => number) {
+    for (let i = 0; i < (right - left) / 18; i++) {
+        const x = left + rand() * (right - left - 14);
+        const y = top + 8 + rand() * (foot - top - 14);
+        if (i % 2)
+            ink.dark += `M${at(x, y)}L${at(x + 5, y - 2)}L${at(x + 9 + rand() * 5, y + 1)}L${at(x + 8, y + 4)}L${at(x + 2, y + 5)}Z`;
+        else ink.grain += `M${at(x, y)}l${pair(2, 3)} ${pair(-1, 3)} ${pair(2.5, 4)}`;
+    }
+}
+
+export function wallTexture(
+    { left, right, top, foot, side: [run, rise] }: Walls,
+    rail: number,
+    seed: number,
+    plaster = false,
+) {
+    const rand = rng(seed);
+    const ink: WallInk = { dark: "", light: "", seams: "", grain: "" };
+    const width = right - left;
+    const onSide: OnWall = (x, y) => pt(right + ((x - left) / width) * run, y + ((x - left) / width) * rise);
+    const area = [left, right, plaster ? rail : top, foot];
+    boards(ink, pt, area, 7.5, rand);
+    boards(ink, onSide, plaster ? [left, right, top, foot] : area, (width / run) * 6, rand);
+    if (plaster) weathering(ink, pt, [left, right, top, rail], rand);
+    return { ...ink, coat: plaster ? `M${left},${top}H${right}V${rail}H${left}Z` : "" };
+}
+
 export function wallFrame(
     { left, right, top, foot, side: [run, rise] }: Walls,
     posts: readonly number[],
@@ -116,6 +161,24 @@ export function foliage(clumps: readonly Clump[], seed: number): string {
             return `M${pair(...ring[0])}${arcs.join("")}Z`;
         })
         .join("");
+}
+
+export function leafDabs(
+    [cx, cy, rx, ry]: readonly [number, number, number, number],
+    n: number,
+    inner: number,
+    seed: number,
+) {
+    const rand = rng(seed);
+    let d = "";
+    for (let i = 0; i < n; i++) {
+        const a = rand() * TAU;
+        const reach = inner + (1 - inner) * Math.sqrt(rand()) + (rand() - 0.5) * 0.1;
+        const w = Math.round(3 + rand() * 4);
+        const [x, y] = [cx + rx * reach * cosR(a), cy + ry * reach * sinR(a)].map(Math.round);
+        d += `M${pair(x, y)}q${pair(w / 2, rand() < 0.5 ? -3 : -4)} ${w} ${rand() < 0.5 ? 0 : 1}Z`;
+    }
+    return d;
 }
 
 export const MAPLE_HALF = "M0,-10L1.6,-5.2L4.4,-6.8L4,-3L8,-5L6.4,-0.8L9.2,2.6L4.6,2.4L4.2,5.6L1,3.6L0.4,4L0,4Z";

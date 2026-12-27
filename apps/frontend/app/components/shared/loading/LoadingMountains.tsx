@@ -1,22 +1,13 @@
 import { MistPuffs } from "./MistPuffs";
-import {
-    cssVars,
-    folds,
-    ground,
-    n1,
-    pair,
-    pt,
-    risingEdges,
-    rng,
-    smoothPath,
-    smoothThrough,
-    trace,
-    yAt,
-    type Pt,
-} from "./loading-geometry";
+import { cssVars, n1, pair, pt, rng, smoothPath, smoothThrough, trace, yAt, type Pt } from "./loading-geometry";
 
 const every = (points: readonly Pt[], stride: number) => points.filter((_, i) => i % stride === 0);
-const ridge = (points: readonly Pt[]) => ground(every(points, 5));
+
+function ridge(points: readonly Pt[], crag: number, seed: number): string {
+    const rand = rng(seed);
+    const steep = (x: number) => 0.35 + Math.min(1, Math.abs(yAt(points, x + 12) - yAt(points, x - 12)) / 14);
+    return `${trace(every(points, 2).map(([x, y]) => [x, y + (rand() - 0.5) * crag * steep(x)]))}L1920,1080H0Z`;
+}
 
 function crest(keys: readonly Pt[], seed: number, rough: number): Pt[] {
     const rand = rng(seed);
@@ -48,28 +39,26 @@ function faces(points: readonly Pt[], [px, left, right, drop, lean]: Peak, seed:
     };
 }
 
-function ribs(points: readonly Pt[], [px, left, right, drop]: Peak, side: 1 | -1, seed: number): string {
+type Wear = { gap: number; size: number; floor: number };
+
+function gullies(points: readonly Pt[], { gap, size, floor }: Wear, seed: number): string {
     const rand = rng(seed);
-    const reach = side === 1 ? left : right;
     let d = "";
-    for (let u = side === 1 ? 0.12 : 0.24; u < 0.9; u += 0.2 + rand() * 0.14) {
-        const x = px - side * reach * u;
-        const y = yAt(points, x) + 3 + rand() * 12;
-        const fall = drop * (0.8 - u * 0.35) * (0.7 + rand() * 0.5);
-        const splay = -side * fall * (0.1 + u * 0.55);
-        const spread = 16 + rand() * 26;
-        const spine: Pt[] = [[x, y]];
-        for (let k = 1; k <= 6; k++) {
-            const t = k / 6;
-            spine.push([x + splay * t + (k % 2 ? 1 : -1) * (2 + rand() * 6) * (0.3 + t), y + fall * t]);
-        }
-        const foot = side * spread;
-        const back: Pt[] = [
-            [x + splay * 0.85 + foot, y + fall * 0.8],
-            [x + splay * 0.55 + foot * 0.42, y + fall * 0.56],
-            [x + splay * 0.4 + foot * 0.5, y + fall * 0.4],
-        ];
-        d += `${trace([...spine, ...back])}Z`;
+    for (let from = 6; from < 1914; from += gap * (0.4 + rand() * 1.2)) {
+        const crestY = yAt(points, from);
+        const slope = (yAt(points, from + 26) - yAt(points, from - 26)) / 52;
+        const room = floor - crestY;
+        const start = crestY + 1 + (rand() < 0.5 ? 0 : rand() * room * 0.5);
+        const fall = room * (0.2 + rand() * 0.55) * Math.min(1, 0.2 + Math.abs(slope) * 1.4);
+        if (fall < 9) continue;
+        const width = size * (0.5 + rand() * 0.8) * (slope > 0 ? 1.25 : 0.8);
+        let x = from + slope * 0.6 * (start - crestY);
+        const spine = [0, 0.2, 0.42, 0.7, 1].map((t, i): Pt => {
+            x += i ? slope * 0.13 * fall + (rand() - 0.5) * width : 0;
+            return [Math.round(x), Math.round(start + fall * t)];
+        });
+        const [, a, b, c] = spine;
+        d += `${trace([...spine, [c[0] + Math.round(width * 0.7), c[1]], [b[0] + Math.round(width), b[1] + 2], [a[0] + Math.round(width * 0.4), a[1]]])}Z`;
     }
     return d;
 }
@@ -77,8 +66,6 @@ function ribs(points: readonly Pt[], [px, left, right, drop]: Peak, side: 1 | -1
 type Peak = readonly [x: number, left: number, right: number, drop: number, lean: number];
 const allFaces = (points: readonly Pt[], peaks: readonly Peak[], seed: number) =>
     peaks.map((peak, i) => faces(points, peak, seed + i));
-const allRibs = (points: readonly Pt[], peaks: readonly Peak[], side: 1 | -1, seed: number) =>
-    peaks.map((peak, i) => ribs(points, peak, side, seed + i));
 
 const DISTANT = crest(
     [
@@ -105,14 +92,13 @@ const DISTANT = crest(
     17,
     5,
 );
-const DISTANT_RIM = risingEdges(every(DISTANT, 5));
 const DISTANT_PEAKS: readonly Peak[] = [
     [420, 96, 110, 100, 16],
     [1090, 96, 110, 90, 14],
     [1760, 120, 120, 70, 14],
 ];
 const DISTANT_FACES = allFaces(DISTANT, DISTANT_PEAKS, 31);
-const DISTANT_GULLIES = allRibs(DISTANT, DISTANT_PEAKS, 1, 131);
+const DISTANT_WEAR = gullies(DISTANT, { gap: 15, size: 4, floor: 740 }, 131);
 
 const FAR = crest(
     [
@@ -156,8 +142,8 @@ const FAR_PEAKS: readonly Peak[] = [
     [1700, 250, 200, 300, 50],
 ];
 const FAR_FACES = allFaces(FAR, FAR_PEAKS, 41);
-const FAR_GULLIES = allRibs(FAR, FAR_PEAKS, 1, 141);
-const FAR_SPURS = allRibs(FAR, FAR_PEAKS, -1, 241);
+const FAR_WEAR =
+    gullies(FAR, { gap: 34, size: 13, floor: 800 }, 141) + gullies(FAR, { gap: 13, size: 5, floor: 790 }, 241);
 
 const MID_FAR = crest(
     [
@@ -218,23 +204,18 @@ function treeline(from: number, to: number, drop: number, size: number, pines: n
         x = n1(x + w);
         y = next;
     }
-    return { d, start: pt(from, at(from)), end: x };
+    return { d, start: pt(from, at(from)) };
 }
 
 const WOODS = (() => {
-    const line = treeline(-10, 1930, 2, 12, 0.26, 29);
-    const rand = rng(31);
-    let groves = "";
-    for (let g = 0; g < 38; g++) {
-        const x = Math.round(g * 51 + rand() * 40);
-        const drop = 12 + rand() * 58;
-        const { d, start, end } = treeline(x, x + 14 + rand() * 38, drop, 10 + drop * 0.07, 0.3, 300 + g);
-        groves += `M${start}${d}q${pair((x - end) / 2, 3)} ${pair(x - end, yAt(MID_FAR, x) - yAt(MID_FAR, end))}Z`;
-    }
-    return { line: `M-10,820V${line.start.split(",")[1]}${line.d}V820Z`, groves };
+    const { d, start } = treeline(-10, 1930, 2, 12, 0.26, 29);
+    return `M-10,1080V${start.split(",")[1]}${d}V1080Z`;
 })();
-const MID_FAR_FOLDS = folds(every(MID_FAR, 5), 105, 66, 1, 37, 900);
-
+const WOOD_ROWS = [
+    "translate(-70 17) scale(1.05 1)",
+    "translate(-20 38) scale(1.03 1)",
+    "translate(-120 64) scale(1.1 1)",
+];
 const MIST_PUFFS: readonly (readonly [number, number, number, number])[] = [
     [240, 62, 340, 28],
     [760, 70, 360, 32],
@@ -242,14 +223,28 @@ const MIST_PUFFS: readonly (readonly [number, number, number, number])[] = [
     [1720, 60, 320, 26],
 ];
 
-const VALLEY_AO = {
-    fill: "none",
-    stroke: "var(--loading-mountain-near)",
-    strokeWidth: 14,
-    opacity: 0.2,
-};
-
-const plain = (paths: readonly string[]) => paths.map((d) => <path key={d} d={d} />);
+const Contact = ({ href }: { href: string }) => (
+    <g fill="var(--loading-mountain-near)">
+        {[-13, -7, -3].map((y) => (
+            <use key={y} href={href} y={y} opacity=".07" />
+        ))}
+    </g>
+);
+const WoodRow = ({ transform }: { transform?: string }) => (
+    <g transform={transform}>
+        <use href="#ls-woods" x="-1.2" y="-.8" fill="var(--ls-wood-rim)" />
+        <use href="#ls-woods" fill="url(#mountain-back-2)" />
+    </g>
+);
+const Wear = ({ id, d }: { id: string; d: string }) => (
+    <>
+        <defs>
+            <path id={id} d={d} />
+        </defs>
+        <use href={`#${id}`} fill="url(#ls-gully)" />
+        <use className="ls-key" href={`#${id}`} x="-2.2" y="-.6" fill="url(#ls-gully-lit)" />
+    </>
+);
 const facePaths = <K extends "lit" | "shade" | "core">(faces: readonly Record<K, string>[], side: K) =>
     faces.map((f) => <path key={f[side]} d={f[side]} />);
 
@@ -259,80 +254,66 @@ export function LoadingMountains() {
             <div className="ls-layer ls-par ls-par-far">
                 <svg className="ls-layer" viewBox="0 0 1920 1080">
                     <defs>
-                        <path id="ls-distant-ridge" d={ridge(DISTANT)} />
-                        <path id="ls-far-ridge" d={ridge(FAR)} />
-                        <path id="ls-midfar-ridge" d={ridge(MID_FAR)} />
-                        <path id="ls-woods" d={WOODS.line} />
-                        <path id="ls-groves" d={WOODS.groves} />
+                        <path id="ls-distant-ridge" d={ridge(DISTANT, 3, 51)} />
+                        <path id="ls-far-ridge" d={ridge(FAR, 5, 52)} />
+                        <path id="ls-midfar-ridge" d={ridge(MID_FAR, 0, 53)} />
+                        <path id="ls-woods" d={WOODS} />
+                        <clipPath id="ls-far-clip">
+                            <use href="#ls-far-ridge" />
+                        </clipPath>
                         <clipPath id="ls-distant-clip">
                             <use href="#ls-distant-ridge" />
                         </clipPath>
                     </defs>
-                    <g filter="url(#ls-blur-distant)">
-                        <use href="#ls-distant-ridge" fill="url(#ls-distant)" />
-                        <g className="ls-key" fill="url(#ls-face-lit)" opacity=".6">
+                    <use href="#ls-distant-ridge" fill="url(#ls-distant)" />
+                    <g clipPath="url(#ls-distant-clip)">
+                        <g className="ls-key" fill="url(#ls-face-lit)" opacity=".7">
                             {facePaths(DISTANT_FACES, "lit")}
                         </g>
-                        <g fill="url(#ls-face-shade)" opacity=".5">
+                        <g fill="url(#ls-face-shade)" opacity=".6">
                             {facePaths(DISTANT_FACES, "shade")}
-                            {plain(DISTANT_GULLIES)}
                         </g>
-                        <use className="ls-key" href="#ls-distant-ridge" fill="url(#ls-moonlight)" opacity=".6" />
-                        <path
-                            d={DISTANT_RIM}
-                            fill="none"
-                            stroke="var(--loading-rim)"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            opacity=".16"
-                        />
-                        <g clipPath="url(#ls-distant-clip)">
-                            <use href="#ls-far-ridge" {...VALLEY_AO} />
+                        <g opacity=".6">
+                            <Wear id="ls-distant-wear" d={DISTANT_WEAR} />
                         </g>
+                        <Contact href="#ls-far-ridge" />
                     </g>
+                    <use className="ls-key" href="#ls-distant-ridge" fill="url(#ls-moonlight)" opacity=".6" />
                     <g transform={`translate(420 ${n1(yAt(DISTANT, 420) + 1)})`}>
                         <path d={SHRINE} fill="var(--ls-shrine)" />
                         <circle cy="-9" r="7" fill="url(#ls-bulb-glow)" />
                         <circle cy="-9" r="1.4" fill="var(--loading-flame-mid)" />
                     </g>
                     <rect y="540" width="1920" height="260" fill="url(#ls-haze-far)" />
-                    <g filter="url(#ls-blur-ridge)">
-                        <use href="#ls-far-ridge" fill="url(#mountain-back-1)" />
+                    <use href="#ls-far-ridge" fill="url(#mountain-back-1)" />
+                    <g clipPath="url(#ls-far-clip)">
                         <g fill="url(#ls-face-shade)">{facePaths(FAR_FACES, "shade")}</g>
                         <g className="ls-key" fill="url(#ls-face-lit)">
                             {facePaths(FAR_FACES, "lit")}
                         </g>
-                        <use className="ls-key" href="#ls-far-ridge" fill="url(#ls-moonlight)" opacity=".8" />
                         <g className="ls-winter" fill="url(#ls-snow-face)">
                             {facePaths(FAR_FACES, "lit")}
                             {FAR_FACES.map((f) => (
                                 <path key={f.shade} d={f.shade} opacity=".4" />
                             ))}
                         </g>
-                        <g fill="url(#ls-strata-shade)">
-                            {plain(FAR_GULLIES)}
-                            {facePaths(FAR_FACES, "core")}
-                        </g>
-                        <g className="ls-key" fill="url(#ls-strata-lit)">
-                            {plain(FAR_SPURS)}
-                        </g>
-                        <use href="#ls-woods" {...VALLEY_AO} strokeWidth="7" strokeLinejoin="round" />
+                        <g fill="url(#ls-strata-shade)">{facePaths(FAR_FACES, "core")}</g>
+                        <Wear id="ls-far-wear" d={FAR_WEAR} />
                     </g>
+                    <use className="ls-key" href="#ls-far-ridge" fill="url(#ls-moonlight)" opacity=".8" />
+                    <Contact href="#ls-woods" />
                     <rect y="620" width="1920" height="240" fill="url(#ls-haze-near)" />
-                    <g filter="url(#ls-blur-midfar)">
-                        <g className="ls-crowns">
-                            <use href="#ls-woods" x="-1.4" y="-.5" fill="var(--loading-rim)" opacity=".14" />
-                            <use href="#ls-woods" fill="url(#mountain-back-2)" />
-                        </g>
-                        <use href="#ls-midfar-ridge" fill="url(#mountain-back-2)" />
-                        <path d={MID_FAR_FOLDS} fill="url(#ls-strata-shade)" opacity=".6" />
-                        <use className="ls-key" href="#ls-midfar-ridge" fill="url(#ls-moonlight)" opacity=".7" />
-                        <use className="ls-winter" href="#ls-midfar-ridge" fill="url(#ls-snow-hill)" />
-                        <g className="ls-crowns" opacity=".5">
-                            <use href="#ls-groves" x="-1.2" y="-1.6" fill="var(--ls-crown-lit)" />
-                            <use href="#ls-groves" fill="var(--ls-canopy)" />
-                        </g>
+                    <g className="ls-crowns">
+                        <WoodRow />
                     </g>
+                    <use href="#ls-midfar-ridge" fill="url(#mountain-back-2)" />
+                    <g className="ls-crowns">
+                        {WOOD_ROWS.map((at) => (
+                            <WoodRow key={at} transform={at} />
+                        ))}
+                    </g>
+                    <use className="ls-key" href="#ls-midfar-ridge" fill="url(#ls-moonlight)" opacity=".7" />
+                    <use className="ls-winter" href="#ls-midfar-ridge" fill="url(#ls-snow-hill)" />
                 </svg>
             </div>
 

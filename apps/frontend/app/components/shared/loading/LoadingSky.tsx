@@ -1,4 +1,4 @@
-import { cloud, cssVars, rng, starPath, twinkleBox, type Pt } from "./loading-geometry";
+import { cloud, cssVars, foliage, rng, starPath, twinkleBox, type Pt } from "./loading-geometry";
 
 interface Star {
     x: number;
@@ -33,8 +33,22 @@ const STAR_SETS: readonly (readonly [number, number, string | undefined])[] = [
     [18, 26, "ls-stars-26"],
 ];
 
-const MARIA =
-    "M537,290a11,8 0 1,0 22,0a11,8 0 1,0 -22,0M564,306a8,6 0 1,0 16,0a8,6 0 1,0 -16,0M550,318a6,4 0 1,0 12,0a6,4 0 1,0 -12,0";
+const MARIA = [1, 0.8, 0.56].map((k, i) =>
+    foliage(
+        [
+            [541, 285, 14 * k, 10 * k, 11],
+            [554, 279, 9 * k, 7 * k, 9],
+            [535, 301, 9 * k, 11 * k, 10],
+            [545, 313, 9 * k, 6 * k, 8],
+            [570, 288, 9 * k, 6 * k, 9],
+            [578, 298, 7 * k, 7 * k, 8],
+            [586, 288, 4 * k, 5 * k, 7],
+        ],
+        91 + i,
+    ),
+);
+const CRATERS =
+    "M563,328a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0-4.8,0M549,303a1.8,1.8 0 1,0 3.6,0a1.8,1.8 0 1,0-3.6,0M584,313a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0-3,0M560,268a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0-2.4,0M533,287a1.3,1.3 0 1,0 2.6,0a1.3,1.3 0 1,0-2.6,0";
 
 const TWINKLE_PAIRS: readonly { a: Pt; b: Pt; dur: number; delay: number }[] = [
     { a: [1250, 84], b: [1470, 196], dur: 4.3, delay: -1.2 },
@@ -72,19 +86,9 @@ const SPRING_CLOUDS = (
     ] as const
 ).map(([cx, base, w, h], i) => cloud(cx, base, w, h, 81 + i));
 
-function Cloud({ d, low }: { d: string; low?: boolean }) {
+function Cloud({ d }: { d: string }) {
     return (
         <>
-            <path
-                d={d}
-                fill={
-                    low
-                        ? "color-mix(in srgb, var(--ls-cloud-base) 80%, var(--loading-sky-glow))"
-                        : "var(--ls-cloud-base)"
-                }
-                opacity=".28"
-                transform="translate(3 6)"
-            />
             <path d={d} fill="url(#ls-cloud-edge)" transform="translate(-1.5 -2.5)" />
             <path d={d} fill="url(#ls-cloud-grad)" />
         </>
@@ -122,10 +126,19 @@ export function LoadingSky() {
             <g className="ls-key ls-moon">
                 <circle cx={MOON[0]} cy={MOON[1]} r="360" fill="url(#ls-key-halo-wide)" />
                 <circle cx={MOON[0]} cy={MOON[1]} r="170" fill="url(#ls-key-halo)" />
+                <circle cx={MOON[0]} cy={MOON[1]} r="74" fill="url(#ls-key-corona)" opacity=".5" />
                 <circle className="ls-summer" cx={MOON[0]} cy={MOON[1]} r="290" fill="url(#ls-key-halo)" opacity=".8" />
                 <circle className="ls-summer" cx={MOON[0]} cy={MOON[1]} r="54" fill="url(#ls-key-disk)" />
                 <circle cx={MOON[0]} cy={MOON[1]} r="42" fill="url(#ls-key-disk)" />
-                <path className="ls-night" d={MARIA} fill="var(--loading-sky-zenith)" opacity=".05" />
+                <g className="ls-night">
+                    <g fill="var(--loading-sky-zenith)" opacity=".1">
+                        {MARIA.map((d) => (
+                            <path key={d} d={d} />
+                        ))}
+                    </g>
+                    <path d={CRATERS} fill="var(--loading-key)" opacity=".6" />
+                    <circle cx={MOON[0]} cy={MOON[1]} r="42" fill="url(#ls-moon-limb)" />
+                </g>
             </g>
 
             <g className="ls-spring ls-spring-clouds">
@@ -152,7 +165,7 @@ export function LoadingSkyMotion() {
                         <g id="ls-cloud-tile" opacity=".54" filter="url(#ls-blur-cloud)">
                             {DRIFT_CLOUDS.map((d, i) => (
                                 <g key={d} className={i % 2 ? "ls-cloud-opt" : undefined}>
-                                    <Cloud d={d} low={i === 0 || i === 2} />
+                                    <Cloud d={d} />
                                 </g>
                             ))}
                         </g>
