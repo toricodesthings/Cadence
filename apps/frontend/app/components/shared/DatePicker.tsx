@@ -1,4 +1,5 @@
 import { lazyWarm } from "./lazy-named";
+import { MonthCalendarSkeleton } from "./calendar-skeletons";
 import * as React from "react";
 import { Calendar } from "lucide-react";
 import * as Popover from "../primitives/Popover";
@@ -7,7 +8,7 @@ import type { LocalDate } from "@cadence/domain/time";
 import { formatShortDateLabel } from "../../lib/utils/date-format";
 import { today } from "../../lib/utils/user-zone";
 
-const MonthCalendar = lazyWarm(() => import("./MonthCalendar"), "MonthCalendar");
+const MonthCalendar = lazyWarm(() => import("./MonthCalendar"), "MonthCalendar", MonthCalendarSkeleton);
 
 interface DatePickerProps {
     value: LocalDate | null;

@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Loading screen: lanterns now rise from the town, and winter has softer, lighter snow with fewer, snow-dusted petals.
 - Loading screen: each season has its own sky and colours, snow settles on winter roofs and spring rain dents the lake.
 - Cadence opens with about a quarter less to download before the first screen appears.
+- Settings, notifications, Focus and other windows open at once, with placeholders in place while they load.
 
 ## [3.2.6] - 2026-12-26
 

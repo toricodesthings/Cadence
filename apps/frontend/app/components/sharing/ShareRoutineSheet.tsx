@@ -16,7 +16,8 @@ import {
     useStopSharingRoutine,
 } from "../../hooks/sharing/use-share-routine";
 import { CopyLinkButton } from "./ShareListDialog";
-import { SharePersonRow, ShareSheetFooter, ShareSheetShell } from "./ShareSheetParts";
+import { SharePersonRow, ShareSheetFooter } from "./ShareSheetParts";
+import { ShareSheetShell } from "./ShareSheetShell";
 import { RoutineMark } from "../habits/RoutineMark";
 
 const WAYS: { way: RoutineShareWay; label: string; description: string; icon: typeof Users }[] = [

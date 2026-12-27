@@ -6,7 +6,8 @@ import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { flushAllPendingSettingsMutations, useMyPicture, useSettings } from "../../hooks/core/use-settings";
 import { UtilitySheet } from "../shared/UtilitySheet";
 import { NAV_GROUP, NAV_GROUP_LABEL, NavigationRow } from "../layout/NavigationRow";
-import { SettingsContent, SETTINGS_CATEGORIES, settingsTab } from "./SettingsContent";
+import { SETTINGS_CATEGORIES, settingsTab } from "./settings-categories";
+import { LazySettingsContent } from "./LazySettingsContent";
 import { SignOutButton } from "./SignOutButton";
 import { AvatarFace } from "../sharing/AvatarFace";
 
@@ -100,7 +101,7 @@ export function SettingsSheet() {
         >
             {category?.id ? (
                 <div className="mobile-settings-content">
-                    <SettingsContent activeTab={category.id} />
+                    <LazySettingsContent activeTab={category.id} />
                 </div>
             ) : (
                 <>

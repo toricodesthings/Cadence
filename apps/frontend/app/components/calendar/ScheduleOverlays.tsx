@@ -1,6 +1,7 @@
 import { EditSidePanel } from "../shared/EditSidePanel";
 import { ResponsiveOverlayPanel } from "../shared/ResponsiveOverlayPanel";
 import { lazyDialog } from "../shared/lazy-named";
+import { PlaceSheetSkeleton } from "../holding/PlaceSheetSkeleton";
 import { LightenTodaySheet, ReadyToPlaceSheet } from "./phone/ScheduleSheets";
 import type { useShellMode } from "../../hooks/ui/use-shell-mode";
 import type { ScheduleNavigation } from "../../hooks/calendar/use-schedule-navigation";
@@ -8,7 +9,7 @@ import type { ScheduleData } from "../../hooks/calendar/use-schedule-data";
 import type { ScheduleSelection } from "../../hooks/calendar/use-schedule-selection";
 import type { ScheduleTaskActions } from "../../hooks/calendar/use-schedule-task-actions";
 
-const PlaceSheet = lazyDialog(() => import("../holding/PlaceSheet"), "PlaceSheet");
+const PlaceSheet = lazyDialog(() => import("../holding/PlaceSheet"), "PlaceSheet", PlaceSheetSkeleton);
 
 export function ScheduleOverlays({
     shell,

@@ -10,7 +10,8 @@ import {
 } from "../../hooks/sharing/use-share-event";
 import { peopleOrMe } from "./people-or-me";
 import { CopyLinkButton } from "./ShareListDialog";
-import { SharePersonRow, ShareSheetFooter, ShareSheetShell } from "./ShareSheetParts";
+import { SharePersonRow, ShareSheetFooter } from "./ShareSheetParts";
+import { ShareSheetShell } from "./ShareSheetShell";
 
 function ShareEventBody({
     event,

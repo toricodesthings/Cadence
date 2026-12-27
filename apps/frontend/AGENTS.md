@@ -72,10 +72,11 @@ A toast answers "where did it go?":
 ## Startup & Loading
 
 - Startup waits only for `FIRST_SCREEN` data (`use-workspace-startup.ts`). On-demand UI uses `DeferredMount`; visible lazy content uses `StartupSuspense`.
-- **First load stays small:** dialogs and menus outside the first screen use `lazyDialog` or `lazyWarm` (`components/shared/lazy-named.ts`), which fetch them when idle after the reveal. Never statically import zod, a schema module of `@cadence/contracts` (only `constants`, `zone`, `website`, `memory-mode`) or `@cadence/nlp/parse` from code the first screen reaches.
+- **First load stays small:** dialogs and menus outside the first screen use `lazyDialog` or `lazyWarm` (`components/shared/lazy-named.ts`), which fetch them when idle after the reveal and take a skeleton. Never statically import zod, a schema module of `@cadence/contracts` (only `constants`, `zone`, `website`, `memory-mode`) or `@cadence/nlp/parse` from code the first screen reaches.
 - `build-chunks.ts` groups what every main page shares; a new main page goes in its `PAGES`.
 - **Instant page switch + layout skeleton:** every main route and side panel (`EditSidePanel`, `AssistantSidePanel`) opens immediately and loads chunks/data asynchronously. Never block navigation on data (`clientLoader` fetches or `useSuspenseQuery`), and never render blank (`fallback={null}`) or `EmptyState` while loading. Primary `<Link>`s use `prefetch="intent"`.
   - Render matching `Skeleton` layouts (`components/primitives/Skeleton.tsx`) to prevent layout shift.
+  - **Every dialog, sheet, menu and popover opens on the click**, never after its chunk and never with "Loading…" text: either its frame is eager and only the contents are lazy (`SettingsDialog`, `FocusViewBar`), or its skeleton is the same dialog and hands focus and opening motion to the real one (`QuickAddSkeleton`, via `StandInContext`). Give the skeleton the size of what replaces it.
 
 ## Browser E2E
 

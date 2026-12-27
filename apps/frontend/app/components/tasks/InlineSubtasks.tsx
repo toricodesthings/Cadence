@@ -4,10 +4,30 @@ import type { Subtask } from "@cadence/contracts/subtask";
 import { useSubtaskOpenStore } from "../../stores/subtask-open-store";
 import { useTaskDetailIntentStore } from "../../stores/task-detail-intent-store";
 import { byOrder } from "../../lib/utils/task/subtask-order";
+import { Skeleton } from "../primitives/Skeleton";
 import { lazyWarm } from "../shared/lazy-named";
 import { StartupSuspense } from "../shared/StartupSuspense";
 
-const InlineSubtaskRows = lazyWarm(() => import("./InlineSubtaskRows"), "InlineSubtaskRows", StartupSuspense);
+function InlineSubtaskSkeleton({ subtasks }: { subtasks: Subtask[] }) {
+    return (
+        <div role="status" aria-label="Loading subtasks" className="-ml-7 pt-0.5">
+            {subtasks.map((subtask) => (
+                <div key={subtask.id} className="flex h-9 items-center gap-2 pl-6 pr-1">
+                    <Skeleton className="size-5 shrink-0 rounded-full" />
+                    <Skeleton className="h-3.5 w-2/5 rounded" />
+                </div>
+            ))}
+            <div className="h-9" />
+        </div>
+    );
+}
+
+const InlineSubtaskRows = lazyWarm(
+    () => import("./InlineSubtaskRows"),
+    "InlineSubtaskRows",
+    InlineSubtaskSkeleton,
+    StartupSuspense,
+);
 
 export function useInlineSubtasks(taskId: string) {
     const open = useSubtaskOpenStore((state) => !!state.open[taskId]);

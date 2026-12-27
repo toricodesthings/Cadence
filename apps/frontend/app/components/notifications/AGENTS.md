@@ -1,6 +1,6 @@
 # apps/frontend/app/components/notifications — notifications
 
-- **Notification center** (`components/notifications/NotificationCenter.tsx`, responsive `NotificationsSheet.tsx` at `?notifications=true`): derivation is client-side (`reminder-engine.ts`, 60s scan in `use-notification-center.ts`, reads start after workspace reveal; routine reminders read today's range data and fire only while today's log is open).
+- **Notification center** (`components/notifications/NotificationCenter.tsx`, lazy behind `NotificationPanel.tsx`; responsive `NotificationsSheet.tsx` at `?notifications=true`): derivation is client-side (`reminder-engine.ts`, 60s scan in `use-notification-center.ts`, reads start after workspace reveal; routine reminders read today's range data and fire only while today's log is open).
   - Read/dismiss/defer state is a localStorage-backed module store with best-effort notification-state API sync.
 - Device delivery is one shared state (`use-device-delivery.ts`, `lib/notifications/device-delivery.ts`): every device registers by a stable `installId` with a `kind` and a platform-derived `label`, and the server's device list is the truth for whether reminders are on here (a localStorage mirror only covers a cold start with no network).
   - `deviceStatus`: unsupported · install (iOS tab) · denied · off · local (Cadence alerts itself while running; desktop always) · connected (Web Push subscription saved, so reminders arrive with Cadence closed).

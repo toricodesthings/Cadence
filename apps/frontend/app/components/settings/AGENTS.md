@@ -3,7 +3,7 @@
 - **Settings:**
   - `?settings=` opens the desktop dialog or compact `SettingsSheet`; `menu` shows categories (Shortcuts hidden on phones) and sign-out, with Profile & Security inside Settings.
   - Compact details replace the same history entry; close returns to the underlying route.
-  - `SettingsContent.tsx` shares tab content (deep-linkable; `settingsTab` sends moved ids, like the old `ai`, to their new tab) and each category's `keywords` (its row titles, kept in step with the tab) so desktop search finds settings, not only tabs.
+  - `SettingsContent.tsx` maps each tab to its view and loads behind `LazySettingsContent.tsx` (its skeleton). `settings-categories.ts` holds the tabs (deep-linkable; `settingsTab` sends moved ids, like the old `ai`, to their new tab) and each category's `keywords` (its row titles, kept in step with the tab) so desktop search finds settings, not only tabs.
   - Each setting has one home: no row appears in two tabs.
   - Settings writes merge optimistically and cache locally.
   - Photo background: `settings.appearance.backgroundImage` is server-owned (upload/delete routes only);

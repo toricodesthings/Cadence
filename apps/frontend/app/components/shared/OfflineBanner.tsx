@@ -1,11 +1,12 @@
 import { lazyDialog } from "./lazy-named";
+import { SyncReviewSkeleton } from "./SyncReviewSkeleton";
 import { useEffect, useRef, useState } from "react";
 import { WifiOff, RefreshCw, CloudUpload } from "lucide-react";
 import { toast } from "sonner";
 import { useMutationOutbox } from "../../lib/api/mutation-outbox";
 import { useOnlineStatus } from "../../hooks/core/use-online-status";
 
-const SyncReviewSheet = lazyDialog(() => import("./SyncReviewSheet"), "SyncReviewSheet");
+const SyncReviewSheet = lazyDialog(() => import("./SyncReviewSheet"), "SyncReviewSheet", SyncReviewSkeleton);
 
 const changes = (count: number) => `${count} change${count === 1 ? "" : "s"}`;
 const NOTICE_AFTER_MS = 5_000;

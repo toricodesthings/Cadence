@@ -1,4 +1,5 @@
 import { lazyWarm } from "../shared/lazy-named";
+import { MonthCalendarSkeleton } from "../shared/calendar-skeletons";
 import { newRowId } from "../../lib/api/optimistic-id";
 import {
     COLLECTION_ROW_SURFACE,
@@ -60,7 +61,7 @@ import { DAY_PILL, DAY_PILL_PLAIN, DAY_PILL_SUGGESTED, placeFields } from "./Cap
 import { toast } from "sonner";
 import { PendingMark } from "../shared/PendingMark";
 
-const MonthCalendar = lazyWarm(() => import("../shared/MonthCalendar"), "MonthCalendar");
+const MonthCalendar = lazyWarm(() => import("../shared/MonthCalendar"), "MonthCalendar", MonthCalendarSkeleton);
 
 const PRESS_SLOP_PX = 10;
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { SettingsSheet } from "../../../app/components/settings/SettingsSheet";
 import { Provider as TooltipProvider } from "../../../app/components/primitives/Tooltip";
 import { Location } from "../../support/helpers";
@@ -64,6 +64,8 @@ function setup(tab = "menu") {
         </MemoryRouter>,
     );
 }
+beforeAll(async () => void (await import("../../../app/components/settings/SettingsContent")));
+
 describe("Settings sheet hierarchy", () => {
     it("contains profile, every category, and sign-out in a single settings sheet", () => {
         setup();
@@ -73,19 +75,19 @@ describe("Settings sheet hierarchy", () => {
         expect(screen.getByRole("button", { name: "Appearance" })).toBeTruthy();
         expect(screen.getByRole("status").textContent).toBe("/today?tag=work&settings=menu");
     });
-    it("drills into a category and back inside the same sheet", () => {
+    it("drills into a category and back inside the same sheet", async () => {
         setup();
         fireEvent.click(screen.getByRole("button", { name: "Appearance" }));
         expect(screen.getByRole("dialog", { name: "Appearance" })).toBeTruthy();
-        expect(screen.getByText("Appearance controls")).toBeTruthy();
+        expect(await screen.findByText("Appearance controls")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Back to settings" }));
         expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
         expect(screen.getByRole("status").textContent).toBe("/today?tag=work&settings=menu");
     });
-    it("dismisses the whole sheet to its origin without leaving detail entries in history", () => {
+    it("dismisses the whole sheet to its origin without leaving detail entries in history", async () => {
         setup();
         fireEvent.click(screen.getByRole("button", { name: /Profile & Security/ }));
-        expect(screen.getByText("Account controls")).toBeTruthy();
+        expect(await screen.findByText("Account controls")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Close Profile & Security" }));
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(screen.getByRole("status").textContent).toBe("/today?tag=work");

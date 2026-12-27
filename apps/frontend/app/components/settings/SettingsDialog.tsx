@@ -7,7 +7,8 @@ import { Tip } from "../primitives/Tooltip";
 import { cn } from "../../lib/utils";
 import { flushAllPendingSettingsMutations } from "../../hooks/core/use-settings";
 
-import { SettingsContent, SETTINGS_CATEGORIES, settingsTab, type TabId } from "./SettingsContent";
+import { SETTINGS_CATEGORIES, settingsTab, type TabId } from "./settings-categories";
+import { LazySettingsContent } from "./LazySettingsContent";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { SettingsSheet } from "./SettingsSheet";
 import { ChipScroller } from "../shared/ChipScroller";
@@ -396,7 +397,7 @@ export function SettingsDialog() {
                                     onSelect={(tabId) => void handleTabChange(tabId)}
                                 />
                             ) : (
-                                <SettingsContent activeTab={activeTab} />
+                                <LazySettingsContent activeTab={activeTab} />
                             )}
                         </div>
                     </div>

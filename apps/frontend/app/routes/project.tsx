@@ -1,4 +1,6 @@
 import { lazyDialog } from "../components/shared/lazy-named";
+import { EditListDialog } from "../components/shared/EditListDialog";
+import { ShareListSkeleton } from "../components/sharing/ShareListSkeleton";
 import { InListContext } from "../components/tasks/TaskCard";
 import { TaskRouteControls } from "../components/shared/TaskRouteControls";
 import { useTaskIntelligence } from "../hooks/core/use-task-intelligence";
@@ -44,9 +46,11 @@ import { useToday } from "../lib/utils/user-zone";
 import { ContextualAddOrb } from "../components/shared/ContextualAddOrb";
 import { ProjectSectionsSheet, ProjectTaskSheet, UNSECTIONED_ID } from "../components/tasks/ProjectSheets";
 
-const EditListDialog = lazyDialog(() => import("../components/shared/EditListDialog"), "EditListDialog");
-
-const ShareListDialog = lazyDialog(() => import("../components/sharing/ShareListDialog"), "ShareListDialog");
+const ShareListDialog = lazyDialog(
+    () => import("../components/sharing/ShareListDialog"),
+    "ShareListDialog",
+    ShareListSkeleton,
+);
 
 function LinkedHabitRow({
     habit,

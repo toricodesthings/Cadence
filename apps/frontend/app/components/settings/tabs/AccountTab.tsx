@@ -10,6 +10,7 @@ import { useClearProfilePicture, useSetProfilePicture } from "../../../hooks/ui/
 import { PhotoCropDialog } from "../appearance/PhotoCropDialog";
 import { toastError } from "../../../lib/utils/error-toast";
 import { useAuthState } from "../../../hooks/auth/use-auth-state";
+import { Skeleton } from "../../primitives/Skeleton";
 import * as Dialog from "../../primitives/Dialog";
 import { DatePicker } from "../../shared/DatePicker";
 import { SETTINGS_DEFAULTS } from "../../../types/settings";
@@ -111,7 +112,7 @@ function readyValue(authReady: boolean, value: string) {
 }
 
 function accountName(authReady: boolean, user: SessionUser | undefined, displayName: string) {
-    if (!authReady) return "Loading...";
+    if (!authReady) return <Skeleton role="status" aria-label="Loading your name" className="h-7 w-40 rounded-lg" />;
     return user ? displayName || "Cadence User" : "Guest User";
 }
 

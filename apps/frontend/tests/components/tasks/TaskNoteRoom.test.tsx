@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Provider } from "../../../app/components/primitives/Tooltip";
 import { TaskNoteRoom } from "../../../app/components/tasks/TaskNoteRoom";
 import { useNoteRoomStore } from "../../../app/stores/note-room-store";
@@ -36,9 +36,10 @@ vi.mock("../../../app/components/tasks/note/NoteConvertSheet", () => ({ NoteConv
 vi.mock("../../../app/components/tasks/note/NoteConflictSheet", () => ({ NoteConflictSheet: () => null }));
 
 describe("TaskNoteRoom chrome", () => {
+    beforeAll(async () => void (await import("../../../app/components/tasks/TaskNoteRoomContents")));
     beforeEach(() => act(() => useNoteRoomStore.getState().open("task-1", "Trip plan")));
 
-    it.each([false, true])("shows the title, save state and close control (phone: %s)", (isPhone) => {
+    it.each([false, true])("shows the title, save state and close control (phone: %s)", async (isPhone) => {
         shell.isPhone = isPhone;
         render(
             <Provider>
@@ -46,7 +47,8 @@ describe("TaskNoteRoom chrome", () => {
             </Provider>,
         );
         expect(screen.getAllByText("Trip plan").length).toBeGreaterThan(0);
-        expect(screen.getByText("status:saved")).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Close note" })).toBeTruthy();
+        expect(await screen.findByText("status:saved")).toBeTruthy();
         expect(screen.getByRole("button", { name: "Close note" })).toBeTruthy();
     });
 });

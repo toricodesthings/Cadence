@@ -1,7 +1,6 @@
 import { HEADER_ICON_BUTTON } from "../components/layout/PageHeader";
 import { useTaskDetailSelection } from "../hooks/ui/use-task-detail-selection";
-import { lazy, useState, useMemo, useCallback } from "react";
-import { StartupSuspense } from "../components/shared/StartupSuspense";
+import { useState, useMemo, useCallback } from "react";
 import { CalendarDays, Inbox, PanelRightClose, PanelRightOpen } from "lucide-react";
 export { RouteErrorBoundary as ErrorBoundary } from "../components/shared/RouteErrorBoundary";
 import { MainLayout } from "../components/layout/MainLayout";
@@ -24,9 +23,7 @@ import { EditSidePanel } from "../components/shared/EditSidePanel";
 import { useRightPanelStore } from "../stores/right-panel-store";
 import { useAssistantStore } from "../stores/assistant-store";
 import { useCaptureFeed } from "../hooks/inbox/use-capture-feed";
-const LazyFocusViewBar = lazy(() =>
-    import("../components/focus-views/FocusViewBar").then((m) => ({ default: m.FocusViewBar })),
-);
+import { FocusViewBar } from "../components/focus-views/FocusViewBar";
 import { useShellMode } from "../hooks/ui/use-shell-mode";
 import { useRouteFocus } from "../hooks/search/use-route-focus";
 import { useRouteViewMode } from "../hooks/ui/use-route-view-mode";
@@ -352,9 +349,7 @@ export default function HomeRoute() {
                 sidePanelLabel="Place"
                 headerRight={
                     <div className="flex items-center gap-2">
-                        <StartupSuspense fallback={null}>
-                            <LazyFocusViewBar capture />
-                        </StartupSuspense>
+                        <FocusViewBar capture />
                         {shell.isWide ? null : headerRight}
                         <SortMenu view={view} onViewChange={setView} />
                         {shell.isWide ? headerRight : null}

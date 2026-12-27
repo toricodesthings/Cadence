@@ -19,6 +19,7 @@ import { temporalOf } from "../../lib/utils/calendar/schedule-model";
 import { toastName, toastUndo } from "../../lib/utils/undo-toast";
 import { getUserZone, today, useUserZone } from "../../lib/utils/user-zone";
 import { useFindTimeStore } from "../../stores/find-time-store";
+import { ProposalSkeleton } from "./FindTimeSkeleton";
 import { cn } from "../../lib/utils";
 
 const DAYS_SHOWN = 14;
@@ -331,7 +332,7 @@ function SheetBody({
             </div>
 
             <div role="status" aria-live="polite" className="flex min-h-[5.5rem] flex-col gap-2">
-                {!plan ? <p className="text-sm text-twilight-text-muted">Looking…</p> : null}
+                {!plan ? <ProposalSkeleton /> : null}
                 {proposal ? (
                     <ProposalView
                         proposal={proposal}

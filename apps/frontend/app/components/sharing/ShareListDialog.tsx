@@ -33,7 +33,8 @@ import {
     useStopSharing,
     useTransferList,
 } from "../../hooks/sharing/use-share-list";
-import { ShareSheetShell } from "./ShareSheetParts";
+import { shareTitle, ShareSheetShell } from "./ShareSheetShell";
+import { PeopleSkeleton } from "./ShareListSkeleton";
 import { toastName } from "../../lib/utils/undo-toast";
 import { SPRINGS } from "../../lib/constants/motion";
 import { AvatarFace } from "./AvatarFace";
@@ -354,9 +355,7 @@ export function ShareListPanel({
                     ))}
                 </ul>
             ) : (
-                <p className="py-2 text-sm text-twilight-text-soft" role="status">
-                    Loading people…
-                </p>
+                <PeopleSkeleton project={project} />
             )}
             {viewing &&
                 ((profileCard: React.ReactNode) =>
@@ -433,10 +432,9 @@ export function ShareListDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }) {
-    const title = project.access === "owner" ? `Share “${project.name}”` : project.name;
     return (
         <ShareSheetShell
-            title={title}
+            title={shareTitle(project)}
             description="The people in this list, and what they can do."
             open={open}
             onOpenChange={onOpenChange}

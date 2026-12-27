@@ -1,5 +1,3 @@
-import { lazyNamed } from "./lazy-named";
-import { Suspense } from "react";
 import { PanelRightClose } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
@@ -10,13 +8,12 @@ import type { SortMode } from "../../lib/utils/task/sort-tasks";
 import type { ViewMode } from "../../hooks/ui/use-view-mode";
 import { Tip } from "../primitives/Tooltip";
 import { HEADER_LABEL_BUTTON } from "../layout/PageHeader";
+import { FocusViewBar } from "../focus-views/FocusViewBar";
 import { ActiveFilterBar } from "./ActiveFilterBar";
 import { ControlsSheet, type ControlsSheetSection } from "./ControlsSheet";
 import { SortMenu } from "./SortMenu";
 import { SORT_MODE_OPTIONS, SortOptionList } from "./SortOptionList";
 import { ViewToggle } from "./ViewToggle";
-
-const LazyFocusViewBar = lazyNamed(() => import("../focus-views/FocusViewBar"), "FocusViewBar");
 
 const COMPACT_ACTION =
     "touch-target flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-twilight-border/40 bg-wash/[0.03] px-4 text-sm font-medium text-twilight-text-soft";
@@ -78,11 +75,7 @@ export function TaskRouteControls({
     actionsLabel = "Actions",
 }: TaskRouteControlsProps) {
     const shell = useShellMode();
-    const focusViews = (
-        <Suspense fallback={null}>
-            <LazyFocusViewBar />
-        </Suspense>
-    );
+    const focusViews = <FocusViewBar />;
 
     if (!shell.isCompact) {
         return (

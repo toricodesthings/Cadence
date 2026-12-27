@@ -1,4 +1,6 @@
 import { lazyDialog } from "../shared/lazy-named";
+import { EditListDialog } from "../shared/EditListDialog";
+import { ShareListSkeleton } from "../sharing/ShareListSkeleton";
 import { PlainNavCount } from "./PlainNavCount";
 import { Fragment, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -10,9 +12,7 @@ import * as ContextMenu from "../primitives/ContextMenu";
 import { useDeleteProject } from "../../hooks/projects/use-delete-project";
 import { trackUsageEvent } from "../../lib/api/track-event";
 
-const ShareListDialog = lazyDialog(() => import("../sharing/ShareListDialog"), "ShareListDialog");
-
-const EditListDialog = lazyDialog(() => import("../shared/EditListDialog"), "EditListDialog");
+const ShareListDialog = lazyDialog(() => import("../sharing/ShareListDialog"), "ShareListDialog", ShareListSkeleton);
 
 interface ProjectLinkProps {
     id: string;

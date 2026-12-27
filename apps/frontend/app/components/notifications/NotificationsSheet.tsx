@@ -5,8 +5,14 @@ import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useNotificationCenter } from "../../hooks/notifications/use-notification-center";
 import { UtilitySheet } from "../shared/UtilitySheet";
 import { Dialog, DialogContent, DialogTitle } from "../primitives/Dialog";
-import { NotificationCenter } from "./NotificationCenter";
-import { DeviceOffer } from "./DeviceDelivery";
+import { lazyWarm } from "../shared/lazy-named";
+import { NotificationCenterSkeleton } from "./NotificationCenterSkeleton";
+
+const NotificationPanel = lazyWarm(
+    () => import("./NotificationPanel"),
+    "NotificationPanel",
+    NotificationCenterSkeleton,
+);
 
 export function NotificationsSheet() {
     const { notificationsOpen, close, openSettings } = useUtilityNavigation();
@@ -16,10 +22,8 @@ export function NotificationsSheet() {
     const opener = useRef<HTMLElement | null>(null);
     const restoreFocus = useRef(true);
     const content = (
-        <NotificationCenter
+        <NotificationPanel
             {...notifications}
-            banner={<DeviceOffer />}
-            fullPage
             onClose={() => {
                 restoreFocus.current = false;
             }}
