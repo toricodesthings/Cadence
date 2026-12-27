@@ -1,5 +1,5 @@
 import { MistPuffs } from "./MistPuffs";
-import { cssVars, MAPLE_LEAF, n1, placeShape, pt, rng } from "./loading-geometry";
+import { cssVars, n1, placed, pt, rng } from "./loading-geometry";
 
 const COLUMN = (() => {
     const rand = rng(41);
@@ -42,15 +42,11 @@ const STREAKS = (
     .map(([x, y]) => `M${x - 8},${y}h16M${x - 5},${y + 7}h10M${x - 3},${y + 14}h6`)
     .join("");
 
-const FLOATING = (
-    [
-        [660, 1012, 30, 0.55],
-        [880, 1040, -70, 0.6],
-        [1250, 1022, 110, 0.5],
-    ] as const
-)
-    .map(([x, y, r, s]) => placeShape(MAPLE_LEAF, x, y, s, r))
-    .join(" ");
+const FLOATING = [
+    [660, 1012, 30, 0.55],
+    [880, 1040, -70, 0.6],
+    [1250, 1022, 110, 0.5],
+] as const;
 
 const VALLEY_PUFFS: readonly (readonly [number, number, number, number])[] = [
     [240, 44, 380, 26],
@@ -108,7 +104,11 @@ export function LoadingWater() {
                             opacity=".35"
                         />
                     </g>
-                    <path className="ls-autumn" d={FLOATING} fill="var(--ls-leaf-2)" opacity=".8" />
+                    <g className="ls-autumn" fill="var(--ls-leaf-2)" opacity=".8">
+                        {FLOATING.map(([x, y, turn, scale]) => (
+                            <use key={x} href="#ls-maple" transform={placed(x, y, scale, turn)} />
+                        ))}
+                    </g>
                 </svg>
             </div>
         </>

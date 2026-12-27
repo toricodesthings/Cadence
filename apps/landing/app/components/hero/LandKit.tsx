@@ -1,9 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 
 import { SPECIES, stand, type Flora } from "~/lib/flora";
-import { cssVars, type Moon } from "~/lib/geometry";
+import { cssVars, mirror, ripples, type Moon } from "~/lib/geometry";
 import { basins, LAND_H as H, LAND_W as W, slopeTones, type Ridge } from "~/lib/terrain";
-import { mirror, ripples } from "~/lib/water";
 
 export const BAND = {
     viewBox: `0 0 ${W} ${H}`,

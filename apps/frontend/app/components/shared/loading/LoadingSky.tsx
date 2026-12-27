@@ -86,11 +86,14 @@ const SPRING_CLOUDS = (
     ] as const
 ).map(([cx, base, w, h], i) => cloud(cx, base, w, h, 81 + i));
 
-function Cloud({ d }: { d: string }) {
+function Cloud({ id, d }: { id: string; d: string }) {
     return (
         <>
-            <path d={d} fill="url(#ls-cloud-edge)" transform="translate(-1.5 -2.5)" />
-            <path d={d} fill="url(#ls-cloud-grad)" />
+            <defs>
+                <path id={id} d={d} />
+            </defs>
+            <use href={`#${id}`} fill="url(#ls-cloud-edge)" x="-1.5" y="-2.5" />
+            <use href={`#${id}`} fill="url(#ls-cloud-grad)" />
         </>
     );
 }
@@ -145,8 +148,8 @@ export function LoadingSky() {
             <g className="ls-spring ls-spring-clouds">
                 <rect width="1920" height="470" fill="url(#ls-overcast)" />
                 <g filter="url(#ls-blur-far)">
-                    {SPRING_CLOUDS.map((d) => (
-                        <Cloud key={d} d={d} />
+                    {SPRING_CLOUDS.map((d, i) => (
+                        <Cloud key={d} id={`ls-rain-cloud-${i}`} d={d} />
                     ))}
                 </g>
             </g>
@@ -166,7 +169,7 @@ export function LoadingSkyMotion() {
                         <g id="ls-cloud-tile" opacity=".54" filter="url(#ls-blur-cloud)">
                             {DRIFT_CLOUDS.map((d, i) => (
                                 <g key={d} className={i % 2 ? "ls-cloud-opt" : undefined}>
-                                    <Cloud d={d} />
+                                    <Cloud id={`ls-cloud-${i}`} d={d} />
                                 </g>
                             ))}
                         </g>

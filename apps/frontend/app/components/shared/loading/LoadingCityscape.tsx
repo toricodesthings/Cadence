@@ -1,7 +1,6 @@
 import {
     cssVars,
     ground,
-    MAPLE_LEAF,
     n1,
     pair,
     rng,
@@ -9,7 +8,7 @@ import {
     PIER_EDGES,
     PIER_PLANKS,
     PIER_SHADE,
-    placeShape,
+    placed,
     smoothThrough,
     TERRACE_CAPS,
     TERRACE_SHADE,
@@ -155,11 +154,6 @@ const SETTLED: readonly (readonly [number, number, number, number])[] = [
     [1560, 1021, 45, 1],
     [1760, 1029, -20, 2],
 ];
-const settledPath = (tone: number) =>
-    SETTLED.filter((l) => l[3] === tone)
-        .map(([x, y, r]) => placeShape(MAPLE_LEAF, x, y, 0.55, r))
-        .join(" ");
-
 export function LoadingCityscape() {
     return (
         <div className="ls-layer ls-par ls-par-town">
@@ -324,8 +318,14 @@ export function LoadingCityscape() {
                     {HOSHIGAKI.map(([x, y]) => (
                         <use key={x} href="#ls-hoshigaki" x={x} y={y} />
                     ))}
-                    <path d={settledPath(1)} fill="var(--ls-leaf-1)" />
-                    <path d={settledPath(2)} fill="var(--ls-leaf-2)" />
+                    {SETTLED.map(([x, y, turn, tone]) => (
+                        <use
+                            key={x}
+                            href="#ls-maple"
+                            transform={placed(x, y, 0.55, turn)}
+                            fill={`var(--ls-leaf-${tone})`}
+                        />
+                    ))}
                 </g>
 
                 <g className="ls-winter" fill="none" stroke="var(--loading-particle-color)" strokeLinecap="round">

@@ -1,38 +1,19 @@
 import type { CSSProperties } from "react";
-import { cosR, n1, num, pair, pt, rad, rng, sinR, smoothPath, TAU, type Pt } from "@cadence/geometry";
+import { cosR, n1, num, pair, pt, rng, sinR, smoothPath, TAU, type Pt } from "@cadence/geometry";
 
 export * from "@cadence/geometry";
 
 export const cssVars = (vars: Record<string, string | number>): CSSProperties => vars as CSSProperties;
 
-const SHAPE_NUMBER = /-?\d*\.?\d+/g;
-
 export const ground = (crest: readonly Pt[]) => `${smoothPath(crest)}L1920,1080H0Z`;
 
-export function placeShape(shape: string, cx: number, cy: number, scale: number, rotDeg: number): string {
-    const a = rad(rotDeg);
-    const cos = cosR(a) * scale;
-    const sin = sinR(a) * scale;
-    let from: Pt = [0, 0];
-    let d = "";
-    for (const [, letter, args] of shape.matchAll(/([A-Z])([^A-Z]*)/g)) {
-        const v = (args.match(SHAPE_NUMBER) ?? []).map(Number);
-        const points = Array.from({ length: v.length / 2 }, (_, i): Pt => {
-            const [x, y] = [v[2 * i], v[2 * i + 1]];
-            return [n1(cx + x * cos - y * sin), n1(cy + x * sin + y * cos)];
-        });
-        const steps = points.map(([x, y]) => pair(x - from[0], y - from[1]));
-        d += (letter === "M" ? "M" : letter.toLowerCase()) + steps.join(" ").replaceAll(" -", "-");
-        from = points.at(-1) ?? from;
-    }
-    return d;
-}
+export const placed = (x: number, y: number, scale: number, turn: number) =>
+    `translate(${n1(x)} ${n1(y)})rotate(${Math.round(turn)})scale(${Math.round(scale * 100) / 100})`;
 
 export function cloud(cx: number, base: number, w: number, h: number, seed: number): string {
     const rand = rng(seed);
     const peak = 0.34 + rand() * 0.32;
-    const puff = (x: number, y: number, rx: number, ry: number) =>
-        `M${pt(x - rx, y)}a${n1(rx)},${n1(ry)} 0 1,1 ${n1(2 * rx)},0a${n1(rx)},${n1(ry)} 0 1,1 ${n1(-2 * rx)},0`;
+    const puff = (x: number, y: number, rx: number, ry: number) => `M${pt(x, y - ry)}a${n1(rx)},${n1(ry)} 0 1,1-.1,0Z`;
     let d = puff(cx, base - h * 0.12, w / 2, h * 0.13);
     for (let t = 0.07; t < 0.93; t += 0.035 + rand() * 0.05) {
         const swell = 1 - Math.abs(t - peak) / Math.max(peak, 1 - peak);

@@ -1,4 +1,4 @@
-import { cosR, cssVars, MAPLE_LEAF, pair, placeShape, pt, rad, rng, sinR, type Pt } from "./loading-geometry";
+import { cosR, cssVars, pair, placed, pt, rad, rng, sinR, type Pt } from "./loading-geometry";
 
 const LIMB: readonly (readonly [number, number, number])[] = [
     [-30, 20, 17],
@@ -42,6 +42,8 @@ const TWIGS: readonly (readonly [Pt, Pt, Pt])[] = [
     ],
 ];
 
+type Leaf = { x: number; y: number; s: number; r: number };
+
 function bough(seed: number, mirror: boolean) {
     const mx = (x: number) => (mirror ? 300 - x : x);
     const rand = rng(seed);
@@ -66,7 +68,7 @@ function bough(seed: number, mirror: boolean) {
 
     const spots: [number, number, number][] = TWIGS.map(([, end], i) => [end[0], end[1], i >= 4 ? 10 : 180]);
     spots.push([120, 54, 180], [228, 84, 180], [285, 122, 180]);
-    const leaves: { x: number; y: number; s: number; r: number }[] = [];
+    const leaves: Leaf[] = [];
     for (const [cx, cy, base] of spots) {
         const count = 4 + Math.floor(rand() * 3);
         for (let k = 0; k < count; k++) {
@@ -82,15 +84,8 @@ function bough(seed: number, mirror: boolean) {
     return {
         wood,
         twigsFill,
-        leaves: leaves.map((l) => placeShape(MAPLE_LEAF, l.x, l.y, l.s, l.r)).join(" "),
-        lit: leaves
-            .filter((l) => lit.has(l))
-            .map((l) => placeShape(MAPLE_LEAF, l.x, l.y, l.s, l.r))
-            .join(" "),
-        rim: leaves
-            .filter((l) => lit.has(l))
-            .map((l) => placeShape(MAPLE_LEAF, l.x - 1.3, l.y - 1.3, l.s, l.r))
-            .join(" "),
+        lit: leaves.filter((l) => lit.has(l)),
+        rest: leaves.filter((l) => !lit.has(l)),
     };
 }
 
@@ -139,15 +134,27 @@ const BOUGH_TR = bough(53, true);
 const GRASS_BL = susuki(61);
 const GRASS_BR = susuki(67);
 
+const Leaves = ({ of }: { of: readonly Leaf[] }) =>
+    of.map(({ x, y, s, r }) => <use key={`${x} ${y}`} href="#ls-maple" transform={placed(x, y, s, r)} />);
+
 function Bough({ art, side }: { art: ReturnType<typeof bough>; side: "tl" | "tr" }) {
     const moonSide = side === "tl";
+    const lit = `ls-lit-${side}`;
     return (
         <div className={`ls-frame ls-branch ls-par-frame ls-branch-${side}`} aria-hidden="true">
             <svg viewBox="0 0 300 220">
+                <defs>
+                    <g id={lit}>
+                        <Leaves of={art.lit} />
+                    </g>
+                </defs>
                 <path d={art.wood + art.twigsFill} fill="var(--loading-frame)" filter="url(#ls-blur-frame)" />
-                {moonSide && <path d={art.rim} fill="var(--ls-persimmon)" opacity=".4" />}
-                <path d={art.leaves} fill="var(--ls-bough-leaf)" filter="url(#ls-blur-bough)" />
-                {moonSide && <path d={art.lit} fill="var(--ls-bough-lit)" filter="url(#ls-blur-bough)" />}
+                {moonSide && <use href={`#${lit}`} x="-1.3" y="-1.3" fill="var(--ls-persimmon)" opacity=".4" />}
+                <g fill="var(--ls-bough-leaf)" filter="url(#ls-blur-bough)">
+                    <Leaves of={art.rest} />
+                    <use href={`#${lit}`} />
+                </g>
+                {moonSide && <use href={`#${lit}`} fill="var(--ls-bough-lit)" filter="url(#ls-blur-bough)" />}
             </svg>
         </div>
     );

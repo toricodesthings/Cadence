@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { folds, num, pair, smoothPath, trace, type Pt } from "@cadence/geometry";
+import { folds, lightColumn, mirror, num, pair, ripples, smoothPath, trace, type Pt } from "@cadence/geometry";
 
 const numbers = (d: string) => (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
 
@@ -51,4 +51,23 @@ it("keeps every fold above its floor and falls away from the moon", () => {
             expect(Math.sign(run)).toBe(moon);
         }
     }
+});
+
+it("breaks a light into the same bars every time, all inside its reach and wider toward the viewer", () => {
+    const light = { x: 100, y: 10, reach: 40, width: 6, seed: 3 };
+    const d = lightColumn(light);
+    expect(lightColumn(light)).toBe(d);
+    const bars = d.split("M").slice(1).map(numbers);
+    expect(bars.length).toBeGreaterThan(6);
+    expect(bars.every(([, y]) => y >= 10 && y <= 50)).toBe(true);
+    const length = (part: number[][]) => part.reduce((sum, [, , h]) => sum + h, 0) / part.length;
+    const half = Math.floor(bars.length / 2);
+    expect(length(bars.slice(half))).toBeGreaterThan(length(bars.slice(0, half)));
+});
+
+it("keeps ripples inside their band and mirrors around the waterline", () => {
+    const bars = ripples([0, 400], [20, 60], 12, 5).split("M").slice(1).map(numbers);
+    expect(bars.every(([x, y, h]) => x >= 0 && x + h <= 400.2 && y >= 20 && y <= 60)).toBe(true);
+    const [, , , squash, , shift] = numbers(mirror(985, 0.2));
+    expect(985 * squash + shift).toBeCloseTo(985);
 });

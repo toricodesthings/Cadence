@@ -1,10 +1,9 @@
 import { Fragment } from "react";
 
 import { grove, plant, scatter, stand } from "~/lib/flora";
-import { cssVars, n1, pt, yAt, type Pt, folds, trace } from "~/lib/geometry";
+import { cssVars, lightColumn, mirror, n1, pt, ripples, yAt, type Pt, folds, trace } from "~/lib/geometry";
 import { house, type House, type Pane, type Plan } from "~/lib/house";
 import { LAND_H as H, LAND_W as W, reeds, ridge, ridgeFill, type Ridge } from "~/lib/terrain";
-import { lightColumn, mirror, ripples } from "~/lib/water";
 
 import { BAND, blend, Contact, Glow, Grad, Ground, Mirror, Reeds, Relief, ShoreContact, Trees } from "./LandKit";
 import { SHRINE_EAVES, SHRINE_LIGHT } from "./Massifs";
