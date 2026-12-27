@@ -177,6 +177,7 @@ export function LoadingCityscape() {
             <svg className="ls-layer" viewBox="0 0 1920 1080">
                 <defs>
                     <path id="ls-banks" d={ground(BANK_KEYS)} />
+                    <path id="ls-stream-shape" d={STREAM} />
                 </defs>
                 <LoadingWilds />
                 <g className="ls-crowns">
@@ -191,7 +192,9 @@ export function LoadingCityscape() {
                 <use href="#ls-banks" fill="url(#ls-turf)" />
                 <use className="ls-winter" href="#ls-banks" fill="url(#ls-snow-bank)" />
                 <path d={STREAM_EDGE} fill="var(--loading-mountain-near)" opacity=".5" />
-                <path d={STREAM} fill="url(#ls-stream)" />
+                {["stream", "sky-mirror", "stream-tint"].map((paint) => (
+                    <use key={paint} href="#ls-stream-shape" fill={`url(#ls-${paint})`} />
+                ))}
                 <path d={STREAM_RIPPLES} stroke="var(--ls-ripple)" strokeLinecap="round" opacity=".45" />
                 <BankRocks />
                 <path d={TUFTS[0]} fill="var(--loading-mountain-near)" opacity=".6" />
@@ -274,7 +277,7 @@ export function LoadingCityscape() {
 
                 <use href="#ls-water-shape" fill="url(#water-grad)" />
                 <use href="#ls-water-shape" fill="url(#ls-sky-mirror)" />
-                <g mask="url(#ls-reflect-mask)">
+                <g mask="url(#ls-reflect-mask)" opacity=".62">
                     {RANGES.map(([range, fill, opacity]) => (
                         <use
                             key={range}
@@ -285,15 +288,13 @@ export function LoadingCityscape() {
                         />
                     ))}
                 </g>
-                <g fill="none" stroke="var(--loading-water-deep)">
-                    <use href="#ls-waterline" strokeWidth="14" opacity=".16" />
-                    <use href="#ls-waterline" strokeWidth="5" opacity=".34" />
-                    <use href="#ls-terrace-shape" y="3" strokeWidth="14" opacity=".3" />
+                <g mask="url(#ls-reflect-mask)" fill="none" stroke="var(--loading-building-back-top)">
+                    <use href="#ls-waterline" strokeWidth="14" opacity=".12" />
+                    <use href="#ls-waterline" strokeWidth="5" opacity=".2" />
+                    <use href="#ls-terrace-shape" y="3" strokeWidth="12" opacity=".16" />
+                    <use href="#ls-terrace-shape" y="4" strokeWidth="5" opacity=".26" />
                 </g>
-                <g fill="var(--loading-water-deep)" opacity=".36">
-                    <use href="#ls-terrace-shape" y="4" />
-                    <path d={PIER_FEET} />
-                </g>
+                <path d={PIER_FEET} fill="var(--loading-building-back-top)" opacity=".36" />
 
                 <use href="#ls-terrace-shape" fill="url(#ls-ishigaki)" />
                 <path d={TERRACE_CAPS} stroke="var(--loading-rim)" strokeWidth="1" opacity=".3" fill="none" />

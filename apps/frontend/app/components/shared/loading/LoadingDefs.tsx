@@ -355,6 +355,7 @@ const WATER: readonly Gradient[] = [
         "0 var(--ls-ripple) .6, .42 var(--loading-water-top), .66 var(--loading-water-mid), 1 var(--loading-water-deep)",
     ],
     ["linear", "ls-reflect-fade", vertical("985", "1080"), "#fff", "0 1, .3 .66, .65 .24, 1 0"],
+    ["linear", "ls-stream-tint", vertical("890", "985"), "var(--loading-mountain-mid)", "0 0, .5 .2, 1 .6"],
     ["linear", "ls-sky-mirror", vertical("985", "1080"), "var(--loading-sky-horizon)", "0 .3, .55 .4, 1 .06"],
     [
         "linear",
@@ -390,7 +391,7 @@ const GLOWS: readonly Gradient[] = [
         "ls-lantern-spill",
         { gradientUnits: USER, cx: "470", cy: "996", r: "150" },
         "var(--loading-flame-edge)",
-        "0 .6, .25 .28, .6 .07, 1 0",
+        "0 .46, .25 .2, .6 .05, 1 0",
     ],
     ["linear", "ls-eave", {}, "var(--loading-flame-edge)", "0 0, .5 .5, 1 0"],
     bloom("ls-chochin-glow", "var(--loading-flame-mid)", "#ff6a2a"),
@@ -476,7 +477,7 @@ export function LoadingDefs() {
             <g id="ls-obstacles">
                 <use href="#ls-pier-shape" />
                 <use href="#ls-terrace-shape" />
-                <path d="M-40,960H252V972L156,1021H-40Z" />
+                <rect x="-40" y="960" width="350" height="63" />
             </g>
             <mask id="ls-water-mask" maskUnits="userSpaceOnUse" x="-20" y="950" width="1960" height="140">
                 <use href="#ls-water-shape" fill="#fff" />
