@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ToolLoopAgent, isStepCount, tool } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
@@ -126,8 +126,13 @@ describe("run diagnostics", () => {
                 });
             },
         });
-        const result = await new ToolLoopAgent({ model, ...run.hooks }).stream({ prompt: "private" });
-        await result.consumeStream();
+        vi.useFakeTimers({ toFake: ["setTimeout"] });
+        const streamed = new ToolLoopAgent({ model, ...run.hooks })
+            .stream({ prompt: "private" })
+            .then((result) => result.consumeStream());
+        await vi.runAllTimersAsync();
+        await streamed;
+        vi.useRealTimers();
         const record = run.snapshot();
         expect(attempts).toBe(2);
         expect(record.modelCalls).toHaveLength(2);

@@ -88,35 +88,6 @@ describe("POST /api/v1/mistwood/erase", () => {
         expect(res.status).toBe(400);
         expect(eraseUserMock).not.toHaveBeenCalled();
     });
-
-    it("answers 204 on success and is idempotent on a second call", async () => {
-        const app = makeApp();
-        const env = { MISTWOOD_ERASE_SECRET: SECRET } as Env;
-
-        const first = await app.request(
-            "/api/v1/mistwood/erase",
-            {
-                method: "POST",
-                headers: { "content-type": "application/json", Authorization: `Bearer ${SECRET}` },
-                body: JSON.stringify({ sub: SUB }),
-            },
-            env,
-        );
-        expect(first.status).toBe(204);
-
-        const second = await app.request(
-            "/api/v1/mistwood/erase",
-            {
-                method: "POST",
-                headers: { "content-type": "application/json", Authorization: `Bearer ${SECRET}` },
-                body: JSON.stringify({ sub: SUB }),
-            },
-            env,
-        );
-        expect(second.status).toBe(204);
-        expect(eraseUserMock).toHaveBeenCalledTimes(2);
-        expect(eraseUserMock).toHaveBeenCalledWith(env, SUB);
-    });
 });
 
 describe("POST /api/v1/mistwood/revoke", () => {

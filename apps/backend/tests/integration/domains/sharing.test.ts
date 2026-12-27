@@ -159,9 +159,6 @@ describe("joining", () => {
         const { owner, list, join } = await house();
         expect((await join(owner)).body.data).toEqual({ kind: "list", listId: list.id });
         expect(
-            await asOwner(async (pg) => (await pg.query("SELECT 1 FROM list_members")).rows.length),
-        ).toBeGreaterThanOrEqual(0);
-        expect(
             await asOwner(
                 async (pg) => (await pg.query("SELECT 1 FROM list_members WHERE user_id = $1", [owner])).rows,
             ),

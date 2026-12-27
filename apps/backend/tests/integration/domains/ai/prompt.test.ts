@@ -44,7 +44,7 @@ const titles = (rows: { title: string }[]) => rows.map((row) => row.title);
 describe("get_tasks filters and pages", () => {
     it("filters by tag, priority, pin, section and an exact local date range, and rows carry their tags", async () => {
         const { projectId, sections } = await call("create_project", { name: "Work", sections: ["Now"] });
-        const [late, early, pinned, loose] = await make([
+        const [, early, pinned] = await make([
             {
                 title: "Late",
                 scheduledStart: "2026-09-25T23:30:00-04:00",
@@ -71,7 +71,6 @@ describe("get_tasks filters and pages", () => {
         expect(titles((await call("get_tasks", { from: "2026-09-25", to: "2026-09-25" })).tasks)).toEqual(["Late"]);
         expect(titles((await call("get_tasks", { projectId, noSection: true })).tasks)).toEqual(["Early"]);
         expect(titles((await call("get_tasks", { noDate: true })).tasks).sort()).toEqual(["Loose", "Pinned"]);
-        expect([late, early, loose]).toHaveLength(3);
     });
 
     it("pages past 50 without gaps or repeats, in the list's own order", async () => {

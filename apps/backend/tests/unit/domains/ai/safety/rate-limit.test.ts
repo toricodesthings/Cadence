@@ -235,7 +235,7 @@ describe("admit — image quota", () => {
         const b = await admit(asRedis(redis), USER_KEY, limits.reserve, limits, 1);
         expect(redis.strings.get(k.img24h)).toBe("3");
         expect(await redis.pttl(k.img24h)).toBeLessThanOrEqual(5_000);
-        if (b.ok) expect(b.remaining.img24h).toBe(0);
+        expect(b).toMatchObject({ ok: true, remaining: { img24h: 0 } });
     });
 
     it("rejects past the cap without changing anything, as AI_IMAGE_LIMITED", async () => {

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { asOwner, createUser, getTestDb, startTestDb } from "../support/db";
+import { asOwner, getTestDb, startTestDb } from "../support/db";
 import { seedSharedList } from "../support/sharing";
 
 vi.mock("../../src/platform/db", async (orig) => ({
@@ -98,7 +98,7 @@ describe("a shared list under row-level security", () => {
 
     it("lets an editor create and edit, stamps who did, and keeps the rows the owner's", async () => {
         const { owner, member, listId } = await seedSharedList("edit");
-        const { taskId, sectionId } = await seedContent(owner, listId);
+        const { taskId } = await seedContent(owner, listId);
 
         const [made] = await as(member, (tx) =>
             tx.insert(tasks).values({ userId: owner, projectId: listId, title: "Buy milk", orderIndex: 2 }).returning(),
@@ -125,7 +125,6 @@ describe("a shared list under row-level security", () => {
             tx.update(taskNotes).set({ body: "Three coats" }).where(eq(taskNotes.taskId, taskId)).returning(),
         );
         expect(note.updatedBy).toBe(member);
-        expect(sectionId).toBeTruthy();
     });
 
     it("never lets an editor delete a task, section or list, or re-own, or move a task out", async () => {
@@ -214,7 +213,6 @@ describe("a shared list under row-level security", () => {
         expect(
             ((await as(owner, (tx) => tx.execute("select * from share_invites" as never))) as any).rows,
         ).toHaveLength(1);
-        expect(await createUser()).toBeTruthy();
     });
 
     it("isolates task_personal per member and blocks non-members", async () => {

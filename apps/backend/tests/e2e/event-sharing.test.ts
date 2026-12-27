@@ -8,7 +8,6 @@ vi.mock("../../src/platform/db", async (orig) => ({
     getDbClient: (await import("../support/db")).getTestDb,
 }));
 
-import { personalEvents } from "../../src/db/schema";
 import { personalEventRoutes } from "../../src/domains/personal-events/personal-events.route";
 import { personalEventSharingRoutes } from "../../src/domains/personal-events/personal-event-sharing.route";
 import { projectRoutes } from "../../src/domains/projects/projects.route";
@@ -174,7 +173,6 @@ describe("event sharing", () => {
         expect((await eventsAs(sam)("DELETE", `/${event.id}`)).status).toBe(403);
         expect((await eventsAs(owner)("DELETE", `/${event.id}`)).status).toBe(200);
         expect((await eventsAs(sam)("GET", "")).body.data).toEqual([]);
-        expect(personalEvents).toBeTruthy();
     });
 
     it("handles remove someone, remove from my events, stop sharing, owner self-remove, and list join regression", async () => {

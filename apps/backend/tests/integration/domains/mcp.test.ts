@@ -757,7 +757,8 @@ describe("2.2.1: errors, dry runs, confirm, examples", () => {
         });
         const several = await call(mcp, "remember", { action: "forget", topic: "tea", operationKey: op() });
         const body = JSON.parse(several.text).error;
-        if (body.code === "CONFLICT") expect(body.matches).toHaveLength(2);
+        expect(body.code).toBe("CONFLICT");
+        expect(body.matches).toHaveLength(2);
 
         const limited = mcpAs(userId, await connect(userId, ALL), ALL, {
             RATE_LIMITER_READ: {

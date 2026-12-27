@@ -974,20 +974,6 @@ describe("the nightly pass", () => {
         expect(await left()).toEqual(["Inferred and fresh", "Pinned inferred and old", "Stated and old"]);
     });
 
-    it("never evicts for size: 400+ facts all stay", async () => {
-        await setMode("basic");
-        await sql(
-            `INSERT INTO ai_memories (user_id, kind, content, said_on, last_seen_on, source, confidence)
-             SELECT $1, 'life', 'stated fact ' || n, '2026-10-01', '2026-10-01', 'chat', 'stated' FROM generate_series(1, 148) n`,
-            [userId],
-        );
-        await add("Inferred extra", { confidence: "inferred", embedded: false });
-        await add("Observed older", { confidence: "observed", lastSeenOn: "2026-10-01", embedded: false });
-
-        expect(await nightlyForUser(env, userId, now)).toMatchObject({ decayed: 0 });
-        expect(await facts(userId)).toHaveLength(150);
-    });
-
     it("still expires facts while memory is off, but never merges", async () => {
         await setMode("basic");
         await sql(

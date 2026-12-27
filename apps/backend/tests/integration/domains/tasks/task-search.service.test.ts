@@ -21,7 +21,7 @@ let place: { projectId: string; sectionId: string };
 const titles = (result: any) => result.tasks.map((task: any) => task.title).sort();
 
 beforeAll(startTestDb);
-beforeEach(async () => {
+async function seed() {
     userId = await createUser();
     tasks = apiAs(userId, "/tasks", taskRoutes);
     const project = (await apiAs(userId, "/projects", projectRoutes)("POST", "", { name: "CS App Projects" })).body
@@ -51,9 +51,11 @@ beforeEach(async () => {
     ]) {
         expect((await tasks("POST", "", { title, orderIndex: 0, ...place })).status).toBe(201);
     }
-});
+}
 
-describe("assistant task search", () => {
+describe("assistant task search: reads over one seeded account", () => {
+    beforeAll(seed);
+
     it.each([
         "0.31.0",
         "implementation 0.31.0",
@@ -72,17 +74,21 @@ describe("assistant task search", () => {
         expect(results.flatMap(titles).sort()).toEqual(["Implement 0.31.0", "Implement 0.32.0"]);
     });
 
-    it("does not drop a qualifier after the eighth word", async () => {
-        await tasks("POST", "", { title: "one two three four five six seven eight", orderIndex: 0 });
-        expect(titles(await run({ query: "one two three four five six seven eight nonexistent" }))).toEqual([]);
-    });
-
     it.each(["0.33.0", "implementation 0.33.0", "groceries 0.31.0", "0,31.0", "%", "_", "\\", "!!!"])(
         "does not invent or broaden a match for %s",
         async (query) => {
             expect(titles(await run({ query }))).toEqual([]);
         },
     );
+});
+
+describe("assistant task search: cases that add tasks", () => {
+    beforeEach(seed);
+
+    it("does not drop a qualifier after the eighth word", async () => {
+        await tasks("POST", "", { title: "one two three four five six seven eight", orderIndex: 0 });
+        expect(titles(await run({ query: "one two three four five six seven eight nonexistent" }))).toEqual([]);
+    });
 
     it("keeps literal wildcard characters literal", async () => {
         await tasks("POST", "", { title: "Reach 100%", orderIndex: 0 });
