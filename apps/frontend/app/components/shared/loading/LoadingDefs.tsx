@@ -1,5 +1,6 @@
 import type { SVGAttributes } from "react";
 import {
+    foliage,
     GINKGO_HALF,
     GINKGO_LEAF,
     GINKGO_VEINS,
@@ -7,8 +8,13 @@ import {
     MAPLE_LEAF,
     MAPLE_VEINS,
     PIER_D,
+    roofTiles,
     TERRACE_D,
+    wallFrame,
+    wallShade,
     WATER_D,
+    type Roof,
+    type Walls,
 } from "./loading-geometry";
 
 const LANTERN_BODY = "M -17,-26 Q 0,-33 17,-26 Q 19,-4 13,15 Q 0,19 -13,15 Q -19,-4 -17,-26 Z";
@@ -43,12 +49,135 @@ const MULLIONS = "M7,2h2v20h-2zM2,10h12v2h-12z";
 const ROOF_RIM = {
     stroke: "var(--loading-rim)",
     strokeWidth: 1,
-    opacity: 0.35,
-    fill: "none",
+    opacity: 0.4,
     strokeLinecap: "round" as const,
 };
-const CROWN =
-    "M-62,6 C-72,-4 -66,-20 -54,-22 C-62,-34 -50,-48 -36,-44 C-36,-58 -18,-66 -6,-56 C2,-72 24,-68 28,-54 C40,-62 56,-52 50,-38 C64,-36 72,-20 62,-10 C70,-2 64,10 54,8 C40,16 -44,16 -62,6 Z";
+const ROOFS = {
+    a: {
+        eave: [-15, 95, -5, 15],
+        ridge: [5, 75, -40, -30],
+        side: [
+            [150, -30],
+            [130, -65],
+        ],
+    },
+    lower: {
+        eave: [-25, 175, 100, 130],
+        ridge: [10, 140, 40, 50],
+        side: [
+            [260, 60],
+            [225, 0],
+        ],
+    },
+    upper: {
+        eave: [-5, 155, -20, 0],
+        ridge: [25, 125, -75, -60],
+        side: [
+            [225, -55],
+            [195, -110],
+        ],
+    },
+    c: {
+        eave: [-20, 220, 0, 20],
+        ridge: [20, 180, -60, -45],
+        side: [
+            [290, -35],
+            [250, -90],
+        ],
+    },
+} as const satisfies Record<string, Roof>;
+
+function RoofTiles({ of }: { of: Roof }) {
+    const { courses, seams, eave, ridge } = roofTiles(of);
+    return (
+        <g fill="none">
+            <path d={seams} stroke="var(--loading-roof-side-end)" strokeWidth=".8" opacity=".3" />
+            <path d={courses} stroke="var(--loading-roof-side-end)" strokeWidth="1.6" opacity=".42" />
+            <path d={eave} stroke="var(--loading-roof-side-end)" strokeWidth="4" />
+            <path
+                d={eave}
+                stroke="var(--loading-roof-front-start)"
+                strokeWidth="2"
+                strokeDasharray="2.6 2.2"
+                opacity=".75"
+            />
+            <path d={ridge} stroke="var(--loading-roof-side-end)" strokeWidth="4" strokeLinecap="round" />
+            <path d={ridge} transform="translate(-.4 -1.8)" {...ROOF_RIM} />
+        </g>
+    );
+}
+
+const Timber = ({ walls, posts, rail }: { walls: Walls; posts: readonly number[]; rail: number }) => (
+    <>
+        <path
+            d={wallFrame(walls, posts, rail)}
+            fill="none"
+            stroke="var(--loading-building-front-top)"
+            strokeWidth="2.4"
+            opacity=".5"
+        />
+        <path d={wallShade(walls)} fill="var(--loading-building-back-top)" opacity=".58" />
+    </>
+);
+
+const CROWNS = {
+    "ls-crown-a": {
+        shade: foliage(
+            [
+                [-8, -22, 54, 26, 11],
+                [22, -26, 40, 26, 9],
+                [-14, -40, 34, 18, 8],
+            ],
+            71,
+        ),
+        body: foliage(
+            [
+                [-32, -26, 29, 17, 8],
+                [2, -42, 31, 17, 8],
+                [38, -27, 23, 14, 7],
+            ],
+            72,
+        ),
+        lit: foliage(
+            [
+                [-39, -33, 17, 8, 6],
+                [-7, -50, 21, 8, 7],
+                [33, -35, 12, 6, 6],
+            ],
+            73,
+        ),
+    },
+    "ls-crown-b": {
+        shade: foliage(
+            [
+                [8, -22, 54, 26, 11],
+                [-24, -25, 38, 24, 9],
+                [16, -42, 32, 17, 8],
+            ],
+            74,
+        ),
+        body: foliage(
+            [
+                [-36, -24, 24, 15, 7],
+                [14, -44, 30, 16, 8],
+                [-2, -23, 21, 11, 7],
+                [44, -25, 19, 13, 7],
+            ],
+            75,
+        ),
+        lit: foliage(
+            [
+                [-41, -31, 14, 7, 6],
+                [6, -52, 19, 8, 7],
+                [39, -33, 11, 6, 5],
+                [-9, -29, 10, 5, 5],
+            ],
+            76,
+        ),
+    },
+};
+const TRUNK =
+    "M-9,13Q-3.6,9 -3.4,-2Q-6,-12 -19,-21L-16.5,-22.5Q-5,-16 -1.6,-9Q-.6,-17 3,-26L6.4,-25Q3.4,-14 3.6,-7Q8,-15 19,-18L20,-15.5Q8,-10 4,1Q4.4,9 10,13Q0,10 -9,13Z";
 const HOSHIGAKI = Array.from({ length: 7 }, (_, i) => {
     const y = 7 + i * 5.6;
     const x = i % 2 ? 0.5 : -0.5;
@@ -71,7 +200,6 @@ type Gradient = readonly [
 const USER = "userSpaceOnUse";
 const vertical = (y1: string, y2: string) => ({ gradientUnits: USER, x1: "0", y1, x2: "0", y2 });
 const DOWN = { x1: "0", y1: "0", x2: "0", y2: "1" };
-const UP = { x1: "0", y1: "1", x2: "0", y2: "0" };
 const CENTER = { cx: "50%", cy: "50%", r: "50%" };
 const SHADES = [
     ["ls-shade-r", ".84", ".82", ".88", ".035"],
@@ -142,7 +270,7 @@ const SCENERY: readonly Gradient[] = [
     ],
     ["linear", "ls-column-grad", vertical("985", "1080"), "var(--loading-key-edge)", "0 .35, 1 .12"],
     ["linear", "ls-face-lit", DOWN, "var(--loading-rim)", "0 .2, .85 0"],
-    ["linear", "ls-face-shade", { x1: "0", y1: "0", x2: ".6", y2: "1" }, "var(--loading-sky-zenith)", "0 .42, .85 0"],
+    ["linear", "ls-face-shade", { x1: "0", y1: "0", x2: ".6", y2: "1" }, "var(--loading-sky-zenith)", "0 .46, .72 0"],
     ["linear", "ls-strata-shade", DOWN, "var(--loading-mountain-near)", "0 .34, .5 .24, 1 0"],
     ["linear", "ls-strata-lit", DOWN, "var(--loading-rim)", "0 .16, .8 0"],
     ["linear", "ls-snow-face", DOWN, "var(--ls-snow)", "0 .5, .8 0"],
@@ -167,8 +295,7 @@ const SCENERY: readonly Gradient[] = [
     ["linear", "mountain-back-1", vertical("520", "800"), "", "0 var(--loading-mountain-far), 1 var(--ls-far-base)"],
     ["linear", "mountain-back-2", vertical("640", "900"), "", "0 var(--loading-mountain-mid), 1 var(--ls-midfar-base)"],
     ["linear", "mountain-mid", vertical("760", "1060"), "", "0 var(--loading-mountain-near), 1 var(--ls-near-base)"],
-    ["linear", "ls-sakura-grad", UP, "", ".3 var(--ls-sakura-lit), .95 var(--ls-sakura-shade)"],
-    ["linear", "ls-crown-grad", UP, "", ".3 var(--ls-crown-lit), .95 var(--loading-foliage-shade)"],
+    ["radial", "ls-contact", {}, "var(--loading-building-back-top)", "0 .55, .45 .3, 1 0"],
 ];
 
 const WATER: readonly Gradient[] = [
@@ -324,7 +451,6 @@ export function LoadingDefs() {
             {blur("ls-blur-distant", 2.6)}
             {blur("ls-blur-ridge", 1.2)}
             {blur("ls-blur-midfar", 0.7)}
-            {blur("ls-blur-mid", 2.2)}
             {blur("ls-blur-frame", 1.5)}
             {blur("ls-blur-grass", 1)}
             {blur("ls-blur-plume", 1.6)}
@@ -360,24 +486,38 @@ export function LoadingDefs() {
             ))}
             <circle id="lan-glow" cx="0" cy="5" r="40" fill="url(#lantern-glow-outer)" />
 
+            <g id="window-frame">
+                <path d="M2,2h12v3.4h-12z" fill="var(--loading-building-back-top)" opacity=".45" />
+                <path d="M-2,-2.4h20v2.6h-20zM-2,24h20v2.4h-20z" fill="var(--loading-building-front-top)" />
+                <path d="M-2,24h20" stroke="var(--loading-rim)" strokeWidth=".7" opacity=".35" />
+            </g>
+            <path
+                id="window-side-frame"
+                d="M-1.6,-2L13.4,-9.4V-6.8L-1.6,.6ZM-1.6,24L13.4,16.6V19L-1.6,26.4Z"
+                fill="var(--loading-building-back-top)"
+            />
             <g id="window-3d">
                 <ellipse cx="8" cy="12" rx="17" ry="19" fill="url(#ls-window-glow)" />
                 <rect width="16" height="24" fill="#140804" />
                 <rect x="2" y="2" width="12" height="20" fill="url(#window-warm)" />
                 <path d={MULLIONS} fill="#3D1B11" />
+                <use href="#window-frame" />
             </g>
             <g id="window-dark">
                 <rect width="16" height="24" fill="#140804" />
                 <rect x="2" y="2" width="12" height="20" fill="var(--ls-window-dark)" />
                 <path d={MULLIONS} fill="#241008" />
+                <use href="#window-frame" />
             </g>
             <g id="window-side">
                 <polygon points="0,0 12,-6 12,18 0,24" fill="#0A0301" />
                 <polygon points="2,2 10,-2 10,16 2,20" fill="url(#window-warm)" opacity="0.7" />
+                <use href="#window-side-frame" />
             </g>
             <g id="window-side-dark">
                 <polygon points="0,0 12,-6 12,18 0,24" fill="#0A0301" />
                 <polygon points="2,2 10,-2 10,16 2,20" fill="var(--ls-window-dark)" opacity="0.8" />
+                <use href="#window-side-frame" />
             </g>
 
             <path id="ba-ridge" d="M-15,-5 L5,-40 Q40,-30 75,-40 L130,-65" />
@@ -387,31 +527,51 @@ export function LoadingDefs() {
             <g id="ba-shell">
                 <polygon points="0,0 80,0 80,90 0,90" fill="url(#wood-front)" />
                 <polygon points="80,0 130,-25 130,65 80,90" fill="url(#wood-side)" />
+                <Timber
+                    walls={{ left: 0, right: 80, top: 0, foot: 90, side: [50, -25], overhang: 14 }}
+                    posts={[38]}
+                    rail={72}
+                />
                 <polygon points="-10,-10 90,-10 140,-35 40,-35" fill="var(--loading-building-front-top)" />
                 <path d="M -15,-5 Q 40,15 95,-5 L 75,-40 Q 40,-30 5,-40 Z" fill="url(#roof-front)" />
                 <path d="M 95,-5 L 150,-30 L 130,-65 L 75,-40 Z" fill="url(#roof-side)" />
-                <path d="M-15,-5 L5,-40 Q40,-30 75,-40 L130,-65" {...ROOF_RIM} />
+                <RoofTiles of={ROOFS.a} />
             </g>
             <g id="bb-shell">
                 <polygon points="0,100 150,100 150,220 0,220" fill="url(#wood-front)" />
                 <polygon points="150,100 230,60 230,180 150,220" fill="url(#wood-side)" />
+                <Timber
+                    walls={{ left: 0, right: 150, top: 100, foot: 220, side: [80, -40], overhang: 24 }}
+                    posts={[50, 95]}
+                    rail={184}
+                />
                 <path d="M -25,100 Q 75,130 175,100 L 140,40 Q 75,50 10,40 Z" fill="url(#roof-front)" />
                 <path d="M 175,100 L 260,60 L 225,0 L 140,40 Z" fill="url(#roof-side)" />
-                <path d="M-25,100 L10,40 Q75,50 140,40 L225,0" {...ROOF_RIM} />
+                <RoofTiles of={ROOFS.lower} />
                 <polygon points="20,-20 130,-20 130,80 20,80" fill="url(#wood-front)" />
                 <polygon points="130,-20 190,-50 190,50 130,80" fill="url(#wood-side)" />
+                <Timber
+                    walls={{ left: 20, right: 130, top: -20, foot: 80, side: [60, -30], overhang: 17 }}
+                    posts={[68]}
+                    rail={62}
+                />
                 <polygon points="10,80 140,80 140,90 10,90" fill="url(#wood-front)" />
                 <polygon points="140,80 200,50 200,60 140,90" fill="url(#wood-side)" />
                 <path d="M -5,-20 Q 75,0 155,-20 L 125,-75 Q 75,-60 25,-75 Z" fill="url(#roof-front)" />
                 <path d="M 155,-20 L 225,-55 L 195,-110 L 125,-75 Z" fill="url(#roof-side)" />
-                <path d="M-5,-20 L25,-75 Q75,-60 125,-75 L195,-110" {...ROOF_RIM} />
+                <RoofTiles of={ROOFS.upper} />
             </g>
             <g id="bc-shell">
                 <polygon points="0,0 200,0 200,60 0,60" fill="url(#wood-front)" />
                 <polygon points="200,0 260,-30 260,30 200,60" fill="url(#wood-side)" />
+                <Timber
+                    walls={{ left: 0, right: 200, top: 0, foot: 60, side: [60, -30], overhang: 11 }}
+                    posts={[48, 88, 128, 168]}
+                    rail={50}
+                />
                 <path d="M -20,0 Q 100,20 220,0 L 180,-60 Q 100,-45 20,-60 Z" fill="url(#roof-front)" />
                 <path d="M 220,0 L 290,-35 L 250,-90 L 180,-60 Z" fill="url(#roof-side)" />
-                <path d="M-20,0 L20,-60 Q100,-45 180,-60 L250,-90" {...ROOF_RIM} />
+                <RoofTiles of={ROOFS.c} />
             </g>
             <g id="ls-wreath">
                 <circle r="7" fill="none" stroke="var(--ls-fir)" strokeWidth="4.6" />
@@ -516,16 +676,15 @@ export function LoadingDefs() {
                 </g>
             </g>
 
-            <path id="ls-crown-shape" d={CROWN} />
-            <use id="ls-crown" href="#ls-crown-shape" fill="url(#ls-crown-grad)" />
-            <g id="ls-crown-rimmed">
-                <use href="#ls-crown-shape" x="-1.8" y="-1.8" fill="var(--loading-rim)" opacity=".25" />
-                <use href="#ls-crown" />
-            </g>
-            <g id="ls-sakura">
-                <use href="#ls-crown-shape" x="-1.8" y="-1.8" fill="var(--loading-rim)" opacity=".25" />
-                <use href="#ls-crown-shape" fill="url(#ls-sakura-grad)" />
-            </g>
+            {Object.entries(CROWNS).map(([id, { shade, body, lit }]) => (
+                <g key={id} id={id}>
+                    <path d={shade} transform="translate(-1.8 -1.8)" fill="var(--loading-rim)" opacity=".28" />
+                    <path d={shade} fill="var(--ls-leaf-shade, var(--loading-foliage-shade))" />
+                    <path d={body} fill="var(--ls-leaf-body, var(--ls-crown-lit))" />
+                    <path d={lit} fill="var(--ls-leaf-lit, var(--ls-bough-lit))" />
+                </g>
+            ))}
+            <path id="ls-trunk" d={TRUNK} fill="var(--loading-foliage-shade)" />
             <g id="ls-chochin">
                 <circle cy="10" r="17" fill="url(#ls-chochin-glow)" />
                 <ellipse cy="10" rx="5.4" ry="6.6" fill="url(#ls-chochin-body)" />

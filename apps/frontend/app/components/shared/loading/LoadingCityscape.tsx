@@ -1,61 +1,60 @@
 import {
     cssVars,
+    ground,
     MAPLE_LEAF,
     n1,
     PIER_EDGES,
     PIER_PLANKS,
+    PIER_SHADE,
     placeShape,
-    polyline,
     smoothThrough,
     TERRACE_CAPS,
+    TERRACE_SHADE,
     yAt,
+    type Pt,
 } from "./loading-geometry";
 
-const MID = smoothThrough(
-    [
-        [0, 862],
-        [200, 838],
-        [330, 860],
-        [450, 918],
-        [600, 988],
-        [720, 1000],
-        [800, 962],
-        [880, 908],
-        [960, 856],
-        [1040, 816],
-        [1110, 792],
-        [1180, 786],
-        [1240, 802],
-        [1290, 838],
-        [1330, 890],
-        [1370, 948],
-        [1420, 1000],
-        [1560, 1010],
-        [1680, 902],
-        [1750, 842],
-        [1840, 880],
-        [1920, 950],
-    ],
-    8,
-);
-const MID_CREST = `${polyline(MID)}L1920,950`;
-const MID_D = `M0,1080L${MID_CREST.slice(1)}L1920,1080Z`;
+const MID_KEYS: readonly Pt[] = [
+    [0, 862],
+    [200, 838],
+    [330, 860],
+    [450, 918],
+    [600, 988],
+    [720, 1000],
+    [800, 962],
+    [880, 908],
+    [960, 856],
+    [1040, 816],
+    [1110, 792],
+    [1180, 786],
+    [1240, 802],
+    [1290, 838],
+    [1330, 890],
+    [1370, 948],
+    [1420, 1000],
+    [1560, 1010],
+    [1680, 902],
+    [1750, 842],
+    [1840, 880],
+    [1920, 950],
+];
+const MID = smoothThrough(MID_KEYS, 8);
 
-const MAPLES: readonly (readonly [x: number, scale: number, flip: boolean, rim: boolean])[] = [
-    [1012, 0.4, true, false],
-    [1058, 0.58, false, true],
-    [1128, 0.72, true, true],
-    [1178, 0.5, false, false],
-    [1236, 0.82, false, true],
-    [1296, 0.56, true, false],
-    [700, 0.66, false, false],
-    [772, 0.48, true, false],
-    [226, 0.64, true, false],
-    [318, 0.52, false, false],
-    [560, 0.5, false, false],
-    [625, 0.6, true, true],
-    [1345, 0.44, false, false],
-    [1450, 0.45, true, false],
+const MAPLES: readonly (readonly [x: number, scale: number, flip: boolean])[] = [
+    [1012, 0.4, true],
+    [1058, 0.58, false],
+    [1128, 0.72, true],
+    [1178, 0.5, false],
+    [1236, 0.82, false],
+    [1296, 0.56, true],
+    [700, 0.66, false],
+    [772, 0.48, true],
+    [226, 0.64, true],
+    [318, 0.52, false],
+    [560, 0.5, false],
+    [625, 0.6, true],
+    [1345, 0.44, false],
+    [1450, 0.45, true],
 ];
 
 const SLOPE_MAPLES: readonly (readonly [x: number, y: number, scale: number, flip: boolean])[] = [
@@ -64,6 +63,12 @@ const SLOPE_MAPLES: readonly (readonly [x: number, y: number, scale: number, fli
     [982, 906, 0.38, true],
 ];
 const SAKURA_X = SLOPE_MAPLES[0][0];
+const SAKURA = cssVars({
+    "--ls-leaf-shade": "var(--ls-sakura-shade)",
+    "--ls-leaf-body": "color-mix(in srgb, var(--ls-sakura-lit) 62%, var(--ls-sakura-shade))",
+    "--ls-leaf-lit": "var(--ls-sakura-lit)",
+});
+const crown = (flip: boolean) => (flip ? "#ls-crown-b" : "#ls-crown-a");
 const FALLEN_PETALS =
     "M1092,872l5,-1.6l-1,3.4ZM1118,880l4.6,1l-3,2.4ZM1060,884l4,-2.4l.6,3.4ZM1140,866l4.4,.4l-2.4,2.8ZM1104,896l4.6,-1l-1.6,3.2Z";
 
@@ -108,47 +113,41 @@ export function LoadingCityscape() {
     return (
         <div className="ls-layer ls-par ls-par-town">
             <svg className="ls-layer" viewBox="0 0 1920 1080">
+                <defs>
+                    <path id="ls-knoll" d={ground(MID_KEYS)} />
+                </defs>
                 <g className="ls-crowns">
-                    {MAPLES.map(([x, s, flip, rim]) => (
+                    {MAPLES.map(([x, s, flip]) => (
                         <use
                             key={x}
-                            href={rim ? "#ls-crown-rimmed" : "#ls-crown"}
-                            transform={`translate(${x} ${n1(yAt(MID, x) + 13 * s)}) scale(${flip ? -s : s} ${s})`}
+                            href={crown(flip)}
+                            transform={`translate(${x} ${n1(yAt(MID, x) + 13 * s)}) scale(${s})`}
                         />
                     ))}
                 </g>
-                <path d={MID_D} fill="url(#mountain-mid)" />
-                <path
-                    d={MID_CREST}
+                <use href="#ls-knoll" fill="url(#mountain-mid)" />
+                <use
+                    href="#ls-knoll"
                     fill="none"
                     stroke="var(--ls-near-base)"
                     strokeWidth="10"
                     opacity=".35"
                     filter="url(#ls-blur-ridge)"
                 />
-                <path className="ls-key" d={MID_D} fill="url(#ls-moonlight)" opacity=".55" />
-                <path d={MID_D} fill="url(#ls-town-bounce)" />
-                <path className="ls-winter" d={MID_D} fill="url(#ls-snow-knoll)" />
-                <path d={MID_D} fill="url(#ls-lee)" />
+                <use className="ls-key" href="#ls-knoll" fill="url(#ls-moonlight)" opacity=".55" />
+                <use href="#ls-knoll" fill="url(#ls-town-bounce)" />
+                <use className="ls-winter" href="#ls-knoll" fill="url(#ls-snow-knoll)" />
+                <use href="#ls-knoll" fill="url(#ls-lee)" />
                 <g className="ls-crowns">
-                    <g className="ls-key" fill="var(--loading-sky-zenith)" opacity=".5" filter="url(#ls-blur-mid)">
+                    <g fill="url(#ls-contact)">
                         {SLOPE_MAPLES.map(([x, y, sc]) => (
-                            <ellipse key={x} cx={x + 46 * sc} cy={y + 12 * sc} rx={70 * sc} ry={11 * sc} />
+                            <ellipse key={x} cx={n1(x + 30 * sc)} cy={y + 12 * sc} rx={84 * sc} ry={13 * sc} />
                         ))}
                     </g>
                     {SLOPE_MAPLES.map(([x, y, sc, flip]) => (
-                        <g key={x} transform={`translate(${x} ${y})`}>
-                            <rect
-                                x={n1(-3 * sc)}
-                                y={n1(-8 * sc)}
-                                width={n1(6 * sc)}
-                                height={n1(18 * sc)}
-                                fill="var(--loading-foliage-shade)"
-                            />
-                            <use
-                                href={x === SAKURA_X ? "#ls-sakura" : "#ls-crown-rimmed"}
-                                transform={`translate(0 ${n1(-14 * sc)}) scale(${flip ? -sc : sc} ${sc})`}
-                            />
+                        <g key={x} transform={`translate(${x} ${y}) scale(${sc})`}>
+                            <use href="#ls-trunk" />
+                            <use href={crown(flip)} y="-14" style={x === SAKURA_X ? SAKURA : undefined} />
                         </g>
                     ))}
                     <path d={FALLEN_PETALS} fill="var(--ls-sakura-lit)" opacity=".7" />
@@ -216,6 +215,7 @@ export function LoadingCityscape() {
 
                 <use href="#ls-terrace-shape" fill="url(#ls-ishigaki)" />
                 <path d={TERRACE_CAPS} stroke="var(--loading-rim)" strokeWidth="1" opacity=".3" fill="none" />
+                <path d={TERRACE_SHADE + PIER_SHADE} fill="var(--loading-building-back-top)" opacity=".42" />
 
                 <g id="ls-hero-town">
                     <use href="#building-b" x="0" y="680" transform="scale(1.2) translate(-20, -50)" />

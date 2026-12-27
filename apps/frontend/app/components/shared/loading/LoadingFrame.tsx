@@ -1,4 +1,4 @@
-import { cosR, cssVars, MAPLE_LEAF, placeShape, pt, rad, rng, sinR, type Pt } from "./loading-geometry";
+import { cosR, cssVars, MAPLE_LEAF, pair, placeShape, pt, rad, rng, sinR, type Pt } from "./loading-geometry";
 
 const LIMB: readonly (readonly [number, number, number])[] = [
     [-30, 20, 17],
@@ -98,6 +98,7 @@ function susuki(seed: number) {
     const H = 300;
     const rand = rng(seed);
     let blades = "";
+    let edges = "";
     for (let i = 0; i < 11; i++) {
         const bx = 20 + rand() * 130;
         const h = 80 + rand() * 100;
@@ -106,7 +107,8 @@ function susuki(seed: number) {
         const cx = bx + lean * 0.25;
         const cy = H - h * 1.02;
         const tip = pt(bx + lean, H - h + lean * 0.35);
-        blades += `M${pt(bx - w, H + 4)}Q${pt(cx - w * 0.5, cy)} ${tip}Q${pt(cx + w * 0.8, cy + w * 2)} ${pt(bx + w, H + 4)}Z`;
+        edges += `M${pt(bx - w, H + 4)}Q${pt(cx - w * 0.5, cy)} ${tip}`;
+        blades += `M${pt(bx - w, H + 4)}Q${pt(cx - w * 0.5, cy)} ${tip}Q${pt(cx + w * 0.8, cy + w * 2)} ${pt(bx + w, H + 4)}`;
     }
     let stems = "";
     let heads = "";
@@ -129,7 +131,7 @@ function susuki(seed: number) {
         heads += plume(0, 0);
         rims += plume(-1.4, -1.4);
     }
-    return { blades, stems, heads, rims };
+    return { blades, edges, stems, heads, rims };
 }
 
 const BOUGH_TL = bough(51, false);
@@ -168,7 +170,8 @@ function Grass({
                 viewBox="0 0 240 300"
                 style={cssVars({ "--swd": `${blades[0]}s`, "--amp": `${blades[1]}deg`, "--delay": "-1.3s" })}
             >
-                <path d={art.blades} fill="var(--ls-grass)" filter="url(#ls-blur-grass)" />
+                <path d={art.blades} fill="var(--loading-frame)" />
+                <path d={art.edges} fill="none" stroke="var(--loading-frame-rim)" strokeWidth=".9" opacity=".42" />
             </svg>
             <svg
                 viewBox="0 0 240 300"
@@ -188,8 +191,49 @@ function Grass({
     );
 }
 
-const FIR_TIERS = "M60,22 L86,66 L34,66 Z M60,44 L94,100 L26,100 Z M60,74 L102,138 L18,138 Z";
-const FIR_SNOW = "M60,22 L38,60 L48,58 Z M60,44 L30,94 L44,90 Z M60,74 L22,132 L40,126 Z";
+type Tier = readonly [apex: number, hem: number, half: number, tips: number];
+const FIR_TIERS: readonly Tier[] = [
+    [82, 138, 42, 8],
+    [62, 114, 36, 6],
+    [44, 90, 29, 6],
+    [30, 66, 22, 4],
+    [20, 44, 14, 4],
+];
+
+const drape = (from: Pt, to: Pt, folds: number, dip: number) => {
+    const [w, h] = [(to[0] - from[0]) / folds, (to[1] - from[1]) / folds];
+    return `q${pair(w * 0.35, h * 0.5 + dip)} ${pair(w, h)}`.repeat(folds);
+};
+
+function firTier([apex, hem, half, tips]: Tier): string {
+    const bend = apex + (hem - apex) * 0.62;
+    const right: Pt = [60 + half, hem];
+    const left: Pt = [60 - half, hem];
+    const mid: Pt = [60, hem + 4];
+    const scallops = drape(right, mid, tips / 2, 5) + drape(mid, left, tips / 2, 5);
+    return `M60,${apex}Q${pt(60 + half * 0.3, bend)} ${pt(...right)}${scallops}Q${pt(60 - half * 0.3, bend)} 60,${apex}Z`;
+}
+
+function snow([apex, hem, half]: Tier, i: number, tiers: readonly Tier[]): string {
+    const top = i === tiers.length - 1;
+    const t = top ? 0 : 0.58;
+    const fall = hem - apex;
+    const y = apex + fall * (1.24 * t * (1 - t) + t * t);
+    const x = 60 - half * (0.6 * t * (1 - t) + t * t);
+    const bend = pt(60 - half * (0.3 + 0.7 * t), apex + fall * (0.62 + 0.38 * t));
+    return `M${pt(x, y)}Q${bend} ${pt(60 - half, hem)}${drape([60 - half, hem], [60 - half * 0.12, y + (top ? fall * 0.5 : 4)], 3, 4)}Z`;
+}
+
+const FIR = {
+    boughs: FIR_TIERS.map(firTier).join(""),
+    shade: FIR_TIERS.slice(1)
+        .map(([, y, half]) => {
+            const s = half * 0.56;
+            return `M${pt(60 + s, y + 1)}q${pair(-s, 24)} ${pair(-2 * s, 0)}q${pair(s, 12)} ${pair(2 * s, 0)}Z`;
+        })
+        .join(""),
+    snow: FIR_TIERS.map(snow).join(""),
+};
 const FIR_LIGHTS: readonly (readonly [number, number, string])[] = [
     [52, 58, "#ff5a4a"],
     [70, 64, "#ffd166"],
@@ -204,12 +248,15 @@ function XmasTree() {
     return (
         <div className="ls-xmas ls-par ls-par-frame" aria-hidden="true">
             <svg viewBox="0 0 120 170">
-                <rect x="55" y="136" width="10" height="24" fill="var(--loading-building-back-base)" />
+                <ellipse cx="66" cy="160" rx="38" ry="6" fill="url(#ls-contact)" />
+                <path d="M55.5,134L53,161Q60,158 68,161L64.5,134Z" fill="var(--loading-building-back-base)" />
             </svg>
             <div className="ls-xmas-body">
                 <svg viewBox="0 0 120 170">
-                    <path d={FIR_TIERS} fill="var(--ls-fir)" />
-                    <path d={FIR_SNOW} fill="var(--loading-particle-color)" opacity=".7" />
+                    <path d={FIR.boughs} fill="var(--ls-fir)" />
+                    <path d={FIR.shade} fill="var(--loading-building-back-top)" opacity=".5" />
+                    <path d={FIR.snow} transform="translate(3 3.4)" fill="var(--ls-fir-lit)" opacity=".55" />
+                    <path d={FIR.snow} fill="var(--loading-particle-color)" opacity=".82" />
                 </svg>
                 <svg className="ls-xmas-lights" viewBox="0 0 120 170">
                     {FIR_LIGHTS.map(([x, y, c]) => (

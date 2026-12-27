@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { cosR, n1, pair, pt, rad, rng, sinR, smoothPath, type Pt } from "@cadence/geometry";
+import { cosR, n1, num, pair, pt, rad, rng, sinR, smoothPath, TAU, type Pt } from "@cadence/geometry";
 
 export * from "@cadence/geometry";
 
@@ -51,6 +51,73 @@ export function cloud(cx: number, base: number, w: number, h: number, seed: numb
     return d;
 }
 
+type Sweep = readonly [left: number, right: number, y: number, dip: number];
+export type Roof = { eave: Sweep; ridge: Sweep; side: readonly [eaveEnd: Pt, ridgeEnd: Pt] };
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const sweep = ([l, r, y, dip]: Sweep) => `M${pt(l, y)}Q${pt((l + r) / 2, dip)} ${pt(r, y)}`;
+
+export function roofTiles({ eave, ridge, side: [eaveEnd, ridgeEnd] }: Roof) {
+    const across = ([l, r, y, dip]: Sweep, u: number) => pt(mix(l, r, u), y + 2 * u * (1 - u) * (dip - y));
+    const course = (t: number) => {
+        const [l, r, y, dip] = ridge.map((v, i) => mix(v, eave[i], t));
+        return `${sweep([l, r, y, dip])}L${pt(mix(ridgeEnd[0], eaveEnd[0], t), mix(ridgeEnd[1], eaveEnd[1], t))}`;
+    };
+    const seams = (n: number, seam: (u: number) => string) =>
+        Array.from({ length: n }, (_, i) => seam((i + 1) / (n + 1))).join("");
+    const run = (from: Sweep, end: Pt, u: number) => pt(mix(from[1], end[0], u), mix(from[2], end[1], u));
+    return {
+        courses: [0.3, 0.56, 0.8].map(course).join(""),
+        seams:
+            seams(Math.round((eave[1] - eave[0]) / 13), (u) => `M${across(ridge, u)}L${across(eave, u)}`) +
+            seams(4, (u) => `M${run(ridge, ridgeEnd, u)}L${run(eave, eaveEnd, u)}`),
+        eave: course(1),
+        ridge: course(0),
+    };
+}
+
+export type Walls = { left: number; right: number; top: number; foot: number; side: Pt; overhang: number };
+
+export function wallShade({ left, right, top, foot, side: [run, rise], overhang }: Walls): string {
+    const far = right + run;
+    const half = (right - left) / 2;
+    return (
+        `M${left},${top}H${right}L${far},${top + rise}v${n1(overhang * 0.8)}L${right},${top + overhang}` +
+        `q${pair(-half, overhang * 0.75)} ${pair(-2 * half, 0)}Z` +
+        `M${left},${foot - 5}H${right}L${far},${foot + rise - 5}v5L${right},${foot}H${left}Z`
+    );
+}
+
+export function wallFrame(
+    { left, right, top, foot, side: [run, rise] }: Walls,
+    posts: readonly number[],
+    rail: number,
+) {
+    const uprights = [left + 1.5, ...posts, right - 1.5].map((x) => `M${x},${top}V${foot}`).join("");
+    const far = right + run - 1.5;
+    return `${uprights}M${far},${top + rise}V${foot + rise}M${left},${rail}H${right}L${right + run},${rail + rise}`;
+}
+
+type Clump = readonly [cx: number, cy: number, rx: number, ry: number, lobes: number];
+
+export function foliage(clumps: readonly Clump[], seed: number): string {
+    const rand = rng(seed);
+    return clumps
+        .map(([cx, cy, rx, ry, lobes]) => {
+            const ring = Array.from({ length: lobes }, (_, i): Pt => {
+                const a = ((i + rand() * 0.5) / lobes) * TAU;
+                return [n1(cx + rx * cosR(a)), n1(cy + ry * sinR(a))];
+            });
+            const arcs = ring.map(([x, y], i) => {
+                const [nx, ny] = ring[(i + 1) % lobes];
+                const r = num(Math.sqrt((nx - x) ** 2 + (ny - y) ** 2) * 0.56);
+                return `a${r} ${r} 0 0 1 ${pair(nx - x, ny - y)}`;
+            });
+            return `M${pair(...ring[0])}${arcs.join("")}Z`;
+        })
+        .join("");
+}
+
 export const MAPLE_HALF = "M0,-10L1.6,-5.2L4.4,-6.8L4,-3L8,-5L6.4,-0.8L9.2,2.6L4.6,2.4L4.2,5.6L1,3.6L0.4,4L0,4Z";
 export const MAPLE_VEINS = "M0,4L0,-8.6M0,2.6L6.8,-4.2M0,2.6L-6.8,-4.2M0.2,3.2L8,2.4M-0.2,3.2L-8,2.4";
 export const GINKGO_HALF = "M0,-7L0.8,-9.5C3,-10.5 7,-9 9.5,-6C8,-2 3,1.5 0.3,2.5L0,2.5Z";
@@ -85,6 +152,12 @@ export const PIER_D = `${LEFT_PIER.shape}${RIGHT_PIER.shape}M467,${n1(LEFT_PIER.
 export const PIER_PLANKS = LEFT_PIER.planks + RIGHT_PIER.planks;
 export const PIER_EDGES = LEFT_PIER.edge + RIGHT_PIER.edge;
 
+const under = ({ yOn }: typeof LEFT_PIER, x0: number, x1: number) =>
+    `M${pt(x0, yOn(x0) + 8)}L${pt(x1, yOn(x1) + 8)}l-9,9L${pt(x0, yOn(x0) + 21)}Z`;
+export const PIER_SHADE = under(LEFT_PIER, -30, 478) + under(RIGHT_PIER, 1450, 1950);
+
 export const TERRACE_D =
     "M312,987L518,984L526,1018L305,1022Z M1372,958L1668,956L1676,993L1364,996Z M-40,1017L300,1015L310,1050L-40,1054Z";
 export const TERRACE_CAPS = "M312,987L518,984M1372,958L1668,956M-40,1017L300,1015";
+export const TERRACE_SHADE =
+    "M-40,1019H158L252,971L262,974L165,1027H-40ZM346,989H431L481,964L491,967L437,998H346ZM1396,959H1601L1661,929L1671,932L1608,967H1396Z";

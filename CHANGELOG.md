@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- The loading screen has more depth: carved mountains, tiled roofs, fuller trees and soft shadows in every season.
+
 ## [3.2.6] - 2026-12-26
 
 A calmer valley on the landing page, and closing flowers that reach out to Start free.

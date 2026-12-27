@@ -217,7 +217,7 @@ function treeline(from: number, to: number, drop: number, size: number, pines: n
     let d = "";
     while (x < to) {
         const pine = rand() < pines;
-        const w = n1(size * (pine ? 0.8 : 0.6 + rand() * rand() * 1.8));
+        const w = n1(size * (pine ? 0.8 : 0.6 + rand() * rand() * 1.3));
         const next = at(x + w);
         const tree: Tree = [x, y, w, n1(next - y)];
         d += pine ? conifer(tree, size * (1.1 + rand() * 0.8)) : broadleaf(tree, w * (0.45 + rand() * 0.3) + 3);
@@ -251,9 +251,8 @@ const MIST_PUFFS: readonly (readonly [number, number, number, number])[] = [
 const VALLEY_AO = {
     fill: "none",
     stroke: "var(--loading-mountain-near)",
-    strokeWidth: 18,
-    opacity: 0.3,
-    filter: "url(#ls-blur-far)",
+    strokeWidth: 14,
+    opacity: 0.2,
 };
 
 const facePaths = <K extends "lit" | "shade">(faces: readonly Record<K, string>[], side: K) =>
@@ -293,6 +292,9 @@ export function LoadingMountains() {
                             strokeLinecap="round"
                             opacity=".16"
                         />
+                        <g clipPath="url(#ls-distant-clip)">
+                            <use href="#ls-far-ridge" {...VALLEY_AO} />
+                        </g>
                     </g>
                     <g transform={`translate(420 ${n1(yAt(DISTANT, 420) + 1)})`}>
                         <path d={SHRINE} fill="var(--ls-shrine)" />
@@ -300,9 +302,6 @@ export function LoadingMountains() {
                         <circle cy="-9" r="1.4" fill="var(--loading-flame-mid)" />
                     </g>
                     <rect y="540" width="1920" height="260" fill="url(#ls-haze-far)" />
-                    <g clipPath="url(#ls-distant-clip)">
-                        <use href="#ls-far-ridge" {...VALLEY_AO} />
-                    </g>
                     <g filter="url(#ls-blur-ridge)">
                         <use href="#ls-far-ridge" fill="url(#mountain-back-1)" />
                         <g fill="url(#ls-face-shade)">{facePaths(FAR_FACES, "shade")}</g>
@@ -318,9 +317,9 @@ export function LoadingMountains() {
                         </g>
                         <path d={FAR_GULLIES} fill="url(#ls-strata-shade)" />
                         <path className="ls-key" d={FAR_SPURS} fill="url(#ls-strata-lit)" />
+                        <use href="#ls-midfar-ridge" {...VALLEY_AO} />
                     </g>
                     <rect y="620" width="1920" height="240" fill="url(#ls-haze-near)" />
-                    <use href="#ls-midfar-ridge" {...VALLEY_AO} />
                     <g filter="url(#ls-blur-midfar)">
                         <g className="ls-crowns">
                             <use href="#ls-woods" x="-1.4" y="-.5" fill="var(--loading-rim)" opacity=".14" />
