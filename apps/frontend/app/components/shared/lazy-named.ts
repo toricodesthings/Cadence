@@ -1,4 +1,5 @@
 import { createElement, lazy, Suspense, useState, type ComponentType, type ReactNode } from "react";
+import { keepLoading, loadQuietly } from "../../lib/utils/load-part";
 
 export function lazyNamed<K extends string, P extends object>(
     load: () => Promise<Record<K, ComponentType<P>>>,
@@ -10,7 +11,6 @@ export function lazyNamed<K extends string, P extends object>(
 const waiting: (() => Promise<unknown>)[] = [];
 let revealed = false;
 let warming = false;
-export const isWarming = () => warming;
 
 const whenIdle = (run: () => void) =>
     typeof requestIdleCallback === "function" ? requestIdleCallback(run, { timeout: 2_000 }) : setTimeout(run, 200);
@@ -22,7 +22,7 @@ async function warmNext() {
         return;
     }
     warming = true;
-    await load().catch(() => undefined);
+    await loadQuietly(load).catch(() => undefined);
     whenIdle(() => void warmNext());
 }
 
@@ -46,9 +46,12 @@ export function lazyWarm<M, K extends keyof M>(
 ) {
     type Props = PropsOf<M[K]>;
     let ready: ComponentType<Props> | undefined;
-    const fetch = async () => (ready = (await load())[name] as ComponentType<Props>);
-    const Later = lazy(async () => ({ default: await fetch() })) as unknown as ComponentType<Props>;
-    warmLater(fetch);
+    const take = (module: M) => (ready = module[name] as ComponentType<Props>);
+    const Later = lazy(async () => ({ default: take(await keepLoading(load)) })) as unknown as ComponentType<Props>;
+    warmLater(async () => {
+        const module = await load();
+        return module && take(module);
+    });
     return function Warm(props: Props) {
         const [Shown] = useState<ComponentType<Props>>(() => ready ?? Later);
         const shown = createElement(Shown, props);

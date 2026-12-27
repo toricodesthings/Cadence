@@ -1,9 +1,9 @@
+import { isLoadingQuietly } from "./lib/utils/load-part";
 import { lazyNamed } from "./components/shared/lazy-named";
 import { QueryClient, QueryCache, MutationCache, defaultShouldDehydrateQuery } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { isWarming } from "./components/shared/lazy-named";
 import { STALE_TIMES } from "./lib/api/query-keys";
 import { createIDBPersister } from "./lib/api/persister";
 import { Suspense, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -216,7 +216,7 @@ function AccountProviders({ children }: { children: ReactNode }) {
     useEffect(() => {
         const onPreloadError = (event: Event) => {
             event.preventDefault();
-            if (isWarming()) return;
+            if (isLoadingQuietly()) return;
             if (!navigator.onLine) {
                 toast.info("This screen isn't available offline yet.", { id: "offline-chunk" });
                 return;

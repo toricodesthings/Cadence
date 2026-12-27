@@ -7,10 +7,9 @@ import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { UtilitySheet } from "../shared/UtilitySheet";
 import { DeferredMount } from "../shared/DeferredMount";
 import { lazyWarm } from "../shared/lazy-named";
+import { TaskMenuItems, TaskQuickActions } from "./task-menu-parts";
 import type { Task } from "@cadence/contracts/task";
 
-const TaskMenuItems = lazyWarm(() => import("./TaskMenuItems"), "TaskMenuItems");
-const TaskQuickActions = lazyWarm(() => import("./TaskMenuItems"), "TaskQuickActions");
 const QuickScheduleSurface = lazyWarm(() => import("./QuickScheduleSurface"), "QuickScheduleSurface");
 
 export interface TaskContextMenuProps {

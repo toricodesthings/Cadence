@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+import { keepLoading, loadQuietly } from "../../lib/utils/load-part";
 import { StartupRenderContext } from "./use-workspace-startup";
 
 export interface LazyModule<T> {
@@ -37,8 +38,11 @@ export function useLazyModule<T extends object>(module: LazyModule<T>, needed: b
         trackRender(1);
         void module
             .load()
+            .catch(() => {
+                settle();
+                return keepLoading(module.load, loadQuietly);
+            })
             .then((ready) => active && setLoaded(ready))
-            .catch(() => undefined)
             .finally(settle);
         return () => {
             active = false;
