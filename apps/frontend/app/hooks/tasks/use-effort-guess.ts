@@ -24,10 +24,10 @@ export function useEffortEvidence(open = true) {
     const { data: rows } = useQuery({
         queryKey: queryKeys.effortEvidence,
         queryFn: async () => {
+            const found = await unwrapResponse(await client.api.tasks["effort-evidence"].$get());
+            if (!found.length) return [];
             const { effortEvidenceRowSchema } = await import("@cadence/contracts/task");
-            return (await unwrapResponse(await client.api.tasks["effort-evidence"].$get())).map((r) =>
-                effortEvidenceRowSchema.parse(r),
-            );
+            return found.map((r) => effortEvidenceRowSchema.parse(r));
         },
         enabled: open && enabled && authReady && isAuthenticated,
         staleTime: 5 * 60_000,

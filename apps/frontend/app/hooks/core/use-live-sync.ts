@@ -9,6 +9,7 @@ import { publishSessionRevoked, type SessionRevokeReason } from "../../lib/auth/
 import { getWalSnapshot, subscribeWal } from "../../lib/api/offline-wal";
 import { WAKE_EVENT } from "./use-wake-refresh";
 import { reconcileTaskInCaches, removeTaskFromCaches } from "../../lib/api/cache-sync";
+import { warmLater } from "../../components/shared/lazy-named";
 import { queryKeys } from "../../lib/api/query-keys";
 
 const LIVE_ROOTS = new Set([
@@ -51,14 +52,40 @@ function parseFrame(data: unknown): unknown {
     }
 }
 
-function revocationIn(
-    { sessionRevokedMessageSchema }: Pick<LiveSchemas, "sessionRevokedMessageSchema">,
-    raw: unknown,
-): SessionRevokeReason | null {
-    const revoked = sessionRevokedMessageSchema.safeParse(raw);
-    if (revoked.success) return revoked.data.reason;
-    if (typeof raw === "object" && raw !== null && "type" in raw && raw.type === "session_revoked") return "signed_out";
-    return null;
+const isObject = (raw: unknown): raw is Record<string, unknown> => typeof raw === "object" && raw !== null;
+const REVOKE_REASONS: Record<SessionRevokeReason, true> = { signed_out: true, disconnected: true, deleted: true };
+const isReason = (reason: unknown): reason is SessionRevokeReason => Object.hasOwn(REVOKE_REASONS, String(reason));
+
+function revocationIn(raw: unknown): SessionRevokeReason | null {
+    if (!isObject(raw) || raw.type !== "session_revoked") return null;
+    return isReason(raw.reason) ? raw.reason : "signed_out";
+}
+
+let schemas: LiveSchemas | undefined;
+const loadSchemas = async () => (schemas = await import("@cadence/contracts/live"));
+warmLater(loadSchemas);
+
+function changesIn(raw: unknown) {
+    const parsed = schemas?.liveMessageSchema.safeParse(raw);
+    return parsed?.success ? parsed.data.changes : undefined;
+}
+
+function readInOrder(handle: (raw: unknown) => void) {
+    let held: unknown[] | undefined;
+    return (raw: unknown) => {
+        if (held) {
+            held.push(raw);
+            return;
+        }
+        if (schemas || !isObject(raw) || !("changes" in raw)) return handle(raw);
+        const waiting = (held = [raw]);
+        void loadSchemas()
+            .catch(() => undefined)
+            .then(() => {
+                held = undefined;
+                waiting.forEach(handle);
+            });
+    };
 }
 
 export function useLiveSync() {
@@ -187,14 +214,8 @@ export function useLiveSync() {
                 .getQueryCache()
                 .findAll({ type: "active", predicate: isLive })
                 .some((q) => q.state.status === "error");
-        const receive = (
-            { liveMessageSchema }: Pick<LiveSchemas, "liveMessageSchema">,
-            v: number,
-            raw: unknown,
-            first: boolean,
-        ) => {
-            const parsed = liveMessageSchema.safeParse(raw);
-            const changes = parsed.success ? parsed.data.changes : undefined;
+        const receive = (v: number, raw: unknown, first: boolean) => {
+            const changes = changesIn(raw);
             authRetried = false;
             const missed = first && failedReads();
             if (changes?.length && inSequence(v, first)) apply(changes);
@@ -207,7 +228,6 @@ export function useLiveSync() {
             if (isSessionHeld()) return schedule();
             connecting = true;
             try {
-                const { liveMessageSchema, sessionRevokedMessageSchema } = await import("@cadence/contracts/live");
                 const token = ticket ?? (await getAuthJwt());
                 if (disposed || socket) return;
                 if (!token) return schedule();
@@ -226,7 +246,7 @@ export function useLiveSync() {
                     }
                     const raw = parseFrame(event.data);
                     if (raw === undefined) return;
-                    const revoked = revocationIn({ sessionRevokedMessageSchema }, raw);
+                    const revoked = revocationIn(raw);
                     if (revoked) {
                         gone = true;
                         publishSessionRevoked(revoked);
@@ -235,14 +255,18 @@ export function useLiveSync() {
                         } catch {}
                         return;
                     }
+                    read(raw);
+                };
+                const read = readInOrder((raw) => {
+                    if (disposed || socket !== ws) return;
                     const message = raw as { v?: unknown; ticket?: unknown };
                     if (typeof message.ticket === "string") ticket = message.ticket;
                     const { v } = message;
                     if (typeof v !== "number") return;
                     const wasFirst = first;
                     first = false;
-                    receive({ liveMessageSchema }, v, raw, wasFirst);
-                };
+                    receive(v, raw, wasFirst);
+                });
                 ws.onclose = (event) => closed(ws, event.code, token, event.reason);
             } catch {
                 schedule();

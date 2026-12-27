@@ -174,6 +174,19 @@ describe("useLiveSync", () => {
             },
         });
 
+        it("keeps messages in order while the first change is still being read", async () => {
+            client.setQueryData(queryKeys.tasks.list({ state: "ACTIVE" }), []);
+            await mount();
+            const row = makeTask({ id: "11111111-1111-4111-8111-111111111111" });
+            last().message({ v: 1 });
+            last().message({ v: 2, changes: [change({ ...row, title: "First" })] });
+            last().message({ v: 3, changes: [change({ ...row, title: "Second" })] });
+            await settle();
+            await advance(10_000);
+            expect(cached()?.map((task) => task.title)).toEqual(["Second"]);
+            expect(invalidate).not.toHaveBeenCalled();
+        });
+
         it("a consecutive version with a row puts it in the caches and refetches nothing", async () => {
             client.setQueryData(queryKeys.tasks.list({ state: "ACTIVE" }), []);
             await mount();
@@ -193,6 +206,7 @@ describe("useLiveSync", () => {
             await mount();
             last().message({ v: 1 });
             last().message({ v: 2, changes: [{ type: "task.gone", id }] });
+            await settle();
             expect(cached()).toEqual([]);
             expect(invalidate).not.toHaveBeenCalled();
         });
@@ -201,6 +215,7 @@ describe("useLiveSync", () => {
             await mount();
             last().message({ v: 1 });
             last().message({ v: 2, changes: [{ type: "list", listId: "11111111-1111-4111-8111-111111111111" }] });
+            await settle();
             const filters = invalidate.mock.calls[0][0] as { predicate: (q: { queryKey: unknown[] }) => boolean };
             expect(
                 ["projects", "sections", "tasks", "subtasks", "notes"].map((root) =>
