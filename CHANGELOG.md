@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - The loading screen glows: a lake that mirrors the valley and lanterns, mist between the hills and soft moonbeams.
 - Loading screen: lanterns now rise from the town, and winter has softer, lighter snow with fewer, snow-dusted petals.
 - Loading screen: each season has its own sky and colours, snow settles on winter roofs and spring rain dents the lake.
+- Cadence opens with about a quarter less to download before the first screen appears.
 
 ## [3.2.6] - 2026-12-26
 
