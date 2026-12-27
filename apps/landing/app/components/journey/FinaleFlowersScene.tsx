@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cssVars, n1, polyline, pt, type Pt } from "~/lib/geometry";
 
 const WIDTH = 400;
-const HEIGHT = 460;
+const HEIGHT = 464;
 const SAMPLES = 24;
 const SEAM = 3;
 
@@ -22,28 +22,34 @@ interface Tendril {
     d: string;
 }
 
+const ROOT_RUNNER: Curve = [
+    [18, 444],
+    [30, 458],
+    [56, 456],
+    [70, 442],
+];
 const ROOT_TAIL: Curve = [
-    [118, 432],
-    [126, 456],
-    [160, 454],
-    [180, 432],
+    [70, 442],
+    [90, 424],
+    [150, 432],
+    [180, 404],
 ];
 const LOWER_TWIST: Curve = [
-    [180, 432],
-    [198, 412],
-    [218, 394],
-    [218, 366],
+    [180, 404],
+    [198, 388],
+    [218, 373],
+    [218, 350],
 ];
 const UPPER_TWIST: Curve = [
-    [218, 366],
-    [218, 346],
-    [208, 334],
-    [196, 322],
+    [218, 350],
+    [218, 334],
+    [208, 324],
+    [196, 314],
 ];
 const TWIST_TO_LIMB: Curve = [
-    [196, 322],
-    [178, 304],
-    [154, 291],
+    [196, 314],
+    [178, 299],
+    [154, 288],
     [128, 277],
 ];
 const LOWER_LIMB: Curve = [
@@ -65,6 +71,10 @@ const LOWER_LEAVES: readonly Leaf[] = [
 ];
 const LOWER_TENDRILS: readonly Tendril[] = [{ at: [120, 273], d: "C120,294 104,308 90,303C79,298 83,285 93,289" }];
 const UPPER_LEAVES: readonly Leaf[] = [{ at: [20, 150], turn: -134, size: 36, flip: true }];
+// Ends under the button's gem: the button is 62% of the drawing, centred at y=170.
+const GEM_BRANCH = "M19,158C30,138 50,138 58,154S68,170 78,170";
+const GEM_TWIG = "M48,143C52,132 64,132 63,140C62,145 56,143 58,139";
+const ROOTLETS = ["M42,454C40,461 33,462 30,458", "M96,433C92,443 84,444 82,439"];
 const BLOOM = { at: [64, 78] as Pt, turn: 46 };
 
 const smooth = (v: number) => {
@@ -107,7 +117,8 @@ function growStem(curves: readonly Curve[]): Node[][] {
     );
 }
 
-const [ROOT, TWIST_LOW, TWIST_HIGH, TWIST_OUT, LOWER, UPPER] = growStem([
+const [RUNNER, ROOT, TWIST_LOW, TWIST_HIGH, TWIST_OUT, LOWER, UPPER] = growStem([
+    ROOT_RUNNER,
     ROOT_TAIL,
     LOWER_TWIST,
     UPPER_TWIST,
@@ -127,7 +138,9 @@ const n2 = (v: number) => Math.round(v * 100) / 100;
 const whenStemReaches = (nodes: readonly Node[], at: Pt) =>
     share(nodes.reduce((best, node) => (gap(node.at, at) < gap(best.at, at) ? node : best)).t);
 
-const timing = (t0: number, t1: number) => cssVars({ "--t0": share(t0), "--t1": share(t1) });
+// Stem share to clock share: growth sets off fast and settles. Each path stays linear so the joints never stall.
+const when = (t: number) => share(1 - (1 - Math.min(1, t)) ** 0.625);
+const timing = (t0: number, t1: number) => cssVars({ "--t0": when(t0), "--t1": when(t1) });
 
 function Stem({
     id,
@@ -177,7 +190,7 @@ function Leaves({ nodes, leaves }: { nodes: readonly Node[]; leaves: readonly Le
         const spine = `M0,0C${pt(s * 0.3, -s * 0.16)} ${pt(s * 0.66, -s * 0.16)} ${tip}`;
         return (
             <g key={turn} transform={`translate(${pt(...at)})rotate(${turn})${flip ? "scale(1 -1)" : ""}`}>
-                <g className="ff-leaf" style={cssVars({ "--t0": whenStemReaches(nodes, at) })}>
+                <g className="ff-leaf" style={cssVars({ "--t0": when(whenStemReaches(nodes, at)) })}>
                     <path
                         d={`M0,0C${pt(s * 0.14, -s * 0.36)} ${pt(s * 0.6, -s * 0.44)} ${tip}C${pt(s * 0.74, s * 0.16)} ${pt(s * 0.28, s * 0.2)} 0,0Z`}
                         fill="url(#ff-leaf)"
@@ -320,12 +333,38 @@ function Plant({ hue }: { hue: Hue }) {
     );
 }
 
+function Offshoot({ hue, d, at, thin }: { hue: Hue; d: string; at: number; thin?: boolean }) {
+    return (
+        <path
+            className={thin ? "ff-grow ff-tendril" : "ff-grow ff-branch"}
+            d={d}
+            pathLength={1}
+            stroke={`url(#ff-stem-${hue})`}
+            style={timing(at, at + 0.2)}
+        />
+    );
+}
+
+// Drawn on the still sheet so the gem end never sways off the button.
+function Offshoots({ hue }: { hue: Hue }) {
+    const fork = whenStemReaches(LOWER, UPPER_LIMB[0]);
+    return (
+        <>
+            <Offshoot hue={hue} d={GEM_BRANCH} at={fork} />
+            <Offshoot hue={hue} d={GEM_TWIG} at={fork + 0.1} thin />
+            {ROOTLETS.map((d) => (
+                <Offshoot key={d} hue={hue} d={d} at={0.1} thin />
+            ))}
+        </>
+    );
+}
+
 const Mirrored = ({ children }: { children: ReactNode }) => (
     <g transform={`translate(${WIDTH} 0)scale(-1 1)`}>{children}</g>
 );
 
 export function FinaleFlowersScene() {
-    const low = [...ROOT, ...TWIST_LOW];
+    const low = [...RUNNER, ...ROOT, ...TWIST_LOW];
     const high = [...TWIST_LOW.slice(-SEAM), ...TWIST_HIGH, ...TWIST_OUT];
     return (
         <>
@@ -350,9 +389,11 @@ export function FinaleFlowersScene() {
                         <stop offset="1" stopColor="var(--ff-leaf-tip)" />
                     </linearGradient>
                 </defs>
+                <Offshoots hue="amber" />
                 <Stem id="low" hue="amber" nodes={low} />
                 <Mirrored>
-                    <Stem id="low" hue="rose" nodes={low} over={[SAMPLES + 4, -8]} />
+                    <Offshoots hue="rose" />
+                    <Stem id="low" hue="rose" nodes={low} over={[2 * SAMPLES + 5, -8]} />
                     <Stem id="high" hue="rose" nodes={high} />
                 </Mirrored>
                 <Stem id="high" hue="amber" nodes={high} over={[8, SAMPLES + 10]} />

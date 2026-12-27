@@ -6,9 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+A calmer valley on the landing page, and closing flowers that reach out to Start free.
+
 ### Changed
 
 - The landing page valleys now sit in cool shadow, so the lit houses glow warmer and the lake fades softly into the page.
+- The landing page's closing flowers are shorter, branch into the Start free button and root around the line below it.
 
 ## [3.2.5] - 2026-12-26
 

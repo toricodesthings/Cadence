@@ -1,10 +1,11 @@
 .finale-blossom {
     display: grid;
-    grid-template-rows: 340fr 120fr;
+    position: relative;
+    grid-template-rows: 340fr 124fr;
     place-items: center;
     flex: none;
     width: min(26rem, 100cqw - 2rem);
-    aspect-ratio: 400 / 460;
+    aspect-ratio: 400 / 464;
 }
 
 .finale-blossom > .finale-action {
@@ -13,6 +14,7 @@
 
 .finale-flowers {
     --ff-draw: running;
+    --ff-grow-time: 1.4s;
     --ff-stem-amber: color-mix(in srgb, var(--accent-ember) 52%, var(--hero-dusk-mid));
     --ff-stem-rose: color-mix(in srgb, var(--palette-rose) 50%, var(--hero-dusk-mid));
     --ff-neck-amber: color-mix(in srgb, var(--accent-ember) 78%, var(--color-twilight-text));
@@ -115,6 +117,9 @@
 .ff-tendril {
     stroke-width: 2.2;
 }
+.ff-branch {
+    stroke-width: 3.4;
+}
 .ff-filament {
     stroke: var(--hero-lamp);
     stroke-width: 0.7;
@@ -145,23 +150,27 @@
 .is-seed .ff-grow {
     animation: var(
         --hero-still,
-        hero-grow calc((var(--t1) - var(--t0)) * 2.6s) linear calc(var(--t0) * 2.6s) both var(--ff-draw)
+        hero-grow calc((var(--t1) - var(--t0)) * var(--ff-grow-time)) linear calc(var(--t0) * var(--ff-grow-time)) both
+            var(--ff-draw)
     );
 }
 .is-seed .ff-leaf {
-    animation: var(--hero-still, hero-pop 900ms var(--ease-out-quart) calc(var(--t0) * 2.6s) both var(--ff-draw));
+    animation: var(
+        --hero-still,
+        hero-pop 500ms var(--ease-out-expo) calc(var(--t0) * var(--ff-grow-time)) both var(--ff-draw)
+    );
 }
 .is-seed .ff-calyx {
-    animation: var(--hero-still, hero-pop 600ms var(--ease-out-quart) 2.6s both var(--ff-draw));
+    animation: var(--hero-still, hero-pop 400ms var(--ease-out-expo) var(--ff-grow-time) both var(--ff-draw));
 }
 .is-seed .ff-petal {
     animation: var(
         --hero-still,
-        ff-open 1500ms var(--ease-out-bloom) calc(2.65s + var(--i) * 70ms) both var(--ff-draw)
+        ff-open 800ms var(--ease-out-expo) calc(var(--ff-grow-time) + var(--i) * 40ms) both var(--ff-draw)
     );
 }
 .is-seed .ff-halo {
-    animation: var(--hero-still, hero-fade 1600ms var(--ease-sine) 2.9s both var(--ff-draw));
+    animation: var(--hero-still, hero-fade 900ms var(--ease-sine) var(--ff-grow-time) both var(--ff-draw));
 }
 
 @keyframes ff-open {

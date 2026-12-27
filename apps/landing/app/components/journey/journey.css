@@ -1189,7 +1189,6 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1rem;
     width: 100%;
     margin-top: 1.5rem;
     padding-bottom: 1rem;
@@ -1201,9 +1200,33 @@
 }
 
 .finale-reassurance {
+    position: absolute;
+    top: calc(448 / 464 * 100% - 0.75em);
+    white-space: nowrap;
     font-size: var(--t-sm);
     line-height: 1.5;
-    color: var(--color-twilight-text-soft);
+    --ff-amber-light: var(--accent-ember);
+    --ff-rose-light: color-mix(in srgb, var(--palette-rose) 74%, var(--accent-ember));
+    color: color-mix(
+        in srgb,
+        color-mix(in srgb, var(--ff-amber-light), var(--ff-rose-light)) 30%,
+        var(--color-twilight-text)
+    );
+    text-shadow: 0 0 0.75rem color-mix(in srgb, var(--ff-rose-light) 28%, transparent);
+}
+
+/* Each half of the line catches the light of the root above it. */
+.finale-reassurance::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -1rem -2.5rem;
+    pointer-events: none;
+    background:
+        radial-gradient(closest-side, color-mix(in srgb, var(--ff-amber-light) 11%, transparent), transparent) left /
+            62% 100% no-repeat,
+        radial-gradient(closest-side, color-mix(in srgb, var(--ff-rose-light) 11%, transparent), transparent) right /
+            62% 100% no-repeat;
 }
 
 .finale-land {

@@ -35,8 +35,8 @@ export function Finale() {
                         <ButtonLink className="finale-action" size="lg" href={SIGN_UP_URL} data-cloud="">
                             {FINALE.invite}
                         </ButtonLink>
+                        <p className="finale-reassurance">{FINALE.reassurance}</p>
                     </div>
-                    <p className="finale-reassurance">{FINALE.reassurance}</p>
                 </div>
             </div>
 
