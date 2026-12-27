@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 
 - The loading screen has more depth: carved mountains, woods that turn with the seasons and a lantern-lit bridge.
+- The loading screen glows: a lake that mirrors the valley and lanterns, mist between the hills and soft moonbeams.
 
 ## [3.2.6] - 2026-12-26
 

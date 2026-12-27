@@ -60,6 +60,10 @@
     --ls-lantern-opacity: 1;
     --ls-spring-cloud: 0.2;
     --ls-window-glow-o: 0.4;
+    --ls-fog: color-mix(in srgb, var(--loading-mist) 55%, var(--ls-afterglow));
+    --ls-fog-o: 0.75;
+    --ls-shaft: var(--loading-rim);
+    --ls-shaft-o: 0.8;
 
     --ls-star-cool: #dfe8ff;
     --ls-star-warm: #ffe9c4;
@@ -150,6 +154,9 @@
     --ls-moon-o: 0.85;
     --ls-moon-filter: blur(4px);
     --ls-window-glow-o: 0.6;
+    --ls-fog: var(--loading-mist);
+    --ls-fog-o: 0.9;
+    --ls-shaft-o: 0.2;
     --ls-rain: #d6d0c4;
     --ls-cloud-o: 0.7;
     --ls-star-cool: var(--loading-star-color);
@@ -200,6 +207,10 @@
     --ls-lan-opt: none;
     --ls-lantern-opacity: 0.85;
     --ls-window-glow-o: 0.28;
+    --ls-fog: color-mix(in srgb, var(--loading-mist-warm) 70%, var(--loading-key));
+    --ls-fog-o: 0.6;
+    --ls-shaft: var(--loading-key);
+    --ls-shaft-o: 1;
     --ls-cloud-top: color-mix(in srgb, var(--loading-key) 62%, var(--loading-mist));
     --ls-cloud-base: color-mix(in srgb, var(--loading-sky-mid) 55%, var(--loading-mist-warm));
     --ls-wordmark-halo: color-mix(in srgb, var(--loading-sky-zenith) 36%, transparent);
@@ -246,6 +257,9 @@
     --ls-cloud-opt: none;
     --ls-stars-26: block;
     --ls-window-glow-o: 0.55;
+    --ls-fog: color-mix(in srgb, var(--loading-mist) 80%, var(--loading-rim));
+    --ls-fog-o: 0.6;
+    --ls-shaft-o: 0.6;
     --ls-cloud-o: 0.45;
     --ls-moon-filter: blur(0.8px);
     --ls-snow: #dce8fa;
@@ -275,6 +289,7 @@
     --ls-lantern-opacity: 0.5;
     --ls-spring-cloud: 0.5;
     --ls-window-glow-o: 0.12;
+    --ls-fog: color-mix(in srgb, var(--loading-mist) 70%, var(--loading-mist-warm));
     --ls-aura-a: color-mix(in srgb, var(--accent-primary) 10%, transparent);
     --ls-aura-b: color-mix(in srgb, var(--accent-primary) 3%, transparent);
     --ls-aura-blend: multiply;

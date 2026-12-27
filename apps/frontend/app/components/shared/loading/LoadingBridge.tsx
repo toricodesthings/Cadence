@@ -53,7 +53,7 @@ export function LoadingBridge() {
             />
             {LAMPS.map(([x, y]) => (
                 <g key={x} transform={`translate(${x} ${y})`}>
-                    <circle cy="-36" r="30" fill="url(#ls-bulb-glow)" />
+                    <circle cy="-36" r="42" fill="url(#ls-bulb-glow)" />
                     <path d="M-2.5,3V-29H2.5V3Z" fill="var(--loading-building-back-base)" />
                     <rect x="-5.5" y="-42" width="11" height="13" rx="1.5" fill="url(#lan-body-honey)" />
                     <path d="M-8,-42.5H8M-6.5,-29H6.5" stroke="var(--loading-building-front-top)" strokeWidth="2" />

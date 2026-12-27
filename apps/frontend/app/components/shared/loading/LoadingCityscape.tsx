@@ -1,11 +1,13 @@
 import {
     cssVars,
     ground,
+    mirror,
     n1,
     pair,
     rng,
     trace,
     PIER_EDGES,
+    PIER_FEET,
     PIER_PLANKS,
     PIER_SHADE,
     placed,
@@ -16,7 +18,8 @@ import {
     type Pt,
 } from "./loading-geometry";
 import { LoadingBridge } from "./LoadingBridge";
-import { BankRocks, LoadingWilds } from "./LoadingWilds";
+import { BankRocks, LoadingWilds, TownRim } from "./LoadingWilds";
+import { MistPuffs, type Puffs } from "./MistPuffs";
 
 const BANK_KEYS: readonly Pt[] = [
     [0, 862],
@@ -135,6 +138,14 @@ const CHOCHIN: readonly (readonly [number, number])[] = [
     [1380, 902],
     [1620, 902],
 ];
+const POOLS: Puffs = [
+    [270, 932, 210, 30],
+    [445, 916, 90, 26],
+    [600, 940, 180, 24],
+    [1380, 922, 90, 26],
+    [1500, 934, 210, 26],
+    [1720, 924, 170, 28],
+];
 const HOSHIGAKI: readonly (readonly [number, number])[] = [
     [355, 901],
     [425, 901],
@@ -154,6 +165,12 @@ const SETTLED: readonly (readonly [number, number, number, number])[] = [
     [1560, 1021, 45, 1],
     [1760, 1029, -20, 2],
 ];
+const RANGES = [
+    ["distant", "var(--ls-distant-base)", ".7"],
+    ["far", "var(--loading-mountain-far)", ".85"],
+    ["midfar", "var(--loading-mountain-mid)", ".9"],
+] as const;
+
 export function LoadingCityscape() {
     return (
         <div className="ls-layer ls-par ls-par-town">
@@ -164,11 +181,10 @@ export function LoadingCityscape() {
                 <LoadingWilds />
                 <g className="ls-crowns">
                     {MAPLES.map(([x, s, flip]) => (
-                        <use
-                            key={x}
-                            href={crown(flip)}
-                            transform={`translate(${x} ${n1(yAt(BANK, x) + 13 * s)}) scale(${s})`}
-                        />
+                        <g key={x} transform={`translate(${x} ${n1(yAt(BANK, x) + 13 * s)}) scale(${s})`}>
+                            <use href={crown(flip)} />
+                            {x > 700 && <TownRim x={x} crown={crown(flip)} />}
+                        </g>
                     ))}
                 </g>
                 <use href="#ls-banks" fill="url(#ls-bank)" />
@@ -199,6 +215,7 @@ export function LoadingCityscape() {
                         <g key={x} transform={`translate(${x} ${y}) scale(${sc})`}>
                             <use href="#ls-trunk" />
                             <use href={crown(flip)} y="-14" />
+                            <TownRim x={x} crown={crown(flip)} y="-14" />
                         </g>
                     ))}
                 </g>
@@ -224,7 +241,7 @@ export function LoadingCityscape() {
                 </g>
                 <path d={PATHS} fill="var(--ls-trail)" opacity=".5" />
 
-                <g transform="scale(0.95) translate(50, 40)" opacity="0.9">
+                <g id="ls-mid-town" transform="scale(0.95) translate(50, 40)" opacity="0.9">
                     <use href="#building-b" x="-50" y="720" />
                     <use href="#building-a-alt" x="250" y="830" />
                     <use href="#building-c" x="450" y="880" />
@@ -250,24 +267,47 @@ export function LoadingCityscape() {
                         <use href="#string-light" x="1600" y="780" transform="rotate(12 1600 750)" />
                     </g>
                 </g>
-                <g fill="url(#ls-spill)">
-                    <ellipse cx="300" cy="930" rx="110" ry="16" />
-                    <ellipse cx="590" cy="936" rx="90" ry="14" />
-                    <ellipse cx="1480" cy="930" rx="110" ry="14" />
-                    <ellipse cx="1720" cy="922" rx="90" ry="14" />
+                <MistPuffs puffs={POOLS} fill="url(#ls-mist-puff-valley)" opacity=".2" />
+                <g className="ls-warm">
+                    <MistPuffs puffs={POOLS} fill="url(#ls-spill)" />
                 </g>
 
                 <use href="#ls-water-shape" fill="url(#water-grad)" />
-                <g fill="url(#ls-spill)">
-                    <ellipse cx="420" cy="1000" rx="110" ry="10" />
-                    <ellipse cx="1520" cy="1000" rx="150" ry="10" />
-                    <ellipse cx="130" cy="1062" rx="120" ry="10" />
+                <use href="#ls-water-shape" fill="url(#ls-sky-mirror)" />
+                <g mask="url(#ls-reflect-mask)">
+                    {RANGES.map(([range, fill, opacity]) => (
+                        <use
+                            key={range}
+                            href={`#ls-${range}-ridge`}
+                            transform={mirror(985, 0.2)}
+                            fill={fill}
+                            opacity={opacity}
+                        />
+                    ))}
+                </g>
+                <g fill="none" stroke="var(--loading-water-deep)">
+                    <use href="#ls-waterline" strokeWidth="14" opacity=".16" />
+                    <use href="#ls-waterline" strokeWidth="5" opacity=".34" />
+                    <use href="#ls-terrace-shape" y="3" strokeWidth="14" opacity=".3" />
+                </g>
+                <g fill="var(--loading-water-deep)" opacity=".36">
+                    <use href="#ls-terrace-shape" y="4" />
+                    <path d={PIER_FEET} />
                 </g>
 
                 <use href="#ls-terrace-shape" fill="url(#ls-ishigaki)" />
                 <path d={TERRACE_CAPS} stroke="var(--loading-rim)" strokeWidth="1" opacity=".3" fill="none" />
+                <path
+                    className="ls-warm"
+                    d={TERRACE_CAPS}
+                    stroke="var(--loading-flame-edge)"
+                    strokeWidth="2"
+                    strokeOpacity=".4"
+                    fill="none"
+                />
                 <path d={PIER_SHADE} fill="url(#ls-pier-shade)" />
                 <path d={TERRACE_SHADE} fill="var(--loading-building-back-top)" opacity=".42" />
+                <use className="ls-warm" href="#ls-terrace-shape" fill="url(#ls-lantern-spill)" />
 
                 <path className="ls-crowns" d={FALLEN_PETALS} fill="var(--ls-sakura-lit)" opacity=".7" />
 
@@ -310,7 +350,8 @@ export function LoadingCityscape() {
                 <use href="#ls-pier-shape" fill="url(#wood-side)" />
                 <path d={PIER_PLANKS} stroke="var(--loading-building-front-top)" strokeWidth=".8" opacity=".7" />
                 <path d={PIER_EDGES} stroke="var(--loading-rim)" strokeWidth="1" opacity=".3" fill="none" />
-                <circle cx="470" cy="971" r="30" fill="url(#ls-bulb-glow)" />
+                <use className="ls-warm" href="#ls-pier-shape" fill="url(#ls-lantern-spill)" />
+                <circle cx="470" cy="971" r="44" fill="url(#ls-bulb-glow)" />
                 <rect x="463" y="964" width="14" height="15" rx="2" fill="url(#lan-body-honey)" />
                 <path d="M461,964h18M463,979h14" stroke="var(--loading-building-front-top)" strokeWidth="2" />
 

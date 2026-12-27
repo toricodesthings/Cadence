@@ -63,9 +63,9 @@ export function curveThrough(points: readonly Pt[], coarse = false): string {
         const p1 = p[i];
         const p2 = p[i + 1];
         const p3 = p[Math.min(p.length - 1, i + 2)];
-        const c1 = `${q((p2[0] - p0[0]) / 6)},${q((p2[1] - p0[1]) / 6)}`;
-        const c2 = `${q(p2[0] - p1[0] - (p3[0] - p1[0]) / 6)},${q(p2[1] - p1[1] - (p3[1] - p1[1]) / 6)}`;
-        out += `c${c1} ${c2} ${q(p2[0] - p1[0])},${q(p2[1] - p1[1])}`;
+        const c1 = pair(q((p2[0] - p0[0]) / 6), q((p2[1] - p0[1]) / 6));
+        const c2 = pair(q(p2[0] - p1[0] - (p3[0] - p1[0]) / 6), q(p2[1] - p1[1] - (p3[1] - p1[1]) / 6));
+        out += `c${c1} ${c2} ${pair(q(p2[0] - p1[0]), q(p2[1] - p1[1]))}`.replaceAll(" -", "-");
     }
     return out;
 }

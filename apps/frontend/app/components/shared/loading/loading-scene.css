@@ -67,6 +67,18 @@
 .ls-lan-opt {
     display: var(--ls-lan-opt);
 }
+.loading-screen stop:not([stop-color]) {
+    stop-color: currentColor;
+}
+.ls-warm {
+    opacity: calc(var(--ls-window-glow-o) * 1.7);
+}
+.ls-fog {
+    opacity: var(--ls-fog-o);
+}
+.ls-shafts {
+    opacity: var(--ls-shaft-o);
+}
 .ls-stars-8 {
     display: var(--ls-stars-8);
 }
@@ -253,14 +265,15 @@
     position: absolute;
     left: 50%;
     top: 43%;
-    width: 75%;
+    width: 95%;
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: 50%;
     background: radial-gradient(
         closest-side,
-        color-mix(in srgb, var(--ls-lan-glow) 60%, transparent),
-        color-mix(in srgb, var(--ls-lan-glow) 18%, transparent) 55%,
+        color-mix(in srgb, var(--loading-flame-mid) 62%, transparent),
+        color-mix(in srgb, var(--ls-lan-glow) 40%, transparent) 16%,
+        color-mix(in srgb, var(--ls-lan-glow) 11%, transparent) 48%,
         transparent
     );
     animation: var(--ls-still, ls-flicker var(--fl) var(--ls-ease-sine) infinite both);
@@ -896,6 +909,9 @@ path.lg-part {
     }
     .ls-key-move {
         transform: translate(260px, 0);
+    }
+    .ls-shafts {
+        opacity: calc(var(--ls-shaft-o) * 0.45);
     }
     .ls-branch-tr {
         width: min(38vw, 30vh);

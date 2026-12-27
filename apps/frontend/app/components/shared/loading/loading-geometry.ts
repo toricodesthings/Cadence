@@ -172,7 +172,8 @@ export const MAPLE_LEAF =
 export const GINKGO_LEAF =
     "M-0.4,9 L-0.3,2.5 C-3,1.5 -8,-2 -9.5,-6 C-7,-9 -3,-10.5 -0.8,-9.5 L0,-7 L0.8,-9.5 C3,-10.5 7,-9 9.5,-6 C8,-2 3,1.5 0.3,2.5 L0.4,9 Z";
 
-export const WATER_D = "M0,985 Q480,965 960,985 T1920,985 L1920,1080 L0,1080 Z";
+export const WATERLINE = "M0,985 Q480,965 960,985 T1920,985";
+export const WATER_D = `${WATERLINE} L1920,1080 L0,1080 Z`;
 
 function deck(x0: number, y0: number, x1: number, y1: number, posts: readonly number[], postBottom: number) {
     const th = 8;
@@ -189,8 +190,13 @@ function deck(x0: number, y0: number, x1: number, y1: number, posts: readonly nu
     return { shape, planks, edge: `M${pt(x0, y0)}L${pt(x1, y1)}`, yOn };
 }
 
-const LEFT_PIER = deck(-30, 1030, 478, 1017, [36, 146, 256, 366, 470], 1074);
-const RIGHT_PIER = deck(1450, 1016, 1950, 1029, [1470, 1580, 1690, 1800, 1910], 1072);
+const [LEFT_POSTS, RIGHT_POSTS] = [
+    [36, 146, 256, 366, 470],
+    [1470, 1580, 1690, 1800, 1910],
+];
+const LEFT_PIER = deck(-30, 1030, 478, 1017, LEFT_POSTS, 1074);
+const RIGHT_PIER = deck(1450, 1016, 1950, 1029, RIGHT_POSTS, 1072);
+export const PIER_FEET = [...LEFT_POSTS, ...RIGHT_POSTS].map((x) => `M${x - 11},1073a11,3 0 1,1 0,.1Z`).join("");
 
 export const PIER_D = `${LEFT_PIER.shape}${RIGHT_PIER.shape}M467,${n1(LEFT_PIER.yOn(470))}L473,${n1(LEFT_PIER.yOn(470))}L473,978L467,978Z`;
 export const PIER_PLANKS = LEFT_PIER.planks + RIGHT_PIER.planks;

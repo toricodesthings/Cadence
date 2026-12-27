@@ -1,5 +1,5 @@
 import { ground, n1, smoothThrough, yAt, type Pt } from "./loading-geometry";
-import { MistPuffs } from "./MistPuffs";
+import { MistPuffs, type Puffs } from "./MistPuffs";
 
 const HILL_KEYS: readonly Pt[] = [
     [0, 836],
@@ -51,7 +51,7 @@ const BANK_ROCKS: readonly Grove[] = [
     [1134, 938, 0.7],
     [900, 926, 0.9],
 ];
-const PUFFS: readonly (readonly [number, number, number, number])[] = [
+const PUFFS: Puffs = [
     [760, 868, 230, 16],
     [1060, 872, 260, 14],
     [1330, 862, 220, 16],
@@ -60,6 +60,10 @@ const PUFFS: readonly (readonly [number, number, number, number])[] = [
 const place = ([x, y, scale]: Grove, i: number) => `translate(${x} ${y}) scale(${i % 2 ? -scale : scale} ${scale})`;
 const Scatter = ({ href, spots }: { href: string; spots: readonly Grove[] }) =>
     spots.map((spot, i) => <use key={spot[0]} href={href} transform={place(spot, i)} />);
+
+export const TownRim = ({ x, crown, y }: { x: number; crown: string; y?: string }) => (
+    <use className="ls-warm" href={`${crown}-shape`} y={y} fill={`url(#ls-rim-${x < 960 ? "l" : "r"})`} />
+);
 
 export const BankRocks = () => <Scatter href="#ls-rock" spots={BANK_ROCKS} />;
 
@@ -106,6 +110,11 @@ export function LoadingWilds() {
                     <use href="#ls-crown-b" y="-20" />
                 </g>
                 <Scatter href="#ls-grove" spots={SLOPE_GROVES} />
+                {[SLOPE_GROVES[0], SLOPE_GROVES[6]].map((grove) => (
+                    <g key={grove[0]} transform={place(grove, 0)}>
+                        <TownRim x={grove[0]} crown="#ls-crown-a" y="-14" />
+                    </g>
+                ))}
             </g>
             <MistPuffs puffs={PUFFS} fill="url(#ls-mist-puff-valley)" opacity=".22" />
         </>

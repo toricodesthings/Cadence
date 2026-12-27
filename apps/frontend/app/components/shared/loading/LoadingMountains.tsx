@@ -1,4 +1,4 @@
-import { MistPuffs } from "./MistPuffs";
+import { MistPuffs, type Puffs } from "./MistPuffs";
 import { cssVars, n1, pair, pt, rng, smoothPath, smoothThrough, trace, yAt, type Pt } from "./loading-geometry";
 
 const every = (points: readonly Pt[], stride: number) => points.filter((_, i) => i % stride === 0);
@@ -285,12 +285,48 @@ const WOOD_ROWS = [
     "translate(-20 38) scale(1.03 1)",
     "translate(-120 64) scale(1.1 1)",
 ];
-const MIST_PUFFS: readonly (readonly [number, number, number, number])[] = [
+const MIST_PUFFS: Puffs = [
     [240, 62, 340, 28],
     [760, 70, 360, 32],
     [1260, 70, 340, 32],
     [1720, 60, 320, 26],
 ];
+
+const FOG_DISTANT: Puffs = [
+    [90, 676, 260, 58],
+    [560, 664, 330, 62],
+    [800, 676, 280, 52],
+    [1270, 672, 320, 60],
+    [1420, 680, 240, 50],
+];
+const FOG_FAR: Puffs = [
+    [420, 716, 260, 54],
+    [680, 740, 360, 62],
+    [1250, 732, 340, 60],
+    [1500, 724, 230, 44],
+    [1860, 716, 200, 48],
+    [70, 716, 220, 46],
+];
+const FOG_MID: Puffs = [
+    [570, 804, 330, 46],
+    [1110, 822, 380, 44],
+    [840, 836, 300, 30],
+    [1780, 776, 260, 44],
+];
+const Fog = ({ puffs }: { puffs: Puffs }) => (
+    <g className="ls-fog">
+        <MistPuffs puffs={puffs} fill="url(#ls-fog)" />
+    </g>
+);
+
+const SHAFTS: readonly (readonly [x: number, y: number, half: number])[] = [
+    [130, 760, 110],
+    [395, 860, 60],
+    [690, 840, 96],
+];
+const SHAFT_TIERS = [1, 0.87, 0.74, 0.61, 0.48, 0.35, 0.22].map((k) =>
+    SHAFTS.map(([x, y, half]) => `M560,300L${pt(x - half * k, y)}H${n1(x + half * k)}Z`).join(""),
+);
 
 const Contact = ({ href }: { href: string }) => (
     <g fill="var(--loading-mountain-near)">
@@ -321,6 +357,8 @@ export function LoadingMountains() {
                         <path id="ls-far-ridge" d={ridge(FAR, 5, 52)} />
                         <path id="ls-midfar-ridge" d={ridge(MID_FAR, 0, 53)} />
                         <path id="ls-woods" d={WOODS} />
+                        <g id="ls-far-lit">{facePaths(FAR_FACES, "lit")}</g>
+                        <g id="ls-far-shade">{facePaths(FAR_FACES, "shade")}</g>
                         <path id="ls-footwoods" d={FOOTWOODS} />
                         <path id="ls-pines" d={PINES} />
                         <clipPath id="ls-far-clip">
@@ -349,18 +387,21 @@ export function LoadingMountains() {
                         <circle cy="-9" r="7" fill="url(#ls-bulb-glow)" />
                         <circle cy="-9" r="1.4" fill="var(--loading-flame-mid)" />
                     </g>
-                    <rect y="540" width="1920" height="260" fill="url(#ls-haze-far)" />
+                    <Fog puffs={FOG_DISTANT} />
+                    <g className="ls-key">
+                        <g className="ls-key-move ls-shafts" fill="url(#ls-shaft)">
+                            {SHAFT_TIERS.map((d) => (
+                                <path key={d} d={d} />
+                            ))}
+                        </g>
+                    </g>
                     <use href="#ls-far-ridge" fill="url(#mountain-back-1)" />
                     <g clipPath="url(#ls-far-clip)">
-                        <g fill="url(#ls-face-shade)">{facePaths(FAR_FACES, "shade")}</g>
-                        <g className="ls-key" fill="url(#ls-face-lit)">
-                            {facePaths(FAR_FACES, "lit")}
-                        </g>
-                        <g className="ls-winter" fill="url(#ls-snow-face)">
-                            {facePaths(FAR_FACES, "lit")}
-                            {FAR_FACES.map((f) => (
-                                <path key={f.shade} d={f.shade} fill="url(#ls-snow-lee)" />
-                            ))}
+                        <use href="#ls-far-shade" fill="url(#ls-face-shade)" />
+                        <use className="ls-key" href="#ls-far-lit" fill="url(#ls-face-lit)" />
+                        <g className="ls-winter">
+                            <use href="#ls-far-lit" fill="url(#ls-snow-face)" />
+                            <use href="#ls-far-shade" fill="url(#ls-snow-lee)" />
                         </g>
                         <g fill="url(#ls-strata-shade)">{facePaths(FAR_FACES, "core")}</g>
                         <Wear id="ls-far-wear" d={FAR_WEAR} />
@@ -376,7 +417,7 @@ export function LoadingMountains() {
                         ))}
                     </g>
                     <Contact href="#ls-midfar-ridge" />
-                    <rect y="620" width="1920" height="240" fill="url(#ls-haze-near)" />
+                    <Fog puffs={FOG_FAR} />
                     <g className="ls-crowns">
                         <use href="#ls-woods" x="-1.2" y="-.8" fill="var(--ls-wood-rim)" />
                         <use href="#ls-woods" fill="url(#mountain-back-2)" />
@@ -396,6 +437,7 @@ export function LoadingMountains() {
                             <use key={at} href="#ls-grove" transform={at} />
                         ))}
                     </g>
+                    <Fog puffs={FOG_MID} />
                 </svg>
             </div>
 

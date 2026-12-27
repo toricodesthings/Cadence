@@ -1,46 +1,40 @@
-import { MistPuffs } from "./MistPuffs";
-import { cssVars, n1, placed, pt, rng } from "./loading-geometry";
+import { MistPuffs, type Puffs } from "./MistPuffs";
+import { cssVars, lightColumn, mirror, placed } from "./loading-geometry";
 
-const COLUMN = (() => {
-    const rand = rng(41);
-    const rows: readonly (readonly [number, number])[] = [
-        [990, 10],
-        [996, 14],
-        [1003, 18],
-        [1011, 24],
-        [1020, 30],
-        [1030, 38],
-        [1041, 46],
-        [1053, 56],
-        [1066, 66],
-    ];
-    let d = "";
-    rows.forEach(([y, len], i) => {
-        const segs = 1 + Math.floor(i / 3) + (rand() < 0.4 ? 1 : 0);
-        const gap = 3 + i * 0.9;
-        const width = len * (0.75 + rand() * 0.5);
-        let x = 560 - width / 2 + (rand() - 0.5) * (6 + i * 2);
-        for (let s = 0; s < segs; s++) {
-            const seg = ((width - gap * (segs - 1)) / segs) * (0.6 + rand() * 0.8);
-            d += `M${pt(x, y + (rand() - 0.5) * 2)}h${n1(Math.max(2, seg))}`;
-            x += seg + gap;
-        }
-    });
-    return d;
-})();
+const BARS = [41, 47].map(
+    (seed) =>
+        lightColumn({ x: 0, y: 0, reach: 22, width: 3, seed }) +
+        lightColumn({ x: 0, y: 0, reach: 30, width: 9, seed: seed + 1 }),
+);
+const GLADE = lightColumn({ x: 0, y: 0, reach: 30, width: 20, seed: 43 });
 
-const STREAKS = (
-    [
-        [390, 994],
-        [700, 992],
-        [868, 1001],
-        [1072, 1001],
-        [1450, 993],
-        [1545, 996],
-    ] as const
-)
-    .map(([x, y]) => `M${x - 8},${y}h16M${x - 5},${y + 7}h10M${x - 3},${y + 14}h6`)
-    .join("");
+type Light = readonly [x: number, y: number, spread: number, glow: number];
+const LAMPS: readonly Light[] = [
+    [118, 1044, 2, 0.5],
+    [403, 1026, 2, 0.6],
+    [470, 1026, 3, 1],
+    [540, 988, 1.8, 0.6],
+    [578, 988, 2, 0.75],
+    [616, 988, 1.8, 0.6],
+    [664, 990, 1.4, 0.4],
+    [868, 992, 2.6, 0.95],
+    [1072, 992, 2.6, 0.95],
+    [1428, 998, 2, 0.7],
+    [1508, 998, 2.2, 0.75],
+    [1548, 998, 1.8, 0.6],
+    [1641, 998, 1.8, 0.5],
+    [1727, 990, 1.8, 0.5],
+];
+const EMBERS: readonly Light[] = [
+    [186, 1044, 2.2, 0.8],
+    [335, 1030, 1.8, 0.7],
+    [1380, 996, 2.2, 0.9],
+    [1620, 996, 2.2, 0.8],
+];
+const Lights = ({ of }: { of: readonly Light[] }) =>
+    of.map(([x, y, spread, glow], i) => (
+        <use key={x} href={`#ls-bars-${i % 2}`} transform={`matrix(${spread} 0 0 3 ${x} ${y})`} opacity={glow} />
+    ));
 
 const FLOATING = [
     [660, 1012, 30, 0.55],
@@ -48,7 +42,7 @@ const FLOATING = [
     [1250, 1022, 110, 0.5],
 ] as const;
 
-const VALLEY_PUFFS: readonly (readonly [number, number, number, number])[] = [
+const VALLEY_PUFFS: Puffs = [
     [240, 44, 380, 26],
     [900, 46, 420, 24],
     [1560, 44, 400, 26],
@@ -75,34 +69,38 @@ export function LoadingWater() {
                 <svg viewBox="-8 975 1936 105" preserveAspectRatio="none">
                     <g mask="url(#ls-water-mask)">
                         <ellipse cx="1010" cy="990" rx="440" ry="46" fill="url(#ls-ember)" />
-                        <path
-                            d="M 100,1005 Q 300,995 500,1005 T 900,1005 T 1300,1005 T 1800,1005"
-                            fill="none"
-                            stroke="var(--ls-ripple)"
-                            strokeWidth="2"
-                            opacity="0.3"
-                        />
-                        <path
-                            d="M 200,1025 Q 400,1015 600,1025 T 1000,1025 T 1400,1025 T 1900,1025"
-                            fill="none"
-                            stroke="var(--ls-ripple)"
-                            strokeWidth="1"
-                            opacity="0.2"
-                        />
-                        <g mask="url(#ls-reflect-mask)" opacity=".3">
-                            <use href="#ls-hero-town" transform="matrix(1 0 0 -1 0 1970)" />
+                        <g mask="url(#ls-reflect-mask)">
+                            <g opacity=".5">
+                                <g transform="matrix(1 0 0 -.5 0 1452)" opacity=".42">
+                                    <use href="#ls-mid-town" />
+                                </g>
+                                <use href="#ls-hero-town" transform={mirror(985, 1)} />
+                            </g>
                         </g>
+                        <use href="#ls-sheen-0" stroke="var(--ls-ripple)" strokeWidth="1.1" opacity=".3" />
+                        <use href="#ls-sheen-1" stroke="var(--loading-water-deep)" strokeWidth="1.6" opacity=".25" />
                         <g className="ls-key ls-key-move">
-                            <ellipse cx="560" cy="1030" rx="46" ry="52" fill="url(#ls-key-halo)" />
-                            <path d={COLUMN} stroke="url(#ls-column-grad)" strokeWidth="1.8" strokeLinecap="round" />
+                            <ellipse cx="560" cy="1030" rx="60" ry="52" fill="url(#ls-key-halo)" />
+                            <path
+                                d={GLADE}
+                                transform="translate(560 988) scale(1.4 3)"
+                                stroke="url(#ls-glade)"
+                                strokeWidth=".6"
+                            />
                         </g>
-                        <path
-                            d={STREAKS}
-                            stroke="var(--loading-flame-mid)"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            opacity=".35"
-                        />
+                        <g className="ls-warm" strokeWidth=".6">
+                            <defs>
+                                {BARS.map((d, i) => (
+                                    <path key={d} id={`ls-bars-${i}`} d={d} />
+                                ))}
+                            </defs>
+                            <g stroke="url(#ls-lamp-bars)">
+                                <Lights of={LAMPS} />
+                            </g>
+                            <g stroke="url(#ls-ember-bars)">
+                                <Lights of={EMBERS} />
+                            </g>
+                        </g>
                     </g>
                     <g className="ls-autumn" fill="var(--ls-leaf-2)" opacity=".8">
                         {FLOATING.map(([x, y, turn, scale]) => (

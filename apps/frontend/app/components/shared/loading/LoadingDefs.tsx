@@ -9,12 +9,15 @@ import {
     MAPLE_LEAF,
     MAPLE_VEINS,
     PIER_D,
+    pt,
+    ripples,
     roofTiles,
     TERRACE_D,
     wallFrame,
     wallShade,
     wallTexture,
     WATER_D,
+    WATERLINE,
     type Roof,
     type Walls,
 } from "./loading-geometry";
@@ -39,10 +42,11 @@ const garland = (x0: number, x1: number, y: number, loops: number) => {
     return {
         d:
             `M${x0},${y}` +
-            Array.from({ length: loops }, (_, i) => `Q${x0 + w * (i + 0.5)},${y + 9} ${x0 + w * (i + 1)},${y}`).join(
-                "",
-            ),
-        bows: Array.from({ length: loops + 1 }, (_, i) => `M${x0 + w * i - 3.4},${y - 1}h6.8l-3.4,6Z`).join(""),
+            Array.from(
+                { length: loops },
+                (_, i) => `Q${pt(x0 + w * (i + 0.5), y + 9)} ${pt(x0 + w * (i + 1), y)}`,
+            ).join(""),
+        bows: Array.from({ length: loops + 1 }, (_, i) => `M${pt(x0 + w * i - 3.4, y - 1)}h6.8l-3.4,6Z`).join(""),
     };
 };
 const GARLAND_C = garland(8, 192, 6, 4);
@@ -108,6 +112,10 @@ function RoofTiles({ of }: { of: Roof }) {
         </g>
     );
 }
+
+const Eave = ({ d }: { d: string }) => (
+    <path className="ls-warm" d={d} fill="none" stroke="url(#ls-eave)" strokeWidth="4" />
+);
 
 type TimberProps = { walls: Walls; posts: readonly number[]; rail: number; seed: number; plaster?: boolean };
 
@@ -223,15 +231,25 @@ const SHADES = [
 const gradient = ([kind, id, attrs, color, spec]: Gradient) => {
     const Tag = kind === "linear" ? "linearGradient" : "radialGradient";
     return (
-        <Tag key={id} id={id} {...attrs}>
+        <Tag key={id} id={id} color={color || undefined} {...attrs}>
             {spec.split(", ").map((entry) => {
                 const [offset, ...rest] = entry.split(" ");
-                const [stopColor, stopOpacity] = color ? [color, rest[0]] : rest;
+                const [stopColor, stopOpacity] = color ? [undefined, rest[0]] : rest;
                 return <stop key={offset} offset={offset} stopColor={stopColor} stopOpacity={stopOpacity} />;
             })}
         </Tag>
     );
 };
+
+const bloom = (id: string, core: string, color: string): Gradient => [
+    "radial",
+    id,
+    {},
+    "",
+    `0 ${core} .62, .16 ${color} .4, .48 ${color} .11, 1 ${color} 0`,
+];
+
+const SHEEN = [ripples([-8, 1928], [986, 1040], 46, 4), ripples([-8, 1928], [996, 1080], 44, 9)];
 
 const SKY: readonly Gradient[] = [
     [
@@ -276,7 +294,7 @@ const SCENERY: readonly Gradient[] = [
     ],
     ["radial", "ls-key-corona", {}, "var(--loading-key)", "0 .5, .56 .42, .7 .16, 1 0"],
     ["radial", "ls-moon-limb", {}, "var(--loading-sky-zenith)", "0 0, .5 .03, .78 .16, .87 .26, .94 .14, 1 0"],
-    ["linear", "ls-column-grad", vertical("985", "1080"), "var(--loading-key-edge)", "0 .35, 1 .12"],
+    ["linear", "ls-glade", vertical("0", "30"), "var(--loading-key-edge)", "0 .5, .5 .3, 1 .08"],
     ["linear", "ls-face-lit", { x1: "1", y1: "0", x2: ".2", y2: ".8" }, "var(--loading-rim)", "0 .24, .72 0"],
     ["linear", "ls-face-shade", { x1: "0", y1: "0", x2: ".8", y2: ".9" }, "var(--loading-sky-zenith)", "0 .46, .72 0"],
     ["linear", "ls-strata-shade", DOWN, "var(--loading-mountain-near)", "0 .34, .5 .24, 1 0"],
@@ -286,8 +304,17 @@ const SCENERY: readonly Gradient[] = [
     ["linear", "ls-snow-lee", { x1: "0", y1: "0", x2: ".8", y2: ".9" }, "var(--ls-snow)", "0 .22, .7 0"],
     ["linear", "ls-snow-hill", vertical("670", "860"), "var(--ls-snow)", "0 .2, 1 .04"],
     ["linear", "ls-snow-bank", vertical("860", "960"), "var(--ls-snow)", "0 .14, 1 .03"],
-    ["linear", "ls-haze-far", vertical("540", "800"), "var(--ls-afterglow)", "0 0, .6 .2, 1 .3"],
-    ["linear", "ls-haze-near", vertical("620", "860"), "var(--ls-afterglow)", "0 0, .7 .22, 1 .3"],
+    ["radial", "ls-fog", {}, "var(--ls-fog)", "0 .8, .4 .44, .72 .12, 1 0"],
+    [
+        "radial",
+        "ls-shaft",
+        { gradientUnits: USER, cx: "560", cy: "300", r: "620" },
+        "var(--ls-shaft)",
+        "0 0, .2 .004, .5 .024, .75 .016, 1 0",
+    ],
+    ["linear", "ls-leaf-sss", { x1: "0", y1: "0", x2: ".5", y2: ".9" }, "var(--loading-key)", "0 .3, .55 .06, 1 0"],
+    ["linear", "ls-rim-l", {}, "var(--loading-flame-edge)", "0 .36, .25 .13, .6 0"],
+    ["linear", "ls-rim-r", { x1: "1", x2: "0" }, "var(--loading-flame-edge)", "0 .36, .25 .13, .6 0"],
     [
         "radial",
         "ls-afterglow",
@@ -327,7 +354,16 @@ const WATER: readonly Gradient[] = [
         "",
         "0 var(--ls-ripple) .6, .42 var(--loading-water-top), .66 var(--loading-water-mid), 1 var(--loading-water-deep)",
     ],
-    ["linear", "ls-reflect-fade", vertical("985", "1055"), "", "0 #fff, 1 #000"],
+    ["linear", "ls-reflect-fade", vertical("985", "1080"), "#fff", "0 1, .3 .66, .65 .24, 1 0"],
+    ["linear", "ls-sky-mirror", vertical("985", "1080"), "var(--loading-sky-horizon)", "0 .3, .55 .4, 1 .06"],
+    [
+        "linear",
+        "ls-lamp-bars",
+        vertical("0", "30"),
+        "",
+        "0 var(--loading-flame-core) .9, .3 var(--loading-flame-mid) .6, .6 var(--loading-flame-edge) .4, 1 var(--loading-flame-edge) .05",
+    ],
+    ["linear", "ls-ember-bars", vertical("0", "30"), "var(--loading-flame-edge)", "0 .85, .4 .4, 1 .06"],
 ];
 
 const TIMBER: readonly Gradient[] = [
@@ -345,10 +381,19 @@ const TIMBER: readonly Gradient[] = [
 ];
 
 const GLOWS: readonly Gradient[] = [
-    ["radial", "ls-bulb-glow", {}, "var(--loading-flame-mid)", "0 0.55, 0.4 0.2, 1 0"],
+    bloom("ls-bulb-glow", "var(--loading-flame-core)", "var(--loading-flame-mid)"),
+    bloom("ls-window-glow", "var(--loading-window-center)", "var(--loading-window-edge)"),
     ["radial", "ls-ember", {}, "var(--ls-afterglow)", "0 0.42, 0.5 0.14, 1 0"],
-    ["radial", "ls-spill", {}, "var(--loading-flame-edge)", "0 0.24, 0.5 0.08, 1 0"],
-    ["radial", "ls-chochin-glow", {}, "#ff6a2a", "0 0.38, 0.5 0.1, 1 0"],
+    ["radial", "ls-spill", {}, "var(--loading-flame-edge)", "0 .42, .4 .16, .7 .04, 1 0"],
+    [
+        "radial",
+        "ls-lantern-spill",
+        { gradientUnits: USER, cx: "470", cy: "996", r: "150" },
+        "var(--loading-flame-edge)",
+        "0 .6, .25 .28, .6 .07, 1 0",
+    ],
+    ["linear", "ls-eave", {}, "var(--loading-flame-edge)", "0 0, .5 .5, 1 0"],
+    bloom("ls-chochin-glow", "var(--loading-flame-mid)", "#ff6a2a"),
     [
         "radial",
         "ls-chochin-body",
@@ -363,7 +408,7 @@ const GLOWS: readonly Gradient[] = [
         "",
         "0% var(--loading-flame-core), 20% var(--loading-flame-mid) 0.9, 50% var(--loading-flame-edge) 0.5, 100% var(--loading-flame-edge) 0",
     ],
-    ["radial", "lantern-glow-outer", {}, "var(--ls-lan-glow)", "0 0.6, 0.5 0.2, 1 0"],
+    bloom("lantern-glow-outer", "var(--loading-flame-mid)", "var(--ls-lan-glow)"),
 ];
 
 const CLOUDS: readonly Gradient[] = [
@@ -376,6 +421,14 @@ const CLOUDS: readonly Gradient[] = [
         "0 var(--ls-cloud-top), .4 var(--ls-cloud-top), .78 var(--ls-cloud-base) .8, 1 var(--ls-cloud-base) 0",
     ],
     ["linear", "ls-cloud-edge", DOWN, "var(--ls-cloud-rim)", "0 .85, .45 .2, .75 0"],
+    ["linear", "ls-cloud-sss", { x1: "0", y1: ".1", x2: ".6", y2: ".9" }, "var(--loading-key)", "0 .5, .35 .16, .8 0"],
+    [
+        "radial",
+        "ls-rain-sss",
+        { gradientUnits: USER, cx: "560", cy: "300", r: "460" },
+        "var(--loading-key)",
+        "0 .5, .4 .2, 1 0",
+    ],
 ];
 
 export function LoadingDefs() {
@@ -413,16 +466,17 @@ export function LoadingDefs() {
             })}
 
             {WATER.map(gradient)}
-            <pattern id="ls-ripple-gaps" width="260" height="6" patternUnits="userSpaceOnUse">
-                <path d="M0,4.5H150M170,1.5H240" stroke="#000" strokeWidth="1.4" />
-            </pattern>
+            {SHEEN.map((d, i) => (
+                <path key={d} id={`ls-sheen-${i}`} d={d} />
+            ))}
             <path id="ls-water-shape" d={WATER_D} />
+            <path id="ls-waterline" d={WATERLINE} />
             <path id="ls-pier-shape" d={PIER_D} />
             <path id="ls-terrace-shape" d={TERRACE_D} />
             <g id="ls-obstacles">
                 <use href="#ls-pier-shape" />
                 <use href="#ls-terrace-shape" />
-                <rect x="-40" y="975" width="350" height="48" />
+                <path d="M-40,960H252V972L156,1021H-40Z" />
             </g>
             <mask id="ls-water-mask" maskUnits="userSpaceOnUse" x="-20" y="950" width="1960" height="140">
                 <use href="#ls-water-shape" fill="#fff" />
@@ -430,18 +484,11 @@ export function LoadingDefs() {
             </mask>
             <mask id="ls-reflect-mask" maskUnits="userSpaceOnUse" x="-20" y="950" width="1960" height="140">
                 <use href="#ls-water-shape" fill="url(#ls-reflect-fade)" />
-                <rect x="-20" y="950" width="1960" height="140" fill="url(#ls-ripple-gaps)" />
+                <use href="#ls-sheen-0" stroke="#000" strokeWidth="1.6" />
+                <use href="#ls-sheen-1" stroke="#000" strokeWidth="2.2" />
             </mask>
 
             {TIMBER.map(gradient)}
-            <radialGradient id="ls-window-glow">
-                <stop
-                    offset="0"
-                    stopColor="var(--loading-window-edge)"
-                    style={{ stopOpacity: "var(--ls-window-glow-o)" }}
-                />
-                <stop offset="1" stopColor="var(--loading-window-edge)" stopOpacity="0" />
-            </radialGradient>
             <pattern id="ls-ishigaki" width="34" height="14" patternUnits="userSpaceOnUse">
                 <rect width="34" height="14" fill="var(--ls-stone)" />
                 <path
@@ -508,7 +555,7 @@ export function LoadingDefs() {
                     <use href="#lan-parts" />
                 </g>
             ))}
-            <circle id="lan-glow" cx="0" cy="5" r="40" fill="url(#lantern-glow-outer)" />
+            <circle id="lan-glow" cx="0" cy="5" r="52" fill="url(#lantern-glow-outer)" />
 
             <g id="window-frame">
                 <path d="M2,2h12v3.4h-12z" fill="var(--loading-building-back-top)" opacity=".45" />
@@ -521,7 +568,8 @@ export function LoadingDefs() {
                 fill="var(--loading-building-back-top)"
             />
             <g id="window-3d">
-                <ellipse cx="8" cy="12" rx="17" ry="19" fill="url(#ls-window-glow)" />
+                <ellipse className="ls-warm" cx="8" cy="12" rx="25" ry="27" fill="url(#ls-window-glow)" />
+                <path className="ls-warm" d="M-1,-3.4h18M-2,27.2h20" stroke="var(--loading-window-edge)" />
                 <rect width="16" height="24" fill="#140804" />
                 <rect x="2" y="2" width="12" height="20" fill="url(#window-warm)" />
                 <path d={MULLIONS} fill="#3D1B11" />
@@ -561,6 +609,7 @@ export function LoadingDefs() {
                 <path d="M -15,-5 Q 40,15 95,-5 L 75,-40 Q 40,-30 5,-40 Z" fill="url(#roof-front)" />
                 <path d="M 95,-5 L 150,-30 L 130,-65 L 75,-40 Z" fill="url(#roof-side)" />
                 <RoofTiles of={ROOFS.a} />
+                <Eave d="M-6,0Q40,19 86,0" />
             </g>
             <g id="bb-shell">
                 <polygon points="0,100 150,100 150,220 0,220" fill="url(#wood-front)" />
@@ -574,6 +623,7 @@ export function LoadingDefs() {
                 <path d="M -25,100 Q 75,130 175,100 L 140,40 Q 75,50 10,40 Z" fill="url(#roof-front)" />
                 <path d="M 175,100 L 260,60 L 225,0 L 140,40 Z" fill="url(#roof-side)" />
                 <RoofTiles of={ROOFS.lower} />
+                <Eave d="M-14,107Q75,134 164,107" />
                 <polygon points="20,-20 130,-20 130,80 20,80" fill="url(#wood-front)" />
                 <polygon points="130,-20 190,-50 190,50 130,80" fill="url(#wood-side)" />
                 <Timber
@@ -588,6 +638,7 @@ export function LoadingDefs() {
                 <path d="M -5,-20 Q 75,0 155,-20 L 125,-75 Q 75,-60 25,-75 Z" fill="url(#roof-front)" />
                 <path d="M 155,-20 L 225,-55 L 195,-110 L 125,-75 Z" fill="url(#roof-side)" />
                 <RoofTiles of={ROOFS.upper} />
+                <Eave d="M4,-13Q75,6 146,-13" />
             </g>
             <g id="bc-shell">
                 <polygon points="0,0 200,0 200,60 0,60" fill="url(#wood-front)" />
@@ -602,6 +653,7 @@ export function LoadingDefs() {
                 <path d="M -20,0 Q 100,20 220,0 L 180,-60 Q 100,-45 20,-60 Z" fill="url(#roof-front)" />
                 <path d="M 220,0 L 290,-35 L 250,-90 L 180,-60 Z" fill="url(#roof-side)" />
                 <RoofTiles of={ROOFS.c} />
+                <Eave d="M-8,6Q100,25 208,6" />
             </g>
             <g id="ls-wreath">
                 <circle r="7" fill="none" stroke="var(--ls-fir)" strokeWidth="4.6" />
@@ -691,7 +743,7 @@ export function LoadingDefs() {
             <g id="string-light">
                 <path d="M 0,0 Q 150,50 300,0" fill="none" stroke="var(--loading-building-front-top)" strokeWidth="2" />
                 {BULBS.map(([x, y, r]) => (
-                    <circle key={x} cx={x} cy={y} r={r * 3.2} fill="url(#ls-bulb-glow)" />
+                    <circle key={x} cx={x} cy={y} r={r * 4.4} fill="url(#ls-bulb-glow)" />
                 ))}
                 <path
                     d={BULBS.map(
@@ -708,8 +760,11 @@ export function LoadingDefs() {
 
             {Object.entries(CROWNS).map(([id, { shade, body, lit, leaves }]) => (
                 <g key={id} id={id}>
-                    <path d={shade} transform="translate(-1 -1.2)" fill="var(--loading-rim)" opacity=".2" />
-                    <path d={shade} fill="var(--ls-leaf-shade, var(--loading-foliage-shade))" />
+                    <defs>
+                        <path id={`${id}-shape`} d={shade} />
+                    </defs>
+                    <use href={`#${id}-shape`} x="-1" y="-1.2" fill="var(--loading-rim)" opacity=".2" />
+                    <use href={`#${id}-shape`} fill="var(--ls-leaf-shade, var(--loading-foliage-shade))" />
                     <path d={body} fill="var(--ls-leaf-body, var(--ls-crown-lit))" />
                     <path d={lit} fill="var(--ls-leaf-lit, var(--ls-bough-lit))" />
                     <path
@@ -718,11 +773,12 @@ export function LoadingDefs() {
                         fill="var(--ls-leaf-shade, var(--loading-foliage-shade))"
                     />
                     <path className="ls-leaf-dabs" d={leaves[1]} fill="var(--ls-leaf-lit, var(--ls-bough-lit))" />
+                    <use className="ls-key" href={`#${id}-shape`} fill="url(#ls-leaf-sss)" />
                 </g>
             ))}
             <path id="ls-trunk" d={TRUNK} fill="var(--loading-building-back-base)" />
             <g id="ls-chochin">
-                <circle cy="10" r="17" fill="url(#ls-chochin-glow)" />
+                <circle cy="10" r="24" fill="url(#ls-chochin-glow)" />
                 <ellipse cy="10" rx="5.4" ry="6.6" fill="url(#ls-chochin-body)" />
                 <path d="M-5,7H5M-5.4,10H5.4M-5,13H5" stroke="#6a1006" strokeWidth=".5" opacity=".6" />
                 <path d="M-0.5,0h1v3h-1zM-3.6,2.4h7.2v2h-7.2zM-3.2,16h6.4v1.8h-6.4z" fill="#1a0a06" />
