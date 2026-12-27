@@ -1,11 +1,8 @@
-import { smoothPath } from "./branch";
-import { n1, pt, rng, smoothThrough, yAt, type Pt } from "./geometry";
+import { pair, pt, rng, smoothPath, smoothThrough, trace, yAt, type Moon, type Pt } from "./geometry";
 
 export const LAND_W = 1920;
 export const LAND_H = 300;
 const FOOT = 176;
-
-export type Moon = 1 | -1;
 
 export interface Ridge {
     keys: readonly Pt[];
@@ -21,18 +18,6 @@ export const ridge = (keys: readonly Pt[], shore?: readonly Pt[]): Ridge => ({
     foot: shore ? smoothPath(shore).replace("M", "L") : `V${LAND_H + 2}H${keys[0][0]}`,
 });
 export const ridgeFill = ({ top, foot }: Ridge) => `${top}${foot}Z`;
-
-export const num = (v: number) => String(n1(v)).replace(/^(-?)0\./, "$1.");
-export const pair = (x: number, y: number) => {
-    const dy = num(y);
-    return `${num(x)}${dy.startsWith("-") ? "" : ","}${dy}`;
-};
-
-export function trace(points: readonly Pt[]): string {
-    const p = points.map(([x, y]): Pt => [n1(x), n1(y)]);
-    const steps = p.slice(1).map(([x, y], i) => pair(x - p[i][0], y - p[i][1]));
-    return `M${pair(...p[0])}l${steps.join(" ").replaceAll(" -", "-")}`;
-}
 
 export function litEdges(line: readonly Pt[], moon: Moon): string {
     const walk = moon === 1 ? line : [...line].reverse();
@@ -185,27 +170,6 @@ export const basins = (land: Ridge): { x: number; y: number; rx: number }[] =>
         if (!before || !after || y < before[1] || y <= after[1]) return [];
         return { x, y, rx: Math.round((after[0] - before[0]) * 0.85) };
     });
-
-export function folds(
-    line: readonly Pt[],
-    gap: number,
-    h: number,
-    moon: Moon,
-    seed: number,
-    floor: number = LAND_H,
-): string {
-    const rand = rng(seed);
-    const end = line[line.length - 1][0];
-    let d = "";
-    for (let x = line[0][0] + gap * rand(); x < end; x += gap * (0.6 + rand() * 0.8)) {
-        const y = yAt(line, x);
-        const fall = Math.min(h * (0.6 + rand() * 0.6), floor - y);
-        const run = fall * (1.1 + rand() * 1.2) * moon;
-        if (fall < 10) continue;
-        d += `M${pt(x, y)}q${pair(run * 0.2, fall * 0.55)} ${pair(run, fall)}q${pair(-run * 0.45, -fall * 0.3)} ${pair(-run + 14 * moon, -fall)}Z`;
-    }
-    return d;
-}
 
 export function reeds(
     line: readonly Pt[],

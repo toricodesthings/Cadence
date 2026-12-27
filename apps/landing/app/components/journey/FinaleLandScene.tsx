@@ -2,8 +2,8 @@ import { BAND, Contact, Grad, Mirror, Pools, Relief, Shafts, Trees } from "~/com
 import { Massifs } from "~/components/hero/Massifs";
 import { Boat, DISTRICT_IDS, TownLife, WARM_IDS } from "~/components/hero/TownScene";
 import { grove, plant, scatter } from "~/lib/flora";
-import { cssVars } from "~/lib/geometry";
-import { folds, LAND_H as H, LAND_W as W, litEdges, ridge, ridgeFill, type Moon } from "~/lib/terrain";
+import { cssVars, folds, type Moon } from "~/lib/geometry";
+import { LAND_H as H, LAND_W as W, litEdges, ridge, ridgeFill } from "~/lib/terrain";
 
 const FAR = ridge([
     [0, 150],

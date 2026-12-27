@@ -1,5 +1,4 @@
-import { rng, type Pt } from "./geometry";
-import { num, pair } from "./terrain";
+import { rng, type Pt, num, pair } from "./geometry";
 
 const bar = (x: number, y: number, half: number) => `M${pair(x - half, y)}h${num(half * 2)}`;
 

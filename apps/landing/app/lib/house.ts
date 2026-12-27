@@ -1,5 +1,4 @@
-import { n1, pt, yAt, type Pt } from "./geometry";
-import { num, pair } from "./terrain";
+import { n1, pt, yAt, type Pt, num, pair } from "./geometry";
 
 export interface Plan {
     x: number;

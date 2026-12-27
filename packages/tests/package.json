@@ -12,6 +12,7 @@
     "dependencies": {
         "@cadence/contracts": "workspace:*",
         "@cadence/domain": "workspace:*",
+        "@cadence/geometry": "workspace:*",
         "@cadence/nlp": "workspace:*",
         "@cadence/search": "workspace:*",
         "zod": "^4.6.5"

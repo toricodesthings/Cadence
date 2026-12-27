@@ -733,6 +733,9 @@ importers:
       '@cadence/domain':
         specifier: workspace:*
         version: link:../domain
+      '@cadence/geometry':
+        specifier: workspace:*
+        version: link:../geometry
       '@cadence/nlp':
         specifier: workspace:*
         version: link:../nlp

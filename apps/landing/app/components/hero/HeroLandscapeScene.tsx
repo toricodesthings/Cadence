@@ -1,6 +1,6 @@
 import { grove, plant, scatter } from "~/lib/flora";
-import { cssVars } from "~/lib/geometry";
-import { folds, LAND_H as H, LAND_W as W, litEdges, ridge, ridgeFill } from "~/lib/terrain";
+import { cssVars, folds } from "~/lib/geometry";
+import { LAND_H as H, LAND_W as W, litEdges, ridge, ridgeFill } from "~/lib/terrain";
 
 import { AirDefs, BAND, Contact, FOCAL, Grad, Mirror, Nursery, Pools, Relief, Shafts, Trees } from "./LandKit";
 import { Massifs } from "./Massifs";

@@ -1,4 +1,4 @@
-import { n1, rad, rng, rotate, smoothThrough, type Pt } from "./geometry";
+import { curveThrough, n1, r1, rad, rng, rotate, smoothPath, smoothThrough, type Pt } from "./geometry";
 
 const round = ([x, y]: Pt): Pt => [Math.round(x), Math.round(y)];
 const ip = ([x, y]: Pt): string => `${x},${y}`;
@@ -19,29 +19,6 @@ function steps(points: readonly Pt[]): string {
 function polyline(points: readonly Pt[]): string {
     const r = points.map(round);
     return `M${ip(r[0])}l${steps(r)}`;
-}
-
-const r1 = ([x, y]: Pt): Pt => [n1(x), n1(y)];
-
-function curveThrough(points: readonly Pt[], coarse = false): string {
-    const q = coarse ? Math.round : n1;
-    const p = points.map(coarse ? ([x, y]: Pt): Pt => [Math.round(x), Math.round(y)] : r1);
-    let out = "";
-    for (let i = 0; i < p.length - 1; i++) {
-        const p0 = p[Math.max(0, i - 1)];
-        const p1 = p[i];
-        const p2 = p[i + 1];
-        const p3 = p[Math.min(p.length - 1, i + 2)];
-        const c1 = `${q((p2[0] - p0[0]) / 6)},${q((p2[1] - p0[1]) / 6)}`;
-        const c2 = `${q(p2[0] - p1[0] - (p3[0] - p1[0]) / 6)},${q(p2[1] - p1[1] - (p3[1] - p1[1]) / 6)}`;
-        out += `c${c1} ${c2} ${q(p2[0] - p1[0])},${q(p2[1] - p1[1])}`;
-    }
-    return out;
-}
-
-export function smoothPath(points: readonly Pt[], coarse = false): string {
-    const [x, y] = coarse ? [Math.round(points[0][0]), Math.round(points[0][1])] : r1(points[0]);
-    return `M${x},${y}${curveThrough(points, coarse)}`;
 }
 
 export type ForkSpec = {

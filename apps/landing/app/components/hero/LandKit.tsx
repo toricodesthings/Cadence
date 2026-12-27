@@ -1,8 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 
 import { SPECIES, stand, type Flora } from "~/lib/flora";
-import { cssVars } from "~/lib/geometry";
-import { basins, LAND_H as H, LAND_W as W, slopeTones, type Moon, type Ridge } from "~/lib/terrain";
+import { cssVars, type Moon } from "~/lib/geometry";
+import { basins, LAND_H as H, LAND_W as W, slopeTones, type Ridge } from "~/lib/terrain";
 import { mirror, ripples } from "~/lib/water";
 
 export const BAND = {

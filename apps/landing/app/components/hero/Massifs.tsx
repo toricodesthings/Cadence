@@ -1,17 +1,6 @@
-import { pt, type Pt } from "~/lib/geometry";
+import { pt, type Pt, trace } from "~/lib/geometry";
 import { PAGODA } from "~/lib/house";
-import {
-    crag,
-    faces,
-    LAND_H as H,
-    LAND_W as W,
-    litEdges,
-    ridge,
-    ridgeFill,
-    strata,
-    trace,
-    type Summit,
-} from "~/lib/terrain";
+import { crag, faces, LAND_H as H, LAND_W as W, litEdges, ridge, ridgeFill, strata, type Summit } from "~/lib/terrain";
 
 import { blend, Grad } from "./LandKit";
 

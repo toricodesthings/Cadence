@@ -1,5 +1,4 @@
-import { n1, pt, rng, yAt, type Pt } from "./geometry";
-import { pair } from "./terrain";
+import { n1, pt, rng, yAt, type Pt, pair } from "./geometry";
 
 export interface Species {
     id: string;
