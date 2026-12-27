@@ -18,7 +18,7 @@ const memory = vi.hoisted(() => ({
     restore: vi.fn(),
 }));
 
-vi.mock("../../app/hooks/ai/use-memory", () => ({
+vi.mock("../../../app/hooks/ai/use-memory", () => ({
     useMemoryPage: () => ({ data: memory.page, isLoading: false, isFetching: false }),
     useSetMemoryMode: () => ({ mutate: memory.setMode, isPending: false }),
     useForgetMemory: () => ({
@@ -30,8 +30,8 @@ vi.mock("../../app/hooks/ai/use-memory", () => ({
     useClearMemory: () => ({ mutate: vi.fn(), isPending: false }),
     useOlderMemory: () => ({ mutate: memory.older, isPending: false }),
 }));
-vi.mock("../../app/lib/utils/undo-toast", async (original) => ({
-    ...(await original<typeof import("../../app/lib/utils/undo-toast")>()),
+vi.mock("../../../app/lib/utils/undo-toast", async (original) => ({
+    ...(await original<typeof import("../../../app/lib/utils/undo-toast")>()),
     toastUndo: (...args: unknown[]) => memory.toast(...args),
 }));
 
@@ -40,10 +40,10 @@ vi.mock("@tanstack/react-query", async (original) => ({
     useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 
-import { Tooltip } from "../../app/components/primitives";
-import { MemoryCard } from "../../app/components/assistant/MemoryCard";
-import { MemoryOverlay } from "../../app/components/assistant/MemoryOverlay";
-import { RememberReceipt } from "../../app/components/assistant/widgets/RememberReceipt";
+import { Tooltip } from "../../../app/components/primitives";
+import { MemoryCard } from "../../../app/components/assistant/MemoryCard";
+import { MemoryOverlay } from "../../../app/components/assistant/MemoryOverlay";
+import { RememberReceipt } from "../../../app/components/assistant/widgets/RememberReceipt";
 
 beforeEach(() => {
     vi.clearAllMocks();

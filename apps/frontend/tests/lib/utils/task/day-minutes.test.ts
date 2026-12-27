@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "@cadence/contracts/task";
-import { dayMinutes, formatDayMinutes } from "../../app/lib/utils/task/day-load";
+import { dayMinutes, formatDayMinutes } from "../../../../app/lib/utils/task/day-load";
 
 const t = (patch: Partial<Task>) =>
     ({

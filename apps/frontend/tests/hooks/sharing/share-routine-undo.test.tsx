@@ -2,8 +2,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Habit } from "@cadence/contracts/habit";
-import { UndoneError } from "../../app/lib/utils/undo-toast";
-import { queryKeys } from "../../app/lib/api/query-keys";
+import { UndoneError } from "../../../app/lib/utils/undo-toast";
+import { queryKeys } from "../../../app/lib/api/query-keys";
 
 const mocks = vi.hoisted(() => ({
     undoWindow: vi.fn(),
@@ -12,21 +12,21 @@ const mocks = vi.hoisted(() => ({
     postCheer: vi.fn(),
 }));
 
-vi.mock("../../app/lib/utils/undo-toast", async (orig) => {
-    const actual = await orig<typeof import("../../app/lib/utils/undo-toast")>();
+vi.mock("../../../app/lib/utils/undo-toast", async (orig) => {
+    const actual = await orig<typeof import("../../../app/lib/utils/undo-toast")>();
     return { ...actual, undoWindow: (...args: unknown[]) => mocks.undoWindow(...args) };
 });
-vi.mock("../../app/lib/utils/error-toast", () => ({
+vi.mock("../../../app/lib/utils/error-toast", () => ({
     toastError: (...args: unknown[]) => mocks.toastError(...args),
 }));
-vi.mock("../../app/hooks/auth/use-auth-state", () => ({
+vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({
         authReady: true,
         isAuthenticated: true,
         session: { user: { id: "22222222-2222-4222-8222-222222222222" } },
     }),
 }));
-vi.mock("../../app/hooks/auth/use-api-client", () => ({
+vi.mock("../../../app/hooks/auth/use-api-client", () => ({
     useApiClient: () => ({
         api: {
             habits: {
@@ -39,7 +39,7 @@ vi.mock("../../app/hooks/auth/use-api-client", () => ({
     }),
 }));
 
-import { useCheer, useLeaveRoutine } from "../../app/hooks/sharing/use-share-routine";
+import { useCheer, useLeaveRoutine } from "../../../app/hooks/sharing/use-share-routine";
 
 describe("useLeaveRoutine & useCheer Undo handling", () => {
     beforeEach(() => {

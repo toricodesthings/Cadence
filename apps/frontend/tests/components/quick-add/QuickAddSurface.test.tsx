@@ -1,10 +1,8 @@
-import { fireEvent, render, screen, waitFor, configure } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QuickAddSurface } from "../../../app/components/quick-add/QuickAddSurface";
 import { Provider } from "../../../app/components/primitives/Tooltip";
 import { stubTouch } from "../../support/helpers";
-
-configure({ asyncUtilTimeout: 5000 });
 
 const navigate = vi.fn();
 const addEvent = vi.fn();

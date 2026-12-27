@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { makeTask } from "../support/helpers";
-import { Provider } from "../../app/components/primitives/Tooltip";
+import { makeTask } from "../../support/helpers";
+import { Provider } from "../../../app/components/primitives/Tooltip";
 
 const state = vi.hoisted(() => ({
     access: { role: "owner", isShared: false, canEdit: true, isOwner: true } as Record<string, unknown>,
@@ -9,39 +9,39 @@ const state = vi.hoisted(() => ({
     former: false,
 }));
 
-vi.mock("../../app/hooks/auth/use-auth-state", () => ({
+vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({ session: { user: { id: "me-1" } } }),
 }));
-vi.mock("../../app/hooks/projects/use-own-projects", () => ({
+vi.mock("../../../app/hooks/projects/use-own-projects", () => ({
     useEditableProjects: () => ({ data: [] }),
 }));
-vi.mock("../../app/hooks/sharing/use-list-access", () => ({ useTaskAccess: () => state.access }));
-vi.mock("../../app/hooks/sharing/use-list-people", () => ({
+vi.mock("../../../app/hooks/sharing/use-list-access", () => ({ useTaskAccess: () => state.access }));
+vi.mock("../../../app/hooks/sharing/use-list-people", () => ({
     usePersonInList: () => ({ person: state.person, former: state.former, loaded: true, project: { userId: "o" } }),
 }));
-vi.mock("../../app/components/sharing/PersonAvatar", () => ({ PersonAvatar: () => <span>avatar</span> }));
-vi.mock("../../app/hooks/tasks/use-archive-task", () => ({ useArchiveTask: () => ({ mutate: vi.fn() }) }));
-vi.mock("../../app/hooks/tasks/use-update-task", () => ({ useUpdateTask: () => ({ mutate: vi.fn() }) }));
-vi.mock("../../app/hooks/tasks/use-duplicate-task", () => ({ useDuplicateTask: () => ({ mutate: vi.fn() }) }));
-vi.mock("../../app/hooks/tasks/use-find-time", async () => {
+vi.mock("../../../app/components/sharing/PersonAvatar", () => ({ PersonAvatar: () => <span>avatar</span> }));
+vi.mock("../../../app/hooks/tasks/use-archive-task", () => ({ useArchiveTask: () => ({ mutate: vi.fn() }) }));
+vi.mock("../../../app/hooks/tasks/use-update-task", () => ({ useUpdateTask: () => ({ mutate: vi.fn() }) }));
+vi.mock("../../../app/hooks/tasks/use-duplicate-task", () => ({ useDuplicateTask: () => ({ mutate: vi.fn() }) }));
+vi.mock("../../../app/hooks/tasks/use-find-time", async () => {
     const { createContext } = await import("react");
     return { canFindTime: () => false, FindTimeDayContext: createContext(null), useFindTime: () => ({ run: vi.fn() }) };
 });
-vi.mock("../../app/hooks/ai/use-planning-offers", () => ({ OFFER_LABEL: {}, useShownOffer: () => null }));
-vi.mock("../../app/hooks/tags/use-task-tags", () => ({
+vi.mock("../../../app/hooks/ai/use-planning-offers", () => ({ OFFER_LABEL: {}, useShownOffer: () => null }));
+vi.mock("../../../app/hooks/tags/use-task-tags", () => ({
     useAddTaskTag: () => ({ mutate: vi.fn() }),
     useRemoveTaskTag: () => ({ mutate: vi.fn() }),
 }));
-vi.mock("../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: {} }) }));
-vi.mock("../../app/hooks/ui/use-shell-mode", () => ({ useShellMode: () => ({ isCompact: false }) }));
-vi.mock("../../app/components/tasks/TagPickerSubmenu", () => ({ TagPickerSubmenu: () => <div>Tags</div> }));
-vi.mock("../../app/components/tasks/MoveToSubmenu", () => ({ MoveToSubmenu: () => <div>Move to list</div> }));
-vi.mock("../../app/components/tasks/MoveToSectionSubmenu", () => ({
+vi.mock("../../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: {} }) }));
+vi.mock("../../../app/hooks/ui/use-shell-mode", () => ({ useShellMode: () => ({ isCompact: false }) }));
+vi.mock("../../../app/components/tasks/TagPickerSubmenu", () => ({ TagPickerSubmenu: () => <div>Tags</div> }));
+vi.mock("../../../app/components/tasks/MoveToSubmenu", () => ({ MoveToSubmenu: () => <div>Move to list</div> }));
+vi.mock("../../../app/components/tasks/MoveToSectionSubmenu", () => ({
     MoveToSectionSubmenu: () => <div>Move to section</div>,
 }));
-vi.mock("../../app/components/tasks/QuickScheduleSurface", () => ({ QuickScheduleSurface: () => null }));
+vi.mock("../../../app/components/tasks/QuickScheduleSurface", () => ({ QuickScheduleSurface: () => null }));
 
-import { TaskContextMenu } from "../../app/components/tasks/TaskContextMenu";
+import { TaskContextMenu } from "../../../app/components/tasks/TaskContextMenu";
 
 const task = makeTask({ title: "Buy milk", projectId: "11111111-1111-4111-8111-111111111111" });
 

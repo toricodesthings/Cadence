@@ -1,10 +1,8 @@
-import { fireEvent, render, screen, waitFor, configure } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useTaskComposer } from "../../../app/components/tasks/TaskComposer";
 import { Composer } from "../../../app/components/shared/Composer";
 import { projectEffortSuggestion } from "@cadence/domain/effort-evidence";
-
-configure({ asyncUtilTimeout: 5000 });
 
 const create = vi.fn();
 vi.mock("../../../app/hooks/tasks/use-create-task", () => ({
@@ -89,8 +87,10 @@ describe("Effort suggestion in the task composer", () => {
 
     it("suggests nothing for a different class", async () => {
         render(<Host />);
+        type("Class X Lab");
+        expect(await screen.findByText("Suggested effort: High")).toBeTruthy();
         type("Class Y Lab");
-        await waitFor(() => expect(screen.getByRole("textbox", { name: "Task title" })).toBeTruthy());
+        await waitFor(() => expect(screen.queryByText(/Suggested effort/)).toBeNull());
         expect(screen.queryByText(/Suggested effort/)).toBeNull();
     });
 });

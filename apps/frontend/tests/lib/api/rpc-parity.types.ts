@@ -12,8 +12,8 @@ import type { SavedFocusView, SettingsView } from "@cadence/contracts/settings";
 import type { Subtask } from "@cadence/contracts/subtask";
 import type { Tag } from "@cadence/contracts/tag";
 import type { TaskBatch, Task } from "@cadence/contracts/task";
-import type { ApiClient } from "../../app/lib/api/client";
-import type { ResponseData } from "../../app/lib/api/helpers";
+import type { ApiClient } from "../../../app/lib/api/client";
+import type { ResponseData } from "../../../app/lib/api/helpers";
 
 type Data<F> = F extends (...args: never[]) => Promise<infer R> ? ResponseData<R> : never;
 type Api = ApiClient["api"];

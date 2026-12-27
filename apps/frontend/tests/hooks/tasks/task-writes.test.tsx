@@ -2,15 +2,15 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "@cadence/contracts/task";
 import { atLocal } from "@cadence/domain/time";
-import { useCreateTask } from "../../app/hooks/tasks/use-create-task";
-import { useBatchRescheduleTasks } from "../../app/hooks/tasks/use-batch-state";
-import { useUpdateTask } from "../../app/hooks/tasks/use-update-task";
-import { queryKeys } from "../../app/lib/api/query-keys";
-import { setUserZone } from "../../app/lib/utils/user-zone";
-import { makeTask, testQueryClient, withClient } from "../support/helpers";
+import { useCreateTask } from "../../../app/hooks/tasks/use-create-task";
+import { useBatchRescheduleTasks } from "../../../app/hooks/tasks/use-batch-state";
+import { useUpdateTask } from "../../../app/hooks/tasks/use-update-task";
+import { queryKeys } from "../../../app/lib/api/query-keys";
+import { setUserZone } from "../../../app/lib/utils/user-zone";
+import { makeTask, testQueryClient, withClient } from "../../support/helpers";
 
 const api = vi.hoisted(() => ({ create: vi.fn(), reschedule: vi.fn(), patch: vi.fn() }));
-vi.mock("../../app/hooks/auth/use-api-client", () => ({
+vi.mock("../../../app/hooks/auth/use-api-client", () => ({
     useApiClient: () => ({
         api: {
             tasks: {
@@ -22,9 +22,9 @@ vi.mock("../../app/hooks/auth/use-api-client", () => ({
     }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: undefined }) }));
-vi.mock("../../app/hooks/ai/use-memory", () => ({ useDurationApi: () => ({}) }));
-vi.mock("../../app/hooks/ai/use-duration-guess", () => ({ useDurationGuesser: () => () => undefined }));
+vi.mock("../../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: undefined }) }));
+vi.mock("../../../app/hooks/ai/use-memory", () => ({ useDurationApi: () => ({}) }));
+vi.mock("../../../app/hooks/ai/use-duration-guess", () => ({ useDurationGuesser: () => () => undefined }));
 
 const ZONE = "America/Toronto";
 const listKey = queryKeys.tasks.list({ state: "ACTIVE" });

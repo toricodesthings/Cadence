@@ -1,14 +1,14 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useArchiveTask } from "../../app/hooks/tasks/use-archive-task";
-import { useTaskDetailsRequest } from "../../app/hooks/ui/use-task-details-request";
-import { withClient } from "../support/helpers";
+import { useArchiveTask } from "../../../app/hooks/tasks/use-archive-task";
+import { useTaskDetailsRequest } from "../../../app/hooks/ui/use-task-details-request";
+import { withClient } from "../../support/helpers";
 
 const { patch, toast } = vi.hoisted(() => ({
     patch: vi.fn(),
     toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), message: vi.fn() }),
 }));
-vi.mock("../../app/hooks/auth/use-api-client", () => ({
+vi.mock("../../../app/hooks/auth/use-api-client", () => ({
     useApiClient: () => ({ api: { tasks: { ":id": { $patch: patch } } } }),
 }));
 vi.mock("sonner", () => ({ toast }));

@@ -2,10 +2,10 @@ import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
-import { useSortMode } from "../../app/hooks/ui/use-sort-mode";
-import { useFocusViewUrl } from "../../app/hooks/ui/use-focus-view-url";
+import { useSortMode } from "../../../app/hooks/ui/use-sort-mode";
+import { useFocusViewUrl } from "../../../app/hooks/ui/use-focus-view-url";
 import { DEFAULT_DEFINITION } from "@cadence/nlp/focus-views";
-import { useFocusViewStore } from "../../app/stores/focus-view-store";
+import { useFocusViewStore } from "../../../app/stores/focus-view-store";
 
 const at =
     (url: string) =>

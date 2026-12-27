@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const root = fileURLToPath(new URL("../../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../..", import.meta.url));
 const oxlint = join(root, "node_modules/.bin/oxlint");
 const plugin = join(root, "tools/oxlint-cadence.mjs");
 

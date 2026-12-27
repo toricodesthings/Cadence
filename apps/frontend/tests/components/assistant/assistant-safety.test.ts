@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { isInAppPath } from "../../app/components/assistant/Markdown";
-import { outcomeOf, removedReason } from "../../app/components/assistant/widgets/ApprovalCard";
-import { approvalAnswers } from "../../app/lib/ai/chat-transport";
+import { isInAppPath } from "../../../app/components/assistant/Markdown";
+import { outcomeOf, removedReason } from "../../../app/components/assistant/widgets/ApprovalCard";
+import { approvalAnswers } from "../../../app/lib/ai/chat-transport";
 
 describe("isInAppPath (assistant links)", () => {
     it("treats same-origin paths as in-app", () => {

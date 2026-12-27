@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DurationReportView } from "@cadence/contracts/memory";
-import { makeTask } from "../support/helpers";
+import { makeTask } from "../../support/helpers";
 
 const mocks = vi.hoisted(() => ({
     reported: null as DurationReportView | null,
@@ -17,21 +17,21 @@ const mocks = vi.hoisted(() => ({
     update: vi.fn(),
     undo: vi.fn(),
 }));
-vi.mock("../../app/hooks/ai/use-memory", () => ({
+vi.mock("../../../app/hooks/ai/use-memory", () => ({
     useReportedDuration: (_id: string, _at: unknown, enabled: boolean) => ({
         data: enabled ? mocks.reported : undefined,
     }),
     useSetReportedDuration: () => mocks.save,
 }));
-vi.mock("../../app/hooks/ai/use-duration-guess", () => ({
+vi.mock("../../../app/hooks/ai/use-duration-guess", () => ({
     useDurationGuess: () => mocks.guess,
     useDurationGuesser: () => () => mocks.guess,
 }));
-vi.mock("../../app/hooks/tasks/use-update-task", () => ({ useUpdateTask: () => ({ mutate: mocks.update }) }));
-vi.mock("../../app/lib/utils/undo-toast", () => ({ toastUndo: mocks.undo, toastName: (s: string) => s }));
+vi.mock("../../../app/hooks/tasks/use-update-task", () => ({ useUpdateTask: () => ({ mutate: mocks.update }) }));
+vi.mock("../../../app/lib/utils/undo-toast", () => ({ toastUndo: mocks.undo, toastName: (s: string) => s }));
 
-import { TookRow } from "../../app/components/tasks/TookRow";
-import { TakesRow, hasTakesRow } from "../../app/components/tasks/TakesRow";
+import { TookRow } from "../../../app/components/tasks/TookRow";
+import { TakesRow, hasTakesRow } from "../../../app/components/tasks/TakesRow";
 
 beforeEach(() => {
     vi.clearAllMocks();

@@ -71,6 +71,16 @@ describe("trackUsageEvent diagnostics gate", () => {
         setDiagnosticsEnabled(false);
         expect(signal?.aborted).toBe(true);
     });
+    it("reports an unhandled promise rejection from the window", async () => {
+        setDiagnosticsEnabled(true);
+        setCrashReportsEnabled(true);
+        window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new RangeError("private") }));
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(apiClient.api.events.errors.$post).toHaveBeenCalledWith(
+            { json: { errors: [expect.objectContaining({ kind: "unhandled_rejection" })] } },
+            expect.anything(),
+        );
+    });
     it("deduplicates error objects and sends only fixed error dimensions", async () => {
         setDiagnosticsEnabled(true);
         setCrashReportsEnabled(true);

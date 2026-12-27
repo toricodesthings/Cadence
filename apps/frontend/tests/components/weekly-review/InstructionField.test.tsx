@@ -1,8 +1,6 @@
-import { fireEvent, render, screen, waitFor, configure } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { InstructionField } from "../../../app/components/weekly-review/InstructionField";
-
-configure({ asyncUtilTimeout: 5000 });
 
 vi.mock("../../../app/hooks/projects/use-projects", () => ({
     useProjects: () => ({ data: [{ id: "p-work", name: "Work" }] }),

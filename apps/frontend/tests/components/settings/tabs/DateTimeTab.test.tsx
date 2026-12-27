@@ -26,6 +26,10 @@ vi.mock("../../../../app/hooks/calendar/use-personal-events", () => ({
     usePersonalEvents: () => ({ items: [], enabled: true, setEnabled: vi.fn() }),
 }));
 
+// The real list is ~420 zones, and Radix mounts an option for each even while closed.
+const fewZones = () =>
+    vi.spyOn(Intl, "supportedValuesOf").mockReturnValue(["America/Toronto", "Asia/Tokyo", "Europe/Paris"]);
+
 const setup = () =>
     render(
         <MemoryRouter>
@@ -35,6 +39,7 @@ const setup = () =>
 
 describe("DateTimeTab time zone", () => {
     beforeEach(() => {
+        fewZones();
         mutate.mockClear();
         settings.current = { dateTime: { timezone: "device" } };
         setUserZone("America/Toronto");
@@ -42,7 +47,6 @@ describe("DateTimeTab time zone", () => {
         Element.prototype.hasPointerCapture = vi.fn(() => false);
         Element.prototype.releasePointerCapture = vi.fn();
     });
-    // Not getByRole: naming all ~420 zone options in jsdom takes seconds per query.
     const option = (name: RegExp) => screen.queryByText(name)?.closest('[role="option"]') ?? null;
     const open = () => fireEvent.keyDown(screen.getByRole("combobox", { name: "Time zone" }), { key: "Enter" });
 
@@ -73,6 +77,7 @@ describe("DateTimeTab time zone", () => {
 
 describe("DateTimeTab calendar", () => {
     beforeEach(() => {
+        fewZones();
         mutate.mockClear();
         setHolidays.mockClear();
         settings.current = { dateTime: { timezone: "device" } };

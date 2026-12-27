@@ -28,7 +28,7 @@ Type names: `X`, `XRow`, `InsertX`, `UpdateX`. Use `CreateXInput` / `UpdateXInpu
 **Entity**
 - May differ from Row on purpose: literal unions for priority/effort, `.optional()` for fields partial reads omit.
 - The parity test covers Row only. When changing an Entity, check it field by field against its consumers.
-- The frontend's `tests/e2e/rpc-parity.test.ts` pins each read route to its Entity.
+- The frontend's `tests/lib/api/rpc-parity.types.ts` pins each read route to its Entity.
 
 **Input**
 - Server post-parse types use `z.infer`: defaults are filled in.

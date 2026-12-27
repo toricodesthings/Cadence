@@ -1,9 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, configure } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pickHolds, useCaptureComposer } from "../../../app/components/holding/CaptureInput";
 import { Composer } from "../../../app/components/shared/Composer";
-
-configure({ asyncUtilTimeout: 5000 });
 const { create, process } = vi.hoisted(() => ({ create: vi.fn(), process: vi.fn() }));
 vi.mock("../../../app/hooks/inbox/use-create-inbox-item", () => ({
     useCreateInboxItem: () => ({ mutateAsync: create }),

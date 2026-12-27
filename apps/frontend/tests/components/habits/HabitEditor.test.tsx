@@ -40,7 +40,7 @@ vi.mock("../../../app/hooks/sharing/use-share-routine", () => ({
     useLeaveRoutine: () => ({ mutate: leave, isPending: false }),
 }));
 vi.mock("../../../app/hooks/habits/use-resolve-habit", () => ({ useResolveHabit: () => ({ mutate: resolve }) }));
-vi.mock("sonner", () => ({ toast: vi.fn() }));
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { message: vi.fn() }) }));
 const typical = vi.hoisted(() => ({ guess: null as null | { state: "supported" | "tentative"; minutes: number } }));
 vi.mock("../../../app/hooks/ai/use-duration-guess", () => ({ useDurationGuesser: () => () => typical.guess }));
 const tookRow = vi.hoisted(() => vi.fn());

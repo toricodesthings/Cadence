@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Editor } from "@tiptap/core";
-import { noteExtensions, markdownToDoc, docToMarkdown } from "../../app/lib/notes/note-markdown";
-import { NoteFind, getFind, replaceAll, setFind } from "../../app/lib/notes/note-find";
-import { extractNoteOutline, findHeading, currentHeadingId } from "../../app/lib/notes/note-outline";
-import { applyRemoteDoc } from "../../app/components/tasks/note/note-selection";
+import { noteExtensions, markdownToDoc, docToMarkdown } from "../../../app/lib/notes/note-markdown";
+import { NoteFind, getFind, replaceAll, setFind } from "../../../app/lib/notes/note-find";
+import { extractNoteOutline, findHeading, currentHeadingId } from "../../../app/lib/notes/note-outline";
+import { applyRemoteDoc } from "../../../app/components/tasks/note/note-selection";
 import {
     filterSlashCommands,
     markState,
     runNoteCommand,
     SLASH_COMMANDS,
-} from "../../app/components/tasks/note/note-commands";
+} from "../../../app/components/tasks/note/note-commands";
 
 let editor: Editor | null = null;
 const make = (md: string) =>

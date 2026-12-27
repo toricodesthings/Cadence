@@ -15,18 +15,18 @@ const mocks = vi.hoisted(() => ({
     select: vi.fn(),
 }));
 
-vi.mock("../../app/hooks/ui/use-shell-mode", () => ({
+vi.mock("../../../app/hooks/ui/use-shell-mode", () => ({
     useShellMode: () => ({ isPhone: false, isTouch: false, isCompact: false, isWide: true }),
 }));
-vi.mock("../../app/hooks/auth/use-auth-state", () => ({
+vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({
         authReady: true,
         isAuthenticated: true,
         session: { user: { id: OWNER, name: "Tori", image: null } },
     }),
 }));
-vi.mock("../../app/hooks/sharing/use-share-routine", async (orig) => {
-    const actual = await orig<typeof import("../../app/hooks/sharing/use-share-routine")>();
+vi.mock("../../../app/hooks/sharing/use-share-routine", async (orig) => {
+    const actual = await orig<typeof import("../../../app/hooks/sharing/use-share-routine")>();
     return {
         ...actual,
         useRoutinePeople: () => ({ data: mocks.people }),
@@ -40,10 +40,10 @@ vi.mock("../../app/hooks/sharing/use-share-routine", async (orig) => {
     };
 });
 
-import { ShareRoutineSheet } from "../../app/components/sharing/ShareRoutineSheet";
-import { CheeringOnSection, RoutineShareMeta } from "../../app/components/habits/RoutineShareMeta";
-import { Provider as TooltipProvider } from "../../app/components/primitives/Tooltip";
-import { CheeringPanel } from "../../app/components/habits/CheeringPanel";
+import { ShareRoutineSheet } from "../../../app/components/sharing/ShareRoutineSheet";
+import { CheeringOnSection, RoutineShareMeta } from "../../../app/components/habits/RoutineShareMeta";
+import { Provider as TooltipProvider } from "../../../app/components/primitives/Tooltip";
+import { CheeringPanel } from "../../../app/components/habits/CheeringPanel";
 
 const baseHabit: Habit = {
     id: "44444444-4444-4444-8444-444444444444",
@@ -167,10 +167,10 @@ describe("RoutineShareMeta & CheeringOnSection", () => {
     });
 });
 
-vi.mock("../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: undefined }) }));
-vi.mock("../../app/hooks/habits/use-habits", () => ({ useHabitsRange: () => ({ data: undefined }) }));
-vi.mock("../../app/lib/utils/user-zone", async (orig) => ({
-    ...(await orig<typeof import("../../app/lib/utils/user-zone")>()),
+vi.mock("../../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: undefined }) }));
+vi.mock("../../../app/hooks/habits/use-habits", () => ({ useHabitsRange: () => ({ data: undefined }) }));
+vi.mock("../../../app/lib/utils/user-zone", async (orig) => ({
+    ...(await orig<typeof import("../../../app/lib/utils/user-zone")>()),
     useToday: () => "2026-11-24",
 }));
 

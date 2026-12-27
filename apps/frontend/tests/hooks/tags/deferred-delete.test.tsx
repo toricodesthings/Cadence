@@ -1,10 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useDeleteTag } from "../../app/hooks/tags/use-delete-tag";
-import { withClient } from "../support/helpers";
+import { useDeleteTag } from "../../../app/hooks/tags/use-delete-tag";
+import { withClient } from "../../support/helpers";
 
 const { del, message, error } = vi.hoisted(() => ({ del: vi.fn(), message: vi.fn(), error: vi.fn() }));
-vi.mock("../../app/hooks/auth/use-api-client", () => ({
+vi.mock("../../../app/hooks/auth/use-api-client", () => ({
     useApiClient: () => ({ api: { tags: { ":id": { $delete: del } } } }),
 }));
 vi.mock("sonner", () => ({ toast: { message, error } }));

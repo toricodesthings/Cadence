@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Task } from "@cadence/contracts/task";
 import { rescheduleToDay } from "@cadence/domain/task-temporal";
-import { addMonthsToDay, addYearsToDay, daysIn } from "../../app/lib/utils/calendar/calendar-math";
-import { getDateFromTimedDropId, buildCalendarTimedDropId } from "../../app/lib/utils/calendar/calendar-dnd";
-import { buildTimedTaskLayouts } from "../../app/lib/utils/calendar/calendar-utils";
-import { getUserZone, setUserZone } from "../../app/lib/utils/user-zone";
+import { addMonthsToDay, addYearsToDay, daysIn } from "../../../../app/lib/utils/calendar/calendar-math";
+import { getDateFromTimedDropId, buildCalendarTimedDropId } from "../../../../app/lib/utils/calendar/calendar-dnd";
+import { buildTimedTaskLayouts } from "../../../../app/lib/utils/calendar/calendar-utils";
+import { getUserZone, setUserZone } from "../../../../app/lib/utils/user-zone";
 
 beforeAll(() => setUserZone("America/Toronto"));
 

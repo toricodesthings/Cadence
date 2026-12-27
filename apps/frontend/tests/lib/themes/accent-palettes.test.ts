@@ -12,9 +12,9 @@ const SURFACES = {
 const css = readFileSync(join(process.cwd(), "app/app.css"), "utf8");
 
 function block(id: string, theme: "twilight" | "daylight"): string {
-    if (id === "lantern") return "";
     const head = theme === "daylight" ? `[data-theme="daylight"][data-palette="${id}"]` : `[data-palette="${id}"]`;
     const start = css.indexOf(`${head} {`);
+    if (start < 0) throw new Error(`app.css has no ${head}`);
     return css.slice(start, css.indexOf("}", start));
 }
 
@@ -31,9 +31,10 @@ describe.each(ACCENT_PALETTES)("$id palette", (palette) => {
         it(`${theme}: on-primary text reads on primary`, () => {
             expect(wcagContrast(colours.onPrimary, colours.primary)).toBeGreaterThanOrEqual(4.5);
         });
+        // Lantern is the :root default, written as theme variables rather than these hex values.
+        if (palette.id === "lantern") continue;
         it(`${theme}: TS values match app.css`, () => {
             const text = block(palette.id, theme);
-            if (!text) return;
             for (const [prop, value] of [
                 ["primary", colours.primary],
                 ["secondary", colours.secondary],

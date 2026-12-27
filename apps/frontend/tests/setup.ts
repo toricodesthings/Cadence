@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, vi } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import * as webStreams from "node:stream/web";
 import { performance as nodePerformance } from "node:perf_hooks";
+
+// A lazy component's first import can pass the 1 s default on a busy runner.
+configure({ asyncUtilTimeout: 5_000 });
 
 // Production components get their features from the LazyMotion in root.tsx, which component tests don't render.
 vi.mock("framer-motion", async (load) => {

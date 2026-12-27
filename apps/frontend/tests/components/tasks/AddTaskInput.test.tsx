@@ -1,8 +1,6 @@
-import { fireEvent, render, screen, waitFor, configure } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AddTaskInput } from "../../../app/components/tasks/AddTaskInput";
-
-configure({ asyncUtilTimeout: 5000 });
 
 const createTaskMutateMock = vi.fn();
 

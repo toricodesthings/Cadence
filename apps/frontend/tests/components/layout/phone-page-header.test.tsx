@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { PhonePageHeader } from "../../app/components/layout/PageHeader";
-import { Provider as TooltipProvider } from "../../app/components/primitives/Tooltip";
+import { PhonePageHeader } from "../../../app/components/layout/PageHeader";
+import { Provider as TooltipProvider } from "../../../app/components/primitives/Tooltip";
 
 describe("PhonePageHeader back arrow", () => {
     it("zooms out from an arrow beside the title, with no label line", () => {

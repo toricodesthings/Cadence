@@ -1,10 +1,8 @@
-import { act, renderHook, configure } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { InboxItem } from "@cadence/contracts/inbox";
 import { useWeeklyReviewActions } from "../../../app/hooks/core/use-weekly-review-actions";
 import { today } from "../../../app/lib/utils/user-zone";
-
-configure({ asyncUtilTimeout: 5000 });
 
 const process = vi.fn();
 const updateTask = vi.fn();

@@ -1,9 +1,7 @@
-import { fireEvent, render, screen, waitFor, configure } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CreateHabitDialog } from "../../../app/components/habits/CreateHabitDialog";
 import { Provider } from "../../../app/components/primitives/Tooltip";
-
-configure({ asyncUtilTimeout: 5000 });
 
 const create = vi.fn();
 vi.mock("../../../app/hooks/habits/use-create-habit", () => ({

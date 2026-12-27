@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../../app/lib/env", () => ({
+vi.mock("../../../app/lib/env", () => ({
     API_BASE_URL: "https://api.example.test",
     RUNTIME_TARGET: "web",
 }));
 
-vi.mock("../../app/platform/runtime", () => ({
+vi.mock("../../../app/platform/runtime", () => ({
     IS_DESKTOP_RUNTIME: false,
     platformFetch: vi.fn(),
     getDesktopStore: async () => null,
@@ -25,7 +25,7 @@ describe("getAuthJwt concurrency", () => {
         const fetchMock = vi.fn(() => pending.promise);
         vi.stubGlobal("fetch", fetchMock);
 
-        const { getAuthJwt } = await import("../../app/lib/api/client");
+        const { getAuthJwt } = await import("../../../app/lib/api/client");
         const p1 = getAuthJwt();
         const p2 = getAuthJwt();
 

@@ -1,10 +1,8 @@
-import { fireEvent, render, screen, waitFor, configure } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PersonalEventEditorDialog } from "../../../app/components/events/PersonalEventEditorDialog";
 import { Provider } from "../../../app/components/primitives/Tooltip";
 import { stubTouch } from "../../support/helpers";
-
-configure({ asyncUtilTimeout: 5000 });
 
 const saveThought = vi.fn();
 vi.mock("../../../app/hooks/core/use-settings", () => ({

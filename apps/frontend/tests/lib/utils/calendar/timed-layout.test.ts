@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "@cadence/contracts/task";
-import { buildTimedTaskLayouts, MIN_BLOCK_HEIGHT } from "../../app/lib/utils/calendar/calendar-utils";
+import { buildTimedTaskLayouts, MIN_BLOCK_HEIGHT } from "../../../../app/lib/utils/calendar/calendar-utils";
 
 const at = (id: string, start: string, end?: string, extra: Partial<Task> = {}) =>
     ({

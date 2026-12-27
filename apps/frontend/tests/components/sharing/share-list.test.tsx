@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Project } from "@cadence/contracts/project";
-import { Provider } from "../../app/components/primitives/Tooltip";
+import { Provider } from "../../../app/components/primitives/Tooltip";
 
 const OWNER = "22222222-2222-4222-8222-222222222222";
 const BEN = "33333333-3333-4333-8333-333333333333";
@@ -13,11 +13,11 @@ const state = vi.hoisted(() => ({
     reset: vi.fn(),
 }));
 
-vi.mock("../../app/hooks/sharing/use-list-people", () => ({ useListPeople: () => ({ data: state.people }) }));
-vi.mock("../../app/hooks/auth/use-auth-state", () => ({
+vi.mock("../../../app/hooks/sharing/use-list-people", () => ({ useListPeople: () => ({ data: state.people }) }));
+vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({ session: { user: { id: OWNER, name: "Ada", image: null } } }),
 }));
-vi.mock("../../app/hooks/sharing/use-share-list", () => ({
+vi.mock("../../../app/hooks/sharing/use-share-list", () => ({
     useCreateInvite: () => ({ mutate: state.invite, isPending: false }),
     useResetInvites: () => ({ mutate: state.reset, isPending: false }),
     useSetMemberRole: () => ({ mutate: state.setRole }),
@@ -27,7 +27,7 @@ vi.mock("../../app/hooks/sharing/use-share-list", () => ({
     useTransferList: () => ({ mutate: vi.fn() }),
 }));
 
-import { ShareListPanel } from "../../app/components/sharing/ShareListDialog";
+import { ShareListPanel } from "../../../app/components/sharing/ShareListDialog";
 
 const people = [
     { userId: OWNER, name: "Ada", image: null, pronouns: null, role: "owner" },

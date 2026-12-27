@@ -11,19 +11,19 @@ const mocks = vi.hoisted(() => ({
     stopSharing: vi.fn(),
 }));
 
-vi.mock("../../app/hooks/core/use-settings", () => ({ useMyPicture: () => null }));
-vi.mock("../../app/hooks/ui/use-shell-mode", () => ({
+vi.mock("../../../app/hooks/core/use-settings", () => ({ useMyPicture: () => null }));
+vi.mock("../../../app/hooks/ui/use-shell-mode", () => ({
     useShellMode: () => ({ isPhone: false, isTouch: false, isCompact: false, isWide: true }),
 }));
-vi.mock("../../app/hooks/auth/use-auth-state", () => ({
+vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({
         authReady: true,
         isAuthenticated: true,
         session: { user: { id: "11111111-1111-4111-8111-111111111111", name: "Tori", image: null } },
     }),
 }));
-vi.mock("../../app/hooks/sharing/use-share-event", async (orig) => {
-    const actual = await orig<typeof import("../../app/hooks/sharing/use-share-event")>();
+vi.mock("../../../app/hooks/sharing/use-share-event", async (orig) => {
+    const actual = await orig<typeof import("../../../app/hooks/sharing/use-share-event")>();
     return {
         ...actual,
         useEventPeople: () => ({ data: mocks.people }),
@@ -34,10 +34,10 @@ vi.mock("../../app/hooks/sharing/use-share-event", async (orig) => {
     };
 });
 
-import { ShareEventSheet } from "../../app/components/sharing/ShareEventSheet";
-import { SharedEventMark } from "../../app/components/sharing/SharedEventMark";
-import { EventMenuItems } from "../../app/components/events/EventMenuItems";
-import * as Tooltip from "../../app/components/primitives/Tooltip";
+import { ShareEventSheet } from "../../../app/components/sharing/ShareEventSheet";
+import { SharedEventMark } from "../../../app/components/sharing/SharedEventMark";
+import { EventMenuItems } from "../../../app/components/events/EventMenuItems";
+import * as Tooltip from "../../../app/components/primitives/Tooltip";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const SAM = "22222222-2222-4222-8222-222222222222";

@@ -1,15 +1,15 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Habit } from "@cadence/contracts/habit";
-import { useResolveHabit } from "../../app/hooks/habits/use-resolve-habit";
-import { useUpdateHabit } from "../../app/hooks/habits/use-update-habit";
-import { queryKeys } from "../../app/lib/api/query-keys";
-import { testQueryClient, withClient } from "../support/helpers";
+import { useResolveHabit } from "../../../app/hooks/habits/use-resolve-habit";
+import { useUpdateHabit } from "../../../app/hooks/habits/use-update-habit";
+import { queryKeys } from "../../../app/lib/api/query-keys";
+import { testQueryClient, withClient } from "../../support/helpers";
 const { patch, resolve } = vi.hoisted(() => ({ patch: vi.fn(), resolve: vi.fn() }));
-vi.mock("../../app/hooks/auth/use-api-client", () => ({
+vi.mock("../../../app/hooks/auth/use-api-client", () => ({
     useApiClient: () => ({ api: { habits: { ":id": { $patch: patch, resolve: { $post: resolve } } } } }),
 }));
-vi.mock("../../app/lib/api/offline-mutation", () => ({
+vi.mock("../../../app/lib/api/offline-mutation", () => ({
     withOfflineSupport: (_queue: unknown, online: unknown) => online,
     wasQueued: () => false,
 }));

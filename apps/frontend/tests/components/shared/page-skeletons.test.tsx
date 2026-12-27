@@ -1,25 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { RoutinesMonthSkeleton, RoutinesWeekSkeleton } from "../../app/components/habits/RoutinesSkeleton";
-import { EventsSkeleton } from "../../app/components/events/EventsSkeleton";
+import { RoutinesMonthSkeleton, RoutinesWeekSkeleton } from "../../../app/components/habits/RoutinesSkeleton";
+import { EventsSkeleton } from "../../../app/components/events/EventsSkeleton";
 import {
     ScheduleDaySkeleton,
     ScheduleMonthSkeleton,
     ScheduleWeekSkeleton,
     ScheduleYearSkeleton,
-} from "../../app/components/calendar/ScheduleSkeleton";
+} from "../../../app/components/calendar/ScheduleSkeleton";
 import {
     HabitReviewSkeleton,
     ReviewCardsSkeleton,
     WeekRoomSkeleton,
-} from "../../app/components/weekly-review/WeeklyReviewSkeleton";
-import { BoardSkeleton, TaskListSkeleton } from "../../app/components/tasks/TaskListSkeleton";
+} from "../../../app/components/weekly-review/WeeklyReviewSkeleton";
+import { BoardSkeleton, TaskListSkeleton } from "../../../app/components/tasks/TaskListSkeleton";
 import {
     AssistantPanelSkeleton,
     DetailPanelSkeleton,
     TaskNoteSkeleton,
-} from "../../app/components/shared/DetailPanelSkeleton";
-import type { RoutineDay } from "../../app/components/habits/RoutineWeekRow";
+} from "../../../app/components/shared/DetailPanelSkeleton";
+import type { RoutineDay } from "../../../app/components/habits/RoutineWeekRow";
 
 const WEEK_DAYS: RoutineDay[] = [
     { iso: "2026-11-22", short: "Sun", initial: "S", dayNum: 22 },

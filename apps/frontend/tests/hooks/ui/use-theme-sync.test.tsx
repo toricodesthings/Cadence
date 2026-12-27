@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useThemeSync } from "../../../app/hooks/ui/use-theme-sync";
 
 const mocks = vi.hoisted(() => ({ settings: {} as Record<string, unknown> }));
@@ -37,7 +37,10 @@ describe("useThemeSync", () => {
     beforeEach(() => {
         for (const { name } of Array.from(root.attributes)) root.removeAttribute(name);
         localStorage.clear();
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-01-15T12:00:00Z"));
     });
+    afterEach(() => void vi.useRealTimers());
 
     it("applies the defaults when there is no appearance", () => {
         expect(apply(undefined)).toMatchInlineSnapshot(`

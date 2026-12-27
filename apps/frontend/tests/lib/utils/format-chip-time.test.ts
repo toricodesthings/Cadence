@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { formatChipTime, setDateFormatConfig } from "../../app/lib/utils/date-format";
-import { setUserZone } from "../../app/lib/utils/user-zone";
+import { formatChipTime, setDateFormatConfig } from "../../../app/lib/utils/date-format";
+import { setUserZone } from "../../../app/lib/utils/user-zone";
 
 const t = (hm: string) => `2026-10-12T${hm}:00-04:00`;
 

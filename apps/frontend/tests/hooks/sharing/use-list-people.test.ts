@@ -31,6 +31,6 @@ describe("the people in a shared list", () => {
     });
 
     it("saves them with the workspace, so a warm start never waits on the network for faces", () => {
-        expect(listPeopleQuery({} as never, undefined).meta?.persist).not.toBe(false);
+        expect(listPeopleQuery({} as never, undefined).meta?.persist).toBeUndefined();
     });
 });

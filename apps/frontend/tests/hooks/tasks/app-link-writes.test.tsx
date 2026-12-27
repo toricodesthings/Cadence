@@ -1,29 +1,29 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "@cadence/contracts/task";
-import { useUpdateTask } from "../../app/hooks/tasks/use-update-task";
-import { toRequests } from "../../app/lib/api/mutation-executor";
-import { describeChange } from "../../app/lib/api/describe-change";
-import { queryKeys } from "../../app/lib/api/query-keys";
-import { makeTask, testQueryClient, withClient } from "../support/helpers";
+import { useUpdateTask } from "../../../app/hooks/tasks/use-update-task";
+import { toRequests } from "../../../app/lib/api/mutation-executor";
+import { describeChange } from "../../../app/lib/api/describe-change";
+import { queryKeys } from "../../../app/lib/api/query-keys";
+import { makeTask, testQueryClient, withClient } from "../../support/helpers";
 
 const api = vi.hoisted(() => ({ patch: vi.fn() }));
-vi.mock("../../app/hooks/auth/use-api-client", () => ({
+vi.mock("../../../app/hooks/auth/use-api-client", () => ({
     useApiClient: () => ({ api: { tasks: { ":id": { $patch: api.patch } } } }),
 }));
-vi.mock("../../app/lib/api/offline-mutation", () => ({
+vi.mock("../../../app/lib/api/offline-mutation", () => ({
     withOfflineSupport: (_op: unknown, online: unknown) => online,
     wasQueued: () => false,
 }));
-vi.mock("../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: {} }) }));
-vi.mock("../../app/hooks/ai/use-duration-guess", () => ({
+vi.mock("../../../app/hooks/core/use-settings", () => ({ useSettings: () => ({ data: {} }) }));
+vi.mock("../../../app/hooks/ai/use-duration-guess", () => ({
     useDurationGuesser: () => () => null,
     useDurationGuess: () => null,
 }));
-vi.mock("../../app/hooks/ai/use-memory", () => ({
+vi.mock("../../../app/hooks/ai/use-memory", () => ({
     useDurationApi: () => ({ ask: vi.fn(), shown: vi.fn(), report: vi.fn() }),
 }));
-vi.mock("../../app/lib/utils/error-toast", () => ({ toastError: vi.fn() }));
+vi.mock("../../../app/lib/utils/error-toast", () => ({ toastError: vi.fn() }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), message: vi.fn() }) }));
 
 let SERIES = "";
