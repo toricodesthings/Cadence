@@ -1,5 +1,5 @@
 import { TaskMetadata } from "./TaskMetadata";
-import { useEffect, useState, lazy, Suspense, type ElementType } from "react";
+import { useEffect, useState, Suspense, type ElementType } from "react";
 import {
     Calendar,
     CalendarRange,
@@ -36,8 +36,9 @@ import { TagField } from "./TagField";
 import { TaskReminderRow } from "./TaskReminderRow";
 import { EFFORT_OPTIONS, PRIORITY_OPTIONS } from "./task-choice-options";
 import { TaskCheckbox } from "./TaskCheckbox";
+import { lazyNamed } from "../shared/lazy-named";
 
-const TaskNoteInline = lazy(() => import("./TaskNoteInline").then((m) => ({ default: m.TaskNoteInline })));
+const TaskNoteInline = lazyNamed(() => import("./TaskNoteInline"), "TaskNoteInline");
 
 type Fact = { icon: ElementType; label: string; value: string; tone?: string };
 

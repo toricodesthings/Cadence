@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Loading screen: each season has its own sky and colours, snow settles on winter roofs and spring rain dents the lake.
 - Cadence opens with about a quarter less to download before the first screen appears.
 - Settings, notifications, Focus and other windows open at once, with placeholders in place while they load.
+- A part of the app that fails to download is tried again, and Cadence offers a reload if it keeps failing.
 
 ## [3.2.6] - 2026-12-26
 

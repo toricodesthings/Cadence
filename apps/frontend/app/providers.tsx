@@ -1,4 +1,5 @@
 import { isLoadingQuietly } from "./lib/utils/load-part";
+import { reloadToLatest } from "./lib/utils/reload";
 import { lazyNamed } from "./components/shared/lazy-named";
 import { QueryClient, QueryCache, MutationCache, defaultShouldDehydrateQuery } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -46,19 +47,6 @@ import {
 } from "./platform/desktop-update-state";
 
 const UpdateDialog = lazyNamed(() => import("./components/desktop/UpdateDialog"), "UpdateDialog");
-
-async function reloadToLatest() {
-    const worker = navigator.serviceWorker?.controller;
-    if (worker) {
-        const channel = new MessageChannel();
-        const saved = new Promise((resolve) => {
-            channel.port1.onmessage = resolve;
-        });
-        worker.postMessage({ type: "cadence-refresh-shell" }, [channel.port2]);
-        await Promise.race([saved, new Promise((resolve) => setTimeout(resolve, 10_000))]);
-    }
-    window.location.reload();
-}
 
 const QUERY_CACHE_VERSION = "v4";
 const OFFLINE_CACHE_MAX_AGE = 1000 * 60 * 60 * 24 * 14;

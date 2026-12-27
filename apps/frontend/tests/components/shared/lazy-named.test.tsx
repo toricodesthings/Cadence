@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "../../../app/components/primitives/Dialog";
-import { lazyDialog, lazyWarm } from "../../../app/components/shared/lazy-named";
+import { toast } from "sonner";
+import { lazyDialog, lazyNamed, lazyWarm } from "../../../app/components/shared/lazy-named";
 import { isLoadingQuietly } from "../../../app/lib/utils/load-part";
 
 type Module = { Part: () => string };
@@ -37,6 +38,24 @@ it("tries again by itself while online", async () => {
     load.mockResolvedValue({ Part: () => "Ready" });
     const Part = lazyWarm(load, "Part");
     render(<Part />);
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(screen.getByText("Ready")).toBeTruthy();
+});
+
+it("retries a failed lazy screen and offers a reload once it keeps failing", async () => {
+    const notice = vi.spyOn(toast, "info");
+    const load = vi.fn<() => Promise<Module>>().mockResolvedValue(missing);
+    const Part = lazyNamed(load, "Part");
+    render(
+        <Suspense fallback={null}>
+            <Part />
+        </Suspense>,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(notice).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(notice).toHaveBeenCalledOnce();
+    load.mockResolvedValue({ Part: () => "Ready" });
     await act(() => vi.advanceTimersByTimeAsync(5_000));
     expect(screen.getByText("Ready")).toBeTruthy();
 });

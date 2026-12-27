@@ -6,7 +6,7 @@ export function lazyNamed<K extends string, P extends object>(
     load: () => Promise<Record<K, ComponentType<P>>>,
     name: K,
 ) {
-    return lazy(async () => ({ default: (await load())[name] }));
+    return lazy(async () => ({ default: (await keepLoading(load))[name] }));
 }
 
 const waiting: (() => Promise<unknown>)[] = [];

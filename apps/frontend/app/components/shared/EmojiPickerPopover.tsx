@@ -2,7 +2,9 @@ import React, { Suspense, useState } from "react";
 import { Smile } from "lucide-react";
 import { PickerSurface } from "./PickerSurface";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
-const Picker = React.lazy(() => import("./EmojiPicker"));
+import { lazyNamed } from "./lazy-named";
+type PickerProps = { onEmojiSelect: (emoji: { native: string }) => void; autoFocus: boolean };
+const Picker = lazyNamed<"default", PickerProps>(() => import("./EmojiPicker"), "default");
 
 interface EmojiPickerPopoverProps {
     emoji?: string;

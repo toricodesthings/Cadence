@@ -2,6 +2,7 @@ import type { Config } from "@react-router/dev/config";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { hardenCsp } from "./build-csp";
+import { checkFirstLoad, staticClosure } from "./build-first-load";
 
 export default {
     ssr: false,
@@ -13,16 +14,13 @@ export default {
         const assets = (await readdir(path.join(client, "assets"))).filter((name) =>
             /-[\w-]{8,}\.(js|css|woff2|png|ico|svg|webp)$/.test(name),
         );
-        const priority = new Set<string>();
-        const visit = async (name: string) => {
-            if (priority.has(name) || !assets.includes(name)) return;
-            priority.add(name);
-            if (!name.endsWith(".js")) return;
-            const source = await readFile(path.join(client, "assets", name), "utf8");
-            for (const match of source.matchAll(/(?:from\s*|import\s*)["']\.\/([^"']+\.js)["']/g))
-                await visit(match[1]);
-        };
-        for (const name of assets.filter((name) => /^(entry\.client|root)-/.test(name))) await visit(name);
+        const js = new Map<string, string>();
+        for (const name of assets.filter((name) => name.endsWith(".js")))
+            js.set(name, await readFile(path.join(client, "assets", name), "utf8"));
+        const html = await readFile(path.join(client, "index.html"), "utf8");
+        checkFirstLoad(html, (name) => js.get(name));
+        const entries = assets.filter((name) => /^(entry\.client|root)-/.test(name));
+        const priority = new Set([...entries, ...staticClosure(entries, (name) => js.get(name)).keys()]);
         const ordered = [...priority, ...assets.filter((name) => !priority.has(name))];
         const worker = path.join(client, "sw.js");
         const source = await readFile(worker, "utf8");
@@ -30,9 +28,6 @@ export default {
         if (!source.includes(marker)) throw new Error("sw.js is missing the precache marker");
         await writeFile(worker, source.replace(marker, JSON.stringify(ordered.map((name) => `/assets/${name}`))));
         const headersFile = path.join(client, "_headers");
-        await writeFile(
-            headersFile,
-            hardenCsp(await readFile(headersFile, "utf8"), await readFile(path.join(client, "index.html"), "utf8")),
-        );
+        await writeFile(headersFile, hardenCsp(await readFile(headersFile, "utf8"), html));
     },
 } satisfies Config;

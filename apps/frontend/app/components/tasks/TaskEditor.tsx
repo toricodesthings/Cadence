@@ -1,7 +1,7 @@
 import { useDraft } from "../../hooks/ui/use-draft";
 import { TaskMetadata } from "./TaskMetadata";
 import { takerLabel } from "./TaskMenuItems";
-import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import {
     Calendar,
     Bell,
@@ -95,8 +95,9 @@ import {
     ValueSelect,
     VALUE_BTN,
 } from "../shared/DetailPanelSections";
+import { lazyNamed } from "../shared/lazy-named";
 
-const TaskNoteInline = lazy(() => import("./TaskNoteInline").then((m) => ({ default: m.TaskNoteInline })));
+const TaskNoteInline = lazyNamed(() => import("./TaskNoteInline"), "TaskNoteInline");
 
 interface TaskEditorProps {
     taskId: string;
