@@ -128,8 +128,9 @@ export function LoadingSky() {
                 <circle cx={MOON[0]} cy={MOON[1]} r="170" fill="url(#ls-key-halo)" />
                 <circle cx={MOON[0]} cy={MOON[1]} r="74" fill="url(#ls-key-corona)" opacity=".5" />
                 <circle className="ls-summer" cx={MOON[0]} cy={MOON[1]} r="290" fill="url(#ls-key-halo)" opacity=".8" />
-                <circle className="ls-summer" cx={MOON[0]} cy={MOON[1]} r="54" fill="url(#ls-key-disk)" />
+                <circle className="ls-summer" cx={MOON[0]} cy={MOON[1]} r="104" fill="url(#ls-key-corona)" />
                 <circle cx={MOON[0]} cy={MOON[1]} r="42" fill="url(#ls-key-disk)" />
+                <circle className="ls-summer" cx={MOON[0]} cy={MOON[1]} r="54" fill="url(#ls-key-disk)" />
                 <g className="ls-night">
                     <g fill="var(--loading-sky-zenith)" opacity=".1">
                         {MARIA.map((d) => (

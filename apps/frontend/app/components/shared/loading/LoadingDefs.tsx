@@ -158,7 +158,7 @@ const CROWNS = {
             ],
             73,
         ),
-        leaves: [leafDabs([-4, -30, 60, 30], 38, 1, 81), leafDabs([-8, -36, 48, 24], 30, 0.15, 82)],
+        leaves: [leafDabs([-4, -30, 53, 26], 38, 1, 81), leafDabs([-8, -36, 48, 24], 30, 0.15, 82)],
     },
     "ls-crown-b": {
         shade: foliage(
@@ -187,7 +187,7 @@ const CROWNS = {
             ],
             76,
         ),
-        leaves: [leafDabs([2, -30, 60, 30], 38, 1, 83), leafDabs([0, -38, 48, 24], 30, 0.15, 84)],
+        leaves: [leafDabs([2, -30, 53, 26], 38, 1, 83), leafDabs([0, -38, 48, 24], 30, 0.15, 84)],
     },
 };
 const TRUNK =
@@ -290,7 +290,8 @@ const SCENERY: readonly Gradient[] = [
     ["linear", "ls-strata-shade", DOWN, "var(--loading-mountain-near)", "0 .34, .5 .24, 1 0"],
     ["linear", "ls-gully", DOWN, "var(--loading-mountain-near)", "0 .5, .5 .34, 1 0"],
     ["linear", "ls-gully-lit", DOWN, "var(--loading-rim)", "0 .16, .5 .1, 1 0"],
-    ["linear", "ls-snow-face", DOWN, "var(--ls-snow)", "0 .5, .8 0"],
+    ["linear", "ls-snow-face", { x1: "1", y1: "0", x2: ".2", y2: ".8" }, "var(--ls-snow)", "0 .55, .7 0"],
+    ["linear", "ls-snow-lee", { x1: "0", y1: "0", x2: ".8", y2: ".9" }, "var(--ls-snow)", "0 .22, .7 0"],
     ["linear", "ls-snow-hill", vertical("670", "860"), "var(--ls-snow)", "0 .2, 1 .04"],
     ["linear", "ls-snow-knoll", vertical("780", "1000"), "var(--ls-snow)", "0 .34, 1 .06"],
     ["linear", "ls-haze-far", vertical("540", "800"), "var(--ls-afterglow)", "0 0, .6 .2, 1 .3"],

@@ -6,7 +6,7 @@ const every = (points: readonly Pt[], stride: number) => points.filter((_, i) =>
 function ridge(points: readonly Pt[], crag: number, seed: number): string {
     const rand = rng(seed);
     const steep = (x: number) => 0.35 + Math.min(1, Math.abs(yAt(points, x + 12) - yAt(points, x - 12)) / 14);
-    return `${trace(every(points, 2).map(([x, y]) => [x, y + (rand() - 0.5) * crag * steep(x)]))}L1920,1080H0Z`;
+    return `${smoothPath(every(points, 2).map(([x, y]) => [x, y + (rand() - 0.5) * crag * steep(x)]))}L1920,1080H0Z`;
 }
 
 function crest(keys: readonly Pt[], seed: number, rough: number): Pt[] {
@@ -225,15 +225,9 @@ const MIST_PUFFS: readonly (readonly [number, number, number, number])[] = [
 
 const Contact = ({ href }: { href: string }) => (
     <g fill="var(--loading-mountain-near)">
-        {[-13, -7, -3].map((y) => (
-            <use key={y} href={href} y={y} opacity=".07" />
+        {[-19, -15, -11.5, -8.5, -6, -4, -2].map((y) => (
+            <use key={y} href={href} y={y} opacity=".03" />
         ))}
-    </g>
-);
-const WoodRow = ({ transform }: { transform?: string }) => (
-    <g transform={transform}>
-        <use href="#ls-woods" x="-1.2" y="-.8" fill="var(--ls-wood-rim)" />
-        <use href="#ls-woods" fill="url(#mountain-back-2)" />
     </g>
 );
 const Wear = ({ id, d }: { id: string; d: string }) => (
@@ -294,26 +288,27 @@ export function LoadingMountains() {
                         <g className="ls-winter" fill="url(#ls-snow-face)">
                             {facePaths(FAR_FACES, "lit")}
                             {FAR_FACES.map((f) => (
-                                <path key={f.shade} d={f.shade} opacity=".4" />
+                                <path key={f.shade} d={f.shade} fill="url(#ls-snow-lee)" />
                             ))}
                         </g>
                         <g fill="url(#ls-strata-shade)">{facePaths(FAR_FACES, "core")}</g>
                         <Wear id="ls-far-wear" d={FAR_WEAR} />
                     </g>
                     <use className="ls-key" href="#ls-far-ridge" fill="url(#ls-moonlight)" opacity=".8" />
-                    <Contact href="#ls-woods" />
+                    <Contact href="#ls-midfar-ridge" />
                     <rect y="620" width="1920" height="240" fill="url(#ls-haze-near)" />
                     <g className="ls-crowns">
-                        <WoodRow />
+                        <use href="#ls-woods" x="-1.2" y="-.8" fill="var(--ls-wood-rim)" />
+                        <use href="#ls-woods" fill="url(#mountain-back-2)" />
                     </g>
                     <use href="#ls-midfar-ridge" fill="url(#mountain-back-2)" />
-                    <g className="ls-crowns">
-                        {WOOD_ROWS.map((at) => (
-                            <WoodRow key={at} transform={at} />
-                        ))}
-                    </g>
                     <use className="ls-key" href="#ls-midfar-ridge" fill="url(#ls-moonlight)" opacity=".7" />
                     <use className="ls-winter" href="#ls-midfar-ridge" fill="url(#ls-snow-hill)" />
+                    <g className="ls-crowns" fill="var(--loading-mountain-near)">
+                        {WOOD_ROWS.map((at) => (
+                            <use key={at} href="#ls-woods" transform={at} opacity=".2" />
+                        ))}
+                    </g>
                 </svg>
             </div>
 
