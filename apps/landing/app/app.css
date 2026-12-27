@@ -293,7 +293,7 @@
     --hero-petal-shade: color-mix(in srgb, var(--color-personal) 72%, var(--hero-bark));
 }
 
-[data-theme="daylight"] :is(.hero, .journey) {
+[data-theme="daylight"] .hero {
     --hero-moon: color-mix(in srgb, var(--color-twilight-void) 92%, var(--accent-tertiary));
     --hero-moon-halo: color-mix(in srgb, var(--color-twilight-void) 92%, var(--accent-secondary));
 }
