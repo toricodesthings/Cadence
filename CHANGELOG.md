@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.2.6] - 2026-12-26
+
 A calmer valley on the landing page, and closing flowers that reach out to Start free.
 
 ### Changed
