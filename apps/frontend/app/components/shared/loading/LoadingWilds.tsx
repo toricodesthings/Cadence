@@ -92,7 +92,7 @@ export function LoadingWilds() {
                         className="ls-winter"
                         d="M-24,-3Q-23,-9 -15,-12Q-7,-17 2,-12Q8,-10 9,-5Q17,-8 22,-2Q14,-4 8,-2Q0,-7 -8,-5Q-16,-6 -24,-3Z"
                         fill="var(--ls-snow)"
-                        opacity=".6"
+                        opacity=".9"
                     />
                 </g>
             </defs>

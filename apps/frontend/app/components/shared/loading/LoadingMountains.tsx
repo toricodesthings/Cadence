@@ -9,7 +9,9 @@ function ridge(points: readonly Pt[], crag: number, seed: number): string {
     return `${smoothPath(every(points, 2).map(([x, y]) => [x, y + (rand() - 0.5) * crag * steep(x)]))}L1920,1080H0Z`;
 }
 
-function crest(keys: readonly Pt[], seed: number, rough: number): Pt[] {
+type Crag = { peaks: readonly Peak[]; height: number };
+
+function crest(keys: readonly Pt[], seed: number, rough: number, crag?: Crag): Pt[] {
     const rand = rng(seed);
     const lattice = Array.from({ length: 128 }, () => rand() - 0.5);
     const noise = (x: number, cell: number) => {
@@ -18,7 +20,19 @@ function crest(keys: readonly Pt[], seed: number, rough: number): Pt[] {
         const t = f - i;
         return lattice[i % 128] + (lattice[(i + 1) % 128] - lattice[i % 128]) * t * t * (3 - 2 * t);
     };
-    return smoothThrough(keys, 10).map(([x, y]) => [x, y + rough * (noise(x, 52) + 0.4 * noise(x + 700, 19))] as const);
+    const ridged = (x: number) => {
+        const coarse = (1 - 2 * Math.abs(noise(x + 900, 92))) ** 2;
+        return coarse * (1 + 0.6 * (1 - 2 * Math.abs(noise(x + 1300, 46))) ** 2) - 0.6;
+    };
+    const lift = (x: number, y: number) =>
+        crag
+            ? crag.height *
+              ridged(x) *
+              Math.min(1, Math.max(0, 690 - y) / 50, ...crag.peaks.map(([px]) => Math.abs(x - px) / 60))
+            : 0;
+    return smoothThrough(keys, 10).map(
+        ([x, y]) => [x, y + rough * (noise(x, 52) + 0.4 * noise(x + 700, 19)) - lift(x, y)] as const,
+    );
 }
 
 function faces(points: readonly Pt[], [px, left, right, drop, lean]: Peak, seed: number) {
@@ -37,6 +51,18 @@ function faces(points: readonly Pt[], [px, left, right, drop, lean]: Peak, seed:
         lit: `${smoothPath([...side(px - left, px), top])}${down}Z`,
         shade: `${smoothPath([...side(px, px + right).reverse(), top])}${down}Z`,
     };
+}
+
+function snowcap(points: readonly Pt[], line: number, deep: number, seed: number): string {
+    const rand = rng(seed);
+    const hem: Pt[] = [];
+    for (let x = -10; x <= 1930; x += 14 + rand() * 14) {
+        const y = yAt(points, x);
+        const steep = Math.abs(yAt(points, x + 14) - yAt(points, x - 14)) / 28;
+        const height = Math.min(1, Math.max(0, (line - y) / 110));
+        hem.push([x, y - 6 * (1 - height) + deep * height * Math.max(0.06, 1 - steep * 0.62) * (0.35 + rand() * 1.1)]);
+    }
+    return `${smoothPath(hem, true)}V0H-10Z`;
 }
 
 type Wear = { gap: number; size: number; floor: number };
@@ -67,6 +93,11 @@ type Peak = readonly [x: number, left: number, right: number, drop: number, lean
 const allFaces = (points: readonly Pt[], peaks: readonly Peak[], seed: number) =>
     peaks.map((peak, i) => faces(points, peak, seed + i));
 
+const DISTANT_PEAKS: readonly Peak[] = [
+    [420, 96, 110, 100, 16],
+    [1090, 96, 110, 90, 14],
+    [1760, 120, 120, 70, 14],
+];
 const DISTANT = crest(
     [
         [-20, 668],
@@ -91,15 +122,16 @@ const DISTANT = crest(
     ],
     17,
     5,
+    { peaks: DISTANT_PEAKS, height: 7 },
 );
-const DISTANT_PEAKS: readonly Peak[] = [
-    [420, 96, 110, 100, 16],
-    [1090, 96, 110, 90, 14],
-    [1760, 120, 120, 70, 14],
-];
 const DISTANT_FACES = allFaces(DISTANT, DISTANT_PEAKS, 31);
 const DISTANT_WEAR = gullies(DISTANT, { gap: 15, size: 4, floor: 740 }, 131);
 
+const FAR_PEAKS: readonly Peak[] = [
+    [240, 170, 150, 170, 34],
+    [1010, 140, 150, 130, 26],
+    [1700, 250, 200, 300, 50],
+];
 const FAR = crest(
     [
         [0, 640],
@@ -135,15 +167,14 @@ const FAR = crest(
     ],
     19,
     9,
+    { peaks: FAR_PEAKS, height: 11 },
 );
-const FAR_PEAKS: readonly Peak[] = [
-    [240, 170, 150, 170, 34],
-    [1010, 140, 150, 130, 26],
-    [1700, 250, 200, 300, 50],
-];
 const FAR_FACES = allFaces(FAR, FAR_PEAKS, 41);
 const FAR_WEAR =
     gullies(FAR, { gap: 34, size: 13, floor: 800 }, 141) + gullies(FAR, { gap: 13, size: 5, floor: 790 }, 241);
+
+const FAR_SNOW = snowcap(FAR, 628, 76, 351);
+const DISTANT_SNOW = snowcap(DISTANT, 652, 34, 352);
 
 const MID_FAR = crest(
     [
@@ -370,6 +401,7 @@ export function LoadingMountains() {
                     </defs>
                     <use href="#ls-distant-ridge" fill="url(#ls-distant)" />
                     <g clipPath="url(#ls-distant-clip)">
+                        <path className="ls-winter" d={DISTANT_SNOW} fill="var(--ls-snow)" opacity=".42" />
                         <g className="ls-key" fill="url(#ls-face-lit)" opacity=".7">
                             {facePaths(DISTANT_FACES, "lit")}
                         </g>
@@ -397,6 +429,7 @@ export function LoadingMountains() {
                     </g>
                     <use href="#ls-far-ridge" fill="url(#mountain-back-1)" />
                     <g clipPath="url(#ls-far-clip)">
+                        <path className="ls-winter" d={FAR_SNOW} fill="var(--ls-snow)" opacity=".72" />
                         <use href="#ls-far-shade" fill="url(#ls-face-shade)" />
                         <use className="ls-key" href="#ls-far-lit" fill="url(#ls-face-lit)" />
                         <g className="ls-winter">

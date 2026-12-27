@@ -106,6 +106,9 @@ export function LoadingSky() {
             <rect width="1920" height="1080" fill="url(#ls-sky-overlay)" />
             <circle cx="960" cy="830" r="600" fill="url(#ls-sky-glow)" />
             <rect y="440" width="1920" height="520" fill="url(#ls-afterglow)" />
+            <g className="ls-key ls-key-move">
+                <circle cx={MOON[0]} cy={MOON[1]} r="820" fill="url(#ls-aureole)" />
+            </g>
 
             <g className="ls-night" mask="url(#ls-star-mask)">
                 {STAR_SETS.flatMap(([from, to, cls]) => {

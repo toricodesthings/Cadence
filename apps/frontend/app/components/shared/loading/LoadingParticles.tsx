@@ -117,14 +117,14 @@ const DROPS = (() => {
 
 const FLAKES = (() => {
     const rand = rng(37);
-    return Array.from({ length: 29 }, () => {
+    return Array.from({ length: 23 }, () => {
         const depth = rand() ** 1.6;
         const dur = lerp(18, 4, depth);
         return cssVars({
             "--x": s(rand() * 100, "%"),
             "--size": s(lerp(2.5, 10, depth), "px"),
-            "--core": s(lerp(20, 45, depth), "%"),
-            "--o": s(lerp(0.4, 0.9, depth)),
+            "--core": s(lerp(12, 28, depth), "%"),
+            "--o": s(lerp(0.35, 0.65, depth)),
             "--dur": s(dur, "s"),
             "--delay": s(-rand() * dur, "s"),
             "--dx": s(lerp(8, 30, depth), "px"),

@@ -1,4 +1,5 @@
 import { MistPuffs, type Puffs } from "./MistPuffs";
+import { LoadingRain } from "./LoadingRain";
 import { cssVars, lightColumn, mirror, placed } from "./loading-geometry";
 
 const BARS = [41, 47].map(
@@ -111,6 +112,7 @@ export function LoadingWater() {
                     </g>
                 </svg>
             </div>
+            <LoadingRain />
         </>
     );
 }

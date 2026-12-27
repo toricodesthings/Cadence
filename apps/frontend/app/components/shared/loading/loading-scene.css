@@ -12,7 +12,7 @@
 
 :root:not([data-loading-awake])
     .loading-screen
-    :is(.ls-leaf, .ls-leaf-body, .ls-petal, .ls-drop, .ls-flake, .ls-wisp, .ls-susuki > svg) {
+    :is(.ls-leaf, .ls-leaf-body, .ls-petal, .ls-drop, .ls-flake, .ls-wisp, .ls-hit > i, .ls-susuki > svg) {
     animation-play-state: paused;
 }
 
@@ -63,6 +63,12 @@
 }
 .ls-key {
     display: var(--ls-key);
+}
+.ls-mid-town {
+    opacity: var(--ls-mid-town-o, 0.9);
+}
+.ls-ridge-lit {
+    opacity: var(--ls-ridge-lit-o, 0.2);
 }
 .ls-lan-opt {
     display: var(--ls-lan-opt);
@@ -239,7 +245,8 @@
     width: calc(120 * var(--su));
     height: calc(150 * var(--su));
     margin-left: calc(-60 * var(--su));
-    transform: translateY(calc(var(--pose) * var(--su))) scale(0.86);
+    transform: translate(calc(var(--dx) * var(--ls-lan-drift, 1) * 0.5 * var(--su)), calc(var(--pose) * var(--su)))
+        scale(0.86);
     animation: var(--ls-still, ls-rise var(--dur) var(--ls-ease-rise) var(--delay) infinite both);
 }
 
@@ -361,7 +368,12 @@
     width: var(--size);
     height: var(--size);
     border-radius: 50%;
-    background: radial-gradient(circle, var(--loading-particle-color) var(--core), transparent 72%);
+    background: radial-gradient(
+        closest-side,
+        var(--loading-particle-color),
+        color-mix(in srgb, var(--loading-particle-color) 55%, transparent) var(--core),
+        transparent
+    );
     translate: 0 var(--py);
     animation: var(
         --ls-still,
@@ -370,18 +382,82 @@
     );
 }
 
+.ls-hit {
+    position: absolute;
+    left: calc(var(--x) * var(--su));
+    top: calc(var(--y) * var(--su));
+    width: calc(var(--r) * 2 * var(--su));
+    height: calc(var(--r) * 2 * var(--flat) * var(--su));
+    translate: -50% -50%;
+    opacity: var(--o);
+}
+
+.ls-hit > i {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(
+        closest-side,
+        transparent 62%,
+        color-mix(in srgb, var(--loading-water-deep) 60%, transparent) 72%,
+        color-mix(in srgb, var(--loading-rim) 94%, var(--ls-lake-far)) 86%,
+        transparent
+    );
+    opacity: 0.6;
+    animation: var(--ls-still, ls-ring var(--dur) cubic-bezier(0.15, 0.6, 0.5, 1) var(--delay) infinite both);
+}
+
+.ls-hit > i:nth-child(2) {
+    transform: scale(0.55);
+    animation-delay: calc(var(--delay) + 0.3s);
+}
+
+.ls-hit > i:nth-child(3) {
+    inset: 18% 26%;
+    background:
+        radial-gradient(ellipse at 50% 78%, var(--ls-lake-far) 6%, transparent 34%),
+        radial-gradient(closest-side at 50% 58%, var(--loading-water-deep) 62%, transparent 88%),
+        radial-gradient(closest-side, var(--loading-rim) 82%, transparent);
+    opacity: 0;
+    animation-name: ls-dent;
+    animation-timing-function: ease-out;
+}
+
+.ls-hit > i:nth-child(4) {
+    inset: auto calc(50% - var(--su)) 50%;
+    height: calc(3 * var(--su));
+    background: color-mix(in srgb, var(--loading-rim) 80%, var(--ls-lake-far));
+    opacity: 0;
+    animation-name: ls-rebound;
+    animation-timing-function: ease-in-out;
+}
+
 .ls-petal {
     width: var(--size);
     height: calc(var(--size) * 0.72);
     border-radius: 80% 12% 80% 12%;
     background: linear-gradient(135deg, var(--ls-petal), color-mix(in srgb, var(--ls-petal) 60%, #c8708c));
     rotate: var(--pr);
+    scale: var(--ls-petal-scale, 1);
     translate: 0 var(--py);
     animation: var(
         --ls-still,
-        ls-fall var(--dur) linear var(--delay) infinite both,
-        ls-swing calc(var(--dur) / 4) var(--ls-ease-sine) var(--delay) infinite alternate both
+        ls-fall calc(var(--dur) * var(--ls-petal-slow, 1)) linear var(--delay) infinite both,
+        ls-swing calc(var(--dur) * var(--ls-petal-slow, 1) / 4) var(--ls-ease-sine) var(--delay) infinite alternate both
     );
+}
+
+.ls-petal:nth-child(even) {
+    display: var(--ls-petal-even, block);
+}
+
+.ls-petal::after {
+    content: "";
+    position: absolute;
+    inset: -12%;
+    display: var(--ls-winter);
+    border-radius: inherit;
+    background: linear-gradient(calc(180deg - var(--pr)), var(--ls-snow) 30%, transparent 68%);
 }
 
 .ls-wisp {
@@ -877,6 +953,7 @@ path.lg-part {
 @media (pointer: coarse) and (max-width: 480px), (pointer: coarse) and (max-height: 480px) {
     .loading-screen :is(.loading-stage, .ls-fly-frame, .ls-logo-beat) {
         --ls-still: none;
+        --ls-rm-display: none;
     }
     .ls-grower {
         animation: none;
@@ -906,6 +983,7 @@ path.lg-part {
     }
     .ls-lan {
         left: var(--xp, var(--x));
+        --ls-lan-drift: 4;
     }
     .ls-moon {
         transform: translate(260px, 0) scale(0.85);
@@ -985,7 +1063,7 @@ path.lg-part {
 
 @keyframes ls-rise {
     0% {
-        transform: translate(0, calc(var(--y0) * var(--su))) scale(1);
+        transform: translate(0, calc(var(--y0) * var(--su))) scale(var(--s0));
         opacity: 0;
     }
     12% {
@@ -995,7 +1073,7 @@ path.lg-part {
         opacity: 1;
     }
     100% {
-        transform: translate(calc(var(--dx) * var(--su)), calc(-120 * var(--su))) scale(0.72);
+        transform: translate(calc(var(--dx) * var(--ls-lan-drift, 1) * var(--su)), calc(-120 * var(--su))) scale(0.72);
         opacity: 0;
     }
 }
@@ -1091,6 +1169,63 @@ path.lg-part {
     }
     to {
         transform: translate(var(--dx), 108vh) rotate(-8deg);
+    }
+}
+
+@keyframes ls-ring {
+    0% {
+        transform: scale(0.2);
+        opacity: 0;
+    }
+    7% {
+        opacity: 1;
+    }
+    58%,
+    100% {
+        transform: scale(1);
+        opacity: 0;
+    }
+}
+
+@keyframes ls-dent {
+    0% {
+        transform: scale(0.3);
+        opacity: 0;
+    }
+    2% {
+        opacity: 1;
+    }
+    8% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    16%,
+    100% {
+        transform: scale(0.5);
+        opacity: 0;
+    }
+}
+
+@keyframes ls-rebound {
+    0%,
+    8% {
+        transform: translateY(0);
+        opacity: 0;
+    }
+    10% {
+        opacity: 1;
+    }
+    14% {
+        transform: translateY(calc(var(--r) * -0.5 * var(--su)));
+    }
+    19% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+    20%,
+    100% {
+        transform: translateY(0);
+        opacity: 0;
     }
 }
 

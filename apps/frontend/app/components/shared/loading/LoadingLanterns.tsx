@@ -17,7 +17,7 @@ interface LanternConfig {
 
 const FAR: readonly LanternConfig[] = [
     {
-        x: 12,
+        x: 6,
         scale: 0.3,
         opacity: 0.35,
         blur: "far",
@@ -28,7 +28,7 @@ const FAR: readonly LanternConfig[] = [
         optional: true,
     },
     {
-        x: 63,
+        x: 78,
         scale: 0.35,
         opacity: 0.4,
         blur: "far",
@@ -38,16 +38,16 @@ const FAR: readonly LanternConfig[] = [
         pose: 420,
         optional: true,
     },
-    { x: 82, xp: 32, scale: 0.5, opacity: 0.55, blur: "mid", color: "vermilion", duration: 37, phase: 0.4, pose: 520 },
-    { x: 34, xp: 54.5, scale: 0.55, opacity: 0.6, blur: "mid", color: "amber", duration: 41, phase: 0.86, pose: 380 },
-    { x: 66, xp: 56.5, scale: 0.75, opacity: 0.75, color: "honey", duration: 36, phase: 0.52, pose: 590 },
-    { x: 22, scale: 0.8, opacity: 0.8, color: "vermilion", duration: 33, phase: 0.08, pose: 450 },
+    { x: 88, xp: 32, scale: 0.5, opacity: 0.55, blur: "mid", color: "vermilion", duration: 37, phase: 0.4, pose: 520 },
+    { x: 33, xp: 35, scale: 0.55, opacity: 0.6, blur: "mid", color: "amber", duration: 41, phase: 0.86, pose: 380 },
+    { x: 92, xp: 33.5, scale: 0.75, opacity: 0.75, color: "honey", duration: 36, phase: 0.52, pose: 590 },
+    { x: 28, scale: 0.8, opacity: 0.8, color: "vermilion", duration: 33, phase: 0.08, pose: 450 },
 ];
 
 const NEAR: readonly LanternConfig[] = [
     {
-        x: 28,
-        xp: 31,
+        x: 17,
+        xp: 32.5,
         scale: 1.15,
         opacity: 1,
         color: "amber",
@@ -58,8 +58,8 @@ const NEAR: readonly LanternConfig[] = [
         flicker: 3.7,
     },
     {
-        x: 76,
-        xp: 57.5,
+        x: 77,
+        xp: 35.5,
         scale: 1.35,
         opacity: 1,
         color: "vermilion",
@@ -80,7 +80,10 @@ function driftX(near: boolean, scale: number) {
 export function LoadingLanterns({ plane }: { plane: "far" | "near" }) {
     const near = plane === "near";
     return (
-        <div className={`ls-lanterns ls-par ${near ? "ls-par-near" : "ls-par-far"}`}>
+        <div
+            className={`ls-lanterns ls-par ${near ? "ls-par-near" : "ls-par-far"}`}
+            style={cssVars(near ? { "--y0": 900, "--s0": 0.4 } : { "--y0": 760, "--s0": 1 })}
+        >
             {(near ? NEAR : FAR).map((l) => {
                 const classes = ["ls-lan", l.optional && "ls-lan-opt", l.xp === undefined && "ls-p-hide"]
                     .filter(Boolean)
@@ -92,7 +95,6 @@ export function LoadingLanterns({ plane }: { plane: "far" | "near" }) {
                         style={cssVars({
                             "--x": `${l.x}%`,
                             ...(l.xp !== undefined ? { "--xp": `${l.xp}%` } : {}),
-                            "--y0": near ? 1180 : 760,
                             "--dx": driftX(near, l.scale),
                             "--dur": `${l.duration}s`,
                             "--delay": `${-(l.phase * l.duration).toFixed(2)}s`,

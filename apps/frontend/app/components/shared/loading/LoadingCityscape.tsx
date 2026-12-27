@@ -10,15 +10,20 @@ import {
     PIER_FEET,
     PIER_PLANKS,
     PIER_SHADE,
+    PIER_SNOW,
+    SUNK_POSTS,
+    SUNK_STONES,
     placed,
     smoothThrough,
     TERRACE_CAPS,
     TERRACE_SHADE,
+    TERRACE_SNOW,
     yAt,
     type Pt,
 } from "./loading-geometry";
 import { LoadingBridge } from "./LoadingBridge";
 import { BankRocks, LoadingWilds, TownRim } from "./LoadingWilds";
+import { Snowfall } from "./Snowfall";
 import { MistPuffs, type Puffs } from "./MistPuffs";
 
 const BANK_KEYS: readonly Pt[] = [
@@ -268,19 +273,18 @@ export function LoadingCityscape() {
                 </g>
                 <path d={PATHS} fill="var(--ls-trail)" opacity=".5" />
 
-                <g id="ls-mid-town" transform="scale(0.95) translate(50, 40)" opacity="0.9">
+                <g id="ls-mid-town" className="ls-mid-town" transform="scale(0.95) translate(50, 40)">
                     <use href="#building-b" x="-50" y="720" />
                     <use href="#building-a-alt" x="250" y="830" />
                     <use href="#building-c" x="450" y="880" />
                     <use href="#string-light" x="100" y="780" transform="rotate(10 100 780)" />
                     <use href="#string-light" x="400" y="860" transform="rotate(-5 400 860)" />
                     <g
-                        className="ls-key"
+                        className="ls-key ls-ridge-lit"
                         fill="none"
                         stroke="var(--loading-key-edge)"
                         strokeWidth="5"
                         strokeLinecap="round"
-                        opacity=".2"
                     >
                         <use href="#bb-ridge" x="-50" y="720" />
                         <use href="#ba-ridge" x="250" y="830" />
@@ -321,6 +325,17 @@ export function LoadingCityscape() {
                     <use href="#ls-terrace-shape" y="4" strokeWidth="5" opacity=".26" />
                 </g>
                 <path d={PIER_FEET} fill="var(--loading-building-back-top)" opacity=".36" />
+                <g opacity=".9">
+                    {SUNK_STONES.map((d) => (
+                        <g key={d}>
+                            <path d={d} fill="url(#ls-ishigaki)" />
+                            <path d={d} fill="url(#ls-sunk)" />
+                        </g>
+                    ))}
+                    {SUNK_POSTS.map((d) => (
+                        <path key={d} d={d} fill="url(#ls-sunk-post)" />
+                    ))}
+                </g>
 
                 <use href="#ls-terrace-shape" fill="url(#ls-ishigaki)" />
                 <path d={TERRACE_CAPS} stroke="var(--loading-rim)" strokeWidth="1" opacity=".3" fill="none" />
@@ -334,6 +349,7 @@ export function LoadingCityscape() {
                 />
                 <path d={PIER_SHADE} fill="url(#ls-pier-shade)" />
                 <path d={TERRACE_SHADE} fill="var(--loading-building-back-top)" opacity=".42" />
+                <Snowfall id="ls-terrace-snow" d={TERRACE_SNOW} />
                 <use className="ls-warm" href="#ls-terrace-shape" fill="url(#ls-lantern-spill)" />
 
                 <g className="ls-warm">
@@ -366,12 +382,11 @@ export function LoadingCityscape() {
                         <use key={`${x}-${y}`} href="#ls-chochin" x={x} y={y} />
                     ))}
                     <g
-                        className="ls-key"
+                        className="ls-key ls-ridge-lit"
                         fill="none"
                         stroke="var(--loading-key-edge)"
                         strokeWidth="5"
                         strokeLinecap="round"
-                        opacity=".2"
                     >
                         <use href="#bb-ridge" x="0" y="680" transform="scale(1.2) translate(-20, -50)" />
                         <use href="#ba-ridge" x="350" y="900" />
@@ -393,6 +408,7 @@ export function LoadingCityscape() {
                 <use href="#ls-pier-shape" fill="url(#wood-side)" />
                 <path d={PIER_PLANKS} stroke="var(--loading-building-front-top)" strokeWidth=".8" opacity=".7" />
                 <path d={PIER_EDGES} stroke="var(--loading-rim)" strokeWidth="1" opacity=".3" fill="none" />
+                <Snowfall id="ls-pier-snow" d={PIER_SNOW} />
                 <use className="ls-warm" href="#ls-pier-shape" fill="url(#ls-lantern-spill)" />
                 <circle cx="470" cy="971" r="44" fill="url(#ls-bulb-glow)" />
                 <rect x="463" y="964" width="14" height="15" rx="2" fill="url(#lan-body-honey)" />
@@ -410,13 +426,6 @@ export function LoadingCityscape() {
                             fill={`var(--ls-leaf-${tone})`}
                         />
                     ))}
-                </g>
-
-                <g className="ls-winter" fill="none" stroke="var(--loading-particle-color)" strokeLinecap="round">
-                    <g opacity="0.35">
-                        <path d="M-50,1026 Q200,1016 470,1015" strokeWidth="4" />
-                        <path d="M1460,1014 Q1700,1016 1950,1027" strokeWidth="4" />
-                    </g>
                 </g>
             </svg>
             {HEARTHS.map(([x, y, w, h, dur, delay]) => (

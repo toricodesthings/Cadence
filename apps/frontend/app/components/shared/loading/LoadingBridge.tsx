@@ -1,4 +1,5 @@
-import { n1, pt, type Pt } from "./loading-geometry";
+import { n1, pt, snowLedge, type Pt } from "./loading-geometry";
+import { Snowfall } from "./Snowfall";
 
 const [LEFT, RIGHT, FOOT, RISE] = [868, 1072, 957, 27];
 const SPAN = RIGHT - LEFT;
@@ -19,6 +20,9 @@ const PLANKS = along(35, 3)
     .map((x) => `M${n1(x)},${n1(deckY(x) - 2.5)}v3`)
     .join("");
 const PILES = [918, 970, 1022].map((x) => `M${x - 2.5},${n1(deckY(x) + 6)}h5V984h-5Z`).join("");
+const SNOW =
+    snowLedge((x) => deckY(x) - RAIL - 0.8, LEFT + 12, RIGHT - 12, 3.6, 311) +
+    snowLedge((x) => deckY(x) - 2, LEFT + 16, RIGHT - 16, 2.6, 312);
 const LAMPS: readonly Pt[] = [
     [LEFT, FOOT],
     [RIGHT, FOOT],
@@ -41,16 +45,7 @@ export function LoadingBridge() {
                 <path d={arc(RAIL)} strokeWidth="3.4" />
             </g>
             <path d={arc(RAIL + 1.6) + arc(4)} fill="none" stroke="var(--loading-rim)" opacity=".35" />
-            <path
-                className="ls-winter"
-                d={arc(RAIL + 2)}
-                fill="none"
-                stroke="var(--ls-snow)"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeDasharray="22 9 38 14 12 7"
-                opacity=".3"
-            />
+            <Snowfall id="ls-bridge-snow" d={SNOW} />
             {LAMPS.map(([x, y]) => (
                 <g key={x} transform={`translate(${x} ${y})`}>
                     <circle cy="-36" r="42" fill="url(#ls-bulb-glow)" />

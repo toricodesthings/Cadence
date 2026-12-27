@@ -49,6 +49,46 @@ export function roofTiles({ eave, ridge, side: [eaveEnd, ridgeEnd] }: Roof) {
     };
 }
 
+export function snowRoof({ eave, ridge, side: [eaveEnd, ridgeEnd] }: Roof, seed: number) {
+    const rand = rng(seed);
+    const front = (u: number, t: number): Pt => {
+        const [l, r, y, dip] = ridge.map((v, i) => mix(v, eave[i], t));
+        return [mix(l, r, u), y + 2 * u * (1 - u) * (dip - y)];
+    };
+    const [ridgeStart, eaveStart] = [front(1, 0), front(1, 1)];
+    const side = (u: number, t: number): Pt => [
+        mix(mix(ridgeStart[0], ridgeEnd[0], u), mix(eaveStart[0], eaveEnd[0], u), t),
+        mix(mix(ridgeStart[1], ridgeEnd[1], u), mix(eaveStart[1], eaveEnd[1], u), t),
+    ];
+    const cap = (at: typeof front, steps: number, thin: number) => {
+        const crown = [0, 0.04, 0.35, 0.65, 0.96, 1].map((u, i): Pt => {
+            const [x, y] = at(u, 0);
+            return [x, y - (i % 5 ? 4 : 0)];
+        });
+        const hem = Array.from({ length: steps + 1 }, (_, i) =>
+            at(1 - i / steps, i % 3 === 1 ? 1.03 - thin : 0.84 - thin + rand() * 0.18),
+        );
+        return `${smoothPath([...crown, ...hem, crown[0]])}Z`;
+    };
+    return { front: cap(front, Math.round((eave[1] - eave[0]) / 15), 0), side: cap(side, 5, 0.06) };
+}
+
+export function snowLedge(yOf: (x: number) => number, from: number, to: number, height: number, seed: number): string {
+    const rand = rng(seed);
+    let d = "";
+    for (let x = from; x < to - 8;) {
+        const end = Math.min(to, x + 34 + rand() * 80);
+        const steps = Math.max(3, Math.round((end - x) / 18));
+        const top = Array.from({ length: steps - 1 }, (_, i): Pt => {
+            const at = x + ((end - x) * (i + 1)) / steps;
+            return [at, yOf(at) - height * (0.35 + rand() * 0.75)];
+        });
+        d += `${smoothPath([[x, yOf(x) + 0.8], ...top, [end, yOf(end) + 0.8]])}Z`;
+        x = end + (rand() < 0.55 ? -3 : 4 + rand() * 12);
+    }
+    return d;
+}
+
 export type Walls = { left: number; right: number; top: number; foot: number; side: Pt; overhang: number };
 
 export function wallShade({ left, right, top, foot, side: [run, rise], overhang }: Walls): string {
@@ -205,6 +245,27 @@ export const PIER_EDGES = LEFT_PIER.edge + RIGHT_PIER.edge;
 const under = ({ yOn }: typeof LEFT_PIER, x0: number, x1: number) =>
     `M${pt(x0, yOn(x0) + 8)}L${pt(x1, yOn(x1) + 8)}l-9,9L${pt(x0, yOn(x0) + 21)}Z`;
 export const PIER_SHADE = under(LEFT_PIER, -30, 478) + under(RIGHT_PIER, 1450, 1950);
+
+export const PIER_SNOW = snowLedge(LEFT_PIER.yOn, -30, 462, 5, 301) + snowLedge(RIGHT_PIER.yOn, 1454, 1950, 5, 302);
+export const TERRACE_SNOW =
+    snowLedge((x) => 987 - (3 * (x - 312)) / 206, 312, 454, 4.6, 303) +
+    snowLedge((x) => 958 - (2 * (x - 1372)) / 296, 1372, 1668, 4.6, 304) +
+    snowLedge((x) => 1017 - (2 * (x + 40)) / 340, -40, 300, 4.6, 305);
+
+const SINK = 8;
+const sunk = (x0: number, y0: number, x1: number, y1: number, depth: number) => {
+    const taper = Math.min(SINK * 0.6, (x1 - x0) * 0.15);
+    return `M${pt(x0 + SINK, y0)}L${pt(x1 + SINK, y1)}L${pt(x1 + SINK - taper, y1 + depth)}L${pt(x0 + SINK + taper, y0 + depth)}Z`;
+};
+export const SUNK_STONES = [
+    sunk(305, 1022, 526, 1018, 20),
+    sunk(1364, 996, 1676, 993, 17),
+    sunk(-40, 1054, 310, 1050, 20),
+];
+export const SUNK_POSTS = [
+    [918, 970, 1022].map((x) => sunk(x - 2.5, 984, x + 2.5, 984, 26)).join(""),
+    [...LEFT_POSTS, ...RIGHT_POSTS].map((x) => sunk(x - 3, 1073, x + 3, 1073, 10)).join(""),
+];
 
 export const TERRACE_D =
     "M312,987L518,984L526,1018L305,1022Z M1372,958L1668,956L1676,993L1364,996Z M-40,1017L300,1015L310,1050L-40,1054Z";

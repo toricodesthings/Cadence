@@ -1,4 +1,5 @@
 import type { SVGAttributes } from "react";
+import { Snowfall } from "./Snowfall";
 import {
     foliage,
     GINKGO_HALF,
@@ -11,7 +12,10 @@ import {
     PIER_D,
     pt,
     ripples,
+    rng,
     roofTiles,
+    snowLedge,
+    snowRoof,
     TERRACE_D,
     wallFrame,
     wallShade,
@@ -92,6 +96,32 @@ const ROOFS = {
         ],
     },
 } as const satisfies Record<string, Roof>;
+
+const ROOF_SNOW = {
+    a: snowRoof(ROOFS.a, 321),
+    lower: snowRoof(ROOFS.lower, 322),
+    upper: snowRoof(ROOFS.upper, 323),
+    c: snowRoof(ROOFS.c, 324),
+};
+const RoofSnow = ({ of }: { of: keyof typeof ROOFS }) => (
+    <>
+        <Snowfall id={`ls-snow-${of}-s`} d={ROOF_SNOW[of].side} fill="ls-snow-far" grain />
+        <Snowfall id={`ls-snow-${of}`} d={ROOF_SNOW[of].front} grain />
+    </>
+);
+const DRIFTS = {
+    b: snowLedge(() => 220, -5, 154, 6, 342),
+    c: snowLedge(() => 60, -5, 204, 5, 343),
+};
+const GRAIN = (() => {
+    const rand = rng(331);
+    const specks = (n: number) =>
+        Array.from(
+            { length: n },
+            () => `M${Math.round(rand() * 88)},${Math.round(rand() * 54)}h${Math.round(rand() * rand() * 3)}`,
+        ).join("");
+    return [specks(35), specks(30)];
+})();
 
 function RoofTiles({ of }: { of: Roof }) {
     const { courses, seams, eave, ridge } = roofTiles(of);
@@ -224,8 +254,8 @@ const vertical = (y1: string, y2: string) => ({ gradientUnits: USER, x1: "0", y1
 const DOWN = { x1: "0", y1: "0", x2: "0", y2: "1" };
 const CENTER = { cx: "50%", cy: "50%", r: "50%" };
 const SHADES = [
-    ["ls-shade-r", ".84", ".82", ".88", ".035"],
-    ["ls-shade-r2", ".76", ".74", ".84", ".04"],
+    ["ls-shade-r", ".83", ".85", ".89", ".03"],
+    ["ls-shade-r2", ".75", ".79", ".85", ".035"],
 ] as const;
 
 const gradient = ([kind, id, attrs, color, spec]: Gradient) => {
@@ -280,6 +310,7 @@ const SKY: readonly Gradient[] = [
         "var(--loading-rim)",
         "0 .17, .4 .07, 1 0",
     ],
+    ["radial", "ls-aureole", {}, "var(--ls-aureole)", "0 .34, .14 .2, .4 .08, .7 .02, 1 0"],
 ];
 
 const SCENERY: readonly Gradient[] = [
@@ -297,13 +328,15 @@ const SCENERY: readonly Gradient[] = [
     ["linear", "ls-glade", vertical("0", "30"), "var(--loading-key-edge)", "0 .5, .5 .3, 1 .08"],
     ["linear", "ls-face-lit", { x1: "1", y1: "0", x2: ".2", y2: ".8" }, "var(--loading-rim)", "0 .24, .72 0"],
     ["linear", "ls-face-shade", { x1: "0", y1: "0", x2: ".8", y2: ".9" }, "var(--loading-sky-zenith)", "0 .46, .72 0"],
-    ["linear", "ls-strata-shade", DOWN, "var(--loading-mountain-near)", "0 .34, .5 .24, 1 0"],
-    ["linear", "ls-gully", DOWN, "var(--loading-mountain-near)", "0 .5, .5 .34, 1 0"],
+    ["linear", "ls-strata-shade", DOWN, "var(--ls-gully)", "0 .34, .5 .24, 1 0"],
+    ["linear", "ls-gully", DOWN, "var(--ls-gully)", "0 .5, .5 .34, 1 0"],
     ["linear", "ls-gully-lit", DOWN, "var(--loading-rim)", "0 .16, .5 .1, 1 0"],
-    ["linear", "ls-snow-face", { x1: "1", y1: "0", x2: ".2", y2: ".8" }, "var(--ls-snow)", "0 .55, .7 0"],
-    ["linear", "ls-snow-lee", { x1: "0", y1: "0", x2: ".8", y2: ".9" }, "var(--ls-snow)", "0 .22, .7 0"],
-    ["linear", "ls-snow-hill", vertical("670", "860"), "var(--ls-snow)", "0 .2, 1 .04"],
-    ["linear", "ls-snow-bank", vertical("860", "960"), "var(--ls-snow)", "0 .14, 1 .03"],
+    ["linear", "ls-snow-face", { x1: "1", y1: "0", x2: ".2", y2: ".8" }, "var(--ls-snow)", "0 .42, .7 0"],
+    ["linear", "ls-snow-lee", { x1: "0", y1: "0", x2: ".8", y2: ".9" }, "var(--ls-snow)", "0 .1, .7 0"],
+    ["linear", "ls-snow-hill", vertical("670", "860"), "var(--ls-snow)", "0 .42, 1 .16"],
+    ["linear", "ls-snow-bank", vertical("836", "985"), "var(--ls-snow)", "0 .5, .5 .3, 1 .2"],
+    ["linear", "ls-snow-cap", DOWN, "", "0 var(--ls-snow), .5 var(--ls-snow-mid), 1 var(--ls-snow-low)"],
+    ["linear", "ls-snow-far", DOWN, "", "0 var(--ls-snow-mid), 1 var(--ls-snow-low)"],
     ["radial", "ls-fog", {}, "var(--ls-fog)", "0 .8, .4 .44, .72 .12, 1 0"],
     [
         "radial",
@@ -336,7 +369,7 @@ const SCENERY: readonly Gradient[] = [
     ["linear", "ls-turf", vertical("795", "960"), "var(--ls-turf)", "0 .3, .6 .24, 1 0"],
     ["linear", "ls-bank", vertical("850", "960"), "", "0 var(--ls-midfar-base), 1 var(--ls-ground)"],
     ["linear", "ls-pier-shade", DOWN, "var(--loading-building-back-top)", "0 .6, .4 .4, 1 0"],
-    ["radial", "ls-contact", {}, "var(--loading-building-back-top)", "0 .55, .45 .3, 1 0"],
+    ["radial", "ls-contact", {}, "var(--ls-contact)", "0 .55, .45 .3, 1 0"],
 ];
 
 const WATER: readonly Gradient[] = [
@@ -347,6 +380,8 @@ const WATER: readonly Gradient[] = [
         "",
         "0 var(--loading-water-top) .95, .4 var(--loading-water-mid) .98, 1 var(--loading-water-deep)",
     ],
+    ["linear", "ls-sunk-post", DOWN, "var(--ls-sunk)", "0 .9, 1 0"],
+    ["linear", "ls-sunk", DOWN, "var(--ls-lake-near)", "0 0, .4 .35, 1 1"],
     [
         "linear",
         "ls-stream",
@@ -496,6 +531,10 @@ export function LoadingDefs() {
             </mask>
 
             {TIMBER.map(gradient)}
+            <pattern id="ls-snow-grain" width="90" height="56" patternUnits="userSpaceOnUse">
+                <path d={GRAIN[0]} stroke="var(--ls-snow-shadow)" strokeLinecap="round" opacity=".17" />
+                <path d={GRAIN[1]} stroke="var(--ls-snow)" strokeLinecap="round" opacity=".55" />
+            </pattern>
             <pattern id="ls-ishigaki" width="34" height="14" patternUnits="userSpaceOnUse">
                 <rect width="34" height="14" fill="var(--ls-stone)" />
                 <path
@@ -616,6 +655,7 @@ export function LoadingDefs() {
                 <path d="M -15,-5 Q 40,15 95,-5 L 75,-40 Q 40,-30 5,-40 Z" fill="url(#roof-front)" />
                 <path d="M 95,-5 L 150,-30 L 130,-65 L 75,-40 Z" fill="url(#roof-side)" />
                 <RoofTiles of={ROOFS.a} />
+                <RoofSnow of="a" />
                 <Eave d="M-6,0Q40,19 86,0" />
             </g>
             <g id="bb-shell">
@@ -630,6 +670,8 @@ export function LoadingDefs() {
                 <path d="M -25,100 Q 75,130 175,100 L 140,40 Q 75,50 10,40 Z" fill="url(#roof-front)" />
                 <path d="M 175,100 L 260,60 L 225,0 L 140,40 Z" fill="url(#roof-side)" />
                 <RoofTiles of={ROOFS.lower} />
+                <RoofSnow of="lower" />
+                <path className="ls-winter" d={DRIFTS.b} fill="url(#ls-snow-cap)" />
                 <Eave d="M-14,107Q75,134 164,107" />
                 <polygon points="20,-20 130,-20 130,80 20,80" fill="url(#wood-front)" />
                 <polygon points="130,-20 190,-50 190,50 130,80" fill="url(#wood-side)" />
@@ -645,6 +687,7 @@ export function LoadingDefs() {
                 <path d="M -5,-20 Q 75,0 155,-20 L 125,-75 Q 75,-60 25,-75 Z" fill="url(#roof-front)" />
                 <path d="M 155,-20 L 225,-55 L 195,-110 L 125,-75 Z" fill="url(#roof-side)" />
                 <RoofTiles of={ROOFS.upper} />
+                <RoofSnow of="upper" />
                 <Eave d="M4,-13Q75,6 146,-13" />
             </g>
             <g id="bc-shell">
@@ -660,6 +703,8 @@ export function LoadingDefs() {
                 <path d="M -20,0 Q 100,20 220,0 L 180,-60 Q 100,-45 20,-60 Z" fill="url(#roof-front)" />
                 <path d="M 220,0 L 290,-35 L 250,-90 L 180,-60 Z" fill="url(#roof-side)" />
                 <RoofTiles of={ROOFS.c} />
+                <RoofSnow of="c" />
+                <path className="ls-winter" d={DRIFTS.c} fill="url(#ls-snow-cap)" />
                 <Eave d="M-8,6Q100,25 208,6" />
             </g>
             <g id="ls-wreath">
