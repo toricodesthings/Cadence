@@ -2,7 +2,7 @@ import { generateText, Output } from "ai";
 import { openrouter } from "./openrouter";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { STEP_MAX_CHARS } from "@cadence/contracts/planning";
+import { STEP_MAX_CHARS } from "@cadence/contracts/constants";
 import { projects, subtasks, taskNotes, tasks } from "../../db/schema";
 import { AppError, throwIfNotFound } from "../../platform/errors";
 import { logger } from "../../platform/log";

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { planningOn, resolveMode } from "@cadence/contracts/memory";
-import { planningOffersSchema, type PlanningOffer } from "@cadence/contracts/planning";
+import { planningOn, resolveMode } from "@cadence/contracts/memory-mode";
+import type { PlanningOffer } from "@cadence/contracts/planning";
 import type { Task } from "@cadence/contracts/task";
 import { leaveUntil } from "@cadence/domain/planning-offers";
 import { dayOf } from "@cadence/domain/time";
@@ -50,8 +50,10 @@ export function usePlanningOffers(ordered: readonly Task[]) {
         enabled: full && authReady && isAuthenticated,
         staleTime: 60_000,
         retry: false,
-        queryFn: async () =>
-            planningOffersSchema.parse(await unwrapResponse(await client.api.ai.memory.planning.offers.$get())),
+        queryFn: async () => {
+            const { planningOffersSchema } = await import("@cadence/contracts/planning");
+            return planningOffersSchema.parse(await unwrapResponse(await client.api.ai.memory.planning.offers.$get()));
+        },
     });
 
     const report = useCallback(

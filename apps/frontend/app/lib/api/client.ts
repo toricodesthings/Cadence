@@ -13,8 +13,7 @@ import {
     startupCollecting,
     type ReadDetails,
 } from "../startup-timing";
-import { errorCodeSchema } from "@cadence/contracts/common";
-import { ORIGIN_HEADER } from "@cadence/contracts/live";
+import { ERROR_CODES, ORIGIN_HEADER } from "@cadence/contracts/constants";
 import { PERFORMANCE_CATEGORIES, type PerformanceSample } from "@cadence/contracts/events";
 
 export const PAGE_ORIGIN = crypto.randomUUID();
@@ -277,13 +276,13 @@ export const apiClient = {
                             const body = await json();
                             const code = response.ok
                                 ? undefined
-                                : errorCodeSchema.safeParse(
-                                      (body as { error?: { code?: unknown } } | null)?.error?.code,
+                                : ERROR_CODES.find(
+                                      (known) => known === (body as { error?: { code?: unknown } } | null)?.error?.code,
                                   );
                             record(
                                 bodyStart,
                                 response.ok ? "ready" : "error",
-                                { status: response.status, ...(code?.success ? { error_code: code.data } : {}) },
+                                { status: response.status, ...(code ? { error_code: code } : {}) },
                                 "api_body",
                             );
                             return body;

@@ -1,11 +1,11 @@
 import {
-    CHAT_IMAGE_LIMITS,
     CHAT_IMAGE_MEDIA_TYPE,
     CHAT_PDF_MEDIA_TYPE,
     MAX_MESSAGE_CHARS as SHARED_MAX_MESSAGE_CHARS,
     MAX_PARTS_PER_MESSAGE as SHARED_MAX_PARTS_PER_MESSAGE,
     parseChatImageUrl,
 } from "@cadence/contracts/ai";
+import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/constants";
 import { AppError } from "../../../platform/errors";
 
 export const MAX_MESSAGE_CHARS = SHARED_MAX_MESSAGE_CHARS;

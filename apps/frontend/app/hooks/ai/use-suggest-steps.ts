@@ -1,6 +1,6 @@
 import { newRowId } from "../../lib/api/optimistic-id";
 import { useCallback, useRef, useState } from "react";
-import { STEP_MAX_CHARS } from "@cadence/contracts/planning";
+import { STEP_MAX_CHARS } from "@cadence/contracts/constants";
 import { useApiClient } from "../auth/use-api-client";
 import { useCreateSubtask, useDeleteSubtask } from "../tasks/use-subtasks";
 import { unwrapResponse } from "../../lib/api/helpers";

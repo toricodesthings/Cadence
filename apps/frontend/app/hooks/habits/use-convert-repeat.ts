@@ -14,7 +14,9 @@ import { scheduleKind, type ScheduleKind } from "@cadence/domain/task-temporal";
 import { getTaskSeriesId } from "../../lib/utils/task/task-scheduling";
 import { fromTimeValue, toTimeValue } from "../../lib/utils/date-format";
 import { today as getToday } from "../../lib/utils/user-zone";
-import { linkedAppIdSchema, parseWebsite, type LinkedAppId } from "@cadence/contracts/app-link";
+import type { LinkedAppId } from "@cadence/contracts/app-link";
+import { APP_LINK_IDS } from "@cadence/contracts/constants";
+import { parseWebsite } from "@cadence/contracts/website";
 import { toastError } from "../../lib/utils/error-toast";
 
 function appToCarry(
@@ -23,8 +25,8 @@ function appToCarry(
 ): { ok: true; id: LinkedAppId | null; url: string | null } | { ok: false } {
     const website = url ? parseWebsite(url) : null;
     if (!stored) return { ok: true, id: null, url: website };
-    const parsed = linkedAppIdSchema.safeParse(stored);
-    if (parsed.success) return { ok: true, id: parsed.data, url: null };
+    const id = APP_LINK_IDS.find((known) => known === stored);
+    if (id) return { ok: true, id, url: null };
     toastError(new Error("unknown app"), "Couldn't convert: this item's app needs a newer Cadence");
     return { ok: false };
 }

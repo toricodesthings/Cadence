@@ -11,7 +11,7 @@ export type WeekStart = "Sunday" | "Monday" | "Saturday";
 const MIN = 60_000;
 const DAY_MS = 86_400_000;
 
-export { isZone } from "@cadence/contracts/common";
+export { isZone } from "@cadence/contracts/zone";
 
 const formats = new Map<string, Intl.DateTimeFormat>();
 

@@ -2,15 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
     durationReportSchema,
     FULL_ONLY_KINDS,
-    isLearning,
     memoryFactSchema,
     memoryPageSchema,
-    memoryStateOf,
-    planningOn,
-    resolveMode,
     setMemoryModeSchema,
     undoQuerySchema,
 } from "@cadence/contracts/memory";
+import { isLearning, memoryStateOf, planningOn, resolveMode } from "@cadence/contracts/memory-mode";
 import { TOOL_CATALOG, isMemoryTool } from "@cadence/contracts/ai-tools";
 
 describe("memory contracts", () => {

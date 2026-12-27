@@ -1,11 +1,6 @@
 import { useMemo, useCallback } from "react";
 import { queryOptions } from "@tanstack/react-query";
-import {
-    personalEventSchema,
-    type PersonalEvent,
-    type SharedEvent,
-    type UpdatePersonalEvent,
-} from "@cadence/contracts/personal-event";
+import type { PersonalEvent, SharedEvent, UpdatePersonalEvent } from "@cadence/contracts/personal-event";
 import { useSettings, useUpdateSettings } from "../core/use-settings";
 import { useAuthedQuery } from "../auth/use-authed-query";
 import type { ApiClient } from "../../lib/api/client";
@@ -17,6 +12,14 @@ import { toastName, undoWindow } from "../../lib/utils/undo-toast";
 import { personalEventCache } from "./personal-event-cache";
 
 const NO_EVENTS: SharedEvent[] = [];
+const EDITABLE = new Set<string>([
+    "label",
+    "monthDay",
+    "emoji",
+    "notify",
+    "startedOn",
+    "color",
+] satisfies (keyof UpdatePersonalEvent)[]);
 
 export function personalEventsQueryOptions(client: ApiClient) {
     return queryOptions({
@@ -109,7 +112,10 @@ export function usePersonalEvents(year: number) {
 
     const updateEvent = useCallback(
         (id: string, patch: Partial<Omit<PersonalEvent, "id">>) =>
-            update.mutate({ id, patch: personalEventSchema.omit({ id: true }).partial().parse(patch) }),
+            update.mutate({
+                id,
+                patch: Object.fromEntries(Object.entries(patch).filter(([field]) => EDITABLE.has(field))),
+            }),
         [update],
     );
 

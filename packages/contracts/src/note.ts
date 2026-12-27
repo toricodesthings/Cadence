@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { instantSchema } from "./common";
-
-export const NOTE_MAX_CHARS = 50_000;
+import { NOTE_MAX_CHARS } from "./constants";
 
 export const upsertNoteSchema = z.object({
     body: z.string().max(NOTE_MAX_CHARS),

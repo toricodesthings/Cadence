@@ -1,16 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-    LIVE_PROTOCOL,
-    NOTE_COLLAB_PROTOCOL,
-    ORIGIN_HEADER,
-    PRESENCE_PROTOCOL,
     liveChangeSchema,
     liveMessageSchema,
     liveServerMessageSchema,
     noteCollabSnapshotSchema,
     sessionRevokedMessageSchema,
 } from "@cadence/contracts/live";
-import { NOTE_MAX_CHARS } from "@cadence/contracts/note";
+import { LIVE_PROTOCOL, NOTE_COLLAB_PROTOCOL, ORIGIN_HEADER, PRESENCE_PROTOCOL } from "@cadence/contracts/constants";
+import { NOTE_MAX_CHARS } from "@cadence/contracts/constants";
 
 describe("live contracts", () => {
     it("exports shared protocol and origin header constants", () => {

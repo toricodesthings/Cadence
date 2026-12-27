@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useStickToBottom } from "use-stick-to-bottom";
-import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/ai";
+import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/constants";
 import { useAssistantStore } from "../../stores/assistant-store";
 import { useAssistantConversation } from "./use-assistant-conversation";
 import { useChatAttachments } from "./use-chat-attachments";

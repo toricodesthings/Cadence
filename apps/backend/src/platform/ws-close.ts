@@ -1,4 +1,4 @@
-import { WS_CLOSE } from "@cadence/contracts/live";
+import { WS_CLOSE } from "@cadence/contracts/constants";
 
 export function forbidSockets(sockets: WebSocket[], reason: string): void {
     for (const ws of sockets) {

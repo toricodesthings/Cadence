@@ -1,6 +1,6 @@
 import { Blob, File } from "node:buffer";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/ai";
+import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/constants";
 import { compressChatImage } from "../../../app/lib/utils/image";
 
 const { encodeWebpPixels } = vi.hoisted(() => ({ encodeWebpPixels: vi.fn() }));

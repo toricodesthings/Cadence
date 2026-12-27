@@ -1,4 +1,4 @@
-import { HABIT_WEEKDAYS } from "@cadence/contracts/habit";
+import { HABIT_WEEKDAYS } from "@cadence/contracts/constants";
 import { TimePicker } from "../primitives/TimePicker";
 import { formatWallTime } from "../../lib/utils/date-format";
 

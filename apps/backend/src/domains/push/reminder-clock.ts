@@ -1,12 +1,5 @@
-import {
-    LIVE_MAX_BYTES,
-    LIVE_MAX_CHANGES,
-    LIVE_PROTOCOL,
-    ORIGIN_HEADER,
-    WS_CLOSE,
-    type LiveChange,
-    type SessionRevokedReason,
-} from "@cadence/contracts/live";
+import { LIVE_MAX_BYTES, LIVE_MAX_CHANGES, type LiveChange, type SessionRevokedReason } from "@cadence/contracts/live";
+import { LIVE_PROTOCOL, ORIGIN_HEADER, WS_CLOSE } from "@cadence/contracts/constants";
 import { DurableObject } from "cloudflare:workers";
 import type { Context, MiddlewareHandler } from "hono";
 import { inArray } from "drizzle-orm";

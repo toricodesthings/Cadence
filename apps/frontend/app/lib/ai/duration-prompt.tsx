@@ -1,12 +1,11 @@
 import { toast } from "sonner";
 import {
-    planningOn,
-    resolveMode,
     type DurationAskResult,
     type DurationReport,
     type DurationReportView,
     type MemoryMode,
 } from "@cadence/contracts/memory";
+import { planningOn, resolveMode } from "@cadence/contracts/memory-mode";
 import { relativeReference } from "@cadence/domain/duration-ask";
 import { DurationChips } from "../../components/assistant/DurationChips";
 

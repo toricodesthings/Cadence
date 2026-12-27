@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { parseWebsite } from "@cadence/contracts/app-link";
+import { parseWebsite } from "@cadence/contracts/website";
 import { Button } from "../primitives/Button";
 import { appEntry } from "../../lib/app-links/catalog";
 import { resolveAppLaunch, type AppLaunch } from "../../platform/app-links";

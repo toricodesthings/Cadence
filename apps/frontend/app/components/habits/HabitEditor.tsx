@@ -32,7 +32,7 @@ import {
     Trash2,
 } from "lucide-react";
 import type { Habit, HabitLog } from "@cadence/contracts/habit";
-import { planningOn, resolveMode } from "@cadence/contracts/memory";
+import { planningOn, resolveMode } from "@cadence/contracts/memory-mode";
 import { useUpdateHabit } from "../../hooks/habits/use-update-habit";
 import { useRoutineActions } from "../../hooks/habits/use-routine-actions";
 import { useHabitsRange } from "../../hooks/habits/use-habits";

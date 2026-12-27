@@ -1,5 +1,5 @@
 import { Sparkles, X } from "lucide-react";
-import { STEP_MAX_CHARS } from "@cadence/contracts/planning";
+import { STEP_MAX_CHARS } from "@cadence/contracts/constants";
 import { Button } from "../primitives/Button";
 import { Tip } from "../primitives";
 import { Reveal } from "../shared/Reveal";

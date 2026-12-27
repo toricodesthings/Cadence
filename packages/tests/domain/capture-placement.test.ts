@@ -1,4 +1,10 @@
 import { describe, expect, it } from "vitest";
+import {
+    suggestedPlacementSchema,
+    suggestedPriorityFromWordsSchema,
+    thoughtOverridesSchema,
+    type InboxAnalysis,
+} from "@cadence/contracts/inbox";
 import { overridesOf, placementFor, priorityFromWords, storedSuggestion } from "@cadence/domain/capture-placement";
 
 const p1 = "11111111-1111-4111-8111-111111111111";
@@ -39,5 +45,54 @@ describe("capture placement", () => {
             priorityFromWords({ analysis: { suggestedPriority: { priority: 2, model: "m", probability: 0.8 } } }),
         ).toBe(2);
         expect(priorityFromWords({ analysis: null })).toBe(0);
+    });
+
+    it("accepts and rejects exactly what the contract schemas do", () => {
+        const values = [
+            undefined,
+            null,
+            "",
+            "x",
+            p1,
+            p1.toUpperCase(),
+            "not-a-uuid",
+            0,
+            1,
+            2.5,
+            5,
+            NaN,
+            Infinity,
+            true,
+            [],
+            ["a"],
+            [1],
+            {},
+        ];
+        const bases = {
+            suggestedPlacement: { projectId: p1, sectionId: s1, model: "m", probability: 0.9, costUsd: 1, ms: 2 },
+            suggestedPriority: { priority: 2, model: "m", probability: 0.8 },
+            userOverrides: { title: "t", projectId: p1, sectionId: null, tagIds: ["a"] },
+        };
+        const analysisWith = (key: string, value: unknown) => ({ analysis: { [key]: value } as InboxAnalysis });
+        const variantsOf = (base: object) => [
+            ...values,
+            { ...base, extra: 1 },
+            ...Object.keys(base).flatMap((field) => values.map((value) => ({ ...base, [field]: value }))),
+            ...Object.keys(base).map((field) =>
+                Object.fromEntries(Object.entries(base).filter(([key]) => key !== field)),
+            ),
+        ];
+        for (const value of variantsOf(bases.suggestedPlacement))
+            expect(storedSuggestion(analysisWith("suggestedPlacement", value))).toEqual(
+                suggestedPlacementSchema.safeParse(value).data ?? null,
+            );
+        for (const value of variantsOf(bases.suggestedPriority))
+            expect(priorityFromWords(analysisWith("suggestedPriority", value))).toBe(
+                suggestedPriorityFromWordsSchema.safeParse(value).data?.priority ?? 0,
+            );
+        for (const value of variantsOf(bases.userOverrides))
+            expect(overridesOf(analysisWith("userOverrides", value))).toStrictEqual(
+                thoughtOverridesSchema.safeParse(value).data ?? {},
+            );
     });
 });

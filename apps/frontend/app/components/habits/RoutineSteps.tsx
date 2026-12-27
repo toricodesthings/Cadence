@@ -1,12 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
-import {
-    MAX_ROUTINE_STEPS,
-    type Habit,
-    type HabitLog,
-    type RoutineStep,
-    type StepStatus,
-} from "@cadence/contracts/habit";
+import { type Habit, type HabitLog, type RoutineStep, type StepStatus } from "@cadence/contracts/habit";
+import { MAX_ROUTINE_STEPS } from "@cadence/contracts/constants";
 import { stepMarksOn } from "@cadence/domain/repeats";
 import { useResolveHabit } from "../../hooks/habits/use-resolve-habit";
 import { SortableSubtaskList } from "../tasks/SortableSubtaskList";

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { instantSchema, localDateSchema, wallTimeSchema } from "./common";
 import { linkedAppIdSchema, linkedUrlSchema } from "./app-link";
 import { listMemberSchema, listRoleSchema, SHARE_CEILINGS } from "./sharing";
+import { HABIT_WEEKDAYS, MAX_ROUTINE_STEPS, MAX_ROUTINE_TIMES } from "./constants";
 
 export const routineShareModeSchema = z.enum(["together", "turns"]);
 export type RoutineShareMode = z.infer<typeof routineShareModeSchema>;
@@ -30,11 +31,9 @@ export type HabitStatus = z.infer<typeof habitStatusSchema>;
 export const routineScheduleModeSchema = z.enum(["simple", "steps", "times"]);
 export type RoutineScheduleMode = z.infer<typeof routineScheduleModeSchema>;
 
-export const HABIT_WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"] as const;
 const habitTimeSchema = z.union([wallTimeSchema, z.literal("")]);
 export const habitTargetTimesSchema = z.partialRecord(z.enum(HABIT_WEEKDAYS), habitTimeSchema);
 
-export const MAX_ROUTINE_STEPS = 12;
 export const routineStepSchema = z.object({ id: z.string().min(1).max(64), title: z.string().trim().min(1).max(200) });
 export type RoutineStep = z.infer<typeof routineStepSchema>;
 export const routineStepsSchema = z
@@ -46,7 +45,6 @@ export const stepStatusSchema = z
     .refine((marks) => Object.keys(marks).length <= MAX_ROUTINE_STEPS, "Too many steps");
 export type StepStatus = z.infer<typeof stepStatusSchema>;
 
-export const MAX_ROUTINE_TIMES = 12;
 export const routineTimesSchema = z
     .array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Times are HH:MM, 24h"))
     .max(MAX_ROUTINE_TIMES)

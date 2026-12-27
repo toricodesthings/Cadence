@@ -1,4 +1,4 @@
-import { parseWebsite } from "@cadence/contracts/app-link";
+import { parseWebsite } from "@cadence/contracts/website";
 import type { AppEntry, AppRoute } from "../lib/app-links/catalog";
 import { IS_DESKTOP_RUNTIME } from "./runtime";
 

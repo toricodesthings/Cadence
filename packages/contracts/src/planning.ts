@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { localDateSchema } from "./common";
+import { STEP_MAX_CHARS } from "./constants";
 
 export const TIME_OF_DAY = ["early", "morning", "afternoon", "evening", "late"] as const;
 export const timeOfDaySchema = z.enum(TIME_OF_DAY);
@@ -47,8 +48,6 @@ export const planningEvidenceSchema = z.object({
     stated: z.array(statedWhenSchema),
 });
 export type PlanningEvidence = z.infer<typeof planningEvidenceSchema>;
-
-export const STEP_MAX_CHARS = 80;
 
 export const suggestStepsSchema = z.object({
     taskId: z.uuid(),

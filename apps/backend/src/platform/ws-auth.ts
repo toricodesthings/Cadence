@@ -1,4 +1,4 @@
-import { WS_CLOSE } from "@cadence/contracts/live";
+import { WS_CLOSE } from "@cadence/contracts/constants";
 import { verifyAppToken } from "./auth";
 import { AppError } from "./errors";
 import type { Env } from "../types/env";

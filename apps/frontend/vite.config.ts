@@ -1,6 +1,7 @@
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
+import { pureContracts } from "./build-pure-contracts";
 import { repoRelease } from "../../tools/release-info";
 
 const release = repoRelease();
@@ -15,6 +16,7 @@ const vendor = (names: string) =>
 export default defineConfig(({ mode }) => ({
     plugins: [
         tailwindcss(),
+        pureContracts(),
         ...(mode === "test" ? [] : [reactRouter()]),
         {
             name: "cadence-build-id",

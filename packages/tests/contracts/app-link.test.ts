@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { insertHabitSchema, updateHabitSchema } from "@cadence/contracts/habit";
 import { insertTaskSchema, updateTaskSchema } from "@cadence/contracts/task";
-import { parseWebsite } from "@cadence/contracts/app-link";
+import { parseWebsite } from "@cadence/contracts/website";
 
 describe("linkedAppId", () => {
     it.each([

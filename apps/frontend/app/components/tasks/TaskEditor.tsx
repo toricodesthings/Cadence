@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "../shared/Reveal";
-import { planningOn, resolveMode } from "@cadence/contracts/memory";
+import { planningOn, resolveMode } from "@cadence/contracts/memory-mode";
 import { useTask } from "../../hooks/tasks/use-tasks";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useEffortGuess } from "../../hooks/tasks/use-effort-guess";

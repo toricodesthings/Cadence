@@ -1,4 +1,5 @@
-import { NOTE_COLLAB_PROTOCOL, WS_CLOSE, type NoteCollabSnapshot } from "@cadence/contracts/live";
+import { type NoteCollabSnapshot } from "@cadence/contracts/live";
+import { NOTE_COLLAB_PROTOCOL, WS_CLOSE } from "@cadence/contracts/constants";
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-partyserver/provider";
 import type { Editor } from "@tiptap/core";

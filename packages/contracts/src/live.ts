@@ -1,11 +1,6 @@
 import { z } from "zod";
-import { NOTE_MAX_CHARS } from "./note";
+import { NOTE_MAX_CHARS } from "./constants";
 import { taskSchema } from "./task";
-
-export const LIVE_PROTOCOL = "cadence.live";
-export const ORIGIN_HEADER = "X-Cadence-Origin";
-export const PRESENCE_PROTOCOL = "cadence.presence";
-export const NOTE_COLLAB_PROTOCOL = "cadence.collab";
 
 export const liveChangeSchema = z.discriminatedUnion("type", [
     z.object({ type: z.literal("task"), task: taskSchema }),
@@ -49,13 +44,3 @@ export const presenceMessageSchema = z.object({
     userIds: z.array(z.uuid()),
 });
 export type PresenceMessage = z.infer<typeof presenceMessageSchema>;
-
-export const WS_CLOSE = {
-    reload: 4000,
-    accountGone: 4001,
-    sessionRevoked: 4002,
-    badToken: 4401,
-    forbidden: 4403,
-    rateLimited: 4429,
-    error: 1011,
-} as const;

@@ -6,12 +6,12 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
     CHAT_FILE_LIMITS,
-    CHAT_IMAGE_LIMITS,
     CHAT_IMAGE_MEDIA_TYPE,
     CHAT_PDF_MEDIA_TYPE,
     chatImageReportSchema,
     type ChatImageUpload,
 } from "@cadence/contracts/ai";
+import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/constants";
 import { aiConversations, aiImages } from "../../../db/schema";
 import { withCallerRls } from "../../../platform/rls";
 import { AppError, throwIfNotFound } from "../../../platform/errors";

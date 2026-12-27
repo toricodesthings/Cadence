@@ -15,7 +15,7 @@ import { useReducedMotionSetting } from "../../hooks/ui/use-reduced-motion";
 import { getNoteScopeLabel, isSeriesScopedNote } from "../../lib/notes/recurring-note-scope";
 import { extractNoteOutline, findHeading, currentHeadingId, type NoteHeading } from "../../lib/notes/note-outline";
 import { docText, isFaithful, markdownToDoc } from "../../lib/notes/note-markdown";
-import { NOTE_MAX_CHARS } from "@cadence/contracts/note";
+import { NOTE_MAX_CHARS } from "@cadence/contracts/constants";
 import { countWords } from "@cadence/domain/notes";
 import type { NoteStatus as Status } from "../../lib/notes/note-session";
 import { ImmersiveDetailLayout } from "../shared/ImmersiveDetailLayout";

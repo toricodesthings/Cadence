@@ -27,11 +27,11 @@ import { hydrateHabitLogs } from "../../habits/habits.service";
 import {
     habitTargetTimesSchema,
     insertHabitSchema,
-    MAX_ROUTINE_STEPS,
     routineStepSchema,
     routineTimesSchema,
     stepStatusSchema,
 } from "@cadence/contracts/habit";
+import { MAX_ROUTINE_STEPS } from "@cadence/contracts/constants";
 import { stepMarksOn, timeMarksOn } from "@cadence/domain/repeats";
 import { addDays, type LocalDate, type Zone } from "@cadence/domain/time";
 import type { Tx } from "../../../types/db";

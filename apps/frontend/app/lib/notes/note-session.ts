@@ -1,4 +1,5 @@
-import { NOTE_MAX_CHARS, type TaskNote } from "@cadence/contracts/note";
+import { type TaskNote } from "@cadence/contracts/note";
+import { NOTE_MAX_CHARS } from "@cadence/contracts/constants";
 import type { NoteSavePayload, WalEntry } from "../api/offline-wal";
 import { ApiErrorResponse, isNetworkFailure } from "../../types/api";
 import { keepRecoveryCopy, type DraftRecord, type NoteJournal } from "./note-journal";

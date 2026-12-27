@@ -1,10 +1,5 @@
-import {
-    LIVE_PROTOCOL,
-    liveMessageSchema,
-    sessionRevokedMessageSchema,
-    WS_CLOSE,
-    type LiveChange,
-} from "@cadence/contracts/live";
+import type { LiveChange } from "@cadence/contracts/live";
+import { LIVE_PROTOCOL, WS_CLOSE } from "@cadence/contracts/constants";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthState } from "../auth/use-auth-state";
@@ -35,6 +30,8 @@ const MAX_WAIT_MS = 5_000;
 const BACKOFF_CAP_MS = 30 * 60_000;
 const STABLE_MS = 60_000;
 
+type LiveSchemas = typeof import("@cadence/contracts/live");
+
 const liveUrl = () => `${API_BASE_URL.replace(/^http/, "ws")}/api/v1/live`;
 const isLive = (q: { queryKey: readonly unknown[] }) => LIVE_ROOTS.has(String(q.queryKey[0]));
 const isListRead = (q: { queryKey: readonly unknown[] }) =>
@@ -54,7 +51,10 @@ function parseFrame(data: unknown): unknown {
     }
 }
 
-function revocationIn(raw: unknown): SessionRevokeReason | null {
+function revocationIn(
+    { sessionRevokedMessageSchema }: Pick<LiveSchemas, "sessionRevokedMessageSchema">,
+    raw: unknown,
+): SessionRevokeReason | null {
     const revoked = sessionRevokedMessageSchema.safeParse(raw);
     if (revoked.success) return revoked.data.reason;
     if (typeof raw === "object" && raw !== null && "type" in raw && raw.type === "session_revoked") return "signed_out";
@@ -187,7 +187,12 @@ export function useLiveSync() {
                 .getQueryCache()
                 .findAll({ type: "active", predicate: isLive })
                 .some((q) => q.state.status === "error");
-        const receive = (v: number, raw: unknown, first: boolean) => {
+        const receive = (
+            { liveMessageSchema }: Pick<LiveSchemas, "liveMessageSchema">,
+            v: number,
+            raw: unknown,
+            first: boolean,
+        ) => {
             const parsed = liveMessageSchema.safeParse(raw);
             const changes = parsed.success ? parsed.data.changes : undefined;
             authRetried = false;
@@ -202,6 +207,7 @@ export function useLiveSync() {
             if (isSessionHeld()) return schedule();
             connecting = true;
             try {
+                const { liveMessageSchema, sessionRevokedMessageSchema } = await import("@cadence/contracts/live");
                 const token = ticket ?? (await getAuthJwt());
                 if (disposed || socket) return;
                 if (!token) return schedule();
@@ -220,7 +226,7 @@ export function useLiveSync() {
                     }
                     const raw = parseFrame(event.data);
                     if (raw === undefined) return;
-                    const revoked = revocationIn(raw);
+                    const revoked = revocationIn({ sessionRevokedMessageSchema }, raw);
                     if (revoked) {
                         gone = true;
                         publishSessionRevoked(revoked);
@@ -235,7 +241,7 @@ export function useLiveSync() {
                     if (typeof v !== "number") return;
                     const wasFirst = first;
                     first = false;
-                    receive(v, raw, wasFirst);
+                    receive({ liveMessageSchema }, v, raw, wasFirst);
                 };
                 ws.onclose = (event) => closed(ws, event.code, token, event.reason);
             } catch {

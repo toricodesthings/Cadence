@@ -5,7 +5,8 @@ import {
     type UsageEvent,
     type PerformanceSample,
 } from "@cadence/contracts/events";
-import { ERROR_CODES, type ErrorCode } from "@cadence/contracts/common";
+import { type ErrorCode } from "@cadence/contracts/common";
+import { ERROR_CODES } from "@cadence/contracts/constants";
 import { CADENCE_VERSION } from "../constants/app-info";
 import { startupRoute } from "../startup-timing";
 import { IS_DESKTOP_RUNTIME } from "../../platform/runtime";

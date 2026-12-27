@@ -1,5 +1,5 @@
 import type { DurationValue } from "@cadence/contracts/memory";
-import { parseDuration } from "@cadence/nlp/parse";
+import { parseDuration } from "@cadence/nlp/parse/duration";
 
 export interface DurationChip {
     minutes: number;

@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { durationEvidenceRowSchema, planningOn, resolveMode } from "@cadence/contracts/memory";
+import { planningOn, resolveMode } from "@cadence/contracts/memory-mode";
 import type { Task } from "@cadence/contracts/task";
 import { toDurationEvidence } from "@cadence/domain/duration-evidence";
 import { estimateDuration, type DurationGuess } from "@cadence/nlp/duration";
@@ -25,10 +25,12 @@ export function useDurationGuesser(): (task: Guessable) => DurationGuess | null 
         queryKey: queryKeys.ai.durationEvidence,
         enabled: full && authReady && isAuthenticated,
         staleTime: 5 * 60_000,
-        queryFn: async () =>
-            (await unwrapResponse(await client.api.ai.memory["duration-evidence"].$get())).map((r) =>
+        queryFn: async () => {
+            const { durationEvidenceRowSchema } = await import("@cadence/contracts/memory");
+            return (await unwrapResponse(await client.api.ai.memory["duration-evidence"].$get())).map((r) =>
                 durationEvidenceRowSchema.parse(r),
-            ),
+            );
+        },
     });
     const rows = full ? data : undefined;
     const evidence = useMemo(() => toDurationEvidence(rows ?? []), [rows]);

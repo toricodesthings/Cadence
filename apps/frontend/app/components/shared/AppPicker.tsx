@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Globe } from "lucide-react";
-import { parseWebsite } from "@cadence/contracts/app-link";
+import { parseWebsite } from "@cadence/contracts/website";
 import type { LinkedAppId } from "@cadence/contracts/app-link";
 import { SearchField } from "../primitives/SearchField";
 import { Button } from "../primitives/Button";

@@ -85,6 +85,7 @@ const last = () => FakeSocket.all[FakeSocket.all.length - 1];
 const settle = () =>
     act(async () => {
         await vi.advanceTimersByTimeAsync(0);
+        await vi.dynamicImportSettled();
     });
 const advance = (ms: number) =>
     act(async () => {

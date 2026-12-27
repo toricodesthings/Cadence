@@ -1,6 +1,6 @@
 import { storedSettings } from "../../../platform/user-settings";
 import { eq } from "drizzle-orm";
-import { isLearning, memoryStateOf, planningOn, resolveMode, type MemoryState } from "@cadence/contracts/memory";
+import { isLearning, memoryStateOf, planningOn, resolveMode, type MemoryState } from "@cadence/contracts/memory-mode";
 import { users } from "../../../db/schema";
 import type { Tx } from "../../../types/db";
 

@@ -1,6 +1,7 @@
 import { CheckCheck, Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import { MAX_ROUTINE_TIMES, type Habit, type HabitLog } from "@cadence/contracts/habit";
+import { type Habit, type HabitLog } from "@cadence/contracts/habit";
+import { MAX_ROUTINE_TIMES } from "@cadence/contracts/constants";
 import { timeMarksOn } from "@cadence/domain/repeats";
 import { atLocal } from "@cadence/domain/time";
 import { TimePicker } from "../primitives/TimePicker";

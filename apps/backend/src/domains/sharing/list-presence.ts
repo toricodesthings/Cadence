@@ -1,5 +1,5 @@
 import { forbidSockets } from "../../platform/ws-close";
-import { PRESENCE_PROTOCOL, WS_CLOSE } from "@cadence/contracts/live";
+import { PRESENCE_PROTOCOL, WS_CLOSE } from "@cadence/contracts/constants";
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../../types/env";
 import { getDbClient } from "../../platform/db";

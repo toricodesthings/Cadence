@@ -1,4 +1,4 @@
-import { WS_CLOSE } from "@cadence/contracts/live";
+import { WS_CLOSE } from "@cadence/contracts/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "../../../src/platform/errors";
 import type { Env } from "../../../src/types/env";

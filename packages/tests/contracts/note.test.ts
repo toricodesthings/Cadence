@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NOTE_MAX_CHARS, upsertNoteSchema } from "@cadence/contracts/note";
+import { upsertNoteSchema } from "@cadence/contracts/note";
+import { NOTE_MAX_CHARS } from "@cadence/contracts/constants";
 
 describe("upsertNoteSchema", () => {
     it("accepts NOTE_MAX_CHARS characters and rejects one more", () => {

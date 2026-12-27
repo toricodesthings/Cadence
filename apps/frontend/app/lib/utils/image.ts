@@ -1,5 +1,5 @@
 import { BACKGROUND_IMAGE_LIMITS } from "@cadence/contracts/settings";
-import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/ai";
+import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/constants";
 import { log } from "../log";
 
 // WebKit can display some phone formats that its ImageBitmap decoder rejects.

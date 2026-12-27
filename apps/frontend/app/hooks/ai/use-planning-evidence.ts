@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { isLearning } from "@cadence/contracts/memory";
-import { planningEvidenceSchema, type PlanningEvidence } from "@cadence/contracts/planning";
+import { isLearning } from "@cadence/contracts/memory-mode";
+import type { PlanningEvidence } from "@cadence/contracts/planning";
 import { useApiClient } from "../auth/use-api-client";
 import { useAuthState } from "../auth/use-auth-state";
 import { useSettings } from "../core/use-settings";
@@ -17,8 +17,12 @@ export function usePlanningEvidence(): PlanningEvidence | undefined {
         enabled: on && authReady && isAuthenticated,
         staleTime: 5 * 60_000,
         retry: false,
-        queryFn: async () =>
-            planningEvidenceSchema.parse(await unwrapResponse(await client.api.ai.memory["planning-evidence"].$get())),
+        queryFn: async () => {
+            const { planningEvidenceSchema } = await import("@cadence/contracts/planning");
+            return planningEvidenceSchema.parse(
+                await unwrapResponse(await client.api.ai.memory["planning-evidence"].$get()),
+            );
+        },
     });
     return on ? data : undefined;
 }

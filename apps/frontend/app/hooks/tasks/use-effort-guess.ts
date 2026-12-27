@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { effortEvidenceRowSchema, type Task } from "@cadence/contracts/task";
+import type { Task } from "@cadence/contracts/task";
 import { toEvidence } from "@cadence/domain/effort-evidence";
 import { effortGuessOf, type EffortGuess } from "@cadence/domain/effort-guess";
 import { useApiClient } from "../auth/use-api-client";
@@ -23,10 +23,12 @@ export function useEffortEvidence(open = true) {
 
     const { data: rows } = useQuery({
         queryKey: queryKeys.effortEvidence,
-        queryFn: async () =>
-            (await unwrapResponse(await client.api.tasks["effort-evidence"].$get())).map((r) =>
+        queryFn: async () => {
+            const { effortEvidenceRowSchema } = await import("@cadence/contracts/task");
+            return (await unwrapResponse(await client.api.tasks["effort-evidence"].$get())).map((r) =>
                 effortEvidenceRowSchema.parse(r),
-            ),
+            );
+        },
         enabled: open && enabled && authReady && isAuthenticated,
         staleTime: 5 * 60_000,
     });

@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { Redis } from "@upstash/redis/cloudflare";
-import { AI_ERROR_CODES, CHAT_IMAGE_LIMITS, type AiImageUsage, type AiUsage } from "@cadence/contracts/ai";
+import { AI_ERROR_CODES, type AiImageUsage, type AiUsage } from "@cadence/contracts/ai";
+import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/constants";
 import { secondsToUtcMidnight, spendWithinCap } from "../../../platform/daily-budget";
 import { logger } from "../../../platform/log";
 import { getRequestId, setRequestErrorCode } from "../../../platform/request-log";

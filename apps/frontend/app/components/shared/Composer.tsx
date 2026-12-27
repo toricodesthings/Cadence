@@ -1,6 +1,6 @@
 import { useId, useState, type ComponentType, type ReactNode } from "react";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
-import type { HABIT_WEEKDAYS } from "@cadence/contracts/habit";
+import type { HABIT_WEEKDAYS } from "@cadence/contracts/constants";
 import { cn } from "../../lib/utils";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { Button } from "../primitives/Button";

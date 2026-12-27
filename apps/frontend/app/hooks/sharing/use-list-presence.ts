@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { PRESENCE_PROTOCOL, presenceMessageSchema, WS_CLOSE } from "@cadence/contracts/live";
+import { PRESENCE_PROTOCOL, WS_CLOSE } from "@cadence/contracts/constants";
 import { API_BASE_URL } from "../../lib/env";
 import { dropAuthJwt, getAuthJwt } from "../../lib/api/client";
 import { useAuthState } from "../auth/use-auth-state";
@@ -89,7 +89,7 @@ async function connectRoom(listId: string, entry: RoomEntry) {
     if (entry.stopped || entry.paused || entry.connecting || entry.refs <= 0) return;
     entry.connecting = true;
     try {
-        const jwt = await getAuthJwt();
+        const [jwt, { presenceMessageSchema }] = await Promise.all([getAuthJwt(), import("@cadence/contracts/live")]);
         if (entry.stopped || entry.refs <= 0) {
             entry.connecting = false;
             return;

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { instantSchema, localDateSchema, paginationSchema, zoneSchema } from "./common";
 import { linkedAppIdSchema, linkedUrlSchema } from "./app-link";
-import { NOTE_MAX_CHARS } from "./note";
+import { NOTE_MAX_CHARS } from "./constants";
 import { findTimeSchema } from "./planning";
 import { CONFIDENCE_TIERS, DATE_STYLES, SOURCE_SURFACES, type CanonicalNlpEnvelope } from "@cadence/nlp/core";
 

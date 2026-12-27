@@ -192,14 +192,6 @@ export const aiUsageWindowSchema = z.object({
 });
 export type AiUsageWindow = z.infer<typeof aiUsageWindowSchema>;
 
-export const CHAT_IMAGE_LIMITS = {
-    perMessage: 4,
-    maxBytes: 1024 * 1024,
-    maxDimension: 1600,
-    serverMaxDimension: 2048,
-    maxOriginalBytes: 25 * 1024 * 1024,
-} as const;
-
 export const CHAT_IMAGE_SCHEME = "cadence-image:";
 export const CHAT_IMAGE_MEDIA_TYPE = "image/webp";
 export const CHAT_PDF_MEDIA_TYPE = "application/pdf";

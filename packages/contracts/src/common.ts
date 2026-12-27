@@ -1,16 +1,6 @@
 import { z } from "zod";
-
-const ZONE_SHAPE = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)*$/;
-
-export function isZone(value: unknown): value is string {
-    if (typeof value !== "string" || !ZONE_SHAPE.test(value)) return false;
-    try {
-        new Intl.DateTimeFormat("en-US", { timeZone: value });
-        return true;
-    } catch {
-        return false;
-    }
-}
+import { ERROR_CODES } from "./constants";
+import { isZone } from "./zone";
 
 export const instantSchema = z.iso.datetime({ offset: true });
 export const localDateSchema = z.iso.date();
@@ -30,57 +20,6 @@ export interface ApiResponse<T> {
     meta?: { total?: number; limit?: number; offset?: number };
 }
 
-export const ERROR_CODES = [
-    "INVALID_REQUEST",
-    "VALIDATION_ERROR",
-    "PAYLOAD_TOO_LARGE",
-    "TOO_MANY_REQUESTS",
-    "UNAUTHORIZED",
-    "TOKEN_EXPIRED",
-    "INVALID_ISSUER",
-    "INVALID_AUDIENCE",
-    "AUTH_MISCONFIGURED",
-    "AUTH_PROVIDER_UNAVAILABLE",
-    "FORBIDDEN",
-    "NOT_FOUND",
-    "CONFLICT",
-    "INVALID_TASK_SCHEDULE",
-    "INVALID_RECURRENCE_RULE",
-    "INVALID_SECTION",
-    "INVALID_SCENARIO",
-    "NOTE_TOO_LONG",
-    "IMAGE_NOT_FOUND",
-    "IMAGE_TOO_LARGE",
-    "FILE_UNSUPPORTED",
-    "FILE_LOCKED",
-    "FILE_TOO_LONG",
-    "UNSUPPORTED_IMAGE",
-    "STORAGE_UNAVAILABLE",
-    "STORAGE_FULL",
-    "ACCOUNT_DELETION_UNAVAILABLE",
-    "DATA_EXPORT_UNAVAILABLE",
-    "AI_RATE_LIMITED",
-    "AI_IMAGE_LIMITED",
-    "AI_IMAGE_PENDING_LIMIT",
-    "AI_SPEND_CAPPED",
-    "AI_TIMEOUT",
-    "AI_ABORTED",
-    "AI_UPSTREAM_UNAVAILABLE",
-    "AI_TOOL_FAILED",
-    "AI_CONTENT_BLOCKED",
-    "VIEW_ONLY",
-    "OWNER_ONLY",
-    "LINK_EXPIRED",
-    "SHARE_LIMIT",
-    "TAKE_SELF_ONLY",
-    "SHARED_READ_ONLY",
-    "STALE_WRITE",
-    "MODE_SET",
-    "PUSH_UNAVAILABLE",
-    "UPSTREAM_ERROR",
-    "SEED_FAILED",
-    "INTERNAL_ERROR",
-] as const;
 export const errorCodeSchema = z.enum(ERROR_CODES);
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 

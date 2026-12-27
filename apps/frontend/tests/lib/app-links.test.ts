@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { APP_LINK_IDS } from "@cadence/contracts/app-link";
+import { APP_LINK_IDS } from "@cadence/contracts/constants";
 import { APP_CATALOG, appEntry } from "../../app/lib/app-links/catalog";
 import { createAppSearch, pickerSections, suggestForTitle } from "../../app/lib/app-links/picker";
 import { resolveAppLaunch } from "../../app/platform/app-links";
