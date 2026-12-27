@@ -262,14 +262,6 @@ const SKY: readonly Gradient[] = [
         "var(--loading-rim)",
         "0 .17, .4 .07, 1 0",
     ],
-    ["linear", "ls-town-bounce", vertical("1080", "780"), "var(--loading-flame-edge)", "0 .32, .3 .14, 1 0"],
-    [
-        "linear",
-        "ls-lee",
-        { gradientUnits: "userSpaceOnUse", x1: "1150", y1: "0", x2: "1400", y2: "0" },
-        "var(--loading-sky-zenith)",
-        "0 0, 1 .34",
-    ],
 ];
 
 const SCENERY: readonly Gradient[] = [
@@ -293,7 +285,7 @@ const SCENERY: readonly Gradient[] = [
     ["linear", "ls-snow-face", { x1: "1", y1: "0", x2: ".2", y2: ".8" }, "var(--ls-snow)", "0 .55, .7 0"],
     ["linear", "ls-snow-lee", { x1: "0", y1: "0", x2: ".8", y2: ".9" }, "var(--ls-snow)", "0 .22, .7 0"],
     ["linear", "ls-snow-hill", vertical("670", "860"), "var(--ls-snow)", "0 .2, 1 .04"],
-    ["linear", "ls-snow-knoll", vertical("780", "1000"), "var(--ls-snow)", "0 .34, 1 .06"],
+    ["linear", "ls-snow-bank", vertical("860", "960"), "var(--ls-snow)", "0 .14, 1 .03"],
     ["linear", "ls-haze-far", vertical("540", "800"), "var(--ls-afterglow)", "0 0, .6 .2, 1 .3"],
     ["linear", "ls-haze-near", vertical("620", "860"), "var(--ls-afterglow)", "0 0, .7 .22, 1 .3"],
     [
@@ -312,7 +304,10 @@ const SCENERY: readonly Gradient[] = [
     ["linear", "ls-distant", vertical("540", "720"), "", "0 var(--loading-haze-far), 1 var(--ls-distant-base)"],
     ["linear", "mountain-back-1", vertical("520", "800"), "", "0 var(--loading-mountain-far), 1 var(--ls-far-base)"],
     ["linear", "mountain-back-2", vertical("640", "900"), "", "0 var(--loading-mountain-mid), 1 var(--ls-midfar-base)"],
-    ["linear", "mountain-mid", vertical("760", "1060"), "", "0 var(--loading-mountain-near), 1 var(--ls-near-base)"],
+    ["linear", "ls-foothill", vertical("670", "790"), "", "0 var(--ls-far-base), 1 var(--loading-mountain-mid)"],
+    ["linear", "ls-hill", vertical("795", "880"), "", "0 var(--ls-wood-rim), 1 var(--ls-midfar-base)"],
+    ["linear", "ls-turf", vertical("795", "960"), "var(--ls-turf)", "0 .3, .6 .24, 1 0"],
+    ["linear", "ls-bank", vertical("850", "960"), "", "0 var(--ls-midfar-base), 1 var(--ls-ground)"],
     ["linear", "ls-pier-shade", DOWN, "var(--loading-building-back-top)", "0 .6, .4 .4, 1 0"],
     ["radial", "ls-contact", {}, "var(--loading-building-back-top)", "0 .55, .45 .3, 1 0"],
 ];
@@ -324,6 +319,13 @@ const WATER: readonly Gradient[] = [
         vertical("965", "1080"),
         "",
         "0 var(--loading-water-top) .95, .4 var(--loading-water-mid) .98, 1 var(--loading-water-deep)",
+    ],
+    [
+        "linear",
+        "ls-stream",
+        vertical("880", "1080"),
+        "",
+        "0 var(--ls-ripple) .6, .42 var(--loading-water-top), .66 var(--loading-water-mid), 1 var(--loading-water-deep)",
     ],
     ["linear", "ls-reflect-fade", vertical("985", "1055"), "", "0 #fff, 1 #000"],
 ];
@@ -710,11 +712,15 @@ export function LoadingDefs() {
                     <path d={shade} fill="var(--ls-leaf-shade, var(--loading-foliage-shade))" />
                     <path d={body} fill="var(--ls-leaf-body, var(--ls-crown-lit))" />
                     <path d={lit} fill="var(--ls-leaf-lit, var(--ls-bough-lit))" />
-                    <path d={leaves[0]} fill="var(--ls-leaf-shade, var(--loading-foliage-shade))" />
-                    <path d={leaves[1]} fill="var(--ls-leaf-lit, var(--ls-bough-lit))" />
+                    <path
+                        className="ls-leaf-dabs"
+                        d={leaves[0]}
+                        fill="var(--ls-leaf-shade, var(--loading-foliage-shade))"
+                    />
+                    <path className="ls-leaf-dabs" d={leaves[1]} fill="var(--ls-leaf-lit, var(--ls-bough-lit))" />
                 </g>
             ))}
-            <path id="ls-trunk" d={TRUNK} fill="var(--loading-foliage-shade)" />
+            <path id="ls-trunk" d={TRUNK} fill="var(--loading-building-back-base)" />
             <g id="ls-chochin">
                 <circle cy="10" r="17" fill="url(#ls-chochin-glow)" />
                 <ellipse cy="10" rx="5.4" ry="6.6" fill="url(#ls-chochin-body)" />

@@ -85,6 +85,9 @@
 .ls-cloud-opt {
     display: var(--ls-cloud-opt, block);
 }
+.ls-leaf-dabs {
+    display: var(--ls-leaf-dabs);
+}
 .ls-crowns {
     display: var(--ls-crowns);
 }

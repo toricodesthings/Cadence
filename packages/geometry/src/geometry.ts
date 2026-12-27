@@ -108,22 +108,6 @@ export function yAt(points: readonly Pt[], x: number): number {
     return points[points.length - 1][1];
 }
 
-export function risingEdges(points: readonly Pt[]): string {
-    let d = "";
-    let open = false;
-    for (let i = 1; i < points.length; i++) {
-        const a = points[i - 1];
-        const b = points[i];
-        if (b[1] < a[1] - 0.5) {
-            d += open ? `L${pt(b[0], b[1])}` : `M${pt(a[0], a[1])}L${pt(b[0], b[1])}`;
-            open = true;
-        } else {
-            open = false;
-        }
-    }
-    return d;
-}
-
 export const starPath = (stars: readonly { x: number; y: number; r: number }[]): string =>
     stars
         .map(({ x, y, r }) => `M${pt(x - r, y)}a${r},${r} 0 1,0 ${n1(2 * r)},0a${r},${r} 0 1,0 ${n1(-2 * r)},0`)

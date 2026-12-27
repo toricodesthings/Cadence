@@ -189,9 +189,10 @@ const conifer = ([, , w, dy]: Tree, h: number) =>
         [w, dy],
     ]).slice("M0,0".length);
 
-function treeline(from: number, to: number, drop: number, size: number, pines: number, seed: number) {
+function treeline(points: readonly Pt[], size: number, pines: number, seed: number) {
+    const [from, to, drop] = [-10, 1930, 2];
     const rand = rng(seed);
-    const at = (x: number) => n1(yAt(MID_FAR, x) + drop);
+    const at = (x: number) => n1(yAt(points, x) + drop);
     let x = from;
     let y = at(x);
     let d = "";
@@ -204,13 +205,81 @@ function treeline(from: number, to: number, drop: number, size: number, pines: n
         x = n1(x + w);
         y = next;
     }
-    return { d, start: pt(from, at(from)) };
+    return `M${from},1080V${at(from)}${d}V1080Z`;
 }
 
-const WOODS = (() => {
-    const { d, start } = treeline(-10, 1930, 2, 12, 0.26, 29);
-    return `M-10,1080V${start.split(",")[1]}${d}V1080Z`;
+const WOODS = treeline(MID_FAR, 12, 0.26, 29);
+const FOOTHILLS = smoothThrough(
+    [
+        [-20, 720],
+        [150, 700],
+        [270, 672],
+        [370, 682],
+        [470, 712],
+        [580, 716],
+        [690, 694],
+        [780, 716],
+        [900, 760],
+        [1080, 768],
+        [1190, 734],
+        [1290, 704],
+        [1380, 700],
+        [1480, 690],
+        [1600, 700],
+        [1940, 720],
+    ],
+    10,
+);
+const FOOTWOODS = treeline(FOOTHILLS, 9, 0.4, 37);
+
+const FOOT_ROWS = [
+    "translate(-60 14) scale(1.04 1)",
+    "translate(-24 31) scale(1.02 1)",
+    "translate(-90 52) scale(1.06 1)",
+];
+
+const PINES = (() => {
+    const rand = rng(43);
+    let d = "";
+    for (const [from, count] of [
+        [262, 7],
+        [398, 8],
+        [660, 9],
+        [1150, 7],
+        [1268, 9],
+        [1392, 7],
+        [1840, 6],
+    ]) {
+        let x = from;
+        for (let i = 0; i < count; i++) {
+            const h = 12 + rand() * rand() * 30;
+            const w = n1(h * (0.5 + rand() * 0.2));
+            const y = yAt(MID_FAR, x) + 5 + rand() * 9;
+            d += `M${pt(x, y)}${conifer([x, y, w, 0], n1(h))}Z`;
+            x += w * (0.4 + rand() * rand() * 2.4);
+        }
+    }
+    return d;
 })();
+const HILL_GROVES = (
+    [
+        [286, 24, 0.24],
+        [352, 34, 0.28],
+        [428, 26, 0.25],
+        [482, 44, 0.3],
+        [708, 26, 0.24],
+        [764, 58, 0.27],
+        [846, 74, 0.24],
+        [1170, 26, 0.22],
+        [1262, 24, 0.24],
+        [1322, 46, 0.29],
+        [1392, 30, 0.25],
+        [1440, 66, 0.3],
+        [1846, 34, 0.28],
+    ] as const
+).map(
+    ([x, drop, scale], i) => `translate(${x} ${n1(yAt(MID_FAR, x) + drop)}) scale(${i % 2 ? -scale : scale} ${scale})`,
+);
 const WOOD_ROWS = [
     "translate(-70 17) scale(1.05 1)",
     "translate(-20 38) scale(1.03 1)",
@@ -252,6 +321,8 @@ export function LoadingMountains() {
                         <path id="ls-far-ridge" d={ridge(FAR, 5, 52)} />
                         <path id="ls-midfar-ridge" d={ridge(MID_FAR, 0, 53)} />
                         <path id="ls-woods" d={WOODS} />
+                        <path id="ls-footwoods" d={FOOTWOODS} />
+                        <path id="ls-pines" d={PINES} />
                         <clipPath id="ls-far-clip">
                             <use href="#ls-far-ridge" />
                         </clipPath>
@@ -295,18 +366,34 @@ export function LoadingMountains() {
                         <Wear id="ls-far-wear" d={FAR_WEAR} />
                     </g>
                     <use className="ls-key" href="#ls-far-ridge" fill="url(#ls-moonlight)" opacity=".8" />
+                    <g className="ls-crowns">
+                        <use href="#ls-footwoods" fill="url(#ls-foothill)" />
+                        {FOOT_ROWS.map((at) => (
+                            <g key={at} transform={at}>
+                                <use href="#ls-footwoods" y="-1.4" fill="var(--loading-rim)" opacity=".1" />
+                                <use href="#ls-footwoods" fill="url(#ls-foothill)" />
+                            </g>
+                        ))}
+                    </g>
                     <Contact href="#ls-midfar-ridge" />
                     <rect y="620" width="1920" height="240" fill="url(#ls-haze-near)" />
                     <g className="ls-crowns">
                         <use href="#ls-woods" x="-1.2" y="-.8" fill="var(--ls-wood-rim)" />
                         <use href="#ls-woods" fill="url(#mountain-back-2)" />
+                        <use href="#ls-pines" x="-1.2" y="-.6" fill="var(--ls-wood-rim)" />
+                        <use href="#ls-pines" fill="url(#mountain-back-2)" />
                     </g>
                     <use href="#ls-midfar-ridge" fill="url(#mountain-back-2)" />
                     <use className="ls-key" href="#ls-midfar-ridge" fill="url(#ls-moonlight)" opacity=".7" />
                     <use className="ls-winter" href="#ls-midfar-ridge" fill="url(#ls-snow-hill)" />
                     <g className="ls-crowns" fill="var(--loading-mountain-near)">
                         {WOOD_ROWS.map((at) => (
-                            <use key={at} href="#ls-woods" transform={at} opacity=".2" />
+                            <use key={at} href="#ls-woods" transform={at} opacity=".3" />
+                        ))}
+                    </g>
+                    <g className="ls-crowns" opacity=".5">
+                        {HILL_GROVES.map((at) => (
+                            <use key={at} href="#ls-grove" transform={at} />
                         ))}
                     </g>
                 </svg>

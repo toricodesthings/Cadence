@@ -8,7 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 
-- The loading screen has more depth: carved mountains, timbered houses, a wooded hill and a real moon in every season.
+- The loading screen has more depth: carved mountains, woods that turn with the seasons and a lantern-lit bridge.
 
 ## [3.2.6] - 2026-12-26
 

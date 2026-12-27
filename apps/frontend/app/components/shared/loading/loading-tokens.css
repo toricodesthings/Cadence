@@ -49,6 +49,7 @@
     --ls-summer: none;
     --ls-winter: none;
     --ls-crowns: block;
+    --ls-leaf-dabs: block;
     --ls-boughs: block;
     --ls-night: block;
     --ls-key: block;
@@ -75,6 +76,7 @@
     --ls-wood-rim: color-mix(in srgb, var(--loading-mountain-mid) 86%, var(--loading-rim));
     --ls-trail: color-mix(in srgb, var(--ls-near-base) 72%, var(--loading-rim));
     --ls-turf-lit: color-mix(in srgb, var(--ls-near-base) 60%, var(--loading-foliage-lit));
+    --ls-turf: var(--loading-foliage-lit);
     --ls-plaster: color-mix(in srgb, var(--loading-building-front-base) 86%, var(--loading-window-center));
     --ls-window-dark: color-mix(in srgb, var(--loading-building-front-top) 70%, var(--loading-sky-mid));
     --ls-persimmon: color-mix(in srgb, var(--loading-foliage-lit) 75%, var(--loading-flame-mid));
@@ -248,6 +250,16 @@
     --ls-moon-filter: blur(0.8px);
     --ls-snow: #dce8fa;
     --ls-trail: var(--loading-mountain-mid);
+    --ls-turf: color-mix(in srgb, var(--ls-snow) 60%, #6f93cc);
+    --ls-turf-lit: color-mix(in srgb, var(--ls-snow) 45%, var(--loading-mountain-mid));
+    --ls-wood-rim: color-mix(in srgb, var(--ls-snow) 20%, var(--loading-mountain-mid));
+    --ls-leaf-dabs: none;
+    --ls-snow-shadow: #24344f;
+    --ls-leaf-shade: color-mix(in srgb, var(--ls-snow) 18%, var(--ls-snow-shadow));
+    --ls-leaf-body: color-mix(in srgb, var(--ls-snow) 30%, var(--ls-snow-shadow));
+    --ls-leaf-lit: color-mix(in srgb, var(--ls-snow) 40%, var(--ls-snow-shadow));
+    --ls-sakura-shade: color-mix(in srgb, var(--ls-sakura-lit) 48%, var(--ls-snow-shadow));
+    --ls-sakura-top: color-mix(in srgb, var(--ls-snow) 20%, var(--ls-sakura-lit));
     --ls-fir: color-mix(in srgb, #1e4a3c 70%, var(--loading-mountain-near));
     --ls-fir-lit: color-mix(in srgb, #2f6b52 60%, var(--loading-rim));
     --ls-star-cool: var(--loading-star-color);
@@ -406,6 +418,7 @@
     --loading-foliage-lit: #5f8a7c;
     --loading-foliage-shade: #2c4a4c;
     --ls-snow: #ffffff;
+    --ls-snow-shadow: #9fb2c6;
     --loading-roof-front-start: #e0e4ec;
     --loading-roof-front-end: #b8bcc8;
     --loading-roof-side-start: #c8ccd8;
