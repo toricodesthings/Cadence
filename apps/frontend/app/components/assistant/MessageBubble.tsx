@@ -1,3 +1,4 @@
+import { useQuickHold } from "../../hooks/ui/use-quick-hold";
 import { fitHeight } from "../../lib/utils/dom";
 import React, { useEffect, useRef, useState } from "react";
 import { Copy, Pencil, RotateCcw } from "lucide-react";
@@ -152,6 +153,7 @@ function BubbleMenu({
     regenerate: (() => void) | undefined;
     children: React.ReactNode;
 }) {
+    const hold = useQuickHold(isTouch && !!text);
     return (
         <ContextMenu.Root
             onOpenChange={(open) => {
@@ -160,8 +162,12 @@ function BubbleMenu({
         >
             <ContextMenu.Trigger
                 disabled={!isTouch || !text}
-                className={`flex w-full min-w-0 transition-transform duration-200 ${isUser ? "justify-end" : "justify-start"} ${
-                    isTouch ? "select-none [-webkit-touch-callout:none] data-[state=open]:scale-[0.97]" : ""
+                {...hold.handlers}
+                data-holding={hold.holding || undefined}
+                className={`flex w-full min-w-0 transition-transform duration-200 ease-out ${isUser ? "justify-end" : "justify-start"} ${
+                    isTouch
+                        ? "select-none [-webkit-touch-callout:none] data-holding:scale-[0.97] data-holding:duration-[380ms] data-holding:ease-linear data-[state=open]:scale-[0.97]"
+                        : ""
                 }`}
             >
                 {children}
