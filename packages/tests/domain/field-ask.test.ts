@@ -17,9 +17,14 @@ describe("field-question back-off", () => {
         };
         expect(settleFieldAsk(waiting, "  essay   DRAFT ")).toEqual({
             state: { priority: { lastOn: "2026-10-23", misses: 0 } },
-            answered: "priority",
+            answered: ["priority"],
         });
-        expect(settleFieldAsk(waiting, "the essay draft I think")?.answered).toBe("priority");
+        expect(settleFieldAsk(waiting, "the essay draft I think")?.answered).toEqual(["priority"]);
+        const both = { ...waiting, effort: { lastOn: "2026-10-23", misses: 0, labels: ["Quick", "Big"] } };
+        expect(settleFieldAsk(both, "Which matters? — Essay draft\nHow big? — Quick")?.answered).toEqual([
+            "priority",
+            "effort",
+        ]);
         expect(settleFieldAsk(waiting, "actually, move my dentist")).toEqual({
             state: { priority: { lastOn: "2026-10-23", misses: 2 } },
         });

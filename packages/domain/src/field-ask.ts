@@ -23,7 +23,7 @@ const answers = (labels: string[], said: string) =>
 export function settleFieldAsk(
     state: FieldAskState | null | undefined,
     reply: string,
-): { state: FieldAskState; answered?: FieldAskKind } | null {
+): { state: FieldAskState; answered?: FieldAskKind[] } | null {
     if (!state || !reply.trim()) return null;
     const said = fold(reply);
     const asked = (["priority", "effort"] as const).flatMap((kind) => {
@@ -33,6 +33,6 @@ export function settleFieldAsk(
     if (!asked.length) return null;
     const next: FieldAskState = { ...state };
     for (const { kind, entry, hit } of asked) next[kind] = { lastOn: entry.lastOn, misses: hit ? 0 : entry.misses + 1 };
-    const answered = asked.filter(({ hit }) => hit).at(-1)?.kind;
-    return { state: next, ...(answered && { answered }) };
+    const answered = asked.filter(({ hit }) => hit).map(({ kind }) => kind);
+    return { state: next, ...(answered.length && { answered }) };
 }

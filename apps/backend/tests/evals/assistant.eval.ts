@@ -178,7 +178,7 @@ async function converse(
     const said: string[] = [];
     for (const turn of turns) {
         const { request, imageName, image } = readTurn(turn, calls);
-        const answeredField = await withRls(getTestDb(), userId, async (tx: any) => {
+        const answeredFields = await withRls(getTestDb(), userId, async (tx: any) => {
             const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId));
             return settleFieldQuestion(tx, userId, row?.settings, request);
         });
@@ -197,7 +197,7 @@ async function converse(
             nonce: "evalnonce",
             modelId,
             userTexts: [...new Set(said.slice(-4))],
-            answeredField,
+            answeredFields,
         });
         messages.push(userMessage(`${request}\n\n${turnContext}`, image, imageName));
         const result = await agent.generate({ messages });

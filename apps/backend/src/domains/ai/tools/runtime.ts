@@ -26,7 +26,7 @@ export interface AgentContext {
     rawNotes?: boolean;
     waitUntil?: (promise: Promise<unknown>) => void;
     userTexts?: string[];
-    answeredField?: "priority" | "effort";
+    answeredFields?: ("priority" | "effort")[];
     approvalMode?: ApprovalMode;
     nullableOptionals?: boolean;
     seenTaskUpdatedAt?: Map<string, string>;

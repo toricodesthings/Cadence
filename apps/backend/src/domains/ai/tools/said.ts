@@ -32,14 +32,14 @@ function quoted(field: keyof typeof CUES, quote: string | undefined, texts: stri
 export function checkSaid<T extends { priority?: number | null; effort?: number | null }>(
     fields: T,
     said: z.infer<typeof saidSchema>,
-    { userTexts, answeredField }: { userTexts?: string[]; answeredField?: "priority" | "effort" },
+    { userTexts, answeredFields }: { userTexts?: string[]; answeredFields?: ("priority" | "effort")[] },
     imagePriority = false,
 ): { fields: T; effortOrigin?: "manual"; ignored?: string[] } {
     if (!userTexts) return { fields };
     const texts = userTexts.map(fold);
     const out = { ...fields };
     const ignored: string[] = [];
-    const heard = (field: keyof typeof CUES) => quoted(field, said?.[field], texts, answeredField === field);
+    const heard = (field: keyof typeof CUES) => quoted(field, said?.[field], texts, !!answeredFields?.includes(field));
     if (out.priority && !imagePriority && !heard("priority")) {
         delete out.priority;
         ignored.push("priority: not in their words (words from a photo or PDF go in fromImage on create_tasks)");

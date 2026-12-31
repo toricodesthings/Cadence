@@ -11,8 +11,13 @@ import { tasks } from "../../../../../src/db/schema";
 
 let userId: string;
 const ctx = { timezone: "America/New_York", currentDate: "2026-09-23T12:00:00Z", today: "2026-09-23" };
-const run = (userTexts: string[] | undefined, name: string, input: unknown, answeredField?: "priority" | "effort") => {
-    const tools = buildToolRegistry({} as never, userId, { ...ctx, userTexts, answeredField }) as any;
+const run = (
+    userTexts: string[] | undefined,
+    name: string,
+    input: unknown,
+    answeredFields?: ("priority" | "effort")[],
+) => {
+    const tools = buildToolRegistry({} as never, userId, { ...ctx, userTexts, answeredFields }) as any;
     return tools[name].execute(input, { toolCallId: crypto.randomUUID(), messages: [] });
 };
 const row = (id: string) =>
@@ -47,14 +52,14 @@ describe("said check", () => {
             ["what first?", "Essay"],
             "update_tasks",
             { taskIds: [id], patch: { priority: 3, said: { priority: "Essay" } } },
-            "priority",
+            ["priority"],
         );
         expect((await row(id)).priority).toBe(3);
         const result = await run(
             ["what first?", "Essay"],
             "update_tasks",
             { taskIds: [id], patch: { effort: 3, said: { effort: "Essay" } } },
-            "priority",
+            ["priority"],
         );
         expect(result).toMatchObject({ updated: 0 });
         expect((await row(id)).effort).toBeNull();

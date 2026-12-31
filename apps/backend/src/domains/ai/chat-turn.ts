@@ -143,14 +143,14 @@ async function turnSettings(
     try {
         if (body.conversationId) stored = (await lastUserTexts(tx, userId, body.conversationId, 3)) ?? [];
     } catch {}
-    const answeredField = await settleFieldQuestion(tx, userId, settings, incomingText);
+    const answeredFields = await settleFieldQuestion(tx, userId, settings, incomingText);
     const previous = stored.filter((text) => text !== incomingText).slice(-1)[0];
     const userTexts = [...new Set([...stored, incomingText].filter(Boolean))];
     return {
         timezone,
         settings,
         userTexts,
-        answeredField,
+        answeredFields,
         queryText: [previous, incomingText].filter(Boolean).join("\n") || undefined,
     };
 }
@@ -495,13 +495,13 @@ export async function prepareChatTurn(c: AiContext, turn: ChatTurn) {
     });
     reusedContext.catch(() => {});
     let imageCount = 0;
-    const agentReady = settingsReady.then(({ timezone, settings, queryText, userTexts, answeredField }) =>
+    const agentReady = settingsReady.then(({ timezone, settings, queryText, userTexts, answeredFields }) =>
         getAgentInstance(c.env, userId, {
             timezone,
             settings,
             queryText,
             userTexts,
-            answeredField,
+            answeredFields,
             reusedTurnContext: reusedContext,
             requestId,
             diagnostics,

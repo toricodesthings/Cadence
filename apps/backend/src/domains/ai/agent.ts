@@ -95,7 +95,7 @@ export interface AgentBuildOptions {
     nonce: string;
     queryText?: string;
     userTexts?: string[];
-    answeredField?: "priority" | "effort";
+    answeredFields?: ("priority" | "effort")[];
     requestId?: string;
     diagnostics?: RunDiagnostics;
     reusedTurnContext?: Promise<string | undefined>;
@@ -311,7 +311,7 @@ export async function getAgentInstance(
         waitUntil: opts.waitUntil,
         approvalMode: opts.approvalMode,
         userTexts: opts.userTexts,
-        answeredField: opts.answeredField,
+        answeredFields: opts.answeredFields,
         nullableOptionals: !isClaude(modelId),
     };
     const tools = buildToolRegistry(env, userId, agentCtx);
