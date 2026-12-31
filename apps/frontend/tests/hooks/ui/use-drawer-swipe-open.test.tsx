@@ -2,6 +2,7 @@ import { fireEvent, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { useDrawerSwipeOpen } from "../../../app/hooks/ui/use-drawer-swipe-open";
 import { useWorkspaceMenuStore } from "../../../app/stores/workspace-menu-store";
+import { createDrawerStore } from "../../../app/stores/drawer-store";
 
 const at = (clientX: number, clientY = 300) => ({ touches: [{ clientX, clientY }] });
 
@@ -46,6 +47,21 @@ describe("useDrawerSwipeOpen", () => {
         row.remove();
         fireEvent.touchEnd(row);
         expect(useWorkspaceMenuStore.getState()).toMatchObject({ open: true, held: false });
+    });
+
+    it("opens a drawer scoped inside a modal whose scroll lock blocks moves at the document", () => {
+        const store = createDrawerStore("[data-none]");
+        const dialog = document.body.appendChild(document.createElement("div"));
+        dialog.setAttribute("role", "dialog");
+        const lock = (event: Event) => event.preventDefault();
+        document.addEventListener("touchmove", lock, { passive: false });
+        renderHook(() => useDrawerSwipeOpen(true, store, dialog));
+        fireEvent.touchStart(dialog, at(100));
+        fireEvent.touchMove(dialog, at(320));
+        fireEvent.touchEnd(dialog);
+        document.removeEventListener("touchmove", lock);
+        dialog.remove();
+        expect(store.getState()).toMatchObject({ open: true, held: false });
     });
 
     it("leaves other pages to the browser", () => {

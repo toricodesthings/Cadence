@@ -94,12 +94,14 @@ export function useDrawerSwipeOpen(
             store.getState().progress.set(Math.min(1, Math.max(0, dx / drawerWidth())));
         };
 
-        document.addEventListener("touchstart", onStart, { passive: false });
-        document.addEventListener("touchmove", onMove, { passive: false });
+        // Inside a modal, Radix's scroll lock blocks moves at the document, so listen on the scope first.
+        const host = scope ?? document.documentElement;
+        host.addEventListener("touchstart", onStart, { passive: false });
+        host.addEventListener("touchmove", onMove, { passive: false });
         return () => {
             delete root.dataset.swipeOpens;
-            document.removeEventListener("touchstart", onStart);
-            document.removeEventListener("touchmove", onMove);
+            host.removeEventListener("touchstart", onStart);
+            host.removeEventListener("touchmove", onMove);
             finish(0);
         };
     }, [enabled, store, scope]);
