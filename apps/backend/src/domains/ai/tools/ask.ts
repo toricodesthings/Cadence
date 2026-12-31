@@ -40,7 +40,8 @@ export const askTools = (env: Env, userId: string, ctx: AgentContext) => ({
     ask_user: tool({
         description:
             "Asks the user one short question and ends your turn: use it instead of guessing a detail you'd act on (which item, list, day or time). " +
-            "The card shows the question, your options to tap, and a box to type their own answer; their reply is the next message. Don't repeat the question in text.",
+            "The card shows the question, your options to tap, and a box to type their own answer; their reply is the next message. Don't repeat the question in text. " +
+            "Keep the question under 200 characters. To ask several different things, call it once per question in the same step: they show as one card, answered together.",
         inputSchema: z.object({
             question: z.string().min(1).max(200).describe("One plain question."),
             options: z
