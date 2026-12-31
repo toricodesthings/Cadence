@@ -37,4 +37,12 @@ describe("AskCard", () => {
         expect(reply).toHaveBeenCalledOnce();
         expect(reply).toHaveBeenCalledWith("Which one? — COMP3005\nWhen? — Tomorrow");
     });
+
+    it("shows a typed answer again when stepping back to its question", () => {
+        render(<AskCard questions={[which, when]} reply={vi.fn()} />);
+        fireEvent.change(screen.getByLabelText("Your own answer"), { target: { value: "Neither" } });
+        fireEvent.click(screen.getByRole("button", { name: "Next question" }));
+        fireEvent.click(screen.getByRole("button", { name: /Question 1 of 2/ }));
+        expect(screen.getByLabelText<HTMLTextAreaElement>("Your own answer").value).toBe("Neither");
+    });
 });

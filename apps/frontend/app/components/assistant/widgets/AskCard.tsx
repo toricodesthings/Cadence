@@ -10,8 +10,8 @@ export function joinAnswers(questions: AskQuestion[], answers: string[]): string
     return questions.map((q, i) => `${q.question} — ${answers[i]}`).join("\n");
 }
 
-function OwnAnswer({ onSend, last }: { onSend: (text: string) => void; last: boolean }) {
-    const [text, setText] = useState("");
+function OwnAnswer({ onSend, last, initial }: { onSend: (text: string) => void; last: boolean; initial: string }) {
+    const [text, setText] = useState(initial);
     const boxId = useId();
     const send = () => {
         if (!text.trim()) return;
@@ -154,7 +154,12 @@ export function AskCard({ questions, reply }: { questions: AskQuestion[]; reply?
                     </button>
                 ))}
             </div>
-            <OwnAnswer key={step} onSend={answer} last={last} />
+            <OwnAnswer
+                key={step}
+                onSend={answer}
+                last={last}
+                initial={options.some((option) => option.label === answers[step]) ? "" : (answers[step] ?? "")}
+            />
         </div>
     );
 }
