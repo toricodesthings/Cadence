@@ -215,7 +215,7 @@ function boardLayout({
     return (
         <div className="flex h-full min-h-0 flex-col">
             {toolbar}
-            <div className="min-h-0 flex-1">
+            <div className="flex min-h-0 flex-1 flex-col">
                 <BucketedCollectionView
                     view="kanban"
                     fill
