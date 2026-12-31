@@ -9,12 +9,14 @@ function upperFirst(s: string): string {
     return s.length === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+const cut = (text: string) => `${text.trimEnd().replace(/[.,;:!?—–-]+$/, "")}…`;
+
 function clamp(text: string): string {
     const byWords = text.split(" ").slice(0, TITLE_MAX_WORDS).join(" ");
     if (byWords.length <= TITLE_MAX_CHARS) {
-        return byWords.length < text.length ? `${byWords}…` : byWords;
+        return byWords.length < text.length ? cut(byWords) : byWords;
     }
-    return `${byWords.slice(0, TITLE_MAX_CHARS).trimEnd()}…`;
+    return cut(byWords.slice(0, TITLE_MAX_CHARS));
 }
 
 export function deriveFallbackTitle(text: string, hasImages = false): string {

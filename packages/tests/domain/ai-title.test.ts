@@ -49,4 +49,10 @@ describe("normalizeTitle", () => {
         const out = normalizeTitle("This Title Is Way Too Long For A Conversation Header Indeed");
         expect(out.endsWith("…")).toBe(true);
     });
+
+    it("never leaves a sentence's punctuation before the ellipsis", () => {
+        expect(deriveFallbackTitle("I want to plan a dinner. Before doing anything, ask me")).toBe(
+            "I want to plan a dinner…",
+        );
+    });
 });
