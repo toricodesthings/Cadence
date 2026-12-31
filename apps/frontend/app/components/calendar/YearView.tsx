@@ -282,7 +282,7 @@ function PhoneYear({
                             onClick={() => onSelectMonth(month)}
                             aria-label={`${MONTH_NAMES[month]} ${year}`}
                             data-lift
-                            className="surface-card cursor-pointer rounded-2xl p-2 text-left transition-colors"
+                            className="surface-card flex cursor-pointer flex-col rounded-2xl p-2 text-left transition-colors"
                         >
                             <span
                                 className={`mb-1.5 block font-display text-[15px] font-semibold ${isCurrent ? "text-accent-primary" : "text-twilight-text"}`}
