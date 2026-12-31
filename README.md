@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="./apps/frontend/public/logo.png" alt="Cadence logo" width="96" />
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="./apps/frontend/public/cadence-logo-light.svg" />
+    <img src="./apps/frontend/public/cadence-logo.svg" alt="Cadence logo" width="96" />
+  </picture>
 </p>
 
 <h1 align="center">Cadence</h1>

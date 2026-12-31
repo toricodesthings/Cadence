@@ -12,8 +12,8 @@ export const links: Route.LinksFunction = () => [
     { rel: "preload", href: soraLatinHref, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     { rel: "preload", href: outfitLatinHref, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
     { rel: "stylesheet", href: appStylesHref },
-    { rel: "icon", href: "/favicon.ico", sizes: "any" },
-    { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+    { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+    { rel: "apple-touch-icon", href: "/cadence-icon.png" },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {

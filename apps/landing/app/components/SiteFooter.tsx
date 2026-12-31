@@ -1,4 +1,3 @@
-import logoMark from "~/assets/logo.svg";
 import {
     APP_URL,
     CHANGELOG_PATH,
@@ -45,7 +44,7 @@ export function SiteFooter() {
                     <div>
                         <div className="flex items-center gap-3">
                             <img
-                                src={logoMark}
+                                src="/cadence-logo.svg"
                                 alt=""
                                 width={36}
                                 height={36}

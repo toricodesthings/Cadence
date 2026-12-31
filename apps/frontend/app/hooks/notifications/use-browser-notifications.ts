@@ -75,7 +75,7 @@ export function useBrowserNotifications(notifications: AppNotification[]) {
             sendPlatformNotification({
                 title: n.title,
                 body: n.body,
-                icon: "/logo.png",
+                icon: "/cadence-icon.png",
                 route: n.route ?? undefined,
                 tag: due.key,
             }).catch(() => {

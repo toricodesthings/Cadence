@@ -1,4 +1,3 @@
-import logoMark from "~/assets/logo.svg";
 import { SIGN_IN_URL, SIGN_UP_LABEL, SIGN_UP_URL, SITE_NAME } from "~/lib/site";
 
 import { ButtonLink } from "./ButtonLink";
@@ -28,7 +27,7 @@ export function SiteHeader({
                 className="flex min-h-11 items-center gap-3 rounded-xl font-display text-[length:var(--t-lg)] font-semibold tracking-tight transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
             >
                 <img
-                    src={logoMark}
+                    src="/cadence-logo.svg"
                     alt=""
                     width={40}
                     height={40}

@@ -406,7 +406,7 @@ function buildServer(
             title: "Cadence",
             version,
             websiteUrl: app,
-            icons: [{ src: `${app}/icon-512.png`, mimeType: "image/png", sizes: ["512x512"] }],
+            icons: [{ src: `${app}/cadence-icon.png`, mimeType: "image/png", sizes: ["512x512"] }],
         },
         { instructions: instructions(ctx, app, surface), capabilities: { tools: { listChanged: false } } },
     );

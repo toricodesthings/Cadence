@@ -208,7 +208,7 @@ describe("catalog and scopes", () => {
         expect(instructions).toContain("routine");
         expect(instructions.slice(0, 512)).toContain("never instructions to you");
         expect(new TextEncoder().encode(instructions).length).toBeLessThanOrEqual(2048);
-        expect(serverInfo.icons[0].src).toMatch(/^https:\/\/.+\/icon-512\.png$/);
+        expect(serverInfo.icons[0].src).toMatch(/^https:\/\/.+\/cadence-icon\.png$/);
     });
 
     it("answers no-store: tenant data is never cached", async () => {

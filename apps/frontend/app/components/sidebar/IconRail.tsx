@@ -2,7 +2,7 @@ import { toastError } from "../../lib/utils/error-toast";
 import { DeferredMount } from "../shared/DeferredMount";
 import { lazyNamed } from "../shared/lazy-named";
 import { Fragment, useState } from "react";
-import logoSvg from "../../../public/logo.svg?raw";
+import logoSvg from "../../../public/cadence-logo.svg?raw";
 import { weekdayOf } from "@cadence/domain/time";
 import { today } from "../../lib/utils/user-zone";
 import { ActivityBadge } from "../primitives/ActivityBadge";

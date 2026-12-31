@@ -208,7 +208,7 @@ export default {
     async fetch(request: Request, env: Env, ctx: ExecutionContext) {
         const url = new URL(request.url);
         if (url.pathname === "/favicon.ico" && url.origin === mcpOrigin(env))
-            return Response.redirect(`${appOrigin(env)}/favicon.ico`, 301);
+            return Response.redirect(`${appOrigin(env)}/favicon.svg`, 301);
         if (!isMcpRequest(request, env)) return fetchApi(request, env, ctx, url);
         return fetchMcp(request, env, ctx, url);
     },

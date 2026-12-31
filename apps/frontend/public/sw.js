@@ -136,7 +136,7 @@ self.addEventListener("push", (event) => {
         Promise.all([
             self.registration.showNotification(message.title || "Cadence", {
                 body: message.body || "",
-                icon: "/icon-192.png",
+                icon: "/cadence-icon.png",
                 tag: message.tag || undefined,
                 data: { route: sameOriginRoute(message.navigate) ?? data.route ?? "/" },
             }),

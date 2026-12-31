@@ -26,8 +26,9 @@ export const links: LinksFunction = () => [
     ...(RUNTIME_TARGET === "desktop"
         ? []
         : [
+              { rel: "icon" as const, type: "image/svg+xml", href: "/favicon.svg" },
               { rel: "manifest" as const, href: "/manifest.webmanifest" },
-              { rel: "apple-touch-icon" as const, href: "/apple-touch-icon.png" },
+              { rel: "apple-touch-icon" as const, href: "/cadence-icon.png" },
           ]),
 ];
 

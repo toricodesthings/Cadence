@@ -10,19 +10,13 @@
     "theme_color": "#0d0f14",
     "icons": [
         {
-            "src": "/icon-192.png",
-            "sizes": "192x192",
-            "type": "image/png",
-            "purpose": "any"
-        },
-        {
-            "src": "/icon-512.png",
+            "src": "/cadence-icon.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/icon-maskable-512.png",
+            "src": "/cadence-icon.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
@@ -32,17 +26,17 @@
         {
             "name": "Today",
             "url": "/today",
-            "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+            "icons": [{ "src": "/cadence-icon.png", "sizes": "512x512", "type": "image/png" }]
         },
         {
             "name": "Schedule",
             "url": "/schedule",
-            "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+            "icons": [{ "src": "/cadence-icon.png", "sizes": "512x512", "type": "image/png" }]
         },
         {
             "name": "Routines",
             "url": "/routines",
-            "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+            "icons": [{ "src": "/cadence-icon.png", "sizes": "512x512", "type": "image/png" }]
         }
     ]
 }

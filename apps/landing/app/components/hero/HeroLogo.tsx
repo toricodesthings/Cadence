@@ -1,4 +1,4 @@
-import logoSvg from "~/assets/logo.svg?raw";
+import logoSvg from "../../../public/cadence-logo.svg?raw";
 import { StaticSvg } from "~/components/StaticSvg";
 
 const STROKE = /<use href="(#lg-[\w-]+)" stroke="url\([^"]+"[^>]*\/>/g;

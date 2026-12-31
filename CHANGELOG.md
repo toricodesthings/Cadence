@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 Small fixes to typing, saving and the weekly review.
 
+### Changed
+
+- Enlarged the Cadence logo, added a light-mode variant, and unified icon names across web, desktop, and installer.
+
 ### Fixed
 
 - Pressing Enter to accept a Japanese, Chinese or Korean word no longer sends or saves before you finish typing.

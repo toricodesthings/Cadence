@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type Ref, type RefObject } from "react";
-import logoSvg from "../../../../public/logo.svg?raw";
+import logoSvg from "../../../../public/cadence-logo.svg?raw";
 
 const RING_A = "78 16 5 16 46 128";
 const RING_B = "120 40 4 125";

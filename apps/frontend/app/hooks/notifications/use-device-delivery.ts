@@ -168,7 +168,7 @@ export function useDeviceDelivery() {
             await sendPlatformNotification({
                 title: "Cadence test notification",
                 body: "If you can see this, reminders can appear on this device.",
-                icon: "/logo.png",
+                icon: "/cadence-icon.png",
                 route: "/",
             });
             patch({ test: "sent" });
