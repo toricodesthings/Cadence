@@ -13,11 +13,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Many assistant changes in a row now show as one line, "Made 5 changes", that opens to list them.
 - Several questions from the assistant arrive as one card you answer step by step.
 - The assistant's chat box has a shorter placeholder and evenly sized buttons.
+- On phones, Archive for a past conversation is in its ⋮ menu, leaving room for the title.
 
 ### Fixed
 
 - The assistant no longer shows the same question twice, leaving only the last one answerable.
 - Pressing and holding a chat message opens its menu sooner and doesn't cancel on a slight finger move.
+- Escape closes the open conversation list first instead of the whole assistant.
 
 ## [3.2.10] - 2026-12-31
 
