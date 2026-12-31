@@ -15,18 +15,27 @@ import type { Task } from "@cadence/contracts/task";
 export { UNSECTIONED_ID };
 
 export function ManageSectionsButton({ onClick, wide = false }: { onClick: () => void; wide?: boolean }) {
+    if (!wide)
+        return (
+            <Tip label="Sections">
+                <button
+                    type="button"
+                    onClick={onClick}
+                    aria-label="Sections"
+                    className="touch-target surface-control inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-twilight-border/30 text-twilight-text-soft transition-colors hover:text-twilight-text pointer-coarse:rounded-full pointer-coarse:[corner-shape:round]"
+                >
+                    <Columns3 size={18} aria-hidden="true" />
+                </button>
+            </Tip>
+        );
     return (
         <button
             type="button"
             onClick={onClick}
-            className={
-                wide
-                    ? "touch-target flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-twilight-border/60 bg-wash/[0.02] px-4 text-sm font-medium text-twilight-text-soft active:opacity-80"
-                    : "touch-target inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-twilight-border/45 bg-twilight-base/35 px-3.5 text-sm font-medium text-twilight-text-soft transition-colors hover:text-twilight-text"
-            }
+            className="touch-target flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-twilight-border/60 bg-wash/[0.02] px-4 text-sm font-medium text-twilight-text-soft active:opacity-80"
         >
             <Columns3 size={15} aria-hidden="true" />
-            {wide ? "Add or edit sections" : "Sections"}
+            Add or edit sections
         </button>
     );
 }

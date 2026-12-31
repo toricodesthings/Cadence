@@ -12,6 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Search on touch is a full screen with the field at the bottom, recents and a filter.
 - A hard scroll on the phone year view no longer races back through the decades.
 - On phones, opening a page like Events now slides it in smoothly instead of snapping.
+- On phones, a list's Sections button is now a round icon that matches the column tabs.
 
 ## [3.2.9] - 2026-12-31
 
