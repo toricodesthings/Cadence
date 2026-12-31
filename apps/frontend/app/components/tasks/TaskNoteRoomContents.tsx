@@ -72,7 +72,7 @@ type PanelKind = "format" | "insert" | null;
 
 function usePanelInset(phone: boolean, panel: PanelKind) {
     const { inset, last } = useKeyboardInset(phone);
-    const panelHeight = Math.min(Math.max(last.current || 320, 280), Math.round(window.innerHeight / 2));
+    const panelHeight = Math.min(Math.max(last || 320, 280), Math.round(window.innerHeight / 2));
     const phoneInset = panel ? panelHeight : inset;
     return { panelHeight, effectiveInset: phone ? phoneInset : 0 };
 }
@@ -731,6 +731,16 @@ function WordCount({ words }: { words: number }) {
     );
 }
 
+function useSourceMode(state: NoteState["state"]) {
+    const [sourceMode, setSourceMode] = useState(false);
+    const [checked, setChecked] = useState(false);
+    if (state?.loaded && !checked) {
+        setChecked(true);
+        if (!isFaithful(state.body)) setSourceMode(true);
+    }
+    return [sourceMode, setSourceMode] as const;
+}
+
 export function TaskNoteRoomContents({
     taskId,
     taskTitle,
@@ -750,7 +760,7 @@ export function TaskNoteRoomContents({
     const clearScrollTarget = useNoteRoomStore((s) => s.clearScrollTarget);
 
     const [editor, setEditor] = useState<Editor | null>(null);
-    const [sourceMode, setSourceMode] = useState(false);
+    const [sourceMode, setSourceMode] = useSourceMode(state);
     const [findOpen, setFindOpen] = useState(false);
     const [outlineRail, setOutlineRail] = useDeviceFlag(OUTLINE_PREF);
     const [outlineSheet, setOutlineSheet] = useState(false);
@@ -764,18 +774,11 @@ export function TaskNoteRoomContents({
     const [words, setWords] = useState(0);
     const lastPos = useRef<number | null>(null);
     const opener = useRef<HTMLElement | null>(null);
-    const checkedFidelity = useRef(false);
 
     useEffect(() => {
         opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         return () => opener.current?.focus?.();
     }, []);
-
-    useEffect(() => {
-        if (!state?.loaded || checkedFidelity.current) return;
-        checkedFidelity.current = true;
-        if (!isFaithful(state.body)) setSourceMode(true);
-    }, [state?.loaded, state?.body]);
 
     const { panelHeight, effectiveInset } = usePanelInset(phone, panel);
 
@@ -894,7 +897,7 @@ export function TaskNoteRoomContents({
                     if (editor) runNoteCommand(editor, id);
             }
         },
-        [body, editor, sourceMode, title],
+        [body, editor, sourceMode, title, setSourceMode],
     );
     const onRunCommand = useCallback((id: NoteCommandId) => editor && runNoteCommand(editor, id), [editor]);
 

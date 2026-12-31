@@ -469,7 +469,7 @@ export function CaptureInput() {
                             size="sm"
                             disabled={draft.busy}
                             onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => void draft.save(false, true)}
+                            onClick={() => draft.save(false, true)}
                             className="h-9 min-h-9 rounded-full px-4 text-[13px]"
                         >
                             Add as {draft.splitCount} thoughts

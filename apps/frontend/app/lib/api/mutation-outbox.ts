@@ -9,7 +9,7 @@ import {
     walTargetIds,
     type WalEntry,
 } from "./offline-wal";
-import { replayWal, retryAndReplay } from "./mutation-executor";
+import { replayWal, retryFailedChanges } from "./mutation-executor";
 import { invalidateWorkspaceCaches } from "./workspace-cache";
 
 export function useWalEntries() {
@@ -26,7 +26,7 @@ export function useMutationOutbox() {
         failed: entries.filter((e) => e.status === "failed"),
         total: entries.length,
         retryFailed: () => {
-            void retryAndReplay(queryClient);
+            void retryFailedChanges(queryClient);
         },
         retry: async (entry: WalEntry) => {
             await updateWalEntry(entry.id, { status: "pending" });

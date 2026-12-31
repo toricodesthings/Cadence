@@ -91,7 +91,7 @@ export function ConversationList({
                     </button>
                 ) : active.length === 0 && archived.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-14 text-center">
-                        <div className="mb-4 flex h-12 w-12 min-w-12 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary ring-1 ring-accent-primary/25 glow-accent">
+                        <div className="mb-4 flex h-12 w-12 min-w-12 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary glow-accent">
                             <AssistantSigil size={28} />
                         </div>
                         <p className="text-sm font-medium text-twilight-text">No conversations yet</p>

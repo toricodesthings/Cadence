@@ -1,3 +1,4 @@
+import { useMinuteClock } from "../ui/use-realtime-clock";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useStickToBottom } from "use-stick-to-bottom";
 import { CHAT_IMAGE_LIMITS } from "@cadence/contracts/constants";
@@ -17,7 +18,7 @@ function initialOf(
     chosen: string | null | undefined,
     user: { name?: string | null; email?: string | null } | undefined,
 ) {
-    return (chosen?.trim() || user?.name || user?.email || "U")[0]!.toUpperCase();
+    return (chosen?.trim() || user?.name || user?.email || "U")[0].toUpperCase();
 }
 
 function useChatNames() {
@@ -46,8 +47,9 @@ export function useAssistantChat({ usageEnabled, open }: { usageEnabled: boolean
     const online = useOnlineStatus();
     const usageQuery = useAiUsage(usageEnabled);
     const { data: usage } = usageQuery;
-    const usageNotice = useMemo(() => describeUsage(usage, Date.now()), [usage]);
-    const imageAllowance = useMemo(() => describeImageAllowance(usage, Date.now()), [usage]);
+    const now = useMinuteClock().getTime();
+    const usageNotice = useMemo(() => describeUsage(usage, now), [usage, now]);
+    const imageAllowance = useMemo(() => describeImageAllowance(usage, now), [usage, now]);
     const perMessage = usage?.images?.perMessage ?? CHAT_IMAGE_LIMITS.perMessage;
     const [input, setInput] = useState("");
     const [inputNotice, setInputNotice] = useState<string | null>(null);

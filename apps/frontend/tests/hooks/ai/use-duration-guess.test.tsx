@@ -6,7 +6,7 @@ import { testQueryClient, withClient } from "../../support/helpers";
 const mocks = vi.hoisted(() => ({
     mode: "full" as string,
     post: vi.fn(),
-    settings: { data: undefined as unknown, write: vi.fn() },
+    settings: { data: undefined, write: vi.fn() },
 }));
 vi.mock("../../../app/hooks/auth/use-api-client", () => ({
     useApiClient: () => ({ api: { ai: { memory: { duration: { $post: mocks.post } } } } }),

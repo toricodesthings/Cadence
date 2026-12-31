@@ -18,7 +18,7 @@ const setup = (onApply = vi.fn()) => {
     return {
         onApply,
         input: screen.getByRole("textbox", { name: "Say a change" }),
-        apply: screen.getByRole("button", { name: /Apply to 2 tasks/ }) as HTMLButtonElement,
+        apply: screen.getByRole<HTMLButtonElement>("button", { name: /Apply to 2 tasks/ }),
     };
 };
 

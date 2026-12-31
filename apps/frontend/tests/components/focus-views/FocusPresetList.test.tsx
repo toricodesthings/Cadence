@@ -5,19 +5,18 @@ import { FocusPresetList, type PresetActions } from "../../../app/components/foc
 import { useFocusViewStore, type SavedFocusView } from "../../../app/stores/focus-view-store";
 import { DEFAULT_DEFINITION, FOCUS_VIEW_PRESETS } from "@cadence/nlp/focus-views";
 
-const view = (over: Partial<SavedFocusView>): SavedFocusView =>
-    ({
-        id: over.name ?? "x",
-        name: "x",
-        isPinned: false,
-        orderIndex: 0,
-        source: "preset",
-        presetKey: null,
-        icon: null,
-        color: null,
-        definition: {} as SavedFocusView["definition"],
-        ...over,
-    }) as SavedFocusView;
+const view = (over: Partial<SavedFocusView>): SavedFocusView => ({
+    id: over.name ?? "x",
+    name: "x",
+    isPinned: false,
+    orderIndex: 0,
+    source: "preset",
+    presetKey: null,
+    icon: null,
+    color: null,
+    definition: {} as SavedFocusView["definition"],
+    ...over,
+});
 
 const views = [
     view({ name: "Quick Wins", presetKey: "quick-wins", orderIndex: 0 }),

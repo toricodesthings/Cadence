@@ -27,7 +27,7 @@ function FocusViewForm({ initial, submitLabel, onSubmit, onDone }: FormProps) {
     const [name, setName] = useState(initial.name);
     const [icon, setIcon] = useState<FocusViewIcon>(initial.icon ?? DEFAULT_ICON);
     const [color, setColor] = useState<FocusViewColor>(initial.color ?? DEFAULT_COLOR);
-    const submit = (e: React.FormEvent) => {
+    const submit = (e: React.SubmitEvent) => {
         e.preventDefault();
         if (!name.trim()) return;
         onSubmit({ name: name.trim(), icon, color });

@@ -49,7 +49,7 @@ describe("AccountTab", () => {
         expect(screen.getByRole("button", { name: /Manage your Mistwood account/i })).toBeTruthy();
 
         const editButtons = screen.getAllByRole("button", { name: "Edit" });
-        fireEvent.click(editButtons[0]!);
+        fireEvent.click(editButtons[0]);
 
         const input = screen.getByPlaceholderText("Your name in Cadence");
         fireEvent.change(input, { target: { value: "Grace" } });

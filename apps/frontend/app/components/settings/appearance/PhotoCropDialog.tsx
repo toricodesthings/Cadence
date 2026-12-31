@@ -1,3 +1,4 @@
+import { useOnChange } from "../../../hooks/core/use-on-change";
 import { useEffect, useRef, useState } from "react";
 import { BusyOverlay } from "../../shared/BusyOverlay";
 import Cropper, { type Area, type MediaSize, type Point, type Size } from "react-easy-crop";
@@ -80,16 +81,20 @@ export function PhotoCropDialog({ kind = "background", file, isUploading, onCanc
     const busy = cropping || isUploading;
     const locked = !source || busy;
 
-    useEffect(() => {
-        if (!file) return;
-        let active = true;
-        let loaded: CropSource | null = null;
-
+    useOnChange(file, () => {
+        setSource(null);
         setFailed(false);
         setZoom(MIN_ZOOM);
         setCrop({ x: 0, y: 0 });
         setArea(null);
         setMedia(null);
+        setError(null);
+    });
+
+    useEffect(() => {
+        if (!file) return;
+        let active = true;
+        let loaded: CropSource | null = null;
 
         loadCropSource(file)
             .then((next) => {
@@ -103,7 +108,6 @@ export function PhotoCropDialog({ kind = "background", file, isUploading, onCanc
 
         return () => {
             active = false;
-            setSource(null);
             if (loaded) releaseCropSource(loaded);
         };
     }, [file]);

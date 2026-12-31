@@ -32,7 +32,7 @@ function EditListForm({ list, onDone }: { list: EditListDialogProps["list"]; onD
     const [color, setColor] = useState(list.colorAccent);
     const [emoji, setEmoji] = useState(list.emoji ?? "");
 
-    const submit = (e: React.FormEvent) => {
+    const submit = (e: React.SubmitEvent) => {
         e.preventDefault();
         const trimmed = name.trim();
         if (trimmed) updateProject.mutate({ id: list.id, name: trimmed, colorAccent: color, emoji: emoji || null });

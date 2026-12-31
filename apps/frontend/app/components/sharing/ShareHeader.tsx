@@ -73,7 +73,7 @@ export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () 
                                 type="button"
                                 onClick={onOpen}
                                 aria-label={`${person.name ?? "Member"}${here ? ", here now" : ""}`}
-                                className="relative inline-flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                                className="relative inline-flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
                             >
                                 <AvatarFace
                                     person={person}
@@ -102,7 +102,7 @@ export function ShareHeader({ project, onOpen }: { project: Project; onOpen: () 
                     type="button"
                     onClick={onOpen}
                     aria-label={`${more} more people`}
-                    className="ml-1 inline-flex min-h-11 cursor-pointer items-center px-1 text-xs text-twilight-text-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+                    className="ml-1 inline-flex min-h-11 cursor-pointer items-center px-1 text-xs text-twilight-text-soft focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
                 >
                     +{more}
                 </button>

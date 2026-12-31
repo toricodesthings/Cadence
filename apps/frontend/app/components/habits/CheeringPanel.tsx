@@ -46,8 +46,7 @@ export function CheeringPanel({
     const doneThisMonth = cells.filter((iso) => iso && done.has(iso)).length;
 
     return (
-        <div
-            role="complementary"
+        <aside
             aria-label="Routine details"
             className="h-full min-w-0 overflow-hidden"
             style={{ "--routine-tone": routineTone(habit.colorAccent) } as CSSProperties}
@@ -119,6 +118,6 @@ export function CheeringPanel({
                     </div>
                 ) : null}
             </DetailPanelLayout>
-        </div>
+        </aside>
     );
 }

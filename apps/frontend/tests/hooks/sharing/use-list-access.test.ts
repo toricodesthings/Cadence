@@ -17,8 +17,8 @@ describe("what a person can do in a list", () => {
 
     it("reads a list it doesn't know, or one cached before sharing, as the person's own", () => {
         expect(accessOf(undefined)).toMatchObject({ role: "owner", canEdit: true, isShared: false });
-        expect(accessOf({} as never)).toMatchObject({ role: "owner", canEdit: true, isShared: false });
-        expect(isOwnList({} as never)).toBe(true);
+        expect(accessOf({})).toMatchObject({ role: "owner", canEdit: true, isShared: false });
+        expect(isOwnList({})).toBe(true);
         expect(isOwnList({ access: "view" })).toBe(false);
     });
 });

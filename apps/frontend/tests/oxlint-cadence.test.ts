@@ -44,6 +44,18 @@ export const A = (on: boolean) => <><button className="outline-none focus-visibl
         valid: [`export const A = () => <div className="z-0"><i className="z-10 layer-floating-ui" /></div>;`, 0],
         invalid: [`export const A = () => <div className="z-50 md:z-[60]" />;`, 2],
     },
+    "enter-composing": {
+        valid: [
+            `export const a = (e: any) => { if (e.nativeEvent.isComposing) return; if (e.key === "Enter") e.go(); };
+export const b = (e: any) => { if (e.key === "Enter" || e.key === " ") e.go(); };`,
+            0,
+        ],
+        invalid: [
+            `export const a = (e: any) => { if (e.key === "Enter") e.go(); };
+export const b = (e: any) => { if (e.key !== "Enter") return; e.go(); };`,
+            2,
+        ],
+    },
 };
 
 let dir: string;

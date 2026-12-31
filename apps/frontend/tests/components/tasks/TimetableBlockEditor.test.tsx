@@ -38,7 +38,7 @@ describe("TimetableBlockEditor", () => {
 
     it("reads an existing UNTIL back as the series end day", () => {
         setup({ recurrenceRule: "FREQ=WEEKLY;BYDAY=TU;UNTIL=20261215" });
-        expect((screen.getByLabelText("Series end date") as HTMLInputElement).value).toBe("2026-12-15");
+        expect(screen.getByLabelText<HTMLInputElement>("Series end date").value).toBe("2026-12-15");
     });
 
     it("moves the series start to a day and keeps its local time across DST", () => {

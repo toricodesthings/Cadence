@@ -1,3 +1,4 @@
+import { toastError } from "../../lib/utils/error-toast";
 import { DeferredMount } from "../shared/DeferredMount";
 import { lazyNamed } from "../shared/lazy-named";
 import { Fragment, useState } from "react";
@@ -28,7 +29,6 @@ import { Link, useLocation, useNavigate } from "react-router";
 
 import * as DropdownMenu from "../primitives/DropdownMenu";
 import { Tip } from "../primitives";
-import { toast } from "sonner";
 import { useWorkspaceSync } from "../../hooks/core/use-workspace-sync";
 import { useRoutineDueCount } from "../../hooks/habits/use-routine-due-count";
 import { NotificationPreview } from "../notifications/NotificationPreview";
@@ -197,7 +197,7 @@ function ProfileMenu({
                 side="right"
                 sideOffset={12}
                 align="end"
-                className="w-[300px] bg-twilight-surface/95 backdrop-blur-xl border border-twilight-border rounded-2xl shadow-2xl p-2 z-50 text-twilight-text data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in data-[state=closed]:fade-out data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-left-2 data-[state=closed]:slide-out-to-left-2 duration-300"
+                className="w-[300px] bg-twilight-surface/95 backdrop-blur-xl border border-twilight-border rounded-2xl shadow-2xl p-2 layer-floating-ui text-twilight-text data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in data-[state=closed]:fade-out data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:slide-in-from-left-2 data-[state=closed]:slide-out-to-left-2 duration-300"
             >
                 <div className="flex flex-col items-center justify-center p-4 pb-3">
                     <div className="w-20 h-20 rounded-full bg-accent-primary/10 ring-1 ring-twilight-border mb-3 overflow-hidden flex items-center justify-center">
@@ -253,7 +253,7 @@ function ProfileMenu({
                     <DropdownMenu.Item
                         onSelect={() => {
                             void onSignOut().catch((error: unknown) => {
-                                toast.error(error instanceof Error ? error.message : "Couldn’t sign out right now.");
+                                toastError(error, "Couldn’t sign out right now.");
                             });
                         }}
                         variant="danger"
@@ -285,7 +285,7 @@ function assistantButton({
                 aria-pressed={panelOpen}
                 className={`btn-icon press relative cursor-pointer rounded-2xl border transition-[background-color,border-color,color,box-shadow] duration-200 ${
                     panelOpen
-                        ? "accent-fill border-transparent text-[var(--primary-foreground)]"
+                        ? "accent-fill border-transparent"
                         : "border-accent-primary/20 bg-accent-primary/10 text-accent-primary hover:border-accent-primary/35 hover:bg-accent-primary/15"
                 }`}
             >
@@ -330,12 +330,11 @@ export function IconRail({
     const routineDueCount = useRoutineDueCount();
 
     return (
-        <div
+        <nav
             className={cn(
                 "icon-rail flex h-full w-[60px] flex-col items-center gap-1 border-r border-twilight-border py-3 shrink-0 overflow-y-auto scrollbar-hide [&>*]:shrink-0",
                 className,
             )}
-            role="navigation"
             aria-label="Icon navigation rail"
         >
             <RailLogo />
@@ -443,7 +442,7 @@ export function IconRail({
                 onSignOut={signOut}
             />
             {signOutDialog}
-        </div>
+        </nav>
     );
 }
 

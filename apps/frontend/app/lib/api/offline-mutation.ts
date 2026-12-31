@@ -7,7 +7,7 @@ import { isSessionHeld } from "./client";
 const lastWriteById = new Map<string, Promise<unknown>>();
 
 function afterPreviousWrites<T>(ids: string[], write: () => Promise<T>): Promise<T> {
-    const previous = Promise.all(ids.map((id) => lastWriteById.get(id)?.catch(() => undefined)));
+    const previous = Promise.all(ids.flatMap((id) => lastWriteById.get(id)?.catch(() => undefined) ?? []));
     const next = previous.then(write);
     for (const id of ids) lastWriteById.set(id, next);
     void next

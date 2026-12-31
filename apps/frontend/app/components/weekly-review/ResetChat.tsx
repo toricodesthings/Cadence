@@ -86,9 +86,8 @@ export function ResetChat() {
     );
 
     return (
-        <div
+        <section
             className="surface-card flex h-[max(24rem,calc(100dvh-16rem))] flex-col overflow-hidden rounded-3xl"
-            role="region"
             aria-label={`${assistantName}, Weekly Reset chat`}
         >
             <div className="sr-only" role="status" aria-live="polite">
@@ -96,6 +95,6 @@ export function ResetChat() {
             </div>
             <AssistantThread {...threadProps} empty={greeting} />
             <AssistantComposer {...composerProps} isMobile={isCompact} onCommand={runSlashCommand} />
-        </div>
+        </section>
     );
 }

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useOnChange } from "../hooks/core/use-on-change";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { QuickAddSurface, type QuickAddTab } from "../components/quick-add/QuickAddSurface";
@@ -21,9 +22,7 @@ export default function DesktopQuickCaptureRoute() {
     const [initialTab, setInitialTab] = useState<QuickAddTab>(normalizeQuickAddTab(searchParams.get("tab")));
     const { authReady, isAuthenticated, status } = useAuthState();
 
-    useEffect(() => {
-        setInitialTab(normalizeQuickAddTab(searchParams.get("tab")));
-    }, [searchParams]);
+    useOnChange(searchParams, () => setInitialTab(normalizeQuickAddTab(searchParams.get("tab"))));
 
     useEffect(() => {
         if (!IS_DESKTOP_RUNTIME) {
@@ -45,14 +44,6 @@ export default function DesktopQuickCaptureRoute() {
         };
     }, []);
 
-    const shellTitle = useMemo(() => {
-        if (!isAuthenticated) {
-            return "Sign in required";
-        }
-
-        return "Quick Capture";
-    }, [isAuthenticated]);
-
     if (!authReady || status === "bootstrapping" || status === "refreshing") {
         return <Loading />;
     }
@@ -62,7 +53,7 @@ export default function DesktopQuickCaptureRoute() {
             <main className="flex min-h-screen items-center justify-center bg-twilight px-6 py-10 text-twilight-text">
                 <div className="w-full max-w-md rounded-[2rem] border border-twilight-border bg-twilight-surface/80 p-8 shadow-[0_24px_72px_rgba(0,0,0,0.4)] backdrop-blur-xl">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-twilight-text-muted">
-                        {shellTitle}
+                        Sign in required
                     </p>
                     <h1 className="mt-4 font-display text-3xl text-twilight-text">Cadence needs your main session</h1>
                     <p className="mt-3 text-sm leading-6 text-twilight-text-soft">

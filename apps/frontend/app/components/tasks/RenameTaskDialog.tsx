@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useOnChange } from "../../hooks/core/use-on-change";
+import { useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../primitives/Dialog";
 import { Button } from "../primitives/Button";
 import { useUpdateTask } from "../../hooks/tasks/use-update-task";
@@ -13,27 +14,19 @@ export function RenameTaskDialog({ taskId, currentName, onClose }: RenameTaskDia
     const [name, setName] = useState(currentName);
     const inputRef = useRef<HTMLInputElement>(null);
     const updateTask = useUpdateTask();
-    const renamedId = useRef(taskId);
-    if (taskId) renamedId.current = taskId;
+    const [renamedId, setRenamedId] = useState(taskId);
+    if (taskId && taskId !== renamedId) setRenamedId(taskId);
 
     // Opened from a menu that is gone by now, so focus is handed back to the task's row.
     const focusRow = (event: Event) => {
-        const row = document.querySelector<HTMLElement>(`[data-focus-id="${renamedId.current}"] [aria-label^="Open "]`);
+        const row = document.querySelector<HTMLElement>(`[data-focus-id="${renamedId}"] [aria-label^="Open "]`);
         if (!row) return;
         event.preventDefault();
         row.focus();
     };
 
     // Every opening starts from the stored title, not from an abandoned edit.
-    useEffect(() => {
-        setName(currentName);
-    }, [currentName, taskId]);
-
-    useEffect(() => {
-        if (taskId) {
-            requestAnimationFrame(() => inputRef.current?.select());
-        }
-    }, [taskId]);
+    useOnChange(`${taskId}:${currentName}`, () => setName(currentName));
 
     const handleSubmit = () => {
         const trimmed = name.trim();
@@ -51,7 +44,14 @@ export function RenameTaskDialog({ taskId, currentName, onClose }: RenameTaskDia
                 if (!open) onClose();
             }}
         >
-            <DialogContent size="md" onCloseAutoFocus={focusRow}>
+            <DialogContent
+                size="md"
+                onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    inputRef.current?.select();
+                }}
+                onCloseAutoFocus={focusRow}
+            >
                 <DialogHeader>
                     <DialogTitle>Rename Task</DialogTitle>
                 </DialogHeader>
@@ -61,6 +61,7 @@ export function RenameTaskDialog({ taskId, currentName, onClose }: RenameTaskDia
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing) return;
                         if (e.key === "Enter") handleSubmit();
                         if (e.key === "Escape") onClose();
                     }}

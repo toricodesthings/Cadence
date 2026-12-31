@@ -96,7 +96,7 @@ describe("Background photo confirmation", () => {
         await screen.findByAltText("Preview of your background crop");
         fireEvent.change(screen.getByLabelText("Zoom"), { target: { value: "200" } });
         await waitFor(() =>
-            expect((screen.getByRole("button", { name: "Set background" }) as HTMLButtonElement).disabled).toBe(false),
+            expect(screen.getByRole<HTMLButtonElement>("button", { name: "Set background" }).disabled).toBe(false),
         );
         fireEvent.click(screen.getByRole("button", { name: "Set background" }));
         await waitFor(() => expect(mocks.upload).toHaveBeenCalledOnce());
@@ -110,7 +110,7 @@ describe("Background photo confirmation", () => {
         pick();
         await screen.findByAltText("Preview of your background crop");
         await waitFor(() =>
-            expect((screen.getByRole("button", { name: "Set background" }) as HTMLButtonElement).disabled).toBe(false),
+            expect(screen.getByRole<HTMLButtonElement>("button", { name: "Set background" }).disabled).toBe(false),
         );
         fireEvent.click(screen.getByRole("button", { name: "Set background" }));
         expect((await screen.findByRole("alert")).textContent).toBe("Upload limit reached");

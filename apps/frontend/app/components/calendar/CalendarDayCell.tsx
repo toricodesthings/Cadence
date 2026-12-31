@@ -1,3 +1,4 @@
+import { Tip } from "../primitives/Tooltip";
 import { MorePopover } from "./MorePopover";
 import { useDroppable } from "@dnd-kit/core";
 import { CalendarTaskChip } from "./CalendarTaskChip";
@@ -126,16 +127,22 @@ function DayMarkers({
     return (
         <span className="flex items-center gap-1.5">
             {hasHoliday && (
-                <span
-                    title="Holiday"
-                    className="h-2 w-2 shrink-0 rounded-full bg-solstice shadow-[0_0_8px_rgba(217,106,59,0.45)]"
-                />
+                <Tip label="Holiday">
+                    <span
+                        role="img"
+                        aria-label="Holiday"
+                        className="h-2 w-2 shrink-0 rounded-full bg-solstice shadow-[0_0_8px_rgba(217,106,59,0.45)]"
+                    />
+                </Tip>
             )}
             {hasBirthday && (
-                <span
-                    title="Birthday"
-                    className="h-2 w-2 shrink-0 rounded-full bg-violet shadow-[0_0_8px_rgba(155,114,207,0.45)]"
-                />
+                <Tip label="Birthday">
+                    <span
+                        role="img"
+                        aria-label="Birthday"
+                        className="h-2 w-2 shrink-0 rounded-full bg-violet shadow-[0_0_8px_rgba(155,114,207,0.45)]"
+                    />
+                </Tip>
             )}
             {hasPersonalEvent ? <FullEventMark count={personalEventCount} /> : null}
         </span>
@@ -145,19 +152,25 @@ function DayMarkers({
 function FullEventMark({ count }: { count: number }) {
     if (count > 1) {
         return (
-            <span
-                title={`${count} personal events`}
-                className="inline-flex min-w-5 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/12 px-1.5 py-0.5 text-[10px] font-semibold text-accent-nav-schedule"
-            >
-                {count}
-            </span>
+            <Tip label={`${count} personal events`}>
+                <span
+                    role="img"
+                    aria-label={`${count} personal events`}
+                    className="inline-flex min-w-5 items-center justify-center rounded-full border border-accent-nav-schedule/20 bg-accent-nav-schedule/12 px-1.5 py-0.5 text-[10px] font-semibold text-accent-nav-schedule"
+                >
+                    {count}
+                </span>
+            </Tip>
         );
     }
     return (
-        <span
-            title="Personal event"
-            className="h-2 w-2 shrink-0 rounded-full bg-accent-nav-schedule shadow-[0_0_8px_color-mix(in_srgb,var(--accent-nav-schedule)_45%,transparent)]"
-        />
+        <Tip label="Personal event">
+            <span
+                role="img"
+                aria-label="Personal event"
+                className="h-2 w-2 shrink-0 rounded-full bg-accent-nav-schedule shadow-[0_0_8px_color-mix(in_srgb,var(--accent-nav-schedule)_45%,transparent)]"
+            />
+        </Tip>
     );
 }
 

@@ -1,3 +1,5 @@
+import { toastError } from "../../lib/utils/error-toast";
+import { useOnChange } from "../../hooks/core/use-on-change";
 import { useDraft } from "../../hooks/ui/use-draft";
 import { TaskMetadata } from "./TaskMetadata";
 import { takerLabel } from "./TaskMenuItems";
@@ -122,7 +124,7 @@ export function TaskEditor({ taskId, onClose, detailMode, onDetailModeChange }: 
     }, [task, onClose]);
 
     return (
-        <div className="h-full min-w-0 overflow-hidden" role="complementary" aria-label="Task details">
+        <aside className="h-full min-w-0 overflow-hidden" aria-label="Task details">
             {task && !canEdit ? (
                 <TaskViewPanel
                     key={task.id}
@@ -141,23 +143,30 @@ export function TaskEditor({ taskId, onClose, detailMode, onDetailModeChange }: 
             ) : (
                 <DetailPanelSkeleton kind="task" />
             )}
-        </div>
+        </aside>
     );
 }
 
 type TaskEditorBodyProps = Omit<TaskEditorProps, "taskId"> & { task: Task };
+
+function useActivePanel(taskId: string) {
+    const stepsAsked = useTaskDetailIntentStore((state) => state.addStepsFor === taskId);
+    const [activePanel, setActivePanel] = useState<"app" | "notes" | "subtasks" | "details">(
+        stepsAsked ? "subtasks" : "notes",
+    );
+    useOnChange(stepsAsked, () => {
+        if (stepsAsked) setActivePanel("subtasks");
+    });
+    return { stepsAsked, activePanel, setActivePanel };
+}
 
 function TaskEditorBody({ task, onClose, detailMode = "peek", onDetailModeChange }: TaskEditorBodyProps) {
     const taskId = task.id;
     const { isWide } = useShellMode();
     const updateTask = useUpdateTask();
     const archiveTask = useArchiveTask();
-    const [activePanel, setActivePanel] = useState<"app" | "notes" | "subtasks" | "details">("notes");
-    const stepsAsked = useTaskDetailIntentStore((state) => state.addStepsFor === task.id);
+    const { stepsAsked, activePanel, setActivePanel } = useActivePanel(task.id);
     const consumeStepsAsk = useTaskDetailIntentStore((state) => state.consume);
-    useEffect(() => {
-        if (stepsAsked) setActivePanel("subtasks");
-    }, [stepsAsked]);
     const titleTextareaRef = useRef<HTMLTextAreaElement>(null);
     const { data: subtasks = [] } = useSubtasks(taskId);
 
@@ -629,7 +638,10 @@ function StatusGroup({ task, onClose }: StatusGroupProps) {
                         }
                         onChange={(kind) => {
                             if (kind === "routine") {
-                                void convertRepeat.taskToRoutine(task).then(onClose);
+                                void convertRepeat
+                                    .taskToRoutine(task)
+                                    .then(onClose)
+                                    .catch((error: unknown) => toastError(error, "Couldn’t convert this task"));
                                 return;
                             }
                             updateTask.mutate({

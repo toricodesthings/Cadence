@@ -145,7 +145,7 @@ describe("FitDayPreview", () => {
     it("is disabled offline, and Cancel writes nothing", () => {
         m.online = false;
         const { onDone } = setup();
-        expect((screen.getByRole("button", { name: "Place 2" }) as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "Place 2" }).disabled).toBe(true);
         expect(screen.getByText("Needs a connection")).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
         expect(onDone).toHaveBeenCalledWith(false);

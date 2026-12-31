@@ -1,5 +1,5 @@
 import { TaskMetadata } from "./TaskMetadata";
-import { useEffect, useState, Suspense, type ElementType } from "react";
+import { useState, Suspense, type ElementType } from "react";
 import {
     Calendar,
     CalendarRange,
@@ -208,8 +208,20 @@ type TaskViewPanelProps = {
     onDetailModeChange?: (mode: "peek" | "focus") => void;
 };
 
-export function TaskViewPanel({ task, onClose, detailMode = "peek", onDetailModeChange }: TaskViewPanelProps) {
+function useOpenPane(hasNote: boolean) {
     const [open, setOpen] = useState<"notes" | "subtasks" | null>(null);
+    const [autoOpened, setAutoOpened] = useState(false);
+    const [noteMounted, setNoteMounted] = useState(false);
+    if (hasNote && !autoOpened) {
+        setAutoOpened(true);
+        setOpen((current) => current ?? "notes");
+    }
+    if (open === "notes" && !noteMounted) setNoteMounted(true);
+    const toggle = (pane: "notes" | "subtasks") => () => setOpen((current) => (current === pane ? null : pane));
+    return { open, toggle, noteMounted };
+}
+
+export function TaskViewPanel({ task, onClose, detailMode = "peek", onDetailModeChange }: TaskViewPanelProps) {
     const facts = useFacts(task);
     const { data: subtasks = [] } = useSubtasks(task.id);
     const { state: noteState } = useTaskNote(task.id);
@@ -218,18 +230,7 @@ export function TaskViewPanel({ task, onClose, detailMode = "peek", onDetailMode
     const words = (noteState?.body ?? "").trim().split(/\s+/).filter(Boolean).length;
     const subtaskSummary = subtaskSummaryOf(subtasks);
     const noteSummary = noteSummaryOf(words);
-    const [autoOpened, setAutoOpened] = useState<string | null>(null);
-    const [noteMounted, setNoteMounted] = useState(false);
-    useEffect(() => {
-        if (words > 0 && autoOpened !== task.id) {
-            setAutoOpened(task.id);
-            setOpen((current) => current ?? "notes");
-        }
-    }, [words, autoOpened, task.id]);
-    useEffect(() => {
-        if (open === "notes") setNoteMounted(true);
-    }, [open]);
-    const toggle = (pane: "notes" | "subtasks") => () => setOpen((current) => (current === pane ? null : pane));
+    const { open, toggle, noteMounted } = useOpenPane(words > 0);
 
     return (
         <DetailPanelLayout

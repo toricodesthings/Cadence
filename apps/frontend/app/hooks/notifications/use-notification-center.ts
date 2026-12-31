@@ -1,3 +1,4 @@
+import { useThisYear } from "../../lib/utils/user-zone";
 import { useMemo, useCallback, useSyncExternalStore, useEffect, useContext } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type { NotificationState, UpsertNotificationState } from "@cadence/contracts/notification";
@@ -49,9 +50,7 @@ function readPersistedState(): PersistedNotificationState {
         return {
             dismissedIds: Array.isArray(parsed.dismissedIds) ? parsed.dismissedIds : [],
             readIds: Array.isArray(parsed.readIds) ? parsed.readIds : [],
-            deferredUntilEntries: Array.isArray(parsed.deferredUntilEntries)
-                ? (parsed.deferredUntilEntries as Array<[string, string]>)
-                : [],
+            deferredUntilEntries: Array.isArray(parsed.deferredUntilEntries) ? parsed.deferredUntilEntries : [],
         };
     } catch {
         return { dismissedIds: [], readIds: [], deferredUntilEntries: [] };
@@ -183,7 +182,7 @@ export function useNotificationCenter() {
     const notif = settings?.notifications;
     const prefs = useMemo(() => ({ ...SETTINGS_DEFAULTS.notifications, ...notif }), [notif]);
     const bundleMissedHabits = notif?.bundleMissedRoutinePrompts !== false;
-    const { enabled: eventsEnabled, items: eventItems } = usePersonalEvents(new Date().getFullYear());
+    const { enabled: eventsEnabled, items: eventItems } = usePersonalEvents(useThisYear());
     const notifiedEvents = useMemo(() => (eventsEnabled ? eventItems : []), [eventsEnabled, eventItems]);
 
     const revealed = useContext(StartupReadyContext);

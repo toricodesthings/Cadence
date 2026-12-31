@@ -1,17 +1,14 @@
 import { useEffect, useState } from "react";
 
 export function useObjectUrl(blob: Blob | null | undefined): string | null {
-    const [url, setUrl] = useState<string | null>(null);
+    const [made, setMade] = useState<{ blob: Blob; url: string } | null>(null);
 
     useEffect(() => {
-        if (!blob) {
-            setUrl(null);
-            return;
-        }
-        const objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
-        return () => URL.revokeObjectURL(objectUrl);
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        setMade({ blob, url });
+        return () => URL.revokeObjectURL(url);
     }, [blob]);
 
-    return url;
+    return made && made.blob === blob ? made.url : null;
 }

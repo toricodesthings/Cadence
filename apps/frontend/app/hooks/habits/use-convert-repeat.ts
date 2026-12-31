@@ -1,3 +1,4 @@
+import { unwrapResponse } from "../../lib/api/helpers";
 import { cachedNextOrderIndex } from "../../lib/utils/order-index";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -46,15 +47,20 @@ export function useConvertRepeat() {
     const createHabit = useCreateHabit();
 
     const setTaskState = async (id: string, state: "ACTIVE" | "ARCHIVED") => {
-        await client.api.tasks[":id"].$patch({ param: { id }, json: { state } });
+        await unwrapResponse(await client.api.tasks[":id"].$patch({ param: { id }, json: { state } }));
     };
     const setHabitArchived = async (id: string, archived: boolean) => {
-        await client.api.habits[":id"].$patch({ param: { id }, json: { archived } });
+        await unwrapResponse(await client.api.habits[":id"].$patch({ param: { id }, json: { archived } }));
     };
     const settle = () => {
-        taskCache.invalidate(queryClient);
-        habitCache.invalidate(queryClient);
+        void taskCache.invalidate(queryClient);
+        void habitCache.invalidate(queryClient);
     };
+
+    const undo = (restore: () => Promise<void>) =>
+        void restore()
+            .catch((error: unknown) => toastError(error, "Couldn’t undo that"))
+            .finally(settle);
 
     const taskToRoutine = async (task: Task) => {
         if (!task.recurrenceRule) return;
@@ -72,17 +78,17 @@ export function useConvertRepeat() {
             linkedAppId: app.id,
             linkedUrl: app.url,
         });
-        await setTaskState(taskId, "ARCHIVED");
-        settle();
+        await setTaskState(taskId, "ARCHIVED").finally(settle);
         toast.success("Now a routine", {
             description: "Missed days let go instead of carrying over.",
             action: {
                 label: "Undo",
-                onClick: async () => {
-                    await setTaskState(taskId, "ACTIVE");
-                    if (habit?.id) await client.api.habits[":id"].$delete({ param: { id: habit.id } });
-                    settle();
-                },
+                onClick: () =>
+                    undo(async () => {
+                        await setTaskState(taskId, "ACTIVE");
+                        if (habit?.id)
+                            await unwrapResponse(await client.api.habits[":id"].$delete({ param: { id: habit.id } }));
+                    }),
             },
         });
     };
@@ -112,17 +118,16 @@ export function useConvertRepeat() {
             linkedUrl: app.url,
             ...timing,
         });
-        await setHabitArchived(habit.id, true);
-        settle();
+        await setHabitArchived(habit.id, true).finally(settle);
         toast.success(kind === "fixed" ? "Now fixed" : "Now a task", {
             description: kind === "fixed" ? "It holds its time, no check-off." : "Missed days carry over until done.",
             action: {
                 label: "Undo",
-                onClick: async () => {
-                    await setHabitArchived(habit.id, false);
-                    if (task?.id) await setTaskState(task.id, "ARCHIVED");
-                    settle();
-                },
+                onClick: () =>
+                    undo(async () => {
+                        await setHabitArchived(habit.id, false);
+                        if (task?.id) await setTaskState(task.id, "ARCHIVED");
+                    }),
             },
         });
     };

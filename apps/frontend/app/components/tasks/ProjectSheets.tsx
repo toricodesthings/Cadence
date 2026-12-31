@@ -225,7 +225,7 @@ export function ProjectSectionsSheet({
                             onChange={(e) => setNewName(e.target.value)}
                             placeholder="New section name"
                             aria-label="New section name"
-                            className="min-h-12 min-w-0 flex-1 rounded-2xl border border-twilight-border bg-twilight-surface/40 px-4 text-base text-twilight-text placeholder:text-twilight-text-muted/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-primary"
+                            className="min-h-12 min-w-0 flex-1 rounded-2xl border border-twilight-border bg-twilight-surface/40 px-4 text-base text-twilight-text placeholder:text-twilight-text-muted/80 focus-visible:outline-2 focus-visible:outline-accent-primary"
                         />
                         <Button type="submit" disabled={!newName.trim()} className="min-h-12 shrink-0 rounded-2xl px-5">
                             Add

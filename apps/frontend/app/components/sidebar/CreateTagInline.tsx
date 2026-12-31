@@ -20,8 +20,7 @@ export function CreateTagInline({ onCreated, onCancel }: CreateTagInlineProps) {
     const handleSubmit = async () => {
         const trimmed = name.trim();
         if (trimmed) {
-            await createTag.mutateAsync({ name: trimmed, color: selectedColor });
-            onCreated();
+            await createTag.mutateAsync({ name: trimmed, color: selectedColor }).then(onCreated, () => undefined);
         } else {
             onCancel();
         }
@@ -35,7 +34,8 @@ export function CreateTagInline({ onCreated, onCancel }: CreateTagInlineProps) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     onKeyDown={(e) => {
-                        if (e.key === "Enter") handleSubmit();
+                        if (e.nativeEvent.isComposing) return;
+                        if (e.key === "Enter") void handleSubmit();
                         if (e.key === "Escape") onCancel();
                     }}
                     placeholder="Tag name"

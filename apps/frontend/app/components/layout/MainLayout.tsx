@@ -1,3 +1,4 @@
+import { useOnChange } from "../../hooks/core/use-on-change";
 import { useShallow } from "zustand/react/shallow";
 import { lazyDialog, lazyNamed, lazyWarm } from "../shared/lazy-named";
 import { Button } from "../primitives/Button";
@@ -267,14 +268,14 @@ function useAssistantHotkey(handleAssistantToggle: () => void, pathname: string)
     }, [handleAssistantToggle, pathname]);
 }
 
-function useFocusViewGate(settings: ReturnType<typeof useSettings>["data"], clearActiveFocusView: () => void) {
-    const nlpEnabled = settings?.tasks?.intelligence?.nlpEnabled;
-    const focusViewsEnabled = settings?.tasks?.intelligence?.focusViewsEnabled;
+function useFocusViewGate(settings: ReturnType<typeof useSettings>["data"]) {
+    const intelligence = settings?.tasks?.intelligence;
+    const off = intelligence?.nlpEnabled === false || intelligence?.focusViewsEnabled === false;
+    const active = useFocusViewStore((state) => state.activeDefinition !== null);
+    const clear = useFocusViewStore((state) => state.clearActiveDefinition);
     useEffect(() => {
-        if (nlpEnabled === false || focusViewsEnabled === false) {
-            clearActiveFocusView();
-        }
-    }, [clearActiveFocusView, focusViewsEnabled, nlpEnabled]);
+        if (off && active) clear();
+    }, [off, active, clear]);
 }
 
 function pageTitleFor(pageTitle: string | undefined, pathname: string) {
@@ -885,7 +886,6 @@ export function MainLayout({
     useOfflineWindow();
     const { data: settings } = useSettings();
     const { view, setView } = useViewMode();
-    const clearActiveFocusView = useFocusViewStore((state) => state.clearActiveDefinition);
     const { selectedTaskIds, clearSelection } = useTaskSelectionStore(
         useShallow((state) => ({ selectedTaskIds: state.selectedTaskIds, clearSelection: state.clearSelection })),
     );
@@ -948,15 +948,12 @@ export function MainLayout({
 
     useThemeSync();
 
-    useFocusViewGate(settings, clearActiveFocusView);
+    useFocusViewGate(settings);
 
-    useEffect(() => {
-        if (useTouchSearch) {
-            setCommandOpen(false);
-        } else {
-            setMobileSearchOpen(false);
-        }
-    }, [useTouchSearch, setCommandOpen, setMobileSearchOpen]);
+    useOnChange(useTouchSearch, () => {
+        setCommandOpen(false);
+        setMobileSearchOpen(false);
+    });
 
     useDesktopShell({
         setCommandOpen,

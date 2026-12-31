@@ -1,3 +1,4 @@
+import { useMinuteClock } from "../ui/use-realtime-clock";
 import { useCallback, useMemo } from "react";
 import { addDays, dayOf, type LocalDate } from "@cadence/domain/time";
 import { dispositionDay, weekRoom } from "@cadence/domain/fit-day";
@@ -25,6 +26,7 @@ export function useWeekRoom() {
     const { timelineStartHour, dayEndHour } = dayHoursOf(settings);
     const shareOf = useLoadShare();
 
+    const now = useMinuteClock();
     const room = useMemo(() => {
         const days = weekRoom(
             tasks.map((t) => ({ ...t, share: shareOf(t) })),
@@ -34,7 +36,7 @@ export function useWeekRoom() {
                 zone,
                 timelineStartHour,
                 dayEndHour,
-                now: new Date().toISOString(),
+                now: now.toISOString(),
             },
         );
         return days.map((d) => {
@@ -50,7 +52,7 @@ export function useWeekRoom() {
             const due = tasks.filter((t) => !t.scheduledStart && t.dueDate === d.day);
             return { ...d, routines, routinesDue: routines.length, blocks, due };
         });
-    }, [tasks, habits, today, zone, timelineStartHour, dayEndHour, shareOf]);
+    }, [tasks, habits, today, now, zone, timelineStartHour, dayEndHour, shareOf]);
 
     const dayFor = useCallback(
         (bucket: "today" | "this_week" | "next_week", minutes: number | null | undefined): LocalDate =>

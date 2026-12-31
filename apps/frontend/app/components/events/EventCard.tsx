@@ -1,5 +1,5 @@
 import { InlineRenameInput } from "../shared/InlineRenameInput";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useEffectEvent } from "react";
 import { Bell, BellOff, LogOut, Trash2, ArrowUpRight, Pencil } from "lucide-react";
 import { Tip } from "../primitives/Tooltip";
 import * as ContextMenu from "../primitives/ContextMenu";
@@ -64,8 +64,7 @@ export function EventCard({
     const isOwner = (item.event.access ?? "owner") === "owner";
     const tinted = Boolean(eventToneColor(item.event.color));
     const cardRef = useRef<HTMLDivElement>(null);
-    const openRef = useRef(onOpen);
-    openRef.current = onOpen;
+    const openEvent = useEffectEvent(() => onOpen(item.event));
     useEffect(() => {
         const node = cardRef.current;
         if (!node) return;
@@ -77,11 +76,11 @@ export function EventCard({
                 )
             )
                 return;
-            openRef.current(item.event);
+            openEvent();
         };
         node.addEventListener("click", onClick);
         return () => node.removeEventListener("click", onClick);
-    }, [item.event]);
+    }, []);
     return (
         <ContextMenu.Root
             onOpenChange={(isOpen) => {

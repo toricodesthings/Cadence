@@ -60,7 +60,7 @@ export function RoutineStepsEditor({
                     maxLength={200}
                     onChange={(event) => setDraft(event.target.value)}
                     onKeyDown={(event) => {
-                        if (event.key !== "Enter") return;
+                        if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
                         event.preventDefault();
                         event.stopPropagation();
                         add();

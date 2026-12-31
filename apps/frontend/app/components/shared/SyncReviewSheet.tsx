@@ -1,3 +1,4 @@
+import { toastError } from "../../lib/utils/error-toast";
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Habit } from "@cadence/contracts/habit";
@@ -39,6 +40,8 @@ function QueuedNoteConflict({ entry, title, onClose }: { entry: WalEntry; title?
     }, [isError, onClose]);
     const setAside = (body: string) =>
         userId ? keepRecoveryCopy(noteJournal, userId, op.taskId, entry.id, body).catch(() => undefined) : undefined;
+    const settle = (choose: () => Promise<void>) => () =>
+        void choose().catch((error: unknown) => toastError(error, "Couldn’t save your choice"));
     if (!latest) return null;
     return (
         <NoteConflictSheet
@@ -47,7 +50,7 @@ function QueuedNoteConflict({ entry, title, onClose }: { entry: WalEntry; title?
             mine={op.payload.body}
             latest={latest.body}
             taskTitle={title}
-            onUseMine={async () => {
+            onUseMine={settle(async () => {
                 await setAside(latest.body);
                 const next = {
                     ...op,
@@ -61,8 +64,8 @@ function QueuedNoteConflict({ entry, title, onClose }: { entry: WalEntry; title?
                 await replaceWalEntryOp(entry.id, next, toRequests(next));
                 onClose();
                 void replayWal(queryClient);
-            }}
-            onUseLatest={async () => {
+            })}
+            onUseLatest={settle(async () => {
                 await setAside(op.payload.body);
                 await removeWalEntry(entry.id);
                 await queryClient.invalidateQueries({ queryKey: queryKeys.notes.detail(op.taskId) });
@@ -70,7 +73,7 @@ function QueuedNoteConflict({ entry, title, onClose }: { entry: WalEntry; title?
                 toast.message("Kept the latest version. Yours is set aside in the note.", {
                     action: { label: "Copy mine", onClick: () => void copyText(op.payload.body) },
                 });
-            }}
+            })}
         />
     );
 }

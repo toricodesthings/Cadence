@@ -342,7 +342,7 @@ export function WeekView({
                     <DayView
                         day={day}
                         hours={hours}
-                        today={day.day === room[0]!.day}
+                        today={day.day === room[0].day}
                         onOpenTask={onOpenTask}
                         onOpenRoutine={onOpenRoutine}
                     />

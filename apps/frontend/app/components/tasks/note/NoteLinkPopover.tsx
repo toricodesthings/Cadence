@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useOnChange } from "../../../hooks/core/use-on-change";
+import { useMemo, useRef, useState } from "react";
 import { getMarkRange, type Editor } from "@tiptap/core";
 import { ExternalLink as OpenIcon, Unlink } from "lucide-react";
 import * as Popover from "../../primitives/Popover";
@@ -42,10 +43,10 @@ export function NoteLinkPopover({
     const urlRef = useRef<HTMLInputElement>(null);
     const virtualRef = useMemo(() => ({ current: { getBoundingClientRect: () => caretRect(editor) } }), [editor]);
 
-    useEffect(() => {
+    useOnChange(initial, () => {
         setLabel(initial.label);
         setHref(initial.href);
-    }, [initial]);
+    });
 
     const close = () => {
         onOpenChange(false);
@@ -84,13 +85,11 @@ export function NoteLinkPopover({
                 className="w-[min(22rem,calc(100vw-1.5rem))] space-y-2 p-3"
                 onOpenAutoFocus={(e) => {
                     e.preventDefault();
-                    (initial.label
-                        ? urlRef.current
-                        : (document.getElementById("note-link-label") as HTMLElement | null)
-                    )?.focus();
+                    (initial.label ? urlRef.current : document.getElementById("note-link-label"))?.focus();
                 }}
                 onCloseAutoFocus={(e) => e.preventDefault()}
                 onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return;
                     if (e.key === "Enter") {
                         e.preventDefault();
                         apply();

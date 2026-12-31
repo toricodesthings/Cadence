@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { useLatest } from "../../../hooks/core/use-latest";
+import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
@@ -83,8 +84,7 @@ export function NoteEditor({
     const remoteTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const settleRemote = useRef<() => void>(() => undefined);
     const editorRef = useRef<Editor | null>(null);
-    const handlers = useRef({ onSave, onFind, onUnfaithful });
-    handlers.current = { onSave, onFind, onUnfaithful };
+    const handlers = useLatest({ onSave, onFind, onUnfaithful });
 
     const [slash, setSlash] = useState<Slash | null>(null);
     const [slashIndex, setSlashIndex] = useState(0);
@@ -92,11 +92,9 @@ export function NoteEditor({
     const slashIndexRef = useRef(0);
     const dismissed = useRef<number | null>(null);
     const [linkOpen, setLinkOpen] = useState(false);
-    const [empty, setEmpty] = useState(false);
 
     const matches = useMemo(() => (slash ? filterSlashCommands(slash.query) : []), [slash]);
-    const matchesRef = useRef<NoteCommand[]>([]);
-    matchesRef.current = matches;
+    const matchesRef = useLatest(matches);
 
     const syncSlash = useCallback((editor: Editor) => {
         const next = detectSlash(editor);
@@ -183,7 +181,7 @@ export function NoteEditor({
             }
             return undefined;
         },
-        [dismissSlash, pickSlash],
+        [dismissSlash, matchesRef, pickSlash],
     );
 
     const shortcutKey = useCallback(
@@ -204,7 +202,7 @@ export function NoteEditor({
             }
             return false;
         },
-        [collab, report],
+        [collab, handlers, report],
     );
 
     const extensions = useMemo(() => {
@@ -257,7 +255,6 @@ export function NoteEditor({
         onUpdate: ({ editor: e, transaction }) => {
             if (transaction.getMeta("remote")) return;
             schedule(e);
-            setEmpty(e.isEmpty);
             syncSlash(e);
         },
         onSelectionUpdate: ({ editor: e }) => syncSlash(e),
@@ -271,11 +268,13 @@ export function NoteEditor({
             onFocusChange?.(false);
         },
     });
-    editorRef.current = editor;
+    useLayoutEffect(() => {
+        editorRef.current = editor;
+    }, [editor]);
+    const empty = useEditorState({ editor, selector: (snapshot) => snapshot.editor?.isEmpty ?? false });
 
     useEffect(() => {
         onEditor?.(editor);
-        if (editor) setEmpty(editor.isEmpty);
         return () => onEditor?.(null);
     }, [editor, onEditor]);
 
@@ -323,7 +322,6 @@ export function NoteEditor({
             }
             if (!isFaithful(body)) return handlers.current.onUnfaithful?.();
             applyRemoteDoc(editor, editor.schema.nodeFromJSON(markdownToDoc(body)));
-            setEmpty(editor.isEmpty);
         };
         const settle = () => {
             clearTimeout(remoteTimer.current);
@@ -350,7 +348,7 @@ export function NoteEditor({
             editor.view.dom.removeEventListener("compositionend", settle);
             detach();
         };
-    }, [editor, collab, session, viewId]);
+    }, [editor, collab, handlers, session, viewId]);
 
     useEffect(() => {
         if (!collab) return;

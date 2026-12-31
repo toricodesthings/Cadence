@@ -42,9 +42,14 @@ export const TagPickerList: React.FC<TagPickerListProps> = ({
     const TAG_COLORS = TAG_PALETTE;
 
     const handleCreate = async (e: React.KeyboardEvent) => {
+        if (e.nativeEvent.isComposing) return;
         if (e.key === "Enter" && newTagName.trim()) {
             const id = newRowId();
-            await createTag.mutateAsync({ id, name: newTagName.trim(), color: selectedColor });
+            const created = await createTag.mutateAsync({ id, name: newTagName.trim(), color: selectedColor }).then(
+                () => true,
+                () => false,
+            );
+            if (!created) return;
             setNewTagName("");
             setSelectedColor("default");
             onAdd(id);

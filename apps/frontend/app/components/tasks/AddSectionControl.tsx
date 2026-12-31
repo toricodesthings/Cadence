@@ -47,6 +47,7 @@ export function AddSectionControl({
                         placeholder="Section name..."
                         className={`${style.input} bg-transparent text-[13px] text-twilight-text border-b border-twilight-border/40 placeholder:text-twilight-text-muted/40`}
                         onKeyDown={(e) => {
+                            if (e.nativeEvent.isComposing) return;
                             if (e.key === "Enter") finish(true);
                             if (e.key === "Escape") finish(false);
                         }}

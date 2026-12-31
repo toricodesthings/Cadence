@@ -89,7 +89,7 @@ describe("offline queue", () => {
     it("holds an edit that needs a list it failed to create", async () => {
         const LIST = "33333333-3333-4333-8333-333333333333";
         fetchMock.mockResolvedValueOnce(status(400));
-        await wal.enqueueWalEntry({ type: "create_project", payload: { id: LIST, name: "New" } as never });
+        await wal.enqueueWalEntry({ type: "create_project", payload: { id: LIST, name: "New" } });
         await wal.enqueueWalEntry({ type: "update_task", id: TASK, payload: { title: "Kept", projectId: LIST } });
 
         await replayWal(testQueryClient());

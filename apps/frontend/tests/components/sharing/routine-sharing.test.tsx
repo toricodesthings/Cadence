@@ -96,7 +96,7 @@ describe("ShareRoutineSheet", () => {
     it("disables the clashing participant way, copies links, and reorders turns", () => {
         const { rerender } = render(<ShareRoutineSheet habit={baseHabit} open onOpenChange={vi.fn()} />);
         expect(screen.getByText("Share this routine")).toBeTruthy();
-        expect((screen.getByRole("radio", { name: /Do it together/i }) as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.getByRole<HTMLButtonElement>("radio", { name: /Do it together/i }).disabled).toBe(true);
         expect(screen.getByText("Next: Sam")).toBeTruthy();
 
         rerender(

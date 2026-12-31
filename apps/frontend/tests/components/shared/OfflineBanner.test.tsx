@@ -6,7 +6,7 @@ import { withClient } from "../../support/helpers";
 import { Provider as TooltipProvider } from "../../../app/components/primitives/Tooltip";
 
 const mocks = vi.hoisted(() => ({
-    retryAndReplay: vi.fn().mockResolvedValue(undefined),
+    retryFailedChanges: vi.fn().mockResolvedValue(undefined),
     removeWalEntry: vi.fn().mockResolvedValue(undefined),
 }));
 let walSnapshot: Array<{
@@ -36,7 +36,10 @@ vi.mock("../../../app/lib/api/offline-wal", () => ({
 vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({ authReady: true, isAuthenticated: true, session: null }),
 }));
-vi.mock("../../../app/lib/api/mutation-executor", () => ({ retryAndReplay: mocks.retryAndReplay, replayWal: vi.fn() }));
+vi.mock("../../../app/lib/api/mutation-executor", () => ({
+    retryFailedChanges: mocks.retryFailedChanges,
+    replayWal: vi.fn(),
+}));
 
 const Client = withClient();
 const renderBanner = () =>
@@ -83,8 +86,8 @@ describe("OfflineBanner", () => {
         expect(screen.getByText("It may have been deleted.")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: "Retry all" }));
-        expect(mocks.retryAndReplay).toHaveBeenCalledTimes(1);
-        expect(mocks.retryAndReplay.mock.calls[0][0]).toBeInstanceOf(QueryClient);
+        expect(mocks.retryFailedChanges).toHaveBeenCalledTimes(1);
+        expect(mocks.retryFailedChanges.mock.calls[0][0]).toBeInstanceOf(QueryClient);
     });
 
     it("discards a failed change only after a second tap", async () => {

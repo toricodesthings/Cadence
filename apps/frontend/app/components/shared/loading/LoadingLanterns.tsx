@@ -97,7 +97,7 @@ export function LoadingLanterns({ plane }: { plane: "far" | "near" }) {
                             ...(l.xp !== undefined ? { "--xp": `${l.xp}%` } : {}),
                             "--dx": driftX(near, l.scale),
                             "--dur": `${l.duration}s`,
-                            "--delay": `${-(l.phase * l.duration).toFixed(2)}s`,
+                            "--delay": `${(-l.phase * l.duration).toFixed(2)}s`,
                             "--pose": l.pose,
                         })}
                     >

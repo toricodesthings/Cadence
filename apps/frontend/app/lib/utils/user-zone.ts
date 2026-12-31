@@ -69,3 +69,5 @@ export function useUserZone(): Zone {
 export function useToday(): LocalDate {
     return useSyncExternalStore(subscribeToday, todayStore.get, todayStore.get);
 }
+
+export const useThisYear = (): number => Number(useToday().slice(0, 4));

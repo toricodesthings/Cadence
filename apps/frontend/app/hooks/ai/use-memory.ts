@@ -160,7 +160,7 @@ export function useSetReportedDuration(taskId: string, completedAt: string | nul
     const client = useApiClient();
     return useReportedMutation<DurationReportView>(queryKeys.ai.duration(taskId, completedAt), async (input) => {
         if (input === null) {
-            unwrapResponse(
+            await unwrapResponse(
                 await client.api.ai.memory.duration.$delete({ json: { taskId, ...(completedAt && { completedAt }) } }),
             );
             return null;
@@ -188,7 +188,7 @@ export function useSetReportedRoutineDuration(habitId: string, day: string, time
     const at = { habitId, day, ...(time && { time }) };
     return useReportedMutation<RoutineDurationView>(queryKeys.ai.routineDuration(habitId, day, time), async (input) => {
         if (input === null) {
-            unwrapResponse(await client.api.ai.memory.duration.routine.$delete({ json: at }));
+            await unwrapResponse(await client.api.ai.memory.duration.routine.$delete({ json: at }));
             return null;
         }
         return unwrapResponse(await client.api.ai.memory.duration.routine.$post({ json: { ...at, ...input } }));

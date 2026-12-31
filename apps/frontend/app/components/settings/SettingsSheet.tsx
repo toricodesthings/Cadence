@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { Info, type LucideIcon } from "lucide-react";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
 import { useUtilityNavigation } from "../../hooks/ui/use-utility-navigation";
@@ -77,11 +77,8 @@ export function SettingsSheet() {
     const user = session?.user;
     const picture = useMyPicture();
     const displayName = shownName(userSettings, user);
-    const lastTab = useRef(settings ?? "menu");
-    useEffect(() => {
-        if (settings) lastTab.current = settings;
-    }, [settings]);
-    const activeTab = settings ?? lastTab.current;
+    const [activeTab, setActiveTab] = useState(settings ?? "menu");
+    if (settings && settings !== activeTab) setActiveTab(settings);
     const category = SETTINGS_CATEGORIES.find((item) => item.id === activeTab);
     const navigateTo = (tab: string) => {
         void flushAllPendingSettingsMutations();

@@ -19,7 +19,7 @@ function Harness({ initial = "", onClear, loading }: { initial?: string; onClear
 describe("SearchField", () => {
     it("is a labelled searchbox that reports what is typed", () => {
         render(<Harness />);
-        const box = screen.getByRole("searchbox", { name: "Search things" }) as HTMLInputElement;
+        const box = screen.getByRole<HTMLInputElement>("searchbox", { name: "Search things" });
         fireEvent.change(box, { target: { value: "milk" } });
         expect(box.value).toBe("milk");
     });
@@ -28,7 +28,7 @@ describe("SearchField", () => {
         const onClear = vi.fn();
         render(<Harness onClear={onClear} />);
         expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
-        const box = screen.getByRole("searchbox") as HTMLInputElement;
+        const box = screen.getByRole<HTMLInputElement>("searchbox");
         fireEvent.change(box, { target: { value: "milk" } });
         fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
         expect(box.value).toBe("");

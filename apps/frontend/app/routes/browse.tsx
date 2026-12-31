@@ -31,7 +31,7 @@ function ProfileCard({ onOpen }: { onOpen: () => void }) {
     const email = session?.user?.email;
     const name = profileName?.split(" ")[0]?.trim() || "there";
     const image = useMyPicture();
-    const initial = (profileName || email || "U")[0]!.toUpperCase();
+    const initial = (profileName || email || "U")[0].toUpperCase();
 
     return (
         <button

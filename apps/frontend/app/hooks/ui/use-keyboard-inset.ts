@@ -1,36 +1,35 @@
-import { useEffect, useRef, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 const KEYBOARD_MIN = 120;
 
-export function useKeyboardInset(active: boolean) {
-    const [inset, setInset] = useState(0);
-    const [visible, setVisible] = useState(0);
-    const last = useRef(0);
+function subscribe(onChange: () => void) {
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", onChange);
+    vv?.addEventListener("scroll", onChange);
+    return () => {
+        vv?.removeEventListener("resize", onChange);
+        vv?.removeEventListener("scroll", onChange);
+    };
+}
+const idle = () => () => undefined;
 
-    useEffect(() => {
-        const vv = window.visualViewport;
-        if (!active || !vv) {
-            setInset(0);
-            setVisible(0);
-            return;
-        }
-        const read = () => {
-            const keys = Math.round(window.innerHeight - vv.height);
-            const up = keys >= KEYBOARD_MIN;
-            const next = up ? Math.max(0, keys - Math.round(vv.offsetTop)) : 0;
-            if (up) last.current = keys;
-            setInset((prev) => (prev === next ? prev : next));
-            const room = up ? Math.round(vv.height) : 0;
-            setVisible((prev) => (prev === room ? prev : room));
-        };
-        read();
-        vv.addEventListener("resize", read);
-        vv.addEventListener("scroll", read);
-        return () => {
-            vv.removeEventListener("resize", read);
-            vv.removeEventListener("scroll", read);
-        };
-    }, [active]);
+function keyboardHeight() {
+    const vv = window.visualViewport;
+    const keys = vv ? Math.round(window.innerHeight - vv.height) : 0;
+    return keys >= KEYBOARD_MIN ? keys : 0;
+}
+const coveredInset = () =>
+    keyboardHeight() ? Math.max(0, keyboardHeight() - Math.round(window.visualViewport!.offsetTop)) : 0;
+const visibleHeight = () => (keyboardHeight() ? Math.round(window.visualViewport!.height) : 0);
+const none = () => 0;
+
+export function useKeyboardInset(active: boolean) {
+    const listen = active ? subscribe : idle;
+    const keys = useSyncExternalStore(listen, active ? keyboardHeight : none, none);
+    const inset = useSyncExternalStore(listen, active ? coveredInset : none, none);
+    const visible = useSyncExternalStore(listen, active ? visibleHeight : none, none);
+    const [last, setLast] = useState(0);
+    if (keys && keys !== last) setLast(keys);
 
     return { inset, last, aboveKeyboard: aboveKeyboardHeight(visible) };
 }

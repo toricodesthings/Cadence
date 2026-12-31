@@ -45,10 +45,10 @@ describe("SegmentedControl", () => {
         const onChange = vi.fn();
         render(<SegmentedControl ariaLabel="Pick" value="1" onChange={onChange} options={OPTIONS} />);
         const [first, second, third] = screen.getAllByRole("radio");
-        expect([first!.tabIndex, second!.tabIndex, third!.tabIndex]).toEqual([0, -1, -1]);
-        fireEvent.keyDown(first!, { key: "ArrowRight" });
+        expect([first.tabIndex, second.tabIndex, third.tabIndex]).toEqual([0, -1, -1]);
+        fireEvent.keyDown(first, { key: "ArrowRight" });
         expect(document.activeElement).toBe(second);
-        fireEvent.keyDown(first!, { key: "ArrowLeft" });
+        fireEvent.keyDown(first, { key: "ArrowLeft" });
         expect(onChange.mock.calls).toEqual([["2"], ["3"]]);
     });
 });

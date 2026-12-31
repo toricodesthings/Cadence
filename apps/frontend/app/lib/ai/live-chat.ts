@@ -8,7 +8,7 @@ let slot: { owner: object; id: string; chat: Chat<UIMessage> } | null = null;
 
 export function liveChat(owner: object, id: string): Chat<UIMessage> {
     if (slot?.owner === owner && slot.id === id) return slot.chat;
-    slot?.chat.stop();
+    void slot?.chat.stop();
     const on = () => liveChatHandlers.current!;
     const chat = new Chat<UIMessage>({
         id,

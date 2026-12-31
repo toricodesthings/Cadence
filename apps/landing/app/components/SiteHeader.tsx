@@ -19,7 +19,7 @@ export function SiteHeader({
         >
             <a
                 href="#main"
-                className="sr-only inline-flex min-h-11 items-center rounded-xl bg-twilight-surface px-4 text-[length:var(--t-sm)] focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
+                className="sr-only rounded-xl bg-twilight-surface text-[length:var(--t-sm)] focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:inline-flex focus:min-h-11 focus:items-center focus:px-4"
             >
                 Skip to content
             </a>

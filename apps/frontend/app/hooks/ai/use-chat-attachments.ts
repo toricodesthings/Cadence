@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useLatest } from "../core/use-latest";
+import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CHAT_FILE_LIMITS, CHAT_IMAGE_MEDIA_TYPE, CHAT_PDF_MEDIA_TYPE, type AiUsage } from "@cadence/contracts/ai";
 import { useApiClient } from "../auth/use-api-client";
@@ -40,11 +41,9 @@ export function useChatAttachments({
 }) {
     const client = useApiClient();
     const queryClient = useQueryClient();
-    const conversationIdRef = useRef(conversationId);
-    conversationIdRef.current = conversationId;
+    const conversationIdRef = useLatest(conversationId);
     const [attachments, setAttachments] = useState<Attachment[]>([]);
-    const attachmentsRef = useRef(attachments);
-    attachmentsRef.current = attachments;
+    const attachmentsRef = useLatest(attachments);
 
     const discardImage = useCallback(
         (imageId: string) => void client.api.ai.images[":id"].$delete({ param: { id: imageId } }).catch(() => {}),
@@ -57,7 +56,7 @@ export function useChatAttachments({
             if (discard) new Set(current.flatMap((a) => (a.imageId ? [a.imageId] : []))).forEach(discardImage);
             setAttachments([]);
         },
-        [discardImage],
+        [attachmentsRef, discardImage],
     );
 
     const uploadAttachment = async (localId: string, file: File) => {
@@ -145,7 +144,7 @@ export function useChatAttachments({
             discardImage(gone.imageId);
         setAttachments((prev) => prev.filter((a) => a.id !== id));
     };
-    useEffect(() => () => attachmentsRef.current.forEach((a) => URL.revokeObjectURL(a.url)), []);
+    useEffect(() => () => attachmentsRef.current.forEach((a) => URL.revokeObjectURL(a.url)), [attachmentsRef]);
 
     return {
         attachments,

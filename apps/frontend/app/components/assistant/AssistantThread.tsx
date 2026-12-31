@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode, type Ref, memo, useLayoutEffect, useRef, useState } from "react";
+import { useLatest } from "../../hooks/core/use-latest";
+import { useMemo, type ReactNode, type Ref, memo, useState } from "react";
 import { AnimatePresence, m, useReducedMotionConfig } from "framer-motion";
 import { ArrowDown, Sunrise, AlarmClock, Inbox } from "lucide-react";
 import * as ScrollArea from "../primitives/ScrollArea";
@@ -49,7 +50,7 @@ function EmptyThread({ assistantName }: { assistantName: string }) {
                     className="pointer-events-none absolute -inset-10 rounded-full opacity-35 blur-2xl"
                     style={{ background: "radial-gradient(circle, var(--accent-primary) 0%, transparent 65%)" }}
                 />
-                <div className="relative flex h-16 w-16 min-w-16 items-center justify-center rounded-full bg-accent-primary/12 text-accent-primary ring-1 ring-accent-primary/20 glow-accent">
+                <div className="relative flex h-16 w-16 min-w-16 items-center justify-center rounded-full bg-accent-primary/12 text-accent-primary glow-accent">
                     <AssistantSigil size={44} />
                 </div>
             </div>
@@ -206,10 +207,7 @@ type ThreadActions = Pick<
 
 // The conversation object is new on every stream chunk; these keep their identity so memo holds.
 function useThreadActions(conversation: AssistantConversation): ThreadActions {
-    const current = useRef(conversation);
-    useLayoutEffect(() => {
-        current.current = conversation;
-    });
+    const current = useLatest(conversation);
     const [actions] = useState<ThreadActions>(() => ({
         handleRetry: () => current.current.handleRetry(),
         handleEdit: (index, text) => current.current.handleEdit(index, text),

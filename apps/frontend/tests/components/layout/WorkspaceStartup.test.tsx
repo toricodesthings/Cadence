@@ -137,7 +137,7 @@ describe("workspace startup", () => {
         const { client } = mount(<Routes />);
         await waitFor(() => expect(screen.queryByTestId("startup")).toBeNull());
         fireEvent.click(await screen.findByRole("button", { name: "Navigate" }));
-        void client.fetchQuery({ queryKey: ["later"], queryFn: () => new Promise(() => {}) });
+        void client.query({ queryKey: ["later"], queryFn: () => new Promise(() => {}) });
         expect(screen.queryByTestId("startup")).toBeNull();
     });
 

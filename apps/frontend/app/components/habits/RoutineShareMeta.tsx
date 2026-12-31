@@ -118,7 +118,7 @@ function CheeringRow({
                 onClick={onSelect}
                 aria-pressed={selected}
                 aria-label={`${habit.title}, details`}
-                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
             >
                 <RoutineMark emoji={habit.emoji} size={18} />
                 <span className="truncate text-sm font-medium text-twilight-text">{habit.title}</span>

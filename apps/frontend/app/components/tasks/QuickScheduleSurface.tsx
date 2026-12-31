@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
     Sun,
     X,
@@ -16,6 +16,7 @@ import { addDays, weekdayOf, type Instant, type LocalDate, type WallTime } from 
 import { blockEnd, dayOfInstant, fromTimeValue, toTimeValue } from "../../lib/utils/date-format";
 import { daysIn } from "../../lib/utils/calendar/calendar-math";
 import { today } from "../../lib/utils/user-zone";
+import { useOnChange } from "../../hooks/core/use-on-change";
 
 export interface ScheduleUpdates {
     dueDate: LocalDate | null;
@@ -78,6 +79,39 @@ function draftOf({
     };
 }
 
+const scheduleKey = ({
+    dueDate,
+    endDate,
+    scheduledStart,
+    scheduledEnd,
+}: Pick<ScheduleUpdates, "dueDate" | "endDate"> & {
+    scheduledStart: Instant | null;
+    scheduledEnd?: Instant | null;
+}) =>
+    [
+        dueDate,
+        endDate,
+        scheduledStart && Date.parse(scheduledStart),
+        scheduledEnd ? Date.parse(scheduledEnd) : null,
+    ].join("|");
+
+function useOutsideChange(incomingKey: string | null, adopt: () => void) {
+    const [sentKey, setSentKey] = useState<string | null>(null);
+    useOnChange(incomingKey, () => {
+        if (incomingKey !== null && incomingKey === sentKey) return;
+        setSentKey(null);
+        if (incomingKey !== null) adopt();
+    });
+    return setSentKey;
+}
+
+function activePresetFor(day: LocalDate): string {
+    const now = today();
+    if (day === now) return "today";
+    if (day === addDays(now, 1)) return "tomorrow";
+    return day === getNextMonday(now) ? "next_week" : "";
+}
+
 function markedDays(mode: PickerMode, selected: LocalDate, rangeEnd: LocalDate | null, viewDay: LocalDate) {
     const marked = new Set<number>();
     if (mode === "duration" && selected && rangeEnd) {
@@ -118,18 +152,20 @@ export function QuickScheduleSurface({
     const [mode, setMode] = useState<PickerMode>(draft.mode);
     const [rangeClickStep, setRangeClickStep] = useState<"start" | "end">("start");
 
-    useEffect(() => {
-        if (!isOpen) return;
-
-        const next = draftOf({ dueDate, endDate, scheduledStart, scheduledEnd, moment });
-        setViewDay(next.day);
-        setSelectedDate(next.day);
+    const incomingKey = isOpen ? scheduleKey({ dueDate, endDate, scheduledStart, scheduledEnd }) : null;
+    const markSent = useOutsideChange(incomingKey, () => {
+        setViewDay(draft.day);
+        setSelectedDate(draft.day);
         setRangeEndDate(endDate);
-        setShowTime(next.showTime);
-        setEndTimeValue(next.endTime);
-        setMode(next.mode);
+        setShowTime(draft.showTime);
+        setEndTimeValue(draft.endTime);
+        setMode(draft.mode);
         setRangeClickStep("start");
-    }, [dueDate, endDate, isOpen, moment, scheduledEnd, scheduledStart]);
+    });
+    const send = (updates: ScheduleUpdates) => {
+        markSent(scheduleKey(updates));
+        onChange(updates);
+    };
 
     const startTimeValue = scheduledStart ? toTimeValue(scheduledStart) : DEFAULT_TIME;
 
@@ -165,20 +201,20 @@ export function QuickScheduleSurface({
                 setSelectedDate(day);
                 setRangeEndDate(null);
                 setRangeClickStep("end");
-                onChange(spanUpdates(day, null));
+                send(spanUpdates(day, null));
                 return;
             }
 
             const [first, last] = day < selectedDate ? [day, selectedDate] : [selectedDate, day];
             setSelectedDate(first);
             setRangeEndDate(last);
-            onChange(spanUpdates(first, last));
+            send(spanUpdates(first, last));
             setRangeClickStep("start");
             return;
         }
 
         setSelectedDate(day);
-        onChange(dayUpdates(day, showTime, startTimeValue, endTimeValue));
+        send(dayUpdates(day, showTime, startTimeValue, endTimeValue));
     };
 
     const handleQuickAction = (preset: "today" | "tomorrow" | "next_week") => {
@@ -188,15 +224,7 @@ export function QuickScheduleSurface({
         setViewDay(day);
         setRangeEndDate(null);
         setRangeClickStep("start");
-        onChange(dayUpdates(day, showTime && mode === "deadline", startTimeValue, endTimeValue));
-    };
-
-    const getActivePreset = (): string => {
-        const now = today();
-        if (selectedDate === now) return "today";
-        if (selectedDate === addDays(now, 1)) return "tomorrow";
-        if (selectedDate === getNextMonday(now)) return "next_week";
-        return "";
+        send(dayUpdates(day, showTime && mode === "deadline", startTimeValue, endTimeValue));
     };
 
     const handleStartTimeChange = (time: WallTime) => {
@@ -210,29 +238,29 @@ export function QuickScheduleSurface({
                     : new Date(Date.parse(startIso) + 60 * 60000).toISOString();
             setEndTimeValue(toTimeValue(endIso));
         }
-        onChange({ dueDate: null, endDate: null, scheduledStart: startIso, scheduledEnd: endIso, recurrenceRule });
+        send({ dueDate: null, endDate: null, scheduledStart: startIso, scheduledEnd: endIso, recurrenceRule });
     };
 
     const handleEndTimeChange = (picked: WallTime) => {
         const time = picked === startTimeValue ? plusOneHour(picked) : picked;
         setEndTimeValue(time);
-        onChange(dayUpdates(selectedDate, true, startTimeValue, time));
+        send(dayUpdates(selectedDate, true, startTimeValue, time));
     };
 
     const handleAddEnd = () => {
         const end = plusOneHour(startTimeValue);
         setEndTimeValue(end);
-        onChange(dayUpdates(selectedDate, true, startTimeValue, end));
+        send(dayUpdates(selectedDate, true, startTimeValue, end));
     };
 
     const handleRemoveEnd = () => {
         setEndTimeValue(null);
-        onChange(dayUpdates(selectedDate, true, startTimeValue, null));
+        send(dayUpdates(selectedDate, true, startTimeValue, null));
     };
 
     const clearDeadline = () => {
         const now = today();
-        onChange({ dueDate: null, endDate: null, scheduledStart: null, scheduledEnd: null, recurrenceRule: null });
+        send({ dueDate: null, endDate: null, scheduledStart: null, scheduledEnd: null, recurrenceRule: null });
         setSelectedDate(now);
         setViewDay(now);
         setRangeEndDate(null);
@@ -242,7 +270,7 @@ export function QuickScheduleSurface({
         onRequestClose?.();
     };
 
-    const activePreset = getActivePreset();
+    const activePreset = activePresetFor(selectedDate);
     const datesWithRange = markedDays(mode, selectedDate, rangeEndDate, viewDay);
 
     const pickDeadlineMode = () => {
@@ -257,7 +285,7 @@ export function QuickScheduleSurface({
         if (showTime || scheduledStart) {
             setShowTime(false);
             setEndTimeValue(null);
-            onChange(spanUpdates(selectedDate, rangeEndDate));
+            send(spanUpdates(selectedDate, rangeEndDate));
         }
     };
 
@@ -266,7 +294,7 @@ export function QuickScheduleSurface({
         setShowTime(next);
         if (!next) {
             setEndTimeValue(null);
-            onChange(dayUpdates(selectedDate, false, startTimeValue, null));
+            send(dayUpdates(selectedDate, false, startTimeValue, null));
         }
     };
 
@@ -331,7 +359,7 @@ export function QuickScheduleSurface({
                     <RecurrencePicker
                         value={recurrenceRule}
                         onChange={(value) =>
-                            onChange(
+                            send(
                                 mode === "duration"
                                     ? spanUpdates(selectedDate, rangeEndDate, value)
                                     : dayUpdates(selectedDate, showTime, startTimeValue, endTimeValue, value),
@@ -340,15 +368,7 @@ export function QuickScheduleSurface({
                     />
                 )}
 
-                <button
-                    type="button"
-                    onClick={clearDeadline}
-                    aria-label={moment ? "Clear" : "Clear deadline"}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-twilight-border py-1.5 text-xs font-medium text-twilight-text-muted transition-colors hover:border-feedback-error/20 hover:bg-feedback-error/10 hover:text-feedback-error"
-                >
-                    <X size={13} aria-hidden="true" />
-                    Clear
-                </button>
+                <ClearButton moment={moment} onClear={clearDeadline} />
             </div>
         </div>
     );
@@ -462,5 +482,19 @@ function DeadlineTime({
                 </div>
             ) : null}
         </div>
+    );
+}
+
+function ClearButton({ moment, onClear }: { moment: boolean; onClear: () => void }) {
+    return (
+        <button
+            type="button"
+            onClick={onClear}
+            aria-label={moment ? "Clear" : "Clear deadline"}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-twilight-border py-1.5 text-xs font-medium text-twilight-text-muted transition-colors hover:border-feedback-error/20 hover:bg-feedback-error/10 hover:text-feedback-error"
+        >
+            <X size={13} aria-hidden="true" />
+            Clear
+        </button>
     );
 }

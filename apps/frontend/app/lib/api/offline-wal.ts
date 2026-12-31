@@ -79,8 +79,6 @@ export interface WalRequest {
 
 export type WalState = { status: "pending" | "replaying" } | { status: "failed"; error: string; conflict: boolean };
 
-export type WalEntryStatus = WalState["status"];
-
 export type WalEntry = WalState & {
     id: string;
     attempted?: boolean;

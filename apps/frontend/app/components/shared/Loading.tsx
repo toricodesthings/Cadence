@@ -97,7 +97,7 @@ function request(entry: Request) {
 
 export function Loading({ title, progress, children }: { title?: string; progress?: number; children?: ReactNode }) {
     const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-    const entry = useRef<Request>({ since: performance.now() }).current;
+    const [entry] = useState<Request>(() => ({ since: performance.now() }));
     useLayoutEffect(() => {
         entry.progress = progress === undefined ? undefined : 0.1 + 0.8 * Math.min(Math.max(progress, 0), 1);
         publish();

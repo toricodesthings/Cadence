@@ -61,7 +61,7 @@ vi.mock("../../../app/components/assistant/ConversationList", () => ({ Conversat
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.memory.mode = "basic";
-    mocks.usage = { isSuccess: true, isError: false, error: null };
+    mocks.usage = { isSuccess: true, isError: false, error: null as unknown };
     mocks.shell = { isTouch: false, isCompact: false };
     mocks.conversation.submitText.mockReturnValue(true);
     useAssistantStore.setState({
@@ -104,7 +104,7 @@ describe("assistant panel composition", () => {
         const { container } = render(panel());
         expect(screen.getByRole("region", { name: "Memory" })).toBeTruthy();
         expect(container.querySelector("[inert]")).toBeNull();
-        const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+        const box = screen.getByRole<HTMLTextAreaElement>("textbox");
         fireEvent.change(box, { target: { value: "Plan my morning" } });
         expect(box.value).toBe("Plan my morning");
     });

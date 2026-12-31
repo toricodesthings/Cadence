@@ -373,11 +373,11 @@ export function subscribeDesktopAuthSession(listener: (session: StoredDesktopAut
         if (event.key === DESKTOP_AUTH_STORAGE_KEY) listener(parseStoredSession(event.newValue));
     };
 
-    window.addEventListener(DESKTOP_AUTH_EVENT, handleCustomEvent as EventListener);
+    window.addEventListener(DESKTOP_AUTH_EVENT, handleCustomEvent);
     window.addEventListener("storage", handleStorageEvent);
 
     return () => {
-        window.removeEventListener(DESKTOP_AUTH_EVENT, handleCustomEvent as EventListener);
+        window.removeEventListener(DESKTOP_AUTH_EVENT, handleCustomEvent);
         window.removeEventListener("storage", handleStorageEvent);
     };
 }

@@ -161,18 +161,21 @@ export function DeveloperTools() {
     const handleSeedData = async () => {
         setIsLoading(true);
         try {
-            await toast.promise(
-                async () => {
-                    const res = await api.api.debug.seed.$post();
-                    if (!res.ok) throw new Error("Failed to seed data");
-                    await hardRefreshWorkspaceCaches(queryClient);
-                },
-                {
-                    loading: "Injecting test data...",
-                    success: "Test data injected successfully!",
-                    error: "Failed to inject data.",
-                },
-            );
+            await toast
+                .promise(
+                    async () => {
+                        const res = await api.api.debug.seed.$post();
+                        if (!res.ok) throw new Error("Failed to seed data");
+                        await hardRefreshWorkspaceCaches(queryClient);
+                    },
+                    {
+                        loading: "Injecting test data...",
+                        success: "Test data injected successfully!",
+                        error: "Failed to inject data.",
+                    },
+                )
+                .unwrap()
+                .catch(() => undefined);
         } finally {
             setIsLoading(false);
         }
@@ -181,18 +184,21 @@ export function DeveloperTools() {
     const handleClearData = async () => {
         setIsLoading(true);
         try {
-            await toast.promise(
-                async () => {
-                    const res = await api.api.debug.clear.$post();
-                    if (!res.ok) throw new Error("Failed to clear data");
-                    await hardRefreshWorkspaceCaches(queryClient);
-                },
-                {
-                    loading: "Wiping database...",
-                    success: "Workspace wiped. Account kept intact.",
-                    error: "Failed to wipe data.",
-                },
-            );
+            await toast
+                .promise(
+                    async () => {
+                        const res = await api.api.debug.clear.$post();
+                        if (!res.ok) throw new Error("Failed to clear data");
+                        await hardRefreshWorkspaceCaches(queryClient);
+                    },
+                    {
+                        loading: "Wiping database...",
+                        success: "Workspace wiped. Account kept intact.",
+                        error: "Failed to wipe data.",
+                    },
+                )
+                .unwrap()
+                .catch(() => undefined);
         } finally {
             setWipeConfirmOpen(false);
             setIsLoading(false);
@@ -219,7 +225,7 @@ export function DeveloperTools() {
                             <button
                                 disabled={isLoading}
                                 aria-label="Developer tools"
-                                className="btn-icon relative rounded-2xl text-dev-tool hover:text-dev-tool hover:bg-dev-tool/10 disabled:opacity-50 "
+                                className="btn-icon relative rounded-2xl text-dev-tool hover:bg-dev-tool/10 disabled:opacity-50 "
                             >
                                 <Database size={18} aria-hidden="true" />
                                 <ChevronDown

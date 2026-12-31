@@ -1,3 +1,4 @@
+import type { QueryFilters } from "@tanstack/react-query";
 import { unwrapResponse } from "../../lib/api/helpers";
 import { habitCache } from "./optimistic-helpers";
 import { isLastWrite } from "../../lib/api/write-gate";
@@ -18,25 +19,22 @@ export function useUpdateHabit() {
             await habitCache.cancel(queryClient);
             const snapshot = habitCache.snapshot(queryClient);
 
-            let fullHabit: Habit | undefined;
-            queryClient.getQueriesData<Habit[]>({ queryKey: queryKeys.habits.all, exact: true }).forEach(([, data]) => {
-                const found = data?.find((h) => h.id === id);
-                if (found) fullHabit = found;
-            });
-            if (!fullHabit) {
-                queryClient.getQueriesData<Habit[]>({ queryKey: queryKeys.habits.weeklyAll }).forEach(([, data]) => {
-                    const found = data?.find((h) => h.id === id);
-                    if (found) fullHabit = found;
-                });
-            }
+            const findIn = (filters: QueryFilters) =>
+                queryClient
+                    .getQueriesData<Habit[]>(filters)
+                    .flatMap(([, data]) => data?.find((h) => h.id === id) ?? [])
+                    .at(-1);
+            const fullHabit =
+                findIn({ queryKey: queryKeys.habits.all, exact: true }) ??
+                findIn({ queryKey: queryKeys.habits.weeklyAll });
 
             const apply = (old: Habit[] | undefined): Habit[] | undefined => {
                 return transformListCache(old, (items) => {
                     const exists = items.some((h) => h.id === id);
                     if (patch.archived === false && !exists && fullHabit) {
-                        return [{ ...fullHabit, ...patch } as Habit, ...items];
+                        return [{ ...fullHabit, ...patch }, ...items];
                     }
-                    return items.map((h) => (h.id === id ? ({ ...h, ...patch } as Habit) : h));
+                    return items.map((h) => (h.id === id ? { ...h, ...patch } : h));
                 });
             };
 
@@ -57,7 +55,7 @@ export function useUpdateHabit() {
                     transformListCache(withoutTarget, (items) => {
                         const existing = old?.find((habit) => habit.id === id) || fullHabit;
                         if (!existing) return items;
-                        return [...items, { ...existing, ...patch } as Habit];
+                        return [...items, { ...existing, ...patch }];
                     }),
                 );
             });

@@ -1,17 +1,9 @@
-import {
-    createContext,
-    createElement,
-    useContext,
-    useLayoutEffect,
-    useRef,
-    useState,
-    type MutableRefObject,
-} from "react";
+import { createContext, createElement, useContext, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 // True inside a skeleton dialog that the real one will replace.
 export const StandInContext = createContext(false);
 
-type Opener = MutableRefObject<{ element: HTMLElement | null; handedOver: boolean }>;
+type Opener = RefObject<{ element: HTMLElement | null; handedOver: boolean }>;
 let standIn: { opener: Opener; since: number } | null = null;
 
 function resumeOpening(since: number) {

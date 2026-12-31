@@ -14,6 +14,7 @@ export async function copyText(text: string): Promise<boolean> {
             area.style.opacity = "0";
             document.body.appendChild(area);
             area.select();
+            // oxlint-disable-next-line typescript/no-deprecated -- the only copy left when the clipboard API is refused
             const ok = document.execCommand("copy");
             area.remove();
             return ok;

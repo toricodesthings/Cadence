@@ -284,8 +284,6 @@ export function ReviewListItem({
 
 export type ReviewActions = ReturnType<typeof useWeeklyReviewActions>;
 
-export type StepProps = { review: ReviewActions };
-
 export type DayChoice = { day: LocalDate } | { later: true };
 type DayFor = ReturnType<typeof useWeekRoom>["dayFor"];
 

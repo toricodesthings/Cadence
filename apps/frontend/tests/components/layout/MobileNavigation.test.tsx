@@ -168,17 +168,19 @@ describe("Compact navigation", () => {
         state.signOut.mockRejectedValueOnce(new Error("Offline"));
         render(<SignOutButton />);
         fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-        expect((screen.getByRole("button", { name: "Signing out…" }) as HTMLButtonElement).disabled).toBe(true);
-        await waitFor(() => expect(state.error).toHaveBeenCalledWith("Offline"));
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "Signing out…" }).disabled).toBe(true);
+        await waitFor(() =>
+            expect(state.error).toHaveBeenCalledWith("Couldn’t sign out right now.", expect.anything()),
+        );
         expect(state.signOut).toHaveBeenCalledTimes(1);
         expect(state.forgetDevice).toHaveBeenCalledTimes(1);
         await waitFor(() =>
-            expect((screen.getByRole("button", { name: "Sign out" }) as HTMLButtonElement).disabled).toBe(false),
+            expect(screen.getByRole<HTMLButtonElement>("button", { name: "Sign out" }).disabled).toBe(false),
         );
         state.signOut.mockResolvedValueOnce(undefined);
         fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
         await waitFor(() =>
-            expect((screen.getByRole("button", { name: "Sign out" }) as HTMLButtonElement).disabled).toBe(false),
+            expect(screen.getByRole<HTMLButtonElement>("button", { name: "Sign out" }).disabled).toBe(false),
         );
         expect(state.signOut).toHaveBeenCalledTimes(2);
     });

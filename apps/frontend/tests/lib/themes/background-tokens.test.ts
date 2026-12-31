@@ -4,10 +4,10 @@ import { deriveCustomTokens, hexToRgb, rgbToHex } from "../../../app/lib/themes/
 
 function contrastOnSurface(hex: string, token: string) {
     const tokens = deriveCustomTokens(hex);
-    const [r, g, b, alpha] = tokens[token]!.match(/[\d.]+/g)!.map(Number);
-    const surface = tokens["--color-bg-surface"]!;
+    const [r, g, b, alpha] = tokens[token].match(/[\d.]+/g)!.map(Number);
+    const surface = tokens["--color-bg-surface"];
     const ground = hexToRgb(surface);
-    const painted = rgbToHex([r!, g!, b!].map((c, i) => c * alpha! + ground[i]! * (1 - alpha!)));
+    const painted = rgbToHex([r, g, b].map((c, i) => c * alpha + ground[i] * (1 - alpha)));
     return wcagContrast(painted, surface);
 }
 

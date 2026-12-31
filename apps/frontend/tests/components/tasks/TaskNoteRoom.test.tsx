@@ -36,7 +36,7 @@ vi.mock("../../../app/components/tasks/note/NoteConvertSheet", () => ({ NoteConv
 vi.mock("../../../app/components/tasks/note/NoteConflictSheet", () => ({ NoteConflictSheet: () => null }));
 
 describe("TaskNoteRoom chrome", () => {
-    beforeAll(async () => void (await import("../../../app/components/tasks/TaskNoteRoomContents")));
+    beforeAll(() => import("../../../app/components/tasks/TaskNoteRoomContents").then(() => undefined));
     beforeEach(() => act(() => useNoteRoomStore.getState().open("task-1", "Trip plan")));
 
     it.each([false, true])("shows the title, save state and close control (phone: %s)", async (isPhone) => {

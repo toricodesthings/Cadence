@@ -16,10 +16,7 @@ export function useDidYouMean(query: string): { id: string; title: string } | nu
     const [settled, setSettled] = useState("");
 
     useEffect(() => {
-        if (!query) {
-            setSettled("");
-            return;
-        }
+        if (!query) return;
         const timer = setTimeout(() => setSettled(query), PAUSE_MS);
         return () => clearTimeout(timer);
     }, [query]);

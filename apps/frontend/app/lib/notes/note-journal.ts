@@ -22,7 +22,7 @@ async function read<T>(key: string): Promise<T | undefined> {
     return store ? store.get<T>(key) : get<T>(key);
 }
 
-async function write(key: string, value: unknown | undefined): Promise<void> {
+async function write(key: string, value: unknown): Promise<void> {
     const store = IS_DESKTOP_RUNTIME ? await getNativeStore("cadence_wal") : null;
     if (store) await (value === undefined ? store.del(key) : store.set(key, value));
     else await (value === undefined ? del(key) : set(key, value));

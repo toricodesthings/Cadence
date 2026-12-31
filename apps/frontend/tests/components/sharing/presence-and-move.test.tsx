@@ -76,7 +76,7 @@ describe("2.4.0 presence, profile viewer, and move-to-shared UI", () => {
         const onOpen = vi.fn();
         render(
             <TooltipProvider>
-                <ShareHeader project={mockProjects[0]!} onOpen={onOpen} />
+                <ShareHeader project={mockProjects[0]} onOpen={onOpen} />
             </TooltipProvider>,
         );
         expect(screen.queryByText("Sam here")).toBeNull();

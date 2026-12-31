@@ -79,9 +79,8 @@ export function PersonalEventEditor({
     const shared = isSharedEvent(event);
 
     return (
-        <div
+        <aside
             className="h-full min-w-0 overflow-hidden"
-            role="complementary"
             aria-label="Event details"
             style={eventToneStyle(event.color)}
         >
@@ -178,6 +177,6 @@ export function PersonalEventEditor({
                     <EventPeopleLine event={event} className="!text-xs" />
                 </div>
             </DetailPanelLayout>
-        </div>
+        </aside>
     );
 }

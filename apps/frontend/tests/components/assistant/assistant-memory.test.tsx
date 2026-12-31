@@ -225,12 +225,10 @@ describe("RememberReceipt", () => {
         memory.page.facts = [{ id: "f1" }];
         render(
             <RememberReceipt
-                ctx={
-                    {
-                        part: part({ ok: true, action: "saved", id: "f1", text: "Friday evenings stay free" }),
-                        toolName: "remember",
-                    } as never
-                }
+                ctx={{
+                    part: part({ ok: true, action: "saved", id: "f1", text: "Friday evenings stay free" }),
+                    toolName: "remember",
+                }}
             />,
         );
         expect(screen.getByRole("status").textContent).toContain("Remembered: Friday evenings stay free");
@@ -242,12 +240,10 @@ describe("RememberReceipt", () => {
     it("says a save that is gone (undone after a reload, or forgotten since) is no longer remembered, with no Undo", () => {
         render(
             <RememberReceipt
-                ctx={
-                    {
-                        part: part({ ok: true, action: "saved", id: "f1", text: "Works afternoons" }),
-                        toolName: "remember",
-                    } as never
-                }
+                ctx={{
+                    part: part({ ok: true, action: "saved", id: "f1", text: "Works afternoons" }),
+                    toolName: "remember",
+                }}
             />,
         );
         expect(screen.getByRole("status").textContent).toContain("No longer remembered: Works afternoons");
@@ -258,12 +254,10 @@ describe("RememberReceipt", () => {
         memory.page.facts = [{ id: "f1" }];
         render(
             <RememberReceipt
-                ctx={
-                    {
-                        part: part({ ok: true, action: "kept", id: "f1", text: "Friday evenings stay free" }),
-                        toolName: "remember",
-                    } as never
-                }
+                ctx={{
+                    part: part({ ok: true, action: "kept", id: "f1", text: "Friday evenings stay free" }),
+                    toolName: "remember",
+                }}
             />,
         );
         expect(screen.getByRole("status").textContent).toContain("Already remembered: Friday evenings stay free");
@@ -273,12 +267,10 @@ describe("RememberReceipt", () => {
     it("brings a forgotten item back on Undo, and offers no Undo on an old reply", () => {
         const { rerender } = render(
             <RememberReceipt
-                ctx={
-                    {
-                        part: part({ ok: true, action: "forgot", id: "f2", text: "Bus pass" }),
-                        toolName: "remember",
-                    } as never
-                }
+                ctx={{
+                    part: part({ ok: true, action: "forgot", id: "f2", text: "Bus pass" }),
+                    toolName: "remember",
+                }}
             />,
         );
         fireEvent.click(screen.getByRole("button", { name: "Undo" }));
@@ -286,13 +278,11 @@ describe("RememberReceipt", () => {
 
         rerender(
             <RememberReceipt
-                ctx={
-                    {
-                        part: part({ ok: true, action: "forgot", id: "f3", text: "x" }),
-                        toolName: "remember",
-                        stale: true,
-                    } as never
-                }
+                ctx={{
+                    part: part({ ok: true, action: "forgot", id: "f3", text: "x" }),
+                    toolName: "remember",
+                    stale: true,
+                }}
             />,
         );
         expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
@@ -300,11 +290,11 @@ describe("RememberReceipt", () => {
 
     it("renders nothing for a failed or still-running call", () => {
         const failed = render(
-            <RememberReceipt ctx={{ part: part({ ok: false, error: "off" }), toolName: "remember" } as never} />,
+            <RememberReceipt ctx={{ part: part({ ok: false, error: "off" }), toolName: "remember" }} />,
         );
         expect(failed.container.innerHTML).toBe("");
         const running = render(
-            <RememberReceipt ctx={{ part: { state: "input-available", input: {} }, toolName: "remember" } as never} />,
+            <RememberReceipt ctx={{ part: { state: "input-available", input: {} }, toolName: "remember" }} />,
         );
         expect(running.container.innerHTML).toBe("");
     });

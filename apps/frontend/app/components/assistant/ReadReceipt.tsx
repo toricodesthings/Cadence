@@ -16,14 +16,14 @@ const STEP_MS = 450;
 
 export function ReadReceipt({ state: target }: { state: ReceiptState }) {
     const [state, setState] = useState(target);
+    const at = ORDER.indexOf(state);
+    const to = ORDER.indexOf(target);
+    if (to < at) setState(target);
     useEffect(() => {
-        const at = ORDER.indexOf(state);
-        const to = ORDER.indexOf(target);
-        if (to < at) setState(target);
         if (to <= at) return;
-        const t = window.setTimeout(() => setState(ORDER[at + 1]!), STEP_MS);
+        const t = window.setTimeout(() => setState(ORDER[at + 1]), STEP_MS);
         return () => window.clearTimeout(t);
-    }, [state, target]);
+    }, [at, to]);
 
     const Icon = state === "sent" ? Check : CheckCheck;
     const tint = state === "read" ? "text-accent-primary" : "text-twilight-text-muted";

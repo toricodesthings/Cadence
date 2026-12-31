@@ -28,6 +28,8 @@ describe("deployed CSP", () => {
     });
 
     it("refuses headers without exactly one policy", () => {
-        expect(() => hardenCsp("/*\n  X-Frame-Options: DENY\n", html)).toThrow();
+        expect(() => hardenCsp("/*\n  X-Frame-Options: DENY\n", html)).toThrow(
+            "exactly one Content-Security-Policy line",
+        );
     });
 });

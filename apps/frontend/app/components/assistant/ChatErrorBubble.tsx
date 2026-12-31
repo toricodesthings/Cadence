@@ -36,7 +36,7 @@ export function ChatErrorBubble({
     const canRetry = error.isRetryable && !!onRetry;
 
     const { copied, copy } = useCopied();
-    const copyDetails = () => void copy(errorRef(error));
+    const copyDetails = () => copy(errorRef(error));
 
     return (
         <m.div {...bubbleIn(reduceMotion)} className="flex items-start gap-2 pl-9" role="alert">

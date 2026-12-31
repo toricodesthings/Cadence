@@ -164,6 +164,7 @@ export function InlineSubtaskRows({
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
                             onKeyDown={(e) => {
+                                if (e.nativeEvent.isComposing) return;
                                 if (e.key === "Enter") submit();
                                 if (e.key === "Escape") stopAdding();
                             }}

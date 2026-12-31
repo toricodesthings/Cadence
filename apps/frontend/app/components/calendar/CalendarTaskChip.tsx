@@ -290,7 +290,7 @@ export function CalendarTaskChip({
     tipSide = "right",
     badge,
 }: CalendarTaskChipProps) {
-    const priority = (task.priority ?? 0) as TaskPriority;
+    const priority = task.priority ?? 0;
     const kind = scheduleKind(task);
     const isRecurring = isRecurringTask(task) || isRecurringTaskInstance(task);
     const isUnderNowLine = useIsUnderNowLine(task.scheduledStart, task.scheduledEnd, variant === "block");
@@ -346,7 +346,7 @@ export function CalendarTaskChip({
 }
 
 export function CalendarTaskChipOverlay({ task }: { task: Task }) {
-    const priority = (task.priority ?? 0) as TaskPriority;
+    const priority = task.priority ?? 0;
     const isTimed = !!task.scheduledStart;
     return (
         <div

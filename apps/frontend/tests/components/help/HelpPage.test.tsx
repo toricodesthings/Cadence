@@ -68,7 +68,7 @@ describe("Help navigation", () => {
         renderHelp("/help-feedback?feature=schedule");
         expect(screen.getByRole("heading", { name: "Schedule" })).toBeTruthy();
         expect(screen.queryByRole("navigation", { name: "Help features" })).toBeNull();
-        expect((screen.getByRole("button", { name: "Share feedback" }) as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.getByRole<HTMLButtonElement>("button", { name: "Share feedback" }).disabled).toBe(true);
         act(() => {
             Object.defineProperty(window, "innerWidth", { configurable: true, value: 1200 });
             window.dispatchEvent(new Event("resize"));

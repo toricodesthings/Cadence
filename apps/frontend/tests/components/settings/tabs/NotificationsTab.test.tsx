@@ -36,15 +36,15 @@ beforeEach(() => {
 it("renders every row in order with all sections open", () => {
     m.notifications = ALL_ON;
     const { container } = render(<NotificationsTab />);
-    expect(titles()).toMatchSnapshot();
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(titles()).toMatchSnapshot("headings");
+    expect(container.innerHTML).toMatchSnapshot("page");
 });
 
 it("hides dependent rows when their switch is off", () => {
     m.notifications = ALL_OFF;
     const { container } = render(<NotificationsTab />);
-    expect(titles()).toMatchSnapshot();
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(titles()).toMatchSnapshot("headings");
+    expect(container.innerHTML).toMatchSnapshot("page");
 });
 
 it("switches, chips, multi chips and times write their own key", () => {

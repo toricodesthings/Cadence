@@ -136,7 +136,7 @@ export function useCreateTask() {
             if (!task) return;
             if (input.effortOrigin) void queryClient.invalidateQueries({ queryKey: queryKeys.effortEvidence });
             if (isRecurringTask(task)) {
-                taskCache.invalidate(queryClient);
+                void taskCache.invalidate(queryClient);
                 return;
             }
             reconcileTaskInCaches(queryClient, task, context?.optimisticId);
@@ -144,7 +144,7 @@ export function useCreateTask() {
 
         onError: (err, _input, context) => {
             if (context?.snapshot) taskCache.rollback(queryClient, context.snapshot);
-            taskCache.invalidate(queryClient);
+            void taskCache.invalidate(queryClient);
             toastError(err, "Couldn't create task");
         },
     });

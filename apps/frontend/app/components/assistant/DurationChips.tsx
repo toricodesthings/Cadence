@@ -1,5 +1,5 @@
 import { useEscapeDismiss } from "../../lib/utils/use-escape-dismiss";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useEffectEvent } from "react";
 import { toast } from "sonner";
 import type { DurationReportView, DurationValue } from "@cadence/contracts/memory";
 import {
@@ -249,9 +249,9 @@ export function DurationChips({
     const [phase, setPhase] = useState<Phase>({ kind: "ask" });
     const box = useRef<HTMLDivElement>(null);
 
-    const onShownRef = useRef(onShown);
+    const reportShown = useEffectEvent(onShown);
     useEffect(() => {
-        onShownRef.current();
+        reportShown();
     }, []);
 
     const saving = phase.kind === "saving";

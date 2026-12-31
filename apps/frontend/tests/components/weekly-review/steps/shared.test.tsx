@@ -18,7 +18,7 @@ function row(onRename = vi.fn(async () => {})) {
         </TooltipProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Rename Book a haircut" }));
-    return { onRename, field: screen.getByRole("textbox", { name: "New name" }) as HTMLInputElement };
+    return { onRename, field: screen.getByRole<HTMLInputElement>("textbox", { name: "New name" }) };
 }
 
 describe("Weekly Reset rename in place", () => {

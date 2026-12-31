@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { formatInZone } from "@cadence/domain/time";
 import { formatShortDate, shortSpan } from "../../lib/utils/date-format";
 import { getUserZone } from "../../lib/utils/user-zone";
@@ -93,6 +93,68 @@ function ConversationMenu({
     );
 }
 
+function focusOnMount(input: HTMLInputElement | null) {
+    if (!input) return;
+    const frame = requestAnimationFrame(() => input.focus());
+    return () => cancelAnimationFrame(frame);
+}
+
+const isNewTitle = (next: string, current: string | null) => next !== "" && next !== current;
+
+function RenameField({
+    initial,
+    onSave,
+    onCancel,
+}: {
+    initial: string;
+    onSave: (title: string) => void;
+    onCancel: () => void;
+}) {
+    const [draft, setDraft] = useState(initial);
+    return (
+        <div className="flex items-center gap-2 rounded-xl border-l-2 border-accent-primary bg-accent-primary/8 px-3 py-2">
+            <input
+                ref={focusOnMount}
+                data-escape-owner
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return;
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        onSave(draft.trim());
+                    } else if (e.key === "Escape") {
+                        e.preventDefault();
+                        onCancel();
+                    }
+                }}
+                className="min-w-0 flex-1 rounded-lg border border-accent-primary/40 bg-twilight-surface px-2 py-1 text-sm text-twilight-text"
+                aria-label="Rename conversation"
+            />
+            <Tip label="Save name" side="top">
+                <button
+                    type="button"
+                    onClick={() => onSave(draft.trim())}
+                    className="flex h-7 w-7 min-w-7 items-center justify-center rounded-lg text-accent-primary hover:bg-twilight-surface-hover cursor-pointer"
+                    aria-label="Save name"
+                >
+                    <Check size={14} />
+                </button>
+            </Tip>
+            <Tip label="Cancel" side="top">
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    className="flex h-7 w-7 min-w-7 items-center justify-center rounded-lg text-twilight-text-muted hover:bg-twilight-surface-hover cursor-pointer"
+                    aria-label="Cancel rename"
+                >
+                    <X size={14} />
+                </button>
+            </Tip>
+        </div>
+    );
+}
+
 export function ConversationListItem({
     conversation,
     active,
@@ -113,65 +175,19 @@ export function ConversationListItem({
     onToggleLearn?: (learn: boolean) => void;
 }) {
     const [editing, setEditing] = useState(false);
-    const [draft, setDraft] = useState("");
-    const inputRef = useRef<HTMLInputElement>(null);
-
-    const title = conversation.title?.trim() || fallbackTitle || "New conversation";
-
-    useEffect(() => {
-        if (editing) {
-            setDraft(conversation.title?.trim() || fallbackTitle || "");
-            requestAnimationFrame(() => inputRef.current?.focus());
-        }
-    }, [editing, conversation.title, fallbackTitle]);
-
-    const commit = () => {
-        const next = draft.trim();
-        if (next && next !== conversation.title) onRename(next);
-        setEditing(false);
-    };
+    const named = conversation.title?.trim() || fallbackTitle || "";
+    const title = named || "New conversation";
 
     if (editing) {
         return (
-            <div className="flex items-center gap-2 rounded-xl border-l-2 border-accent-primary bg-accent-primary/8 px-3 py-2">
-                <input
-                    ref={inputRef}
-                    data-escape-owner
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                            e.preventDefault();
-                            commit();
-                        } else if (e.key === "Escape") {
-                            e.preventDefault();
-                            setEditing(false);
-                        }
-                    }}
-                    className="min-w-0 flex-1 rounded-lg border border-accent-primary/40 bg-twilight-surface px-2 py-1 text-sm text-twilight-text"
-                    aria-label="Rename conversation"
-                />
-                <Tip label="Save name" side="top">
-                    <button
-                        type="button"
-                        onClick={commit}
-                        className="flex h-7 w-7 min-w-7 items-center justify-center rounded-lg text-accent-primary hover:bg-twilight-surface-hover cursor-pointer"
-                        aria-label="Save name"
-                    >
-                        <Check size={14} />
-                    </button>
-                </Tip>
-                <Tip label="Cancel" side="top">
-                    <button
-                        type="button"
-                        onClick={() => setEditing(false)}
-                        className="flex h-7 w-7 min-w-7 items-center justify-center rounded-lg text-twilight-text-muted hover:bg-twilight-surface-hover cursor-pointer"
-                        aria-label="Cancel rename"
-                    >
-                        <X size={14} />
-                    </button>
-                </Tip>
-            </div>
+            <RenameField
+                initial={named}
+                onSave={(next) => {
+                    if (isNewTitle(next, conversation.title)) onRename(next);
+                    setEditing(false);
+                }}
+                onCancel={() => setEditing(false)}
+            />
         );
     }
 

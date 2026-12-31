@@ -31,7 +31,7 @@ async function open(reason?: "no-gap") {
     });
 }
 
-const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 
 beforeEach(() => {
     useFindTimeStore.getState().close();

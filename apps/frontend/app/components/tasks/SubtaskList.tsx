@@ -1,3 +1,4 @@
+import { useOnChange } from "../../hooks/core/use-on-change";
 import React, { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { inlineEditKeys } from "../../lib/utils/inline-edit-keys";
 import { X, GripVertical } from "lucide-react";
@@ -31,7 +32,7 @@ interface EditableSubtaskRowProps<T extends EditableItem> extends SortableSubtas
 export function useTitleDraft(title: string, onCommit: (next: string) => void) {
     const [value, setValue] = useState(title);
     const cancelled = useRef(false);
-    useEffect(() => setValue(title), [title]);
+    useOnChange(title, () => setValue(title));
     const commit = () => {
         if (cancelled.current) {
             cancelled.current = false;
@@ -128,6 +129,7 @@ export function SubtaskList({
     }, [focusAdd, isLoading]);
 
     const handleCreate = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.nativeEvent.isComposing) return;
         if (e.key === "Enter" && newTitle.trim()) {
             const orderIndex = subtasks.length > 0 ? subtasks[subtasks.length - 1].orderIndex + 1 : 0;
             createSubtask.mutate({ title: newTitle.trim(), orderIndex });

@@ -74,7 +74,7 @@ function normalizePromiseResult(result: unknown, fallbackDuration = CADENCE_TOAS
     }
 
     if (typeof result === "object") {
-        return withCadenceToastOptions(result as ExternalToast, fallbackDuration);
+        return withCadenceToastOptions(result, fallbackDuration);
     }
 
     return result;
@@ -137,11 +137,8 @@ export function installCadenceToastTheme() {
             message,
             withCadenceToastOptions(data, Number.POSITIVE_INFINITY),
         )) as typeof sonnerToast.loading;
-    toast.promise = ((promise, data) =>
-        (originalPromise as typeof sonnerToast.promise)(
-            promise,
-            withCadencePromiseData(data as PromiseOptions | undefined) as never,
-        )) as typeof sonnerToast.promise;
+    toast.promise = (promise, data) =>
+        originalPromise(promise, withCadencePromiseData(data as PromiseOptions | undefined) as never);
     toast.custom = ((jsx, data) => originalCustom(jsx, withCadenceToastOptions(data))) as typeof sonnerToast.custom;
 
     toast[CADENCE_TOAST_PATCHED] = true;

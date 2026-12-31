@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { X } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import { dayWindow, nextGridMark, type DayHours } from "@cadence/domain/find-time";
@@ -194,6 +194,16 @@ function NotSized({
     );
 }
 
+function useFitDraft(fit: FitDay, initial: FitDayResult | null, ordered: readonly Task[] | undefined) {
+    const [draft, setDraft] = useState(initial);
+    const [stale, setStale] = useState(initial === null);
+    if (stale && fit.ready) {
+        setStale(false);
+        setDraft(fit.plan(ordered));
+    }
+    return [draft, setDraft, () => setStale(true)] as const;
+}
+
 export function FitDayPreview({
     day,
     fit,
@@ -216,25 +226,16 @@ export function FitDayPreview({
     const online = useOnlineStatus();
     const placeTasks = usePlaceTasks();
     const updateTask = useUpdateTask();
-    const [draft, setDraft] = useState<FitDayResult | null>(initial);
+    const [draft, setDraft, replan] = useFitDraft(fit, initial, ordered);
     const [status, setStatus] = useState<string | null>(notice ?? null);
-    const [recompute, setRecompute] = useState(initial === null);
     const [placing, setPlacing] = useState(false);
     const [sizing, setSizing] = useState(0);
-
-    const planDay = useEffectEvent(() => fit.plan(ordered));
-
-    useEffect(() => {
-        if (!recompute || !fit.ready) return;
-        setDraft(planDay());
-        setRecompute(false);
-    }, [recompute, fit.ready]);
 
     const titleOf = (id: string) => fit.byId.get(id)?.title ?? titles?.get(id) ?? "Task";
     const dayChanged = async () => {
         setStatus("Your day changed");
         await fit.refresh();
-        setRecompute(true);
+        replan();
     };
 
     if (!draft)

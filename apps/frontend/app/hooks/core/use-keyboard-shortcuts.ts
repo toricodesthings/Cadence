@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useEffectEvent } from "react";
 import { useNavigate } from "react-router";
 import { useSettings } from "./use-settings";
 import { SETTINGS_DEFAULTS } from "../../types/settings";
@@ -155,15 +155,14 @@ export function useKeyboardShortcuts(options: ShortcutOptions = {}) {
     const goPending = useRef(false);
     const goTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-    const optionsRef = useRef(options);
-    optionsRef.current = options;
+    const currentOptions = useEffectEvent(() => options);
 
     const shortcutsEnabled = settings?.shortcuts?.enabled ?? true;
     const bindings = settings?.shortcuts?.bindings ?? SETTINGS_DEFAULTS.shortcuts.bindings;
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            const opts = optionsRef.current;
+            const opts = currentOptions();
             const inInput = isTypingTarget(e.target as HTMLElement);
 
             if (e.isComposing) return;

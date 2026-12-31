@@ -295,7 +295,7 @@ export function NotePhonePanel({
                         <PanelRow icon={Minus} label="Divider" onClick={() => run("divider")} />
                         <PanelRow icon={SquareCode} label="Code block" onClick={() => run("code-block")} />
                         <PanelRow
-                            icon={getNoteCommand("template:meeting" as NoteCommandId).icon}
+                            icon={getNoteCommand("template:meeting").icon}
                             label="Template"
                             drill
                             onClick={() => setTemplates(true)}

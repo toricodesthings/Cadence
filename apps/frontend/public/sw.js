@@ -106,10 +106,12 @@ self.addEventListener("activate", (event) => {
                 const keep = new Set([...previous, ...PRECACHE]);
                 const requests = await cache.keys();
                 await Promise.all(
-                    requests.map((request) => {
-                        const { pathname } = new URL(request.url);
-                        return pathname.startsWith("/assets/") && !keep.has(pathname) ? cache.delete(request) : null;
-                    }),
+                    requests
+                        .filter(({ url }) => {
+                            const { pathname } = new URL(url);
+                            return pathname.startsWith("/assets/") && !keep.has(pathname);
+                        })
+                        .map((request) => cache.delete(request)),
                 );
             }
             if (PRECACHE.length) await store(cache, MANIFEST_KEY, Response.json(PRECACHE));

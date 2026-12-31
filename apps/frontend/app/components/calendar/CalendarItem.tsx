@@ -1,3 +1,4 @@
+import { subscribeMinute } from "../../hooks/ui/use-realtime-clock";
 import {
     createContext,
     useContext,
@@ -60,8 +61,10 @@ export function useCalendarItemPresentation(tasks: readonly Task[]) {
         return tasks.some((task) => seriesKeyOf(task) === series) ? "match" : "other";
     });
     const done = tasks.every((task) => task.state === "COMPLETE");
-    const past = tasks.every(
-        (task) => scheduleKind(task) !== "task" && task.scheduledStart && itemEnd(task).getTime() < Date.now(),
+    const past = useSyncExternalStore(subscribeMinute, () =>
+        tasks.every(
+            (task) => scheduleKind(task) !== "task" && !!task.scheduledStart && itemEnd(task).getTime() < Date.now(),
+        ),
     );
     const matching = hover === "match";
     const dim = hover === "other";

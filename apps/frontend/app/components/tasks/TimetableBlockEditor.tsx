@@ -199,6 +199,7 @@ export const TimetableBlockEditor: React.FC<TimetableBlockEditorProps> = ({ task
         sendImmediate(next.scheduledStart, next.scheduledEnd);
     };
 
+    const parts = useMemo(() => (task.recurrenceRule ? ruleParts(task.recurrenceRule) : null), [task.recurrenceRule]);
     const handleSeriesEndDate = (day: LocalDate | null) => {
         if (!parts || !task.recurrenceRule) return;
         const next = new Map(parts);
@@ -207,7 +208,6 @@ export const TimetableBlockEditor: React.FC<TimetableBlockEditorProps> = ({ task
         updateTask.mutate({ id: task.id, recurrenceRule: joinRule(next) });
     };
 
-    const parts = useMemo(() => (task.recurrenceRule ? ruleParts(task.recurrenceRule) : null), [task.recurrenceRule]);
     const { freq, activeDays } = repeatDaysOf(parts, task.scheduledStart);
 
     const toggleDay = (day: string) => {

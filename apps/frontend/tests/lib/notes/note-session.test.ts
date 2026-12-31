@@ -313,7 +313,7 @@ describe("offline and failures", () => {
                     status: "pending",
                     attempted: true,
                     createdAt: 0,
-                } as WalEntry,
+                },
             ];
             return undefined;
         };

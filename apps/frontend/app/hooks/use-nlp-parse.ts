@@ -1,4 +1,5 @@
-import { useMemo, useCallback, useRef } from "react";
+import { useOnChange } from "./core/use-on-change";
+import { useMemo, useCallback, useState } from "react";
 import { lazyModule, useLazyModule } from "./core/use-lazy-module";
 import { warmLater } from "../components/shared/lazy-named";
 import type { ParseResult, ParsedEntity } from "@cadence/nlp/core";
@@ -197,11 +198,8 @@ export function useNlpParse(options: UseNlpParseOptions): NlpParseOutput & { fin
         enabled,
         zone,
     ]);
-    const stableRef = useRef({ key, options, zone });
-    if (stableRef.current.key !== key) {
-        stableRef.current = { key, options, zone };
-    }
-    const stable = stableRef.current;
+    const [stable, setStable] = useState({ options, zone });
+    useOnChange(key, () => setStable({ options, zone }));
     const output = useMemo(() => computeNlp(parse, stable.options, stable.zone), [parse, stable]);
 
     const finalize = useCallback(async () => {

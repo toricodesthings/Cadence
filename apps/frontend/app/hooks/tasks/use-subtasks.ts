@@ -24,8 +24,8 @@ function sortSubtasks(items: CachedSubtask[]) {
     return [...items].sort((a, b) => a.orderIndex - b.orderIndex);
 }
 
-function normalizeBulkSubtasksMap(taskIds: string[], data: BulkSubtasksMap) {
-    return Object.fromEntries(taskIds.map((taskId) => [taskId, sortSubtasks(data[taskId] ?? [])])) as BulkSubtasksMap;
+function normalizeBulkSubtasksMap(taskIds: string[], data: BulkSubtasksMap): BulkSubtasksMap {
+    return Object.fromEntries(taskIds.map((taskId) => [taskId, sortSubtasks(data[taskId] ?? [])]));
 }
 
 function replaceSubtask(items: CachedSubtask[], nextSubtask: Subtask, optimisticId?: string) {

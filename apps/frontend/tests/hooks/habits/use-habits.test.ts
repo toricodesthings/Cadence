@@ -14,7 +14,7 @@ describe("routine range identity", () => {
         const qc = testQueryClient();
         const week = habitsRangeQueryOptions(client, { start: "2026-03-06", end: "2026-03-10" });
         const month = habitsRangeQueryOptions(client, { start: "2026-03-01", end: "2026-03-31" });
-        await Promise.all([qc.fetchQuery(week), qc.fetchQuery(month)]);
+        await Promise.all([qc.query(week), qc.query(month)]);
         expect(get.mock.calls.map(([input]) => input.query)).toEqual([
             { start: "2026-03-06", end: "2026-03-10", archived: "false" },
             { start: "2026-03-01", end: "2026-03-31", archived: "false" },

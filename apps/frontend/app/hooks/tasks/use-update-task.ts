@@ -103,7 +103,7 @@ export function useUpdateTask() {
                 void offerDuration(task, settings?.assistant?.memoryMode, durationApi, guessOf(task)?.minutes ?? null);
             if (input.effort !== undefined) void queryClient.invalidateQueries({ queryKey: queryKeys.effortEvidence });
             if (isRecurringTask(task)) {
-                taskCache.invalidate(queryClient);
+                void taskCache.invalidate(queryClient);
                 return;
             }
             reconcileTaskInCaches(queryClient, task);
@@ -112,7 +112,7 @@ export function useUpdateTask() {
         onError: (err, input, context) => {
             if (input.findTime && !input.findTime.undo && (err as { status?: number } | null)?.status === 409) {
                 if (context?.snapshot) taskCache.rollback(queryClient, context.snapshot);
-                taskCache.invalidate(queryClient);
+                void taskCache.invalidate(queryClient);
                 return;
             }
             taskCache.fail(queryClient, err, context, "Couldn't update task");

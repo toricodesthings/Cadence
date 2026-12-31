@@ -61,7 +61,7 @@ export function MobileTabBar() {
                                         aria-haspopup="dialog"
                                         aria-expanded={assistantPanelOpen}
                                         onClick={toggleAssistantPanel}
-                                        className="mobile-dock-assistant flex size-13 shrink-0 cursor-pointer items-center justify-center rounded-full accent-fill press"
+                                        className="flex size-13 shrink-0 cursor-pointer items-center justify-center rounded-full accent-fill press"
                                     >
                                         <AssistantSigil size={30} notice={unread} />
                                     </button>

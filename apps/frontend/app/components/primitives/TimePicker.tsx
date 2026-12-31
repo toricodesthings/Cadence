@@ -1,3 +1,4 @@
+import { useOnChange } from "../../hooks/core/use-on-change";
 import * as React from "react";
 import * as Popover from "./Popover";
 import { getDateFormatConfig } from "../../lib/utils/date-format";
@@ -150,8 +151,8 @@ function DesktopTimePicker({
 
     React.useEffect(() => {
         lastSentRef.current = value;
-        setText(formatTime(value, is24h));
-    }, [value, is24h]);
+    }, [value]);
+    useOnChange(formatTime(value, is24h), () => setText(formatTime(value, is24h)));
 
     const items = React.useMemo(() => {
         if (!value || SUGGESTIONS.includes(value)) return SUGGESTIONS;
@@ -197,6 +198,7 @@ function DesktopTimePicker({
     };
 
     const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.nativeEvent.isComposing) return;
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             if (!open) {

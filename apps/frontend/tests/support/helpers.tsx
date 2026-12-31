@@ -15,16 +15,15 @@ export function withClient(client = testQueryClient()) {
 }
 
 export function stubTouch(touch: boolean) {
-    window.matchMedia = ((query: string) => ({
-        matches: touch && query.includes("pointer: coarse"),
-        media: query,
-        onchange: null,
-        addEventListener() {},
-        removeEventListener() {},
-        addListener() {},
-        removeListener() {},
-        dispatchEvent: () => false,
-    })) as typeof window.matchMedia;
+    window.matchMedia = (query: string) =>
+        ({
+            matches: touch && query.includes("pointer: coarse"),
+            media: query,
+            onchange: null,
+            addEventListener() {},
+            removeEventListener() {},
+            dispatchEvent: () => false,
+        }) as Partial<MediaQueryList> as MediaQueryList;
 }
 
 export function Location() {

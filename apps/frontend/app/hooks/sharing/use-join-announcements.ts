@@ -46,7 +46,7 @@ export function useJoinAnnouncements() {
             const { members, before } = rememberMembers(known, project);
 
             if (becameOwner(first, wasAccess)) {
-                void queryClient.fetchQuery(listPeopleQuery(client, project)).then(
+                void queryClient.query(listPeopleQuery(client, project)).then(
                     (people) => {
                         const giver = people.find((p) => p.role !== "owner")?.name ?? "Someone";
                         toast.success(`${giver} gave you ${project.name}`);
@@ -58,7 +58,7 @@ export function useJoinAnnouncements() {
 
             const joined = first ? [] : members.filter((id) => !before?.has(id));
             if (!joined.length) continue;
-            void queryClient.fetchQuery(listPeopleQuery(client, project)).then(
+            void queryClient.query(listPeopleQuery(client, project)).then(
                 (people) => {
                     for (const id of joined) {
                         const name = people.find((person) => person.userId === id)?.name ?? "Someone";

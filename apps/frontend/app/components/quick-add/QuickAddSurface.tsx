@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useOnChange } from "../../hooks/core/use-on-change";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { CalendarHeart, CheckSquare, Flame, MessageSquare } from "lucide-react";
@@ -43,9 +44,9 @@ export function QuickAddSurface({
     const navigate = useNavigate();
     const { data: tasks = [] } = useTasks({ state: "ACTIVE" });
 
-    useEffect(() => {
+    useOnChange(open ? initialTab : null, () => {
         if (open) setTab(initialTab);
-    }, [initialTab, open]);
+    });
 
     const finish = (message: string, route: string) => {
         toast.success(message);

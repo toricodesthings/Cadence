@@ -135,7 +135,7 @@ describe("schedule task and routine actions", () => {
             useScheduleTaskActions(new Map([[original.id, original]]), "2026-11-02", vi.fn()),
         );
         act(() => {
-            result.current.rowHandlers.onComplete(original);
+            void result.current.rowHandlers.onComplete(original);
         });
         expect(mocks.update).not.toHaveBeenCalled();
         expect(mocks.queue).toHaveBeenCalledWith(expect.objectContaining({ taskId: "t" }));

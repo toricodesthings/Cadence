@@ -21,7 +21,7 @@ describe("CreateTagInline", () => {
     it("focuses the name field on mount and disables Save while empty", () => {
         const { field } = setup();
         expect(document.activeElement).toBe(field);
-        expect((screen.getByLabelText("Save tag") as HTMLButtonElement).disabled).toBe(true);
+        expect(screen.getByLabelText<HTMLButtonElement>("Save tag").disabled).toBe(true);
     });
 
     it("creates the tag on Enter", async () => {

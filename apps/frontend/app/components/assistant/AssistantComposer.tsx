@@ -95,6 +95,7 @@ function useSlashMenu({
     };
 
     const handleSlashKey = (e: React.KeyboardEvent, active: SlashCommand): boolean => {
+        if (e.nativeEvent.isComposing) return false;
         const n = slashCommands.length;
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             const step = e.key === "ArrowDown" ? 1 : n - 1;
@@ -225,7 +226,7 @@ export function AssistantComposer({
     }, [pendingMessage, clearPendingMessage, onInputChange]);
     const { slashCommands, slashIndex, activeSlash, runSlashCommand, toggleSlashMenu, handleSlashKey, resetSlashMenu } =
         useSlashMenu({ input, onInputChange, textareaRef, onCommand, isTouch });
-    const handleSubmit = (e?: React.FormEvent) => {
+    const handleSubmit = (e?: React.SubmitEvent) => {
         e?.preventDefault();
         const command = matchSlashCommand(input);
         if (command) runSlashCommand(command);
@@ -282,6 +283,7 @@ export function AssistantComposer({
                     }}
                     {...slashAria(activeSlash)}
                     onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing) return;
                         if (activeSlash && handleSlashKey(e, activeSlash)) return;
                         if (e.key === "Enter" && !e.shiftKey && !isTouch) {
                             e.preventDefault();

@@ -27,7 +27,7 @@ export function releaseIntro(): () => void {
                 window.requestIdleCallback(() => resolve(), { timeout: 600 });
             else window.setTimeout(resolve, 50);
         });
-    Promise.all([document.fonts.ready.then(idle), logoDrawn()]).then(() => {
+    void Promise.all([document.fonts.ready.then(idle), logoDrawn()]).then(() => {
         if (!cancelled) requestAnimationFrame(startIntro);
     });
     return () => {

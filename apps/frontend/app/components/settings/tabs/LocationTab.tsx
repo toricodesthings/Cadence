@@ -1,6 +1,6 @@
 import { radioProps } from "../../../lib/utils/radio-keys";
 import { SettingsPage } from "../SettingsPage";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type SubmitEvent } from "react";
 import { formatShortDateTime } from "../../../lib/utils/date-format";
 import { useToday } from "../../../lib/utils/user-zone";
 import { ExternalLink } from "../../shared/ExternalLink";
@@ -393,7 +393,7 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
     const noCountry = useMemo(() => [{ value: NONE, label: "Use my time zone" }], []);
     const noRegion = useMemo(() => [{ value: NONE, label: "Country-wide holidays only" }], []);
 
-    const submitSearch = (event: FormEvent) => {
+    const submitSearch = (event: SubmitEvent) => {
         event.preventDefault();
         const name = draft.trim();
         if (name.length >= 2) setSearch(name);

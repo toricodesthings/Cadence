@@ -137,6 +137,7 @@ function FindTimeCardBody({
     const [placedAt, setPlacedAt] = useState<string | null>(null);
     const [placing, setPlacing] = useState(false);
     const zone = getUserZone();
+    const [openedAt] = useState(Date.now);
     const proposals = useMemo(
         () =>
             (output.proposals ?? [])
@@ -144,8 +145,8 @@ function FindTimeCardBody({
                     const start = toInstant(p.start);
                     return { start, end: toInstant(p.end), bucket: bucketOf(start, zone) };
                 })
-                .filter((p) => Date.parse(p.start) > Date.now()),
-        [output, zone],
+                .filter((p) => Date.parse(p.start) > openedAt),
+        [openedAt, output, zone],
     );
     const proposal = proposals[index];
 

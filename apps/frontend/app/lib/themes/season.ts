@@ -1,5 +1,4 @@
 export type Season = "spring" | "summer" | "autumn" | "winter";
-export type LoadingMode = "twilight" | "daylight";
 
 const MONTH_SEASONS: readonly Season[] = [
     "winter",

@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => {
     const weatherGet = vi.fn();
     const reverseGet = vi.fn();
     return {
-        settings: { data: {} as Record<string, unknown>, isFetched: false },
+        settings: { data: {}, isFetched: false },
         mutateAsync: vi.fn(async () => ({})),
         approximateGet,
         weatherGet,

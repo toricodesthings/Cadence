@@ -43,7 +43,7 @@ export function CreateProjectPopover() {
                     onName={setName}
                     color={colorAccent}
                     onColor={setColorAccent}
-                    onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+                    onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && handleSubmit()}
                 />
                 <Button
                     variant="subtle"

@@ -3,7 +3,7 @@ import { cosR, n1, num, pair, pt, rng, sinR, smoothPath, TAU, type Pt } from "@c
 
 export * from "@cadence/geometry";
 
-export const cssVars = (vars: Record<string, string | number>): CSSProperties => vars as CSSProperties;
+export const cssVars = (vars: Record<string, string | number>): CSSProperties => vars;
 
 export const ground = (crest: readonly Pt[]) => `${smoothPath(crest)}L1920,1080H0Z`;
 

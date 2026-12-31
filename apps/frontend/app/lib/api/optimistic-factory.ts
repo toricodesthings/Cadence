@@ -46,7 +46,7 @@ export function createOptimisticHelpers<TItem = unknown>(cacheKeys: readonly Que
         fail(qc: QueryClient, err: unknown, context: { snapshot: CacheSnapshot[] } | undefined, message: string) {
             if (context?.snapshot) this.rollback(qc, context.snapshot);
             toastError(err, message);
-            this.invalidate(qc);
+            void this.invalidate(qc);
         },
 
         undo(qc: QueryClient, err: unknown, context: { snapshot: CacheSnapshot[] } | undefined, message: string) {

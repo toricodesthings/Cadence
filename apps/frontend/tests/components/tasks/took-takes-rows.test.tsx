@@ -5,7 +5,7 @@ import { makeTask } from "../../support/helpers";
 
 const mocks = vi.hoisted(() => ({
     reported: null as DurationReportView | null,
-    save: { mutate: vi.fn(), isPending: false, isError: false, variables: undefined as unknown },
+    save: { mutate: vi.fn(), isPending: false, isError: false, variables: undefined },
     guess: null as null | {
         state: "supported" | "tentative";
         minutes: number;

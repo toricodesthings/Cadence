@@ -27,9 +27,9 @@ function matchesDays(task: Task, filters: Record<string, unknown>) {
         const range = filters.range as { from?: string; to?: string };
         if (!withinRange(getTaskEffectiveAnchor(task), range)) return false;
     }
-    if (filters.effectiveOnOrBeforeDate) {
+    if (typeof filters.effectiveOnOrBeforeDate === "string") {
         const anchor = getTaskEffectiveAnchor(task);
-        if (!anchor || anchor > String(filters.effectiveOnOrBeforeDate)) return false;
+        if (!anchor || anchor > filters.effectiveOnOrBeforeDate) return false;
     }
     return true;
 }

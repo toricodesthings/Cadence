@@ -25,7 +25,7 @@ export function ChatAvatar({ userImage, userInitial }: { userImage?: string | nu
         );
     }
     return (
-        <div className="flex h-8 w-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-accent-primary ring-1 ring-accent-primary/20 glow-accent">
+        <div className="flex h-8 w-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-accent-primary/12 text-accent-primary glow-accent">
             <AssistantSigil size={20} />
         </div>
     );
@@ -48,64 +48,45 @@ async function copyText(text: string) {
     }
 }
 
-function useBubbleEdit(text: string, onSaveEdit: ((next: string) => void) | undefined) {
-    const [editing, setEditing] = useState(false);
-    const [draft, setDraft] = useState(text);
-    const editRef = useRef<HTMLTextAreaElement>(null);
-
-    useEffect(() => {
-        if (!editing) return;
-        setDraft(text);
-        const el = editRef.current;
-        if (el) {
-            el.focus();
-            el.setSelectionRange(el.value.length, el.value.length);
-        }
-    }, [editing, text]);
-
-    useEffect(() => {
-        const el = editRef.current;
-        if (el && editing) fitHeight(el, 200);
-    }, [draft, editing]);
-
-    const commitEdit = () => {
-        const next = draft.trim();
-        if (next && next !== text) onSaveEdit?.(next);
-        setEditing(false);
-    };
-
-    return { editing, setEditing, draft, setDraft, editRef, commitEdit };
-}
-
 function BubbleEditor({
-    editRef,
-    draft,
-    onDraft,
+    text,
     onCancel,
     onCommit,
     isTouch,
 }: {
-    editRef: React.RefObject<HTMLTextAreaElement | null>;
-    draft: string;
-    onDraft: (draft: string) => void;
+    text: string;
     onCancel: () => void;
-    onCommit: () => void;
+    onCommit: (next: string) => void;
     isTouch: boolean;
 }) {
+    const [draft, setDraft] = useState(text);
+    const editRef = useRef<HTMLTextAreaElement>(null);
+
+    useEffect(() => {
+        const el = editRef.current;
+        el?.focus();
+        el?.setSelectionRange(el.value.length, el.value.length);
+    }, []);
+
+    useEffect(() => {
+        if (editRef.current) fitHeight(editRef.current, 200);
+    }, [draft]);
+
     return (
         <div className="w-full rounded-[20px] border border-accent-primary/40 bg-panel-raised px-3.5 py-2.5 shadow-sm">
             <textarea
                 ref={editRef}
                 data-escape-owner
                 value={draft}
-                onChange={(e) => onDraft(e.target.value)}
+                onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return;
                     if (e.key === "Escape") {
                         e.preventDefault();
                         onCancel();
                     } else if (e.key === "Enter" && !e.shiftKey && !isTouch) {
                         e.preventDefault();
-                        onCommit();
+                        onCommit(draft.trim());
                     }
                 }}
                 rows={1}
@@ -122,7 +103,7 @@ function BubbleEditor({
                 </button>
                 <button
                     type="button"
-                    onClick={onCommit}
+                    onClick={() => onCommit(draft.trim())}
                     className="min-h-8 rounded-full bg-accent-primary/20 px-3 text-[12px] font-semibold text-accent-primary transition-colors hover:bg-accent-primary/30 cursor-pointer"
                 >
                     Save &amp; send
@@ -314,7 +295,11 @@ export function ChatMessage({
 }) {
     const reduceMotion = useReducedMotionConfig();
     const { isTouch } = useShellMode();
-    const { editing, setEditing, draft, setDraft, editRef, commitEdit } = useBubbleEdit(text, onSaveEdit);
+    const [editing, setEditing] = useState(false);
+    const commitEdit = (next: string) => {
+        if (next && next !== text) onSaveEdit?.(next);
+        setEditing(false);
+    };
 
     const regenerate = canRegenerate ? onRegenerate : undefined;
     const edit = canEdit ? () => setEditing(true) : undefined;
@@ -330,9 +315,7 @@ export function ChatMessage({
             <div className={`flex min-w-0 flex-col gap-1.5 ${isUser ? "flex-1 items-end" : "flex-1 items-start"}`}>
                 {editing ? (
                     <BubbleEditor
-                        editRef={editRef}
-                        draft={draft}
-                        onDraft={setDraft}
+                        text={text}
                         onCancel={() => setEditing(false)}
                         onCommit={commitEdit}
                         isTouch={isTouch}

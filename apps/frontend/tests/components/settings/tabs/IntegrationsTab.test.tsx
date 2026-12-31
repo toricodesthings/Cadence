@@ -14,13 +14,13 @@ vi.mock("../../../../app/components/settings/ConnectedAssistants", () => ({
 
 it("renders every row in order", () => {
     const { container } = render(<IntegrationsTab />);
-    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toMatchSnapshot();
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toMatchSnapshot("headings");
+    expect(container.innerHTML).toMatchSnapshot("page");
 });
 
 it("a switch writes its own integration key", () => {
     render(<IntegrationsTab />);
-    fireEvent.click(screen.getAllByRole("switch", { name: "Include routines" })[0]!);
+    fireEvent.click(screen.getAllByRole("switch", { name: "Include routines" })[0]);
     expect(m.mutate).toHaveBeenLastCalledWith({
         integrations: { ics: { includeHabits: !SETTINGS_DEFAULTS.integrations.ics.includeHabits } },
     });

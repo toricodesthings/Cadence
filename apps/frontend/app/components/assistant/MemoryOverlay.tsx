@@ -225,12 +225,12 @@ function ClearEverything({ total, onClear }: { total: number; onClear: (turnOff:
 
 function useFactPages(data: MemoryPage | undefined, older: ReturnType<typeof useOlderMemory>) {
     const [more, setMore] = useState<{ facts: MemoryFact[]; nextCursor: string | null } | null>(null);
-    const forgottenHere = useRef(new Set<string>());
+    const [forgottenHere, setForgottenHere] = useState<ReadonlySet<string>>(new Set());
     const facts = useMemo(() => {
         const first = data?.facts ?? [];
         const onFirst = new Set(first.map((f) => f.id));
-        return [...first, ...(more?.facts ?? []).filter((f) => !onFirst.has(f.id) && !forgottenHere.current.has(f.id))];
-    }, [data?.facts, more?.facts]);
+        return [...first, ...(more?.facts ?? []).filter((f) => !onFirst.has(f.id) && !forgottenHere.has(f.id))];
+    }, [data?.facts, more?.facts, forgottenHere]);
     const nextCursor = more ? more.nextCursor : (data?.nextCursor ?? null);
     const showOlder = nextCursor
         ? () =>
@@ -239,7 +239,14 @@ function useFactPages(data: MemoryPage | undefined, older: ReturnType<typeof use
                       setMore({ facts: [...(more?.facts ?? []), ...page.facts], nextCursor: page.nextCursor }),
               })
         : undefined;
-    return { facts, forgottenHere, showOlder };
+    const markForgotten = (id: string, forgotten: boolean) =>
+        setForgottenHere((current) => {
+            const next = new Set(current);
+            if (forgotten) next.add(id);
+            else next.delete(id);
+            return next;
+        });
+    return { facts, markForgotten, showOlder };
 }
 
 function InactiveNote({ show, onTurnOn }: { show: unknown; onTurnOn: () => void }) {
@@ -293,7 +300,7 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
         return () => window.clearTimeout(timer);
     }, []);
 
-    const { facts, forgottenHere, showOlder } = useFactPages(data, older);
+    const { facts, markForgotten, showOlder } = useFactPages(data, older);
     const chosen = data?.mode ?? "basic";
     const saveMode = (mode: (typeof MODES)[number]["mode"]) => {
         if (!setMode.isPending) setMode.mutate(mode);
@@ -309,14 +316,14 @@ export function MemoryOverlay({ onClose, onAsk }: { onClose: () => void; onAsk: 
             () => true,
             () => false,
         );
-        forgottenHere.current.add(fact.id);
+        markForgotten(fact.id, true);
         setOpenId(null);
         toastUndo(
             `Forgot “${toastName(fact.content)}”`,
             () =>
                 void forgotten.then((ok) => {
                     if (ok) {
-                        forgottenHere.current.delete(fact.id);
+                        markForgotten(fact.id, false);
                         restore.mutate(fact.id);
                     }
                 }),

@@ -56,6 +56,7 @@ export function NavigationRow({
                 markPush();
                 onClick?.();
             }}
+            // oxlint-disable-next-line typescript/no-deprecated -- React's <ViewTransition> replaces this slide with a cross-fade
             viewTransition
             className={ROW}
             style={style}

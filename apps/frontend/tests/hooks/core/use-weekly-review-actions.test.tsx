@@ -112,9 +112,9 @@ describe("Weekly Reset routines", () => {
         });
         const { result } = renderHook(() => useWeeklyReviewActions());
         expect(habitsRange).toHaveBeenCalledWith(expect.objectContaining({ end: day }));
-        expect(habitsRange.mock.calls[0]![0].enabled).not.toBe(false);
+        expect(habitsRange.mock.calls[0][0].enabled).not.toBe(false);
         expect(result.current.habitReviewItems).toHaveLength(1);
         expect(result.current.habitReviewItems[0]).toMatchObject({ allSkipped: true });
-        expect(result.current.habitReviewItems[0]!.week).toHaveLength(7);
+        expect(result.current.habitReviewItems[0].week).toHaveLength(7);
     });
 });

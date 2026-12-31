@@ -33,7 +33,7 @@ export interface CollabSnapshot {
 export function collabColorFor(userId: string): string {
     let hash = 0;
     for (let i = 0; i < userId.length; i++) hash = (hash * 31 + userId.charCodeAt(i)) | 0;
-    return CARET_PALETTE[Math.abs(hash) % CARET_PALETTE.length]!;
+    return CARET_PALETTE[Math.abs(hash) % CARET_PALETTE.length];
 }
 
 function makeAuthWebSocket(getToken: () => string | null): typeof WebSocket {

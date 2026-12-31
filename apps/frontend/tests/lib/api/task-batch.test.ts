@@ -56,7 +56,7 @@ describe("offline task batching", () => {
         await qc.invalidateQueries({ queryKey: queryKeys.tasks.list(capture), exact: true });
         const foreground = Promise.withResolvers<Response>();
         singleGet.mockReturnValue(foreground.promise);
-        const loading = qc.fetchQuery(tasksQueryOptions(client, waiting));
+        const loading = qc.query(tasksQueryOptions(client, waiting));
         get.mockResolvedValue(Response.json({ data: { tasks: [], lists: [[]] } }));
         await warm(qc);
         expect(JSON.parse(get.mock.calls[0][0].query.queries)).toEqual([
@@ -83,7 +83,7 @@ describe("offline task batching", () => {
         const deferred = Promise.withResolvers<Response>();
         get.mockReturnValue(deferred.promise);
         const background = warm(qc);
-        const foreground = qc.fetchQuery(tasksQueryOptions(client, active));
+        const foreground = qc.query(tasksQueryOptions(client, active));
         deferred.resolve(Response.json({ data: { tasks: [task], lists: [[0], [], [0]] } }));
         await background;
         expect(await foreground).toEqual([task]);

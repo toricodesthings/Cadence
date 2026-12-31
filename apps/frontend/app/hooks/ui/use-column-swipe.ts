@@ -1,3 +1,4 @@
+import { useLatest } from "../core/use-latest";
 import { animateSingleValue, useMotionValue, useReducedMotionConfig } from "framer-motion";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { SPRINGS } from "../../lib/constants/motion";
@@ -69,8 +70,7 @@ export function useColumnSwipe({
     const [peek, setPeek] = useState(false);
     const gesture = useRef<Gesture | null>(null);
     const flight = useRef(0);
-    const latest = useRef({ index, count, onChange, reduced });
-    latest.current = { index, count, onChange, reduced };
+    const latest = useLatest({ index, count, onChange, reduced });
 
     useLayoutEffect(() => {
         x.jump(0);
@@ -168,7 +168,7 @@ export function useColumnSwipe({
                 root.removeEventListener("touchcancel", cancel);
             };
         },
-        [x],
+        [latest, x],
     );
 
     return { ref, x, peek };

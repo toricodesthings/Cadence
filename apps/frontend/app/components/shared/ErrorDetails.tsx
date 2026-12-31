@@ -19,7 +19,7 @@ export function ErrorDetails({ error }: { error: unknown }) {
                 </code>
                 <button
                     type="button"
-                    onClick={() => void copy()}
+                    onClick={copy}
                     className="flex shrink-0 cursor-pointer items-center gap-1 text-[11px] text-twilight-text-muted transition-colors hover:text-twilight-text-soft"
                     aria-label="Copy error details"
                 >

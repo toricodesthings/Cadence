@@ -88,7 +88,7 @@ export function dayLoad(tasks: Task[], shareOf: (task: Task) => number = () => 1
 }
 
 export function loadDots(load: number) {
-    return ({ free: 0, light: 1, steady: 2, busy: 3 } as const)[loadWord(load) as "free" | "light" | "steady" | "busy"];
+    return ({ free: 0, light: 1, steady: 2, busy: 3 } as const)[loadWord(load)];
 }
 
 export function splitMonthDay(tasks: Task[]) {

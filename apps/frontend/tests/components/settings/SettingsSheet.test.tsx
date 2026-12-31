@@ -64,7 +64,7 @@ function setup(tab = "menu") {
         </MemoryRouter>,
     );
 }
-beforeAll(async () => void (await import("../../../app/components/settings/SettingsContent")));
+beforeAll(() => import("../../../app/components/settings/SettingsContent").then(() => undefined));
 
 describe("Settings sheet hierarchy", () => {
     it("contains profile, every category, and sign-out in a single settings sheet", () => {

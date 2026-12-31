@@ -1,3 +1,4 @@
+import { useOnChange } from "../../hooks/core/use-on-change";
 import { useEffect, useEffectEvent, useMemo, useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import type { TimeOfDay } from "@cadence/contracts/planning";
@@ -223,9 +224,10 @@ function SheetBody({
             find.planFor({ ...task, id: taskId, durationEstimate }, targetDay),
     );
 
+    useOnChange(`${day}|${task.id}|${task.durationEstimate}`, () => setPlan(null));
+
     useEffect(() => {
         let current = true;
-        setPlan(null);
         void requestPlan(day, task.id, task.durationEstimate).then((next) => {
             if (current) {
                 setPlan(next);

@@ -7,7 +7,7 @@ import {
     COLLECTION_ROW_SELECTED,
     COLLECTION_ROW_TITLE,
 } from "../tasks/task-row-styles";
-import { useRef, useState, useEffect, useId, type ComponentProps, type ReactElement } from "react";
+import { useRef, useState, useEffect, useId, type ComponentProps, type ReactElement, useEffectEvent } from "react";
 import {
     CalendarPlus,
     CheckSquare,
@@ -469,13 +469,14 @@ function ageStamp(settings: ReturnType<typeof useSettings>["data"], stacked: boo
         !quiet &&
         !stacked &&
         ageDays >= 3 && (
-            <time
-                className="min-w-9 shrink-0 whitespace-nowrap text-right text-xs leading-[2.75rem] tabular-nums text-twilight-text-muted"
-                dateTime={createdAt}
-                title={`Captured ${ageDays} days ago`}
-            >
-                {relativeTime(createdAt)}
-            </time>
+            <Tip label={`Captured ${ageDays} days ago`}>
+                <time
+                    className="min-w-9 shrink-0 whitespace-nowrap text-right text-xs leading-[2.75rem] tabular-nums text-twilight-text-muted"
+                    dateTime={createdAt}
+                >
+                    {relativeTime(createdAt)}
+                </time>
+            </Tip>
         )
     );
 }
@@ -691,8 +692,7 @@ export function CaptureRow({
         addTag(tagId);
     };
     const rowRef = useRef<HTMLElement>(null);
-    const keyDownRef = useRef<(e: KeyboardEvent) => void>(() => {});
-    keyDownRef.current = (e: KeyboardEvent) => {
+    const keyDown = (e: KeyboardEvent) => {
         const currentTarget = rowRef.current;
         if (!currentTarget) return;
         if (leavesKeyAlone(e)) return;
@@ -720,69 +720,37 @@ export function CaptureRow({
             actions[e.key]();
         }
     };
-    const rowHandlersRef = useRef({
-        keyDown: keyDownRef.current,
-        startPress,
-        cancelPress,
-        movePress,
-        dragOver,
-        dragLeave,
-        dropTag,
-        onToggleSelection,
-        onFocusRow,
+    const onKeyDown = useEffectEvent(keyDown);
+    const onPointerDown = useEffectEvent(startPress);
+    const onCancel = useEffectEvent(cancelPress);
+    const onPointerMove = useEffectEvent(movePress);
+    const onDragOver = useEffectEvent(dragOver);
+    const onDragLeave = useEffectEvent(dragLeave);
+    const onDrop = useEffectEvent(dropTag);
+    const onFocusIn = useEffectEvent(() => onFocusRow?.());
+    const onClickCapture = useEffectEvent((e: MouseEvent) => {
+        if (!e.shiftKey && !longPressed.current) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!longPressed.current) onToggleSelection?.();
+        longPressed.current = false;
     });
-    rowHandlersRef.current = {
-        keyDown: keyDownRef.current,
-        startPress,
-        cancelPress,
-        movePress,
-        dragOver,
-        dragLeave,
-        dropTag,
-        onToggleSelection,
-        onFocusRow,
-    };
     useEffect(() => {
         const node = rowRef.current;
         if (!node) return;
-        const onKeyDown = (e: KeyboardEvent) => rowHandlersRef.current.keyDown(e);
-        const onPointerDown = (e: PointerEvent) => rowHandlersRef.current.startPress(e);
-        const onCancel = () => rowHandlersRef.current.cancelPress();
-        const onPointerMove = (e: PointerEvent) => rowHandlersRef.current.movePress(e);
-        const onDragOver = (e: DragEvent) => rowHandlersRef.current.dragOver(e);
-        const onDragLeave = (e: DragEvent) => rowHandlersRef.current.dragLeave(e);
-        const onDrop = (e: DragEvent) => rowHandlersRef.current.dropTag(e);
-        const onFocusIn = () => rowHandlersRef.current.onFocusRow?.();
-        const onClickCapture = (e: MouseEvent) => {
-            if (e.shiftKey || longPressed.current) {
-                e.preventDefault();
-                e.stopPropagation();
-                if (!longPressed.current) rowHandlersRef.current.onToggleSelection?.();
-                longPressed.current = false;
-            }
-        };
-        node.addEventListener("keydown", onKeyDown);
-        node.addEventListener("pointerdown", onPointerDown);
-        node.addEventListener("pointerup", onCancel);
-        node.addEventListener("pointercancel", onCancel);
-        node.addEventListener("pointermove", onPointerMove);
-        node.addEventListener("dragover", onDragOver);
-        node.addEventListener("dragleave", onDragLeave);
-        node.addEventListener("drop", onDrop);
-        node.addEventListener("focusin", onFocusIn);
-        node.addEventListener("click", onClickCapture, true);
-        return () => {
-            node.removeEventListener("keydown", onKeyDown);
-            node.removeEventListener("pointerdown", onPointerDown);
-            node.removeEventListener("pointerup", onCancel);
-            node.removeEventListener("pointercancel", onCancel);
-            node.removeEventListener("pointermove", onPointerMove);
-            node.removeEventListener("dragover", onDragOver);
-            node.removeEventListener("dragleave", onDragLeave);
-            node.removeEventListener("drop", onDrop);
-            node.removeEventListener("focusin", onFocusIn);
-            node.removeEventListener("click", onClickCapture, true);
-        };
+        const events = new AbortController();
+        const { signal } = events;
+        node.addEventListener("keydown", (e) => onKeyDown(e), { signal });
+        node.addEventListener("pointerdown", (e) => onPointerDown(e), { signal });
+        node.addEventListener("pointerup", () => onCancel(), { signal });
+        node.addEventListener("pointercancel", () => onCancel(), { signal });
+        node.addEventListener("pointermove", (e) => onPointerMove(e), { signal });
+        node.addEventListener("dragover", (e) => onDragOver(e), { signal });
+        node.addEventListener("dragleave", (e) => onDragLeave(e), { signal });
+        node.addEventListener("drop", (e) => onDrop(e), { signal });
+        node.addEventListener("focusin", () => onFocusIn(), { signal });
+        node.addEventListener("click", (e) => onClickCapture(e), { capture: true, signal });
+        return () => events.abort();
     }, []);
     const menuProps: RowMenuProps = {
         item,

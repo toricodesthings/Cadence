@@ -47,7 +47,7 @@ export function LegalConsentGate() {
                     <Button variant="ghost" size="md" disabled={pending} onClick={() => void completeSignOut()}>
                         Sign out
                     </Button>
-                    <Button size="md" disabled={!ticked || pending} onClick={() => void accept()}>
+                    <Button size="md" disabled={!ticked || pending} onClick={() => accept()}>
                         {pending ? "Saving…" : "Continue"}
                     </Button>
                 </AlertDialog.Footer>

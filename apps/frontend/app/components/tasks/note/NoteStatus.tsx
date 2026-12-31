@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useOnChange } from "../../../hooks/core/use-on-change";
+import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import type { NoteStatus as Status } from "../../../lib/notes/note-session";
 import type { CollabPeer, CollabStatus } from "../../../lib/notes/collab-session";
@@ -40,13 +41,11 @@ export function NoteStatus({
     onAct?: (status: Status) => void;
     className?: string;
 }) {
-    const previous = useRef<Status>(status);
     const [message, setMessage] = useState("");
-    useEffect(() => {
-        const said = announcement(previous.current, status);
-        previous.current = status;
+    useOnChange(status, (previous) => {
+        const said = announcement(previous, status);
         if (said) setMessage(said);
-    }, [status]);
+    });
 
     if (status === "loading") return null;
     const label = LABEL[status];

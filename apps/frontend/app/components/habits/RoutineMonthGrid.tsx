@@ -49,8 +49,7 @@ export function RoutineMonthGrid({
         const rows = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
         if (!fromFirstWeek) return rows;
         const created = addDays(dayOfInstant(habit.createdAt), -1);
-        const firstLog = habit.logs?.map((log) => log.targetDate).sort()[0];
-        const first = [created, firstLog].filter(Boolean).sort()[0]!;
+        const first = (habit.logs ?? []).reduce((day, log) => (log.targetDate < day ? log.targetDate : day), created);
         return rows.filter((row) => row.some((iso) => iso && iso >= first));
     }, [year, month, weekStartsOn, fromFirstWeek, habit.createdAt, habit.logs]);
 

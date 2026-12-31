@@ -238,7 +238,7 @@ export function NoteMoreMenu({
                             {back("Insert")}
                             {(["table", "divider", "code-block", "quote"] as const).map((id) => cmd(id))}
                             <Row
-                                icon={getNoteCommand("template:meeting" as NoteCommandId).icon}
+                                icon={getNoteCommand("template:meeting").icon}
                                 label="Template"
                                 drill
                                 onClick={() => setView("templates")}

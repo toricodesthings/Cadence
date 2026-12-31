@@ -1,5 +1,6 @@
+import { useOnChange } from "../../hooks/core/use-on-change";
 import type { Subtask } from "@cadence/contracts/subtask";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSortSensors } from "../../hooks/ui/use-sort-sensors";
 import {
     DndContext,
@@ -118,15 +119,13 @@ export function TaskList({
         }, {});
     }, [allTags, initialTasks]);
 
-    useEffect(() => {
-        setTasks((current) => {
-            if (activeTaskId || reorderTask.isPending) {
-                return mergeTasksPreservingLocalOrder(current, initialTasks);
-            }
-
-            return initialTasks;
-        });
-    }, [activeTaskId, initialTasks, reorderTask.isPending]);
+    const reordering = Boolean(activeTaskId) || reorderTask.isPending;
+    useOnChange(initialTasks, () => {
+        if (reordering) setTasks((current) => mergeTasksPreservingLocalOrder(current, initialTasks));
+    });
+    useOnChange(reordering ? null : initialTasks, () => {
+        if (!reordering) setTasks(initialTasks);
+    });
 
     const sensors = useSortSensors();
 

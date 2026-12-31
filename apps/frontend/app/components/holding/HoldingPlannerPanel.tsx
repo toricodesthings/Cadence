@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
+import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
 import { m } from "framer-motion";
 import { useDndContext, useDroppable } from "@dnd-kit/core";
@@ -92,7 +93,7 @@ function placeHeader(dropping: boolean, onClose: (() => void) | undefined, shell
     return (
         <header className="flex h-(--shell-header-h) shrink-0 items-center gap-3 border-b border-twilight-border pl-4 pr-[calc(1rem+var(--rail-toggle-reserve,0px))]">
             {closeFirst ? close : null}
-            <div className="flex h-9 w-9 min-w-9 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary ring-1 ring-accent-primary/25 glow-lantern">
+            <div className="flex h-9 w-9 min-w-9 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary glow-lantern">
                 <CalendarDays size={17} aria-hidden="true" />
             </div>
             <div className="min-w-0 leading-tight">
@@ -240,7 +241,6 @@ export function HoldingPlannerPanel({
     const [weekStart, setWeekStart] = useState<LocalDate>(() => getWeekStart(todayIso));
     const [selected, setSelected] = useState<LocalDate>(todayIso);
     const [direction, setDirection] = useState(0);
-    const [focusDay, setFocusDay] = useState<LocalDate | null>(null);
     const gridRef = useRef<HTMLDivElement>(null);
     const { tasks } = useWeekLoad(weekStart, true, 7);
     const guessOf = useEffortGuess();
@@ -319,14 +319,9 @@ export function HoldingPlannerPanel({
         if (!by) return;
         e.preventDefault();
         const next = addDays(selected, by);
-        select(next);
-        setFocusDay(next);
+        flushSync(() => select(next));
+        gridRef.current?.querySelector<HTMLElement>(`[data-day="${next}"]`)?.focus();
     };
-    useEffect(() => {
-        if (!focusDay) return;
-        gridRef.current?.querySelector<HTMLElement>(`[data-day="${focusDay}"]`)?.focus();
-        setFocusDay(null);
-    }, [focusDay, weekStart]);
 
     const emptyLine = emptyDayLine(isPast, hasUnplaced, canDrag);
     const weekLabel = weekSpan(days[0], days[6]);

@@ -1,3 +1,4 @@
+import { useOnChange } from "../core/use-on-change";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { addDays, isLocalDate, type LocalDate, isoMonthStart } from "@cadence/domain/time";
@@ -42,19 +43,16 @@ export function useScheduleNavigation({ isPhone, isDesktop }: { isPhone: boolean
     });
     const [direction, setDirection] = useState(0);
     const [zoom, setZoom] = useState(0);
-    useEffect(() => {
+    const queryView = searchParams.get("view");
+    useOnChange(searchParams, () => {
         const queryDate = searchParams.get("date");
-        if (isLocalDate(queryDate)) {
-            setCurrentDate(queryDate);
-        }
-    }, [searchParams]);
+        if (isLocalDate(queryDate)) setCurrentDate(queryDate);
+        if (isCalendarViewModeValue(queryView)) setLinkedView(queryView);
+    });
 
     useEffect(() => {
-        const queryView = searchParams.get("view");
-        if (isCalendarViewModeValue(queryView)) {
-            setViewMode(queryView);
-        }
-    }, [searchParams, setViewMode]);
+        if (isCalendarViewModeValue(queryView)) store(queryView);
+    }, [queryView, searchParams, store]);
 
     const handleNavigate = useCallback(
         (delta: number) => {

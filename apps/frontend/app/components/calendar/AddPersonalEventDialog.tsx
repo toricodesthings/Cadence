@@ -1,8 +1,9 @@
+import { useThisYear } from "../../lib/utils/user-zone";
 import { PersonalEventEditorDialog } from "../events/PersonalEventEditorDialog";
 import { usePersonalEvents } from "../../hooks/calendar/use-personal-events";
 
 export function useAddPersonalEvent() {
-    return usePersonalEvents(new Date().getFullYear()).addEvent;
+    return usePersonalEvents(useThisYear()).addEvent;
 }
 
 export function AddPersonalEventDialog({ open, onClose }: { open: boolean; onClose: () => void }) {

@@ -21,7 +21,7 @@ export function BatchBar({
     onClear: () => void;
 }) {
     return (
-        <div className="flex w-full flex-col gap-2" role="region" aria-label="Change picked tasks">
+        <section className="flex w-full flex-col gap-2" aria-label="Change picked tasks">
             <div className="flex items-center justify-between">
                 <span className="text-sm font-medium tabular-nums text-twilight-text">
                     {count} picked{count > MAX_BATCH ? ` (${MAX_BATCH} at a time)` : ""}
@@ -39,7 +39,7 @@ export function BatchBar({
                 applyLabel={`Change ${Math.min(count, MAX_BATCH)}`}
                 onApply={onApply}
             />
-        </div>
+        </section>
     );
 }
 

@@ -41,7 +41,7 @@ export function useBackgroundImageUrl(imageId: string | null | undefined): strin
                 { param: { id: imageId! } },
                 { init: { signal } },
             );
-            const blob = await unwrapImageResponse(response as never);
+            const blob = await unwrapImageResponse(response);
             signal.throwIfAborted();
             await cacheBackgroundImage(userId!, imageId!, blob, generation);
             if (!isBackgroundCacheCurrent(generation)) throw new DOMException("Session changed", "AbortError");
@@ -74,7 +74,7 @@ export function useUploadBackgroundImage() {
             const response = await client.api.settings.background.$post({
                 form: { file: compressed, dominant, swatches: swatches.join(",") },
             });
-            return { settings: await unwrapResponse(response), blob: compressed as Blob, generation };
+            return { settings: await unwrapResponse(response), blob: compressed, generation };
         },
         onSuccess: async ({ settings, blob, generation }) => {
             if (!isBackgroundCacheCurrent(generation)) return;

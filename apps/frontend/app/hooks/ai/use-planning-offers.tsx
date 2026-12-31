@@ -59,7 +59,9 @@ export function usePlanningOffers(ordered: readonly Task[]) {
     const report = useCallback(
         async (taskId: string, kind: PlanningOffer, outcome: "chosen" | "declined") => {
             try {
-                unwrapResponse(await client.api.ai.memory.planning.offer.$post({ json: { taskId, kind, outcome } }));
+                await unwrapResponse(
+                    await client.api.ai.memory.planning.offer.$post({ json: { taskId, kind, outcome } }),
+                );
             } catch {}
             void queryClient.invalidateQueries({ queryKey: queryKeys.ai.planningOffers });
         },

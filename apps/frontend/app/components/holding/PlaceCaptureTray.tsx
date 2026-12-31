@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { CheckSquare, ChevronRight, MessageSquare, Plus, type LucideIcon } from "lucide-react";
 import type { LocalDate } from "@cadence/domain/time";
 import { Button } from "../primitives/Button";
@@ -77,7 +77,7 @@ function TrayRow({
     onPlace,
 }: {
     icon: LucideIcon;
-    title: ReactNode;
+    title: string;
     dayName: string;
     onPlace: () => Promise<unknown>;
 }) {

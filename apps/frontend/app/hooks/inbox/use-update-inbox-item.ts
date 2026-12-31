@@ -1,4 +1,4 @@
-import type { InboxItem, UpdateInboxItem } from "@cadence/contracts/inbox";
+import type { UpdateInboxItem } from "@cadence/contracts/inbox";
 import { inboxCache } from "./optimistic-helpers";
 import { useCacheMutation } from "../core/use-cache-mutation";
 
@@ -13,7 +13,7 @@ export function useUpdateInboxItem() {
         },
         edit: ({ id, ...data }, queryClient) =>
             inboxCache.edit(queryClient, (items) =>
-                items.map((item) => (item.id === id ? ({ ...item, ...data } as InboxItem) : item)),
+                items.map((item) => (item.id === id ? { ...item, ...data } : item)),
             ),
         failure: "Couldn't update capture",
     });

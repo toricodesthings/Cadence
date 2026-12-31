@@ -25,7 +25,7 @@ export function NoteFindBar({
     const [replacement, setReplacement] = useState("");
     const [replacing, setReplacing] = useState(false);
     const input = useRef<HTMLInputElement>(null);
-    const barRef = useRef<HTMLDivElement>(null);
+    const barRef = useRef<HTMLElement>(null);
     const find = useEditorState({
         editor,
         selector: ({ editor: e }) => {
@@ -63,9 +63,8 @@ export function NoteFindBar({
     }, [editor, onClose]);
 
     return (
-        <div
+        <search
             ref={barRef}
-            role="search"
             aria-label="Find in note"
             className={cn("glass-surface space-y-2 rounded-2xl p-2", className)}
         >
@@ -75,6 +74,7 @@ export function NoteFindBar({
                     value={query}
                     onValueChange={update}
                     onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing) return;
                         if (e.key === "Enter") {
                             e.preventDefault();
                             stepFind(editor, e.shiftKey ? -1 : 1);
@@ -165,6 +165,6 @@ export function NoteFindBar({
                     </Button>
                 </div>
             </Reveal>
-        </div>
+        </search>
     );
 }

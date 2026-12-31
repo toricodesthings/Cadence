@@ -44,7 +44,7 @@ export function useRovingGrid(first: Cell | null) {
     }, []);
 
     const onFocus = useCallback((e: FocusEvent<HTMLElement>) => {
-        const cell = (e.target as HTMLElement).closest<HTMLElement>("[data-cell-row]");
+        const cell = e.target.closest<HTMLElement>("[data-cell-row]");
         if (cell) setActive(positionOf(cell));
     }, []);
 

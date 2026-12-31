@@ -14,7 +14,6 @@ import { BackgroundSettings } from "../appearance/BackgroundSettings";
 import { LoadingScenePicker } from "../appearance/LoadingScenePicker";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { THEME_PRESETS, type ThemePresetId } from "../../../lib/themes/theme-presets";
-import type { PaletteId } from "../../../lib/themes/accent-palettes";
 import type { BackgroundImage } from "@cadence/contracts/settings";
 
 type Appearance = UserSettings["appearance"];
@@ -66,7 +65,7 @@ function ThemeSections({ appearance, update, onThemePreset: handleThemePreset }:
                     className="min-w-0 disabled:opacity-40 disabled:grayscale"
                 >
                     <PalettePicker
-                        value={photoActive ? null : ((appearance.palette ?? "lantern") as PaletteId)}
+                        value={photoActive ? null : (appearance.palette ?? "lantern")}
                         onChange={(palette) => update({ appearance: { palette } })}
                         theme={appearance.theme}
                     />
@@ -106,7 +105,7 @@ function BackgroundSection({
     return (
         <SettingsSection title="Background">
             <BackgroundSettings
-                backgroundMode={(appearance.backgroundMode ?? "theme") as "theme" | "custom" | "image"}
+                backgroundMode={appearance.backgroundMode ?? "theme"}
                 themePreset={(appearance.themePreset ?? "default") as ThemePresetId}
                 backgroundColor={appearance.backgroundColor ?? null}
                 backgroundGradient={appearance.backgroundGradient ?? null}
@@ -150,9 +149,7 @@ function ComfortSections({ appearance, update, lowStimulation }: ComfortSections
                 >
                     <SegmentedControl
                         value={appearance.motion}
-                        onChange={(val) =>
-                            update({ appearance: { motion: val as UserSettings["appearance"]["motion"] } })
-                        }
+                        onChange={(val) => update({ appearance: { motion: val } })}
                         options={[
                             { value: "system", label: "System" },
                             { value: "full", label: "Full" },
@@ -181,9 +178,7 @@ function ComfortSections({ appearance, update, lowStimulation }: ComfortSections
                 >
                     <SegmentedControl
                         value={appearance.density}
-                        onChange={(val) =>
-                            update({ appearance: { density: val as UserSettings["appearance"]["density"] } })
-                        }
+                        onChange={(val) => update({ appearance: { density: val } })}
                         options={[
                             { value: "comfortable", label: "Comfortable" },
                             { value: "compact", label: "Compact" },

@@ -51,7 +51,7 @@ function pulseItem<T extends PulseTask>(
         startMin: start ? minutesOf(toTimeValue(start)) : null,
         endMin: start && end ? (dayOfInstant(end) > day ? 1440 : minutesOf(toTimeValue(end))) : null,
         knownMinutes: task.durationEstimate ?? (guess?.state === "supported" ? guess.minutes : null),
-        effort: (task.effort as Level | null) ?? null,
+        effort: task.effort ?? null,
         effortGuess: opts.effortGuessOf(task) ?? null,
         priority: task.priority,
     };

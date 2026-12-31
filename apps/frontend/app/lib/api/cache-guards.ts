@@ -15,5 +15,5 @@ export function transformListCache<T>(
         return transform([]);
     }
 
-    return old as T[] | undefined;
+    return old;
 }

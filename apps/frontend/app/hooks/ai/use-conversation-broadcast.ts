@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef } from "react";
 
 const CHANNEL_NAME = "cadence:ai:chat";
 
@@ -17,8 +17,7 @@ export function useConversationBroadcast(
     onRemoteActivity: (type: ChatBroadcastType, conversationId: string, title?: string) => void,
 ): (type: ChatBroadcastType, conversationId: string, title?: string) => void {
     const channelRef = useRef<BroadcastChannel | null>(null);
-    const handlerRef = useRef(onRemoteActivity);
-    handlerRef.current = onRemoteActivity;
+    const onActivity = useEffectEvent(onRemoteActivity);
 
     useEffect(() => {
         if (typeof BroadcastChannel === "undefined") return;
@@ -27,7 +26,7 @@ export function useConversationBroadcast(
         const onMessage = (event: MessageEvent<ChatBroadcastMessage>) => {
             const msg = event.data;
             if (!msg || msg.senderId === TAB_ID) return;
-            handlerRef.current(msg.type, msg.conversationId, msg.title);
+            onActivity(msg.type, msg.conversationId, msg.title);
         };
         channel.addEventListener("message", onMessage);
         return () => {

@@ -142,7 +142,7 @@ describe("assistant conversation lifecycle", () => {
     it("re-seeds peer activity without resuming or broadcasting an echo", () => {
         mocks.history.data = snapshot();
         const { remote, rerender, invalidate } = setup();
-        remote("stream-finished", "conv-1");
+        void remote("stream-finished", "conv-1");
         expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.ai.conversation("conv-1") });
         mocks.history.data = snapshot("peer-stream");
         rerender({ online: true });

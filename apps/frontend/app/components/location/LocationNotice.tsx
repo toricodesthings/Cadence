@@ -11,7 +11,7 @@ export function LocationNotice() {
     return (
         <aside
             aria-label="Location for weather and holidays"
-            className="fixed inset-x-3 top-16 z-30 rounded-[1.75rem] border border-wash/[0.08] bg-twilight-deep/95 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.32)] backdrop-blur-2xl sm:inset-x-auto sm:right-6 sm:w-[25rem]"
+            className="fixed inset-x-3 top-16 layer-floating-bar rounded-[1.75rem] border border-wash/[0.08] bg-twilight-deep/95 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.32)] backdrop-blur-2xl sm:inset-x-auto sm:right-6 sm:w-[25rem]"
         >
             <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-moonlit/20 bg-moonlit/10 text-moonlit">

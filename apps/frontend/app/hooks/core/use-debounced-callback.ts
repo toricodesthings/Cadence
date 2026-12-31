@@ -1,15 +1,12 @@
-import { useRef, useCallback, useEffect } from "react";
+import { useLatest } from "./use-latest";
+import { useRef, useCallback } from "react";
 
 export function useDebouncedCallback<T extends (...args: never[]) => void>(
     callback: T,
     delay: number,
 ): (...args: Parameters<T>) => void {
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const callbackRef = useRef<T>(callback);
-
-    useEffect(() => {
-        callbackRef.current = callback;
-    });
+    const callbackRef = useLatest(callback);
 
     return useCallback(
         (...args: Parameters<T>) => {
@@ -18,6 +15,6 @@ export function useDebouncedCallback<T extends (...args: never[]) => void>(
                 callbackRef.current(...args);
             }, delay);
         },
-        [delay],
+        [callbackRef, delay],
     );
 }

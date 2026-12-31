@@ -417,7 +417,7 @@ function CardText({ task, isBoardCard, isShared, model, rationaleLabel }: CardTe
 
             <div className="min-w-0 flex-1">
                 <span
-                    className={`block line-clamp-2 ${
+                    className={`block overflow-hidden ${
                         isBoardCard
                             ? `${BOARD_TITLE_CLEAR[Number(isShared) + Number(task.isPinned)]} text-[15px] leading-[1.4]`
                             : COLLECTION_ROW_TITLE

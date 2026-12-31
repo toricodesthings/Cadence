@@ -65,6 +65,15 @@ describe("assistant composer draft and commands", () => {
         expect(input.value).toBe("");
     });
 
+    it("lets Enter accept an input-method word instead of sending it", () => {
+        const { input, onSend } = setup();
+        fireEvent.change(input, { target: { value: "こんにちは" } });
+        fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+        expect(onSend).not.toHaveBeenCalled();
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(onSend).toHaveBeenCalledWith("こんにちは");
+    });
+
     it("runs typed commands locally but sends unrecognized slash text", () => {
         const { input, onSend, onCommand } = setup();
         fireEvent.change(input, { target: { value: "/usage" } });

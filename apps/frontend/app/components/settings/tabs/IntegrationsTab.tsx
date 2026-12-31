@@ -41,7 +41,7 @@ export function IntegrationsTab() {
 
     const integrations = settings?.integrations ?? SETTINGS_DEFAULTS.integrations;
     const patch = <K extends keyof Integrations>(key: K, value: Partial<Integrations[K]>) =>
-        updateSettings.mutate({ integrations: { [key]: value } as Partial<Integrations> });
+        updateSettings.mutate({ integrations: { [key]: value } });
     const { googleCalendar, appleCalendar, notion, obsidian, ics } = integrations;
 
     return (

@@ -105,7 +105,7 @@ describe("QuickAddSurface event tab", () => {
         expect(screen.getByText("Task body")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("tab", { name: "Event" }));
-        expect((screen.getByRole("textbox", { name: "Event name" }) as HTMLInputElement).value).toBe("Anniversary");
+        expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Event name" }).value).toBe("Anniversary");
 
         fireEvent.click(screen.getByRole("button", { name: "Close Add event" }));
         expect(screen.getByText("Discard this event?")).toBeTruthy();

@@ -1,3 +1,4 @@
+import { deviceZone } from "../../lib/utils/user-zone";
 import { useCallback, useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useSettings, useUpdateSettings } from "../core/use-settings";
@@ -24,10 +25,6 @@ export const HOLIDAY_SOURCE_LABELS: Record<HolidayRegionSource, string> = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function getBrowserTimeZone() {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
 
 type Place = ReturnType<typeof useUserLocation>["place"];
 
@@ -77,7 +74,7 @@ export function useHolidayOverlay({
     const place = location.place;
     const year = Number.parseInt(start.slice(0, 4), 10);
 
-    const timeZoneCountryCode = useMemo(() => inferCountryFromTimezone(getBrowserTimeZone()), []);
+    const timeZoneCountryCode = useMemo(() => inferCountryFromTimezone(deviceZone()), []);
     const localeCountryCode = useMemo(() => getLocaleRegion(locale), [locale]);
 
     const { countryCode, source } = holidayCountry(place, timeZoneCountryCode, localeCountryCode);

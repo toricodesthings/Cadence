@@ -109,7 +109,7 @@ describe("AppPane website", () => {
     const openWebsite = () => {
         fireEvent.click(screen.getByRole("button", { name: /^App/ }));
         fireEvent.click(screen.getByRole("button", { name: /^Website/ }));
-        return screen.getByRole("textbox", { name: "Website address" }) as HTMLInputElement;
+        return screen.getByRole<HTMLInputElement>("textbox", { name: "Website address" });
     };
 
     it("is set apart from the apps and starts the field at https://", () => {

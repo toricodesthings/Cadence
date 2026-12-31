@@ -19,7 +19,7 @@ const t = (patch: Partial<Task>) =>
         ...patch,
     }) as Task;
 const fixed = (title: string, start: string, end: string) =>
-    t({ title, scheduledStart: at(start), scheduledEnd: at(end), interactionMode: "timetable" } as Partial<Task>);
+    t({ title, scheduledStart: at(start), scheduledEnd: at(end), interactionMode: "timetable" });
 const routine = (title: string) => t({ title, isHabit: true, scheduledStart: at("08:00") });
 const opts = {
     eventCount: 0,

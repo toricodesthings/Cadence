@@ -55,7 +55,7 @@ const BLOCKS: NoteCommandId[] = ["paragraph", "heading-1", "heading-2", "heading
 
 function TextStylePicker({ editor, state }: { editor: Editor; state: ToolbarState }) {
     const options =
-        BLOCKS.includes(state.block as NoteCommandId) || state.block === "code-block" || state.block === "quote"
+        BLOCKS.includes(state.block) || state.block === "code-block" || state.block === "quote"
             ? [
                   ...BLOCKS,
                   ...(state.block === "code-block" || state.block === "quote" ? [state.block as NoteCommandId] : []),

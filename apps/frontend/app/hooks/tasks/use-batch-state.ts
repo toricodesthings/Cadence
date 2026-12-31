@@ -100,7 +100,7 @@ export function useBatchDeleteTasks() {
         onError: (err, _vars, context) => {
             if (context?.snapshot) taskCache.rollback(queryClient, context.snapshot);
             if (!isUndone(err)) toastError(err, "Couldn't delete tasks");
-            taskCache.invalidate(queryClient);
+            void taskCache.invalidate(queryClient);
         },
     });
 }

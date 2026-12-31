@@ -136,8 +136,7 @@ export function usePlaceTasks() {
                         (error as { issues?: { path: string }[] }).issues?.map((i) => i.path) ?? [],
                     );
                     const rest = previous.filter((p) => !changed.has(p.id));
-                    if (!changed.size || rest.length === previous.length)
-                        return void toastError(error, "Couldn't undo");
+                    if (!changed.size || rest.length === previous.length) return toastError(error, "Couldn't undo");
                     if (rest.length) await undo(rest);
                     toast.message(`${changed.size} changed since`, { description: "Kept as you changed it" });
                 }

@@ -11,8 +11,10 @@ import {
     samples,
     useMode as registerMode,
     wcagContrast,
-    wcagLuminance,
+    wcagLuminance as relativeLuminance,
 } from "culori/fn";
+
+export { relativeLuminance };
 
 registerMode(modeRgb);
 registerMode(modeLrgb);
@@ -47,8 +49,6 @@ export function rgbToHex(channels: [number, number, number] | number[]): string 
         .join("")}`;
 }
 
-export const relativeLuminance = (hex: string): number => wcagLuminance(hex);
-
 function shiftLightness(hex: string, amount: number): string {
     return withLightness(hex, Math.max(0, Math.min(1, lightnessOf(hex) + amount)));
 }
@@ -57,7 +57,7 @@ function shiftLightness(hex: string, amount: number): string {
 function readableAlpha(textHex: string, surface: string): number {
     const text = hexToRgb(textHex);
     const ground = hexToRgb(surface);
-    const at = (alpha: number) => rgbToHex(text.map((c, i) => c * alpha + ground[i]! * (1 - alpha)));
+    const at = (alpha: number) => rgbToHex(text.map((c, i) => c * alpha + ground[i] * (1 - alpha)));
     let percent = 45;
     while (percent < 100 && wcagContrast(at(percent / 100), surface) < 4.5) percent += 5;
     return percent / 100;
@@ -91,14 +91,14 @@ function gradientMidpointLuminance(hex1: string, hex2: string): number {
 }
 
 export function gradientBaseHex(hex1: string, hex2: string): string {
-    const mid = formatHex(interpolate([hex1, hex2], "oklab")(0.5))!;
+    const mid = formatHex(interpolate([hex1, hex2], "oklab")(0.5));
     if (gradientMidpointLuminance(hex1, hex2) <= 0.18) return mid;
-    return formatHex(interpolate([mid, "#f5f5f5"], "oklab")(0.7))!;
+    return formatHex(interpolate([mid, "#f5f5f5"], "oklab")(0.7));
 }
 
 export function buildGradientCSS(color1: string, color2: string, direction: number): string {
     const stops = samples(5)
         .map(interpolate([color1, color2], "oklab"))
-        .map((c) => formatHex(c)!);
+        .map((c) => formatHex(c));
     return `linear-gradient(${direction}deg, ${stops.join(", ")})`;
 }

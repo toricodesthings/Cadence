@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, useEffectEvent } from "react";
 import { useIsRestoring, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useLocation } from "react-router";
 import { useAuthState } from "../../hooks/auth/use-auth-state";
@@ -146,8 +146,9 @@ function reportRevealOnce(reported: { current: boolean }, context: () => ReturnT
 
 function useRevealed(pending: boolean) {
     const [revealed, setRevealed] = useState(false);
+    if (pending && revealed) setRevealed(false);
     useEffect(() => {
-        if (pending) return setRevealed(false);
+        if (pending) return;
         let frame = requestAnimationFrame(() => {
             frame = requestAnimationFrame(() => setRevealed(true));
         });
@@ -210,8 +211,7 @@ export function WorkspaceStartup({ children }: { children: ReactNode }) {
     );
     const revealed = useRevealed(pending);
     const hidden = pending || !revealed;
-    const statusRef = useRef(status);
-    statusRef.current = status;
+    const noteStart = useEffectEvent(() => noteProvisionalStart(status, reported.current, cacheClass));
     const { hasSettings, usageDiagnostics } = useTelemetryConsent(settings);
 
     useEffect(() => {
@@ -229,7 +229,7 @@ export function WorkspaceStartup({ children }: { children: ReactNode }) {
         }
         if (hidden) return;
         startupMark("reveal.ready");
-        noteProvisionalStart(statusRef.current, reported.current, cacheClass);
+        noteStart();
         if (!hasSettings || usageDiagnostics === false || reported.current) return;
         return reportRevealOnce(reported, () => sampleContext(entryRoute.current, cacheClass.current));
     }, [

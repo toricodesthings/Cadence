@@ -31,18 +31,20 @@ export async function prefetchTaskBatch(
     await Promise.all(
         pending.map(({ options }, index) => {
             let batchUsed = false;
-            return queryClient.prefetchQuery({
-                ...options,
-                staleTime: STALE_TIMES.OFFLINE_WINDOW,
-                retry: false,
-                queryFn: async (context) => {
-                    if (batchUsed && typeof options.queryFn === "function") return options.queryFn(context);
-                    batchUsed = true;
-                    response ??= fetchBatch().then(unwrapResponse);
-                    const batch = await response;
-                    return batch.lists[index].map((taskIndex) => batch.tasks[taskIndex]);
-                },
-            });
+            return queryClient
+                .query({
+                    ...options,
+                    staleTime: STALE_TIMES.OFFLINE_WINDOW,
+                    retry: false,
+                    queryFn: async (context) => {
+                        if (batchUsed && typeof options.queryFn === "function") return options.queryFn(context);
+                        batchUsed = true;
+                        response ??= fetchBatch().then(unwrapResponse);
+                        const batch = await response;
+                        return batch.lists[index].map((taskIndex) => batch.tasks[taskIndex]);
+                    },
+                })
+                .catch(() => undefined);
         }),
     );
 

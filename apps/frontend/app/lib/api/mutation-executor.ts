@@ -1,3 +1,4 @@
+import { log } from "../log";
 import type { QueryClient } from "@tanstack/react-query";
 import { apiClient, authenticatedFetch } from "./client";
 import { parseApiError } from "./helpers";
@@ -277,7 +278,7 @@ export async function replayWal(queryClient: QueryClient): Promise<ReplayOutcome
     return outcome;
 }
 
-export async function retryAndReplay(queryClient: QueryClient): Promise<void> {
+export async function retryFailedChanges(queryClient: QueryClient): Promise<void> {
     await retryFailedEntries();
     await replayWal(queryClient);
 }
@@ -292,7 +293,10 @@ export function startWalSync(queryClient: QueryClient): () => void {
     const run = async () => {
         window.clearTimeout(timer);
         if (stopped || !navigator.onLine) return;
-        const outcome = await replayWal(queryClient);
+        const outcome = await replayWal(queryClient).catch((error: unknown) => {
+            log.error("action", "Offline changes could not be replayed", error);
+            return "offline" as const;
+        });
         if (stopped) return;
         if (outcome === "offline") {
             timer = window.setTimeout(run, BACKOFF_MS[Math.min(attempt++, BACKOFF_MS.length - 1)]);

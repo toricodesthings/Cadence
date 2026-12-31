@@ -36,16 +36,18 @@ export function SearchSelect({
     const shown = all.filter((option) => hits.includes(option) || option.value === value);
 
     useEffect(() => {
-        if (!open) {
-            setQuery("");
-            return;
-        }
+        if (!open) return;
         const id = requestAnimationFrame(() => searchRef.current?.focus());
         return () => cancelAnimationFrame(id);
     }, [open]);
 
+    const onOpenChange = (next: boolean) => {
+        setOpen(next);
+        if (!next) setQuery("");
+    };
+
     return (
-        <Select value={value} onValueChange={onValueChange} open={open} onOpenChange={setOpen} disabled={disabled}>
+        <Select value={value} onValueChange={onValueChange} open={open} onOpenChange={onOpenChange} disabled={disabled}>
             <SelectTrigger aria-label={ariaLabel}>
                 <SelectValue placeholder={placeholder} />
             </SelectTrigger>

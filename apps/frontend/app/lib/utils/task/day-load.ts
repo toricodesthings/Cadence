@@ -1,9 +1,9 @@
 import type { Task } from "@cadence/contracts/task";
-import { dayLoads as dayLoadsInZone, dayMinutes, lightestDay, loadWord, type LoadBand } from "@cadence/domain/day-load";
+import { dayLoads as dayLoadsInZone, dayMinutes, lightestDay, loadWord } from "@cadence/domain/day-load";
 import { type LocalDate } from "@cadence/domain/time";
 import { getUserZone } from "../user-zone";
 
-export { dayMinutes, lightestDay, loadWord, type LoadBand };
+export { dayMinutes, lightestDay, loadWord };
 
 type Level = 1 | 2 | 3;
 type Weighed = Pick<Task, "dueDate" | "scheduledStart" | "scheduledEnd" | "effort" | "isHabit">;

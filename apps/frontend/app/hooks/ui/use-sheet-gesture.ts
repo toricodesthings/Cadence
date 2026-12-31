@@ -1,3 +1,4 @@
+import { useLatest } from "../core/use-latest";
 import { animateSingleValue, useMotionValue, useReducedMotionConfig, useTransform } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { SPRINGS } from "../../lib/constants/motion";
@@ -62,10 +63,7 @@ export function useSheetGesture({
     const height = useRef(800);
     const backdropOpacity = useTransform(y, (v) => 1 - 0.65 * Math.min(1, Math.max(0, v / height.current)));
     const reduced = Boolean(useReducedMotionConfig());
-    const latest = useRef({ onDismiss, onExpand, reduced });
-    useEffect(() => {
-        latest.current = { onDismiss, onExpand, reduced };
-    });
+    const latest = useLatest({ onDismiss, onExpand, reduced });
 
     useEffect(() => {
         if (!enabled || !element) return;
@@ -151,7 +149,7 @@ export function useSheetGesture({
             element.removeEventListener("touchend", onEnd);
             element.removeEventListener("touchcancel", onCancel);
         };
-    }, [enabled, element, y]);
+    }, [enabled, element, latest, y]);
 
     return { y, backdropOpacity, height };
 }

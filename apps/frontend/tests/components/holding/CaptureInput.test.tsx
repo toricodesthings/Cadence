@@ -28,7 +28,7 @@ describe("Capture composer", () => {
         create.mockReturnValue(promise);
         const onSaved = vi.fn();
         render(<Host onSaved={onSaved} />);
-        const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+        const input = screen.getByRole<HTMLTextAreaElement>("textbox");
         fireEvent.change(input, { target: { value: "Call Maya\nAbout the checklist" } });
         fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
         expect(create).not.toHaveBeenCalled();
@@ -45,7 +45,7 @@ describe("Capture composer", () => {
     it("retains the draft on server failure and on Escape", async () => {
         create.mockRejectedValue(new Error("Unavailable"));
         render(<Host />);
-        const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+        const input = screen.getByRole<HTMLTextAreaElement>("textbox");
         fireEvent.change(input, { target: { value: "Keep this thought" } });
         fireEvent.keyDown(input, { key: "Escape" });
         expect(input.value).toBe("Keep this thought");
@@ -56,7 +56,7 @@ describe("Capture composer", () => {
     it("splits pasted lines and retains only unsaved lines after a partial failure", async () => {
         create.mockResolvedValueOnce({ id: "one" }).mockRejectedValueOnce(new Error("Unavailable"));
         render(<Host />);
-        const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+        const input = screen.getByRole<HTMLTextAreaElement>("textbox");
         fireEvent.change(input, { target: { value: "- First\n- Second\n- Third" } });
         fireEvent.paste(input, { clipboardData: { getData: () => "- First\n- Second\n- Third" } });
         fireEvent.click(screen.getByRole("button", { name: "Add as 3 thoughts?" }));
@@ -68,7 +68,7 @@ describe("Capture composer", () => {
         create.mockResolvedValue({ id: "one" });
         process.mockRejectedValueOnce(new Error("Unavailable")).mockResolvedValueOnce({ id: "task" });
         render(<Host />);
-        const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+        const input = screen.getByRole<HTMLTextAreaElement>("textbox");
         fireEvent.change(input, { target: { value: "Call Maya tomorrow" } });
         fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
         await screen.findByRole("alert");
@@ -82,7 +82,7 @@ describe("Capture composer", () => {
         create.mockResolvedValue({ id: "one" });
         process.mockResolvedValue({ id: "task" });
         render(<Host />);
-        const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+        const input = screen.getByRole<HTMLTextAreaElement>("textbox");
         fireEvent.change(input, { target: { value: "Call Maya tomorrow p2" } });
         fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
         await waitFor(() => expect(process).toHaveBeenCalled());
@@ -94,7 +94,7 @@ describe("Capture composer", () => {
         create.mockResolvedValue({ id: "one" });
         process.mockResolvedValue({ id: "task" });
         render(<Host />);
-        const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+        const input = screen.getByRole<HTMLTextAreaElement>("textbox");
         fireEvent.change(input, { target: { value: "Pay rent tomorrow" } });
         await screen.findByRole("button", { name: /Add task/ });
         expect(screen.getByRole("button", { name: /^Date: / })).toBeTruthy();
@@ -105,7 +105,7 @@ describe("Capture composer", () => {
     it("a longer vent that names a day stays a thought", async () => {
         create.mockResolvedValue({ id: "one" });
         render(<Host />);
-        const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+        const input = screen.getByRole<HTMLTextAreaElement>("textbox");
         fireEvent.change(input, {
             target: { value: "honestly I keep dreading the meeting on friday and I can't stop thinking about it" },
         });
@@ -119,7 +119,7 @@ describe("Capture composer", () => {
         create.mockResolvedValue({ id: "one" });
         process.mockResolvedValue({ id: "task" });
         render(<Host />);
-        const input = screen.getByRole("textbox") as HTMLTextAreaElement;
+        const input = screen.getByRole<HTMLTextAreaElement>("textbox");
         const vent = "honestly I keep dreading the meeting on friday and I can't stop thinking about it";
         fireEvent.change(input, { target: { value: vent } });
         fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });

@@ -45,7 +45,7 @@ export function useFindTime() {
         async (day: LocalDate): Promise<Task[]> => {
             const options = tasksQueryOptions(client, { range: { from: day, to: day } });
             try {
-                return await queryClient.fetchQuery({ ...options, staleTime: 15_000 });
+                return await queryClient.query({ ...options, staleTime: 15_000 });
             } catch {
                 return queryClient.getQueryData<Task[]>(options.queryKey) ?? [];
             }

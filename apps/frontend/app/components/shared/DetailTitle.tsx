@@ -1,3 +1,4 @@
+import { useOnChange } from "../../hooks/core/use-on-change";
 import { fitHeight } from "../../lib/utils/dom";
 import { useEffect, useRef, useState, type RefObject, type ReactNode } from "react";
 
@@ -23,7 +24,7 @@ export function DetailTitle({
     const [draft, setDraft] = useState(value);
     const localRef = useRef<HTMLTextAreaElement>(null);
     const ref = textareaRef ?? localRef;
-    useEffect(() => setDraft(value), [value]);
+    useOnChange(value, () => setDraft(value));
     useEffect(() => {
         const el = ref.current;
         if (!el) return;
@@ -61,6 +62,7 @@ export function DetailTitle({
                     else if (next !== value) onSave(next);
                 }}
                 onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return;
                     if (e.key === "Enter") {
                         e.preventDefault();
                         e.currentTarget.blur();

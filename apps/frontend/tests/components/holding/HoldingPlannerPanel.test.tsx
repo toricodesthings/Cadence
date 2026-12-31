@@ -89,7 +89,7 @@ const fixed = (title: string, start: string, end: string) =>
         interactionMode: "timetable",
         scheduledStart: at("2026-11-25", start),
         scheduledEnd: at("2026-11-25", end),
-    } as Partial<Task>);
+    });
 const routines = ["23", "24", "25", "26", "27", "28", "29"].flatMap((d) =>
     ["Meds", "Water", "Stretch"].map((t) =>
         task({ title: `${t} ${d}`, isHabit: true, scheduledStart: at(`2026-11-${d}`, "08:00") }),
@@ -213,13 +213,13 @@ describe("HoldingPlannerPanel", () => {
                 isHabit: true,
                 state: "COMPLETE",
                 dueDate: "2026-11-25",
-            } as Partial<Task>),
+            }),
             task({
                 id: "habit-b--2026-11-26",
                 title: "Stretch",
                 isHabit: true,
                 dueDate: "2026-11-26",
-            } as Partial<Task>),
+            }),
         ];
         renderPanel();
         const day = screen.getByRole("region", { name: "Day" });

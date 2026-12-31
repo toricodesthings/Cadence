@@ -1,3 +1,4 @@
+import { Tip } from "../primitives/Tooltip";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { Check, ChevronRight, LoaderCircle, Inbox, X } from "lucide-react";
@@ -108,12 +109,11 @@ export function ToolActivityChip({ calls, pending }: { calls: ToolCall[]; pendin
                                 )}
                                 <span className="shrink-0">{c.label}</span>
                                 {c.tool ? (
-                                    <code
-                                        className="min-w-0 truncate font-mono text-[10px] opacity-70"
-                                        title={`${c.tool}(${args})`}
-                                    >
-                                        {c.tool}({args})
-                                    </code>
+                                    <Tip label={`${c.tool}(${args})`}>
+                                        <code className="min-w-0 truncate font-mono text-[10px] opacity-70">
+                                            {c.tool}({args})
+                                        </code>
+                                    </Tip>
                                 ) : null}
                             </li>
                         );

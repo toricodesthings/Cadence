@@ -1,3 +1,4 @@
+import { useLatest } from "../core/use-latest";
 import { useShallow } from "zustand/react/shallow";
 import { newRowId } from "../../lib/api/optimistic-id";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -165,18 +166,16 @@ export function useAssistantConversation({
     );
 
     const aiFetch = useMemo(
-        () =>
-            ((req: RequestInfo | URL, init?: RequestInit) =>
-                authenticatedFetch(req, { ...init, authenticated: true }).then((res) => {
-                    const turn = turnTimingRef.current;
-                    if (turn) turn.headersMs ??= Math.round(performance.now() - turn.t0);
-                    return res;
-                })) as typeof globalThis.fetch,
+        () => (req: RequestInfo | URL, init?: RequestInit) =>
+            authenticatedFetch(req, { ...init, authenticated: true }).then((res) => {
+                const turn = turnTimingRef.current;
+                if (turn) turn.headersMs ??= Math.round(performance.now() - turn.t0);
+                return res;
+            }),
         [],
     );
 
-    const conversationIdRef = useRef<string | null>(activeConversationId);
-    conversationIdRef.current = activeConversationId;
+    const conversationIdRef = useLatest(activeConversationId);
     const clientMessageIdRef = useRef<string>(crypto.randomUUID());
 
     const transport = useMemo(
@@ -186,7 +185,7 @@ export function useAssistantConversation({
                 () => clientMessageIdRef.current,
                 aiFetch,
             ),
-        [aiFetch],
+        [aiFetch, conversationIdRef],
     );
 
     const handleTitleDataRef = useRef<(data: ConversationTitleData) => void>(() => {});
@@ -234,8 +233,7 @@ export function useAssistantConversation({
 
     const activeStreamIdRef = useRef<string | null>(null);
 
-    const statusRef = useRef(status);
-    statusRef.current = status;
+    const statusRef = useLatest(status);
     const localTurnRef = useRef(false);
     const skipResumeOnNextLoadRef = useRef(false);
     const retriedRef = useRef(false);
@@ -252,7 +250,7 @@ export function useAssistantConversation({
                 return { ...prev, conversation: { ...prev.conversation, title } };
             });
         },
-        [queryClient],
+        [conversationIdRef, queryClient],
     );
 
     const handleRemoteActivity = useCallback(
@@ -265,10 +263,10 @@ export function useAssistantConversation({
             if (isBusy(statusRef.current)) return;
             loadedThreadRef.current = null;
             skipResumeOnNextLoadRef.current = true;
-            queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversation(convId) });
-            queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversations });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversation(convId) });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversations });
         },
-        [queryClient, applyTitle],
+        [conversationIdRef, statusRef, queryClient, applyTitle],
     );
     const broadcastChatActivity = useConversationBroadcast(handleRemoteActivity);
 
@@ -280,7 +278,7 @@ export function useAssistantConversation({
     const sendLocal = useCallback(
         (message: Parameters<typeof sendMessage>[0], options?: Parameters<typeof sendMessage>[1]) => {
             localTurnRef.current = true;
-            sendMessage(message, options);
+            void sendMessage(message, options);
         },
         [sendMessage],
     );
@@ -294,7 +292,7 @@ export function useAssistantConversation({
     const regenerateLocal = useCallback(
         (options?: Parameters<typeof regenerate>[0]) => {
             localTurnRef.current = true;
-            regenerate(options);
+            void regenerate(options);
         },
         [regenerate],
     );
@@ -328,7 +326,7 @@ export function useAssistantConversation({
             skipResumeOnNextLoadRef.current = false;
             if (!skipResume && hasActiveStream(history)) void resumeStream();
         }
-    }, [activeConversationId, history, historyFetching, isFreshThread, setMessages, resumeStream]);
+    }, [activeConversationId, history, historyFetching, isFreshThread, setMessages, resumeStream, statusRef]);
 
     useEffect(() => {
         activeStreamIdRef.current = history?.conversation?.activeStreamId ?? null;
@@ -342,7 +340,7 @@ export function useAssistantConversation({
         if (isFreshThread || !activeConversationId) return;
         if (status === "streaming" || status === "submitted") return;
         loadedThreadRef.current = null;
-        queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversation(activeConversationId) });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversation(activeConversationId) });
     }, [online, isFreshThread, activeConversationId, status, queryClient]);
 
     const syncMessagesToCache = useCallback(
@@ -368,7 +366,7 @@ export function useAssistantConversation({
         if (status === "submitted" || status === "streaming") return;
         const id = conversationIdRef.current;
         if (id && loadedThreadRef.current === id) syncMessagesToCache(id, messages);
-    }, [status, messages, syncMessagesToCache]);
+    }, [status, messages, syncMessagesToCache, conversationIdRef]);
 
     const prevStatusRef = useRef(status);
     useEffect(() => {
@@ -377,7 +375,7 @@ export function useAssistantConversation({
         const convId = conversationIdRef.current;
         if (prev === "streaming" && status === "ready") {
             setIsFreshThread(false);
-            queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversations });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversations });
         }
         if (!localTurnRef.current || !convId) return;
         if (prev === "submitted" && status === "streaming") {
@@ -389,12 +387,12 @@ export function useAssistantConversation({
                 retriedRef.current = false;
                 loadedThreadRef.current = null;
                 skipResumeOnNextLoadRef.current = true;
-                queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversation(convId) });
+                void queryClient.invalidateQueries({ queryKey: queryKeys.ai.conversation(convId) });
             }
-            queryClient.invalidateQueries({ queryKey: queryKeys.ai.usage });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.ai.usage });
             broadcastChatActivity("stream-finished", convId);
         }
-    }, [status, queryClient, broadcastChatActivity]);
+    }, [status, queryClient, broadcastChatActivity, conversationIdRef]);
 
     const handleSelectConversation = useCallback(
         (id: string) => {
@@ -407,7 +405,7 @@ export function useAssistantConversation({
             setThreadTitle(null);
             setActiveConversation(id);
         },
-        [messages, syncMessagesToCache, setActiveConversation, setMessages, clearAttachments],
+        [messages, syncMessagesToCache, setActiveConversation, setMessages, clearAttachments, conversationIdRef],
     );
 
     const handleNewChat = useCallback(() => {
@@ -420,7 +418,7 @@ export function useAssistantConversation({
         setMessages([]);
         setThreadTitle(null);
         startNewConversation();
-    }, [messages, syncMessagesToCache, setMessages, startNewConversation, clearAttachments]);
+    }, [messages, syncMessagesToCache, setMessages, startNewConversation, clearAttachments, conversationIdRef]);
 
     const startFreshOnFirstOpen = useEffectEvent(() => {
         if (firstOpenFor(queryClient) && !resumeLastChat && activeConversationId) handleNewChat();
@@ -474,8 +472,8 @@ export function useAssistantConversation({
                 await stopServerStream(convId, activeStreamIdRef.current, messages.at(-1));
             } catch {}
         }
-        stop();
-    }, [messages, stop]);
+        void stop();
+    }, [messages, stop, conversationIdRef]);
 
     const handleEdit = (index: number, nextText: string) => {
         if (isStreaming) void handleStop();

@@ -517,7 +517,7 @@ export default function ProjectView() {
             });
         }
         if (intelligenceEnabled && sortMode === "smart") return rankTasksForRoute(filtered, "project", guessOf);
-        return { tasks: sortTasks(filtered, sortMode), rationaleByTaskId: {} as Record<string, string | null> };
+        return { tasks: sortTasks(filtered, sortMode), rationaleByTaskId: {} };
     }, [rawTasks, activeTagId, sortMode, activeDefinition, intelligenceEnabled, focusViewsEnabled, todayISO, guessOf]);
 
     const handleRenameOpen = () => setRenameOpen(true);

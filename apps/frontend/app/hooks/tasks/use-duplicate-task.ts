@@ -22,7 +22,7 @@ export function useDuplicateTask() {
         ),
 
         onSuccess: () => {
-            taskCache.invalidate(queryClient);
+            void taskCache.invalidate(queryClient);
         },
 
         onError: (err) => {

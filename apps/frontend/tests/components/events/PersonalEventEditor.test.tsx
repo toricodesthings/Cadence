@@ -61,7 +61,7 @@ describe("PersonalEventEditor", () => {
     it("reflects updated data and keeps delete separate from close", () => {
         const view = render(editor());
         view.rerender(editor({ ...event, label: "Updated elsewhere" }));
-        expect((screen.getByRole("textbox", { name: "Event title" }) as HTMLTextAreaElement).value).toBe(
+        expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Event title" }).value).toBe(
             "Updated elsewhere",
         );
         fireEvent.click(screen.getByRole("button", { name: /Delete event/ }));

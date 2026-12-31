@@ -1,3 +1,4 @@
+import { useMinuteClock } from "../../../hooks/ui/use-realtime-clock";
 import { SettingsPage } from "../SettingsPage";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Switch, TimePicker } from "../../primitives";
@@ -320,7 +321,8 @@ export function NotificationsTab() {
         if (isWindowsDesktop() && desktopPrefs.backgroundDelivery)
             void syncLoginLaunch(true).then((ok) => setLoginLaunchFailed(!ok));
     }, [desktopPrefs.backgroundDelivery]);
-    const paused = !!notif.pausedUntil && Date.parse(notif.pausedUntil) > Date.now();
+    const now = useMinuteClock();
+    const paused = !!notif.pausedUntil && Date.parse(notif.pausedUntil) > now.getTime();
     const pauseFor = (hours: number) => set({ pausedUntil: new Date(Date.now() + hours * 3_600_000).toISOString() });
     const pauseUntilMorning = () => {
         const zone = getUserZone();

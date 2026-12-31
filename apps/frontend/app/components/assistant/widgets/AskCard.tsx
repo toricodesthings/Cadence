@@ -30,7 +30,7 @@ export function AskCard({ ctx }: { ctx: ToolRenderContext<"ask_user"> }) {
                             <button
                                 key={index}
                                 type="button"
-                                onClick={() => send(option.label!)}
+                                onClick={() => send(option.label)}
                                 className="flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-xl border border-twilight-border bg-twilight-surface px-3 py-2 text-left transition-colors hover:bg-twilight-surface-hover"
                             >
                                 <span className="text-sm text-twilight-text">{option.label}</span>

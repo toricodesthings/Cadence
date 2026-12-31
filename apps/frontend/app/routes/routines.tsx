@@ -1,3 +1,4 @@
+import type { Habit } from "@cadence/contracts/habit";
 import { HeaderAddButton } from "../components/shared/HeaderAddButton";
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useSearchParams } from "react-router";
@@ -430,13 +431,19 @@ function routineOverlay({
     );
 }
 
+function useSelectedHabit(visible: Habit[], loaded: boolean) {
+    const [selectedHabitId, setSelectedHabitId] = useState<string | null>(null);
+    const selectedHabit = visible.find((habit) => habit.id === selectedHabitId);
+    if (selectedHabitId && loaded && !selectedHabit) setSelectedHabitId(null);
+    return { selectedHabitId, setSelectedHabitId, selectedHabit };
+}
+
 export default function Routines() {
     const shell = useShellMode();
     const setRailView = useRightPanelStore((s) => s.setRailView);
     const todayIso = useToday();
     const [currentDate, setCurrentDate] = useState<LocalDate>(todayIso);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
-    const [selectedHabitId, setSelectedHabitId] = useState<string | null>(null);
     const [mobileDetailMode, setMobileDetailMode] = useState<"peek" | "focus">("peek");
     const [direction, setDirection] = useState(0);
     const [displayMode, setDisplayMode] = useState<DisplayMode>("week");
@@ -468,7 +475,7 @@ export default function Routines() {
         () => habits.filter((habit) => habit.archived === (viewMode === "archived")),
         [habits, viewMode],
     );
-    const selectedHabit = visibleHabits.find((h) => h.id === selectedHabitId);
+    const { selectedHabitId, setSelectedHabitId, selectedHabit } = useSelectedHabit(visibleHabits, habits.length > 0);
 
     const days = useMemo<RoutineDay[]>(
         () =>
@@ -519,15 +526,9 @@ export default function Routines() {
             },
             { replace: true },
         );
-    }, [searchParams, setSearchParams, setRailView]);
+    }, [searchParams, setSearchParams, setRailView, setSelectedHabitId]);
 
     useArrowPeriods(handleNavigate);
-
-    useEffect(() => {
-        if (selectedHabitId && habits.length && !visibleHabits.some((habit) => habit.id === selectedHabitId)) {
-            setSelectedHabitId(null);
-        }
-    }, [selectedHabitId, habits.length, visibleHabits]);
 
     useRouteFocus({
         onFocusMatch: (params) => {

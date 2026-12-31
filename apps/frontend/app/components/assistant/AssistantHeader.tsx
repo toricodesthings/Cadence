@@ -50,7 +50,7 @@ export function AssistantHeader({
                     icon={<EllipsisVertical size={20} aria-hidden />}
                 />
                 <div className="relative shrink-0">
-                    <div className="flex h-9 w-9 min-w-9 items-center justify-center rounded-full bg-accent-primary/12 text-accent-primary ring-1 ring-accent-primary/20 glow-accent">
+                    <div className="flex h-9 w-9 min-w-9 items-center justify-center rounded-full bg-accent-primary/12 text-accent-primary glow-accent">
                         <AssistantSigil size={24} />
                     </div>
                     <span

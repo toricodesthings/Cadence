@@ -18,7 +18,7 @@ describe("SettingsCard", () => {
         const answer = vi.fn();
         render(
             <SettingsCard
-                ctx={{ part: { state: "approval-requested", input }, toolName: "update_settings", answer } as never}
+                ctx={{ part: { state: "approval-requested", input }, toolName: "update_settings", answer }}
             />,
         );
         expect(screen.getByText("Routine streaks")).toBeTruthy();
@@ -31,16 +31,14 @@ describe("SettingsCard", () => {
         const undo = { tasks: { showStreaks: true } };
         render(
             <SettingsCard
-                ctx={
-                    {
-                        part: {
-                            state: "output-available",
-                            input,
-                            output: { changed: [{ key: "tasks.showStreaks", from: true, to: false }], undo },
-                        },
-                        toolName: "update_settings",
-                    } as never
-                }
+                ctx={{
+                    part: {
+                        state: "output-available",
+                        input,
+                        output: { changed: [{ key: "tasks.showStreaks", from: true, to: false }], undo },
+                    },
+                    toolName: "update_settings",
+                }}
             />,
         );
         fireEvent.click(screen.getByRole("button", { name: /Undo/ }));

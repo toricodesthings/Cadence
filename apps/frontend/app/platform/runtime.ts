@@ -42,11 +42,10 @@ const loadPlatformRuntime = (() => {
 
     return () => {
         if (!runtimePromise) {
-            runtimePromise = (
+            runtimePromise =
                 RUNTIME_TARGET === "desktop"
                     ? import("./desktop").then((module) => module.desktopRuntime)
-                    : import("./web").then((module) => module.webRuntime)
-            ) as Promise<PlatformRuntime>;
+                    : import("./web").then((module) => module.webRuntime);
         }
 
         return runtimePromise;

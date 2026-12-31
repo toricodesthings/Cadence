@@ -17,9 +17,7 @@ const WORKSPACE_QUERY_PREFIXES: readonly QueryKey[] = [
 ] as const;
 
 export async function hardRefreshWorkspaceCaches(queryClient: QueryClient) {
-    await Promise.all(
-        WORKSPACE_QUERY_PREFIXES.map((queryKey) => queryClient.removeQueries({ queryKey, type: "inactive" })),
-    );
+    for (const queryKey of WORKSPACE_QUERY_PREFIXES) queryClient.removeQueries({ queryKey, type: "inactive" });
     await invalidateWorkspaceCaches(queryClient);
 }
 

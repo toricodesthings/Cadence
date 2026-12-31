@@ -37,8 +37,6 @@ export function CurrentTimeIndicator() {
 
     useEffect(() => {
         const tick = () => setTop(getNowTop());
-        tick();
-
         const intervalId = window.setInterval(() => {
             window.requestAnimationFrame(tick);
         }, 1000);

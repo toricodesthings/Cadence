@@ -1,3 +1,4 @@
+import { useThisYear } from "../../../lib/utils/user-zone";
 import { DAY_LABELS } from "../../habits/DayTimes";
 import { FolderPlus, TagIcon, Flame, Check, CalendarHeart, Columns3 } from "lucide-react";
 import { IdentityBlock } from "./ProposalCard";
@@ -260,7 +261,7 @@ type EventDraft = {
 };
 
 function useEventLookup() {
-    const { items } = usePersonalEvents(new Date().getFullYear());
+    const { items } = usePersonalEvents(useThisYear());
     return (id: string) => items.find((event) => event.id === id);
 }
 

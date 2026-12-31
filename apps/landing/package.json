@@ -15,7 +15,6 @@
     },
     "dependencies": {
         "@cadence/contracts": "workspace:*",
-        "@cadence/domain": "workspace:*",
         "@cadence/geometry": "workspace:*",
         "@fontsource-variable/outfit": "^5.3.1",
         "@fontsource-variable/sora": "^5.3.1",

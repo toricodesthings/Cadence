@@ -65,6 +65,7 @@
     --color-accent-primary: var(--accent-primary);
     --color-accent-primary-soft: var(--accent-primary-soft);
     --color-accent-primary-dim: var(--accent-primary-dim);
+    --color-accent-secondary: var(--accent-secondary);
 
     --color-accent-nav-capture: var(--accent-primary);
     --color-accent-nav-schedule: var(--accent-nav-schedule);

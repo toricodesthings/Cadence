@@ -127,10 +127,8 @@ describe("oklch helpers", () => {
             const hex = hexOf(0.3 + Math.random() * 0.5, 0.03 + Math.random() * 0.1, Math.random() * 360);
             const moved = withLightness(hex, 0.6);
             expect(moved).toMatch(/^#[0-9a-f]{6}$/);
-            if (chromaOf(hex) > 0.03) {
-                const d = Math.abs(hueOf(moved) - hueOf(hex));
-                expect(Math.min(d, 360 - d)).toBeLessThan(3);
-            }
+            const d = Math.abs(hueOf(moved) - hueOf(hex));
+            expect(chromaOf(hex) <= 0.03 || Math.min(d, 360 - d) < 3).toBe(true);
         }
     });
 

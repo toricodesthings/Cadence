@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useOnChange } from "../../hooks/core/use-on-change";
+import React, { useState, useCallback } from "react";
 import { Search, Clock, ArrowUpLeft } from "lucide-react";
 import { SearchField } from "../primitives/SearchField";
 import { UtilitySheet } from "../shared/UtilitySheet";
-import { useUniversalSearch, type SearchResult } from "../../hooks/search/use-universal-search";
+import type { SearchResult } from "../../hooks/search/use-universal-search";
+import { useSearchSession } from "../../hooks/search/use-search-session";
 import { DidYouMean } from "./DidYouMean";
 import { useSearchNavigation } from "../../hooks/search/use-search-navigation";
-import { trackUsageEvent } from "../../lib/api/track-event";
-import { groupSearchResults, SearchResultIcon } from "./search-groups";
+import { SearchResultIcon } from "./search-groups";
 import { SharedMark } from "../sharing/SharedMark";
 import { useSettings } from "../../hooks/core/use-settings";
 import { pushRecentSearch, readRecentSearches } from "../../lib/utils/recent-searches";
@@ -19,24 +20,16 @@ interface MobileSearchSheetProps {
 const EXAMPLE_CHIPS = ["Today", "Upcoming", "Routines", "Trash"] as const;
 
 export function MobileSearchSheet({ open, onOpenChange }: MobileSearchSheetProps) {
-    const [rawQuery, setRawQuery] = useState("");
-    const [recent, setRecent] = useState<string[]>([]);
-    const inputRef = useRef<HTMLInputElement>(null);
-
-    const { results, query } = useUniversalSearch(rawQuery, open);
+    const { rawQuery, setRawQuery, inputRef, query, groups } = useSearchSession(open, "touch");
+    const [stored, setStored] = useState(readRecentSearches);
     const navigateToResult = useSearchNavigation();
     const keepRecent = useSettings().data?.privacy?.storeRecentSearches ?? true;
 
-    useEffect(() => {
-        if (open) {
-            setRawQuery("");
-            setRecent(keepRecent ? readRecentSearches() : []);
-            requestAnimationFrame(() => inputRef.current?.focus());
-            trackUsageEvent("command_palette.opened", { input_method: "touch" });
-        }
-    }, [open, keepRecent]);
+    const recent = keepRecent ? stored : [];
 
-    const groups = useMemo(() => groupSearchResults(results), [results]);
+    useOnChange(open, () => {
+        if (open) setStored(readRecentSearches());
+    });
 
     const topResult = groups[0]?.items[0];
     const hasQuery = query.length > 0;
@@ -44,13 +37,13 @@ export function MobileSearchSheet({ open, onOpenChange }: MobileSearchSheetProps
 
     const handleSelect = useCallback(
         (result: SearchResult) => {
-            if (hasQuery && keepRecent) setRecent(pushRecentSearch(query));
+            if (hasQuery && keepRecent) setStored(pushRecentSearch(query));
             navigateToResult(result, () => onOpenChange(false));
         },
         [hasQuery, keepRecent, query, navigateToResult, onOpenChange],
     );
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = (e: React.SubmitEvent) => {
         e.preventDefault();
         if (topResult) handleSelect(topResult);
     };

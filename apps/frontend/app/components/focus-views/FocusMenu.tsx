@@ -103,6 +103,7 @@ type ComposerFieldProps = { value: string; onChange: (value: string) => void; on
 
 function ComposerField({ value, onChange, onSubmit, chips }: ComposerFieldProps) {
     const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.nativeEvent.isComposing) return;
         if (e.key === "Enter") onSubmit();
         if (e.key === "Escape" && value) {
             e.stopPropagation();

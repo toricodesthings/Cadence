@@ -1,7 +1,7 @@
 import { useContext, useEffect } from "react";
 import { StartupReadyContext } from "./use-workspace-startup";
 import { getWalSnapshot, subscribeWal } from "../../lib/api/offline-wal";
-import { useQueryClient, type FetchQueryOptions } from "@tanstack/react-query";
+import { useQueryClient, type QueryExecuteOptions } from "@tanstack/react-query";
 import { addDays, monthRange } from "@cadence/domain/time";
 import { useApiClient } from "../auth/use-api-client";
 import { useSettings } from "./use-settings";
@@ -68,10 +68,12 @@ export function useOfflineWindow() {
             ];
             const pending = [
                 () => prefetchTaskBatch(client, queryClient, taskFilters, controller.signal),
-                ...(queries as unknown as FetchQueryOptions[]).map((query) => () => {
+                ...(queries as unknown as QueryExecuteOptions[]).map((query) => () => {
                     const failedAt = queryClient.getQueryState(query.queryKey)?.errorUpdatedAt ?? 0;
                     if (Date.now() - failedAt < FAILED_READ_COOLDOWN_MS) return Promise.resolve();
-                    return queryClient.prefetchQuery({ ...query, staleTime: STALE_TIMES.OFFLINE_WINDOW });
+                    return queryClient
+                        .query({ ...query, staleTime: STALE_TIMES.OFFLINE_WINDOW })
+                        .catch(() => undefined);
                 }),
             ].values();
             const warm = async () => {

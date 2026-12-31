@@ -1,3 +1,4 @@
+import { useOnChange } from "../../hooks/core/use-on-change";
 import { useQueryClient } from "@tanstack/react-query";
 import { cachedNextOrderIndex } from "../../lib/utils/order-index";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -438,9 +439,7 @@ export function CalendarEventPopover({ info, initialTab = "task", onClose }: Cal
         },
     });
 
-    useEffect(() => {
-        setTab(initialTab);
-    }, [initialTab]);
+    useOnChange(initialTab, () => setTab(initialTab));
 
     useEffect(() => {
         const id = requestAnimationFrame(() => (tab === "task" ? task.titleRef : event.titleRef).current?.focus());

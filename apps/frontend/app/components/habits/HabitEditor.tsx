@@ -1,3 +1,4 @@
+import { toastError } from "../../lib/utils/error-toast";
 import { DangerActionRow } from "../shared/DangerActionRow";
 import { useDraft } from "../../hooks/ui/use-draft";
 import { DeleteSharedRoutineConfirm } from "./DeleteSharedRoutineConfirm";
@@ -651,7 +652,10 @@ function ownerGroups({
                     fixedUnavailableReason={habit.targetTime ? null : "Set a usual time to make it fixed."}
                     onChange={(kind) => {
                         if (kind === "routine") return;
-                        void convertRepeat.routineToTask(habit, kind).then(onClose);
+                        void convertRepeat
+                            .routineToTask(habit, kind)
+                            .then(onClose)
+                            .catch((error: unknown) => toastError(error, "Couldn’t convert this routine"));
                     }}
                 />
             </DetailGroup>
@@ -949,9 +953,8 @@ export function HabitEditor({
     const times = setTimesOf(habit);
     const typical = useTypicalDuration(habit, full);
     return (
-        <div
+        <aside
             className="h-full min-w-0 overflow-hidden"
-            role="complementary"
             aria-label="Routine details"
             style={{ "--routine-tone": routineTone(habit.colorAccent) } as CSSProperties}
         >
@@ -1032,6 +1035,6 @@ export function HabitEditor({
                 {lifecycleActions(habit, actions, isOwner)}
                 {removalActions({ habit, isOwner, actions, confirmDelete, setConfirmDelete, onClose })}
             </DetailPanelLayout>
-        </div>
+        </aside>
     );
 }

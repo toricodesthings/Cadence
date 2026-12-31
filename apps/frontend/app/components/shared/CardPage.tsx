@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { m, type Variants } from "framer-motion";
+import { m, stagger as staggerBy, type Variants } from "framer-motion";
 import { StarField } from "./loading/StarField";
 
 export const EASE = [0.16, 1, 0.3, 1] as const;
-export const stagger: Variants = { show: { transition: { staggerChildren: 0.06, delayChildren: 0.08 } } };
+export const stagger: Variants = { show: { transition: { delayChildren: staggerBy(0.06, { startDelay: 0.08 }) } } };
 export const rise: Variants = {
     hidden: { opacity: 0, y: 10 },
     show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } },

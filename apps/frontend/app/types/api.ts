@@ -1,6 +1,6 @@
 import type { ApiIssue, ClientErrorCode } from "@cadence/contracts/common";
 
-export type { ApiResponse, ApiError, ClientErrorCode } from "@cadence/contracts/common";
+export type { ApiError, ClientErrorCode } from "@cadence/contracts/common";
 
 export class ApiErrorResponse extends Error {
     status: number;

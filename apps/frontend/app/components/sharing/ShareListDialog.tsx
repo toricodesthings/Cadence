@@ -222,7 +222,7 @@ function PersonRow({
                 type="button"
                 onClick={() => onInspect(person)}
                 aria-label={`${name}, view profile`}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
             >
                 <span className="relative inline-flex shrink-0">
                     <AvatarFace person={person} size={32} />

@@ -19,8 +19,8 @@ describe("dayMinutes", () => {
         const tasks = [
             t({ scheduledStart: "2026-10-20T14:00:00.000Z", scheduledEnd: "2026-10-20T15:30:00.000Z" }),
             t({ durationEstimate: 5 }),
-            t({ id: "guessed" } as Partial<Task>),
-            t({ id: "tentative" } as Partial<Task>),
+            t({ id: "guessed" }),
+            t({ id: "tentative" }),
             t({}),
         ];
         const guessOf = (task: Task) =>

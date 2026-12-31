@@ -1,3 +1,4 @@
+import { useOnChange } from "../../hooks/core/use-on-change";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, type ComponentProps } from "react";
 import { AnimatePresence } from "framer-motion";
@@ -142,9 +143,9 @@ export function AssistantSidePanel({
             openAssistantSettings();
         }
     };
-    useEffect(() => {
+    useOnChange(online, () => {
         if (online) setInputNotice((n) => (n?.startsWith("You’re offline") ? null : n));
-    }, [online, setInputNotice]);
+    });
 
     useEffect(() => {
         const opener = document.activeElement as HTMLElement | null;

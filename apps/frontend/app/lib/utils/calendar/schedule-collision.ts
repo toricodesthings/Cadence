@@ -43,5 +43,5 @@ export const scheduleCollision: CollisionDetection = (args) => {
     if (!rect || !id.startsWith(CALENDAR_COLUMN_DROP_PREFIX)) return hits;
     const minutes = slotMinutes((args.pointerCoordinates?.y ?? args.collisionRect.top) - rect.top);
     const dropId = buildCalendarTimedDropId(id.slice(CALENDAR_COLUMN_DROP_PREFIX.length), minutes);
-    return [{ ...first!, data: { ...first!.data, dropId } }, ...others];
+    return [{ ...first, data: { ...first.data, dropId } }, ...others];
 };

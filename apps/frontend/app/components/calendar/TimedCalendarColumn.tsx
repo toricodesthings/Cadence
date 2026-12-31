@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useEffectEvent } from "react";
 import { Plus, CalendarHeart, Focus, ArrowRight } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import { CalendarTaskChip } from "./CalendarTaskChip";
@@ -101,24 +101,17 @@ export function TimedCalendarColumn({
             startMinute: minute % 60,
             tab,
         });
-    const onGridClickRef = useRef(onGridClick);
-    onGridClickRef.current = onGridClick;
+    const createTask = useEffectEvent((minute: number) => create(minute, "task"));
     useEffect(() => {
         const node = ref.current;
         if (!node) return;
         const onClick = (e: MouseEvent) => {
             if ((e.target as HTMLElement).closest("button, [data-task-chip]")) return;
-            const minute = snapMinute(e.clientY - node.getBoundingClientRect().top);
-            onGridClickRef.current?.({
-                date: dateStr,
-                startHour: Math.floor(minute / 60),
-                startMinute: minute % 60,
-                tab: "task",
-            });
+            createTask(snapMinute(e.clientY - node.getBoundingClientRect().top));
         };
         node.addEventListener("click", onClick);
         return () => node.removeEventListener("click", onClick);
-    }, [dateStr]);
+    }, []);
     return (
         <ContextMenu.Root
             onOpenChange={(open) => {

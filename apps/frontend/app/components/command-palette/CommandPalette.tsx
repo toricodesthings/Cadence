@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import { useOnChange } from "../../hooks/core/use-on-change";
+import React, { useState, useEffect, useRef } from "react";
 import { Dialog, DialogCloseButton, DialogContent } from "../primitives/Dialog";
 import { SearchField } from "../primitives/SearchField";
 import { Search } from "lucide-react";
-import { useUniversalSearch, type SearchResult } from "../../hooks/search/use-universal-search";
+import type { SearchResult } from "../../hooks/search/use-universal-search";
+import { useSearchSession } from "../../hooks/search/use-search-session";
 import { useSearchNavigation } from "../../hooks/search/use-search-navigation";
-import { trackUsageEvent } from "../../lib/api/track-event";
 import { DidYouMean } from "./DidYouMean";
-import { groupSearchResults, SearchResultIcon } from "./search-groups";
+import { SearchResultIcon } from "./search-groups";
 import { SharedMark } from "../sharing/SharedMark";
 
 interface CommandPaletteProps {
@@ -15,33 +16,19 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
-    const [rawQuery, setRawQuery] = useState("");
     const [selectedIndex, setSelectedIndex] = useState(0);
     const listRef = useRef<HTMLDivElement>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const { rawQuery, setRawQuery, inputRef, query, groups } = useSearchSession(open, "keyboard");
 
-    const { results, query } = useUniversalSearch(rawQuery, open);
-
-    useEffect(() => {
-        if (open) {
-            setRawQuery("");
-            setSelectedIndex(0);
-            requestAnimationFrame(() => inputRef.current?.focus());
-            trackUsageEvent("command_palette.opened", { input_method: "keyboard" });
-        }
-    }, [open]);
-
-    const groups = useMemo(() => groupSearchResults(results), [results]);
     const flatResults = groups.flatMap((group) => group.items);
 
-    useEffect(() => {
-        setSelectedIndex(0);
-    }, [flatResults.length, query]);
+    useOnChange(`${open}:${flatResults.length}:${query}`, () => setSelectedIndex(0));
 
     const searchNavigate = useSearchNavigation();
     const navigateToResult = (result: SearchResult) => searchNavigate(result, () => onOpenChange(false));
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
+        if (e.nativeEvent.isComposing) return;
         if (e.key === "ArrowDown") {
             e.preventDefault();
             setSelectedIndex((i) => Math.min(i + 1, flatResults.length - 1));

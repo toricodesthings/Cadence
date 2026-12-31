@@ -60,7 +60,7 @@ function useFocusViewWrite<TInput, TResult>(
     return useMutation({
         mutationFn: (input: TInput) => write(client, input),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: queryKeys.settings.focusViews(session?.user.id) });
+            void queryClient.invalidateQueries({ queryKey: queryKeys.settings.focusViews(session?.user.id) });
         },
     });
 }

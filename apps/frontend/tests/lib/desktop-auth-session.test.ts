@@ -47,7 +47,7 @@ beforeEach(() => {
 it("inside the app, a missing native store never downgrades the sign-in to browser storage", async () => {
     runtime.hasDesktopWindow.mockReturnValue(true);
     const { writeDesktopAuthSession } = await import("../../app/lib/desktop-auth-session");
-    await expect(writeDesktopAuthSession(session)).rejects.toThrow();
+    await expect(writeDesktopAuthSession(session)).rejects.toThrow("could not persist the desktop auth session");
     expect(window.localStorage.length).toBe(0);
 });
 
@@ -143,7 +143,7 @@ it.each([
     await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60) });
     for (const response of responses) runtime.platformFetch.mockResolvedValueOnce(response.clone());
 
-    await expect(mod.refreshDesktopAuthSession()).rejects.toThrow();
+    await expect(mod.refreshDesktopAuthSession()).rejects.toThrow("Can't reach Cadence right now");
     expect(await mod.readDesktopAuthSession()).not.toBeNull();
 });
 
@@ -162,9 +162,9 @@ it("refreshDesktopAuthSession signs out on invalid_grant", async () => {
 it("refreshDesktopAuthSession without a refresh token keeps only an unexpired session", async () => {
     runtime.hasDesktopWindow.mockReturnValue(false);
     const mod = await import("../../app/lib/desktop-auth-session");
-    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", 60), refreshToken: null as never });
+    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", 60), refreshToken: null });
     expect(await mod.refreshDesktopAuthSession()).not.toBeNull();
-    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60), refreshToken: null as never });
+    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60), refreshToken: null });
     expect(await mod.refreshDesktopAuthSession()).toBeNull();
     expect(runtime.platformFetch).not.toHaveBeenCalled();
 });

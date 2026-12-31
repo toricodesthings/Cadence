@@ -190,7 +190,7 @@ export function RescheduleCard({ ctx }: { ctx: ToolRenderContext<"reschedule_tas
     const lookupTitle = useTaskTitleLookup();
     const { off, onToggle, removed } = useUnticked(ctx);
     const input = ctx.part?.input ?? {};
-    const titles = ((input.taskIds ?? []) as string[]).map(lookupTitle);
+    const titles = (input.taskIds ?? []).map(lookupTitle);
     const day = dayLabel(input.targetDate);
     const kept = titles.length - off.size;
 
@@ -246,7 +246,7 @@ export function DuplicateTasksCard({ ctx }: { ctx: ToolRenderContext<"duplicate_
 export const ReorderTasksCard = simpleCard<"reorder_tasks">((ctx) => {
     const lookupTitle = useTaskTitleLookup();
     const input = ctx.part?.input ?? {};
-    const titles = ((input.taskIds ?? []) as string[]).map(lookupTitle);
+    const titles = (input.taskIds ?? []).map(lookupTitle);
     const where =
         input.to === "top"
             ? "To the top of the list"

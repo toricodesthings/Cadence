@@ -225,7 +225,7 @@ export function HeroBoughLayers({ name }: { name: BoughName }) {
                 </g>
             </svg>
 
-            <svg className="hero-bough-wood" viewBox={viewBox} focusable="false">
+            <svg viewBox={viewBox} focusable="false">
                 <defs>
                     <linearGradient id={`${id}-grain`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={vw} y2={vh}>
                         <stop offset="0" stopColor="var(--hero-wood-lit)" />

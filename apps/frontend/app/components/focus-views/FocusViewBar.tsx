@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Zap } from "lucide-react";
 import { useFocusViews } from "../../hooks/core/use-focus-views";
@@ -163,26 +163,18 @@ export function FocusViewBar({ capture = false }: { capture?: boolean }) {
     const { data: userSettings } = useSettings();
     useFocusViews();
     const enabled = focusViewsOn(userSettings);
-    const { captureOrder, activePresetId, activeSavedViewId, activeDefinition, savedViews, clearActiveDefinition } =
-        useFocusViewStore(
-            useShallow((state) => ({
-                captureOrder: state.captureOrder,
-                activePresetId: state.activePresetId,
-                activeSavedViewId: state.activeSavedViewId,
-                activeDefinition: state.activeDefinition,
-                savedViews: state.savedViews,
-                clearActiveDefinition: state.clearActiveDefinition,
-            })),
-        );
+    const { captureOrder, activePresetId, activeSavedViewId, activeDefinition, savedViews } = useFocusViewStore(
+        useShallow((state) => ({
+            captureOrder: state.captureOrder,
+            activePresetId: state.activePresetId,
+            activeSavedViewId: state.activeSavedViewId,
+            activeDefinition: state.activeDefinition,
+            savedViews: state.savedViews,
+        })),
+    );
 
     const [open, setOpen] = useState(false);
     useFocusViewUrl(capture);
-
-    useEffect(() => {
-        if (!enabled && activeDefinition) {
-            clearActiveDefinition();
-        }
-    }, [activeDefinition, clearActiveDefinition, enabled]);
 
     const activeLabel = useMemo(
         () => activeLabelFor(activePresetId, activeSavedViewId, activeDefinition, savedViews),

@@ -1,6 +1,7 @@
-import { renderHook } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useThemeSync } from "../../../app/hooks/ui/use-theme-sync";
+import { formatTime } from "../../../app/lib/utils/date-format";
 
 const mocks = vi.hoisted(() => ({ settings: {} as Record<string, unknown> }));
 
@@ -99,4 +100,21 @@ describe("useThemeSync", () => {
           {"theme":"twilight","palette":"lantern","themePreset":"daylight-default","backgroundMode":"image","motion":"system","loadingSeason":"auto"}"
         `);
     });
+});
+
+function Clock() {
+    return <time>{formatTime("2026-01-15T20:00:00Z")}</time>;
+}
+function Shell() {
+    useThemeSync();
+    return <Clock />;
+}
+
+it("draws times in the new clock format in the same pass that changes it", () => {
+    mocks.settings = { dateTime: { timeDisplay: "12h" } };
+    const { rerender } = render(<Shell />);
+    expect(screen.getByRole("time").textContent).toMatch(/PM/);
+    mocks.settings = { dateTime: { timeDisplay: "24h" } };
+    rerender(<Shell />);
+    expect(screen.getByRole("time").textContent).not.toMatch(/PM/);
 });

@@ -190,7 +190,7 @@ function StackedSettingsBar({
                             <button
                                 key={item.id}
                                 type="button"
-                                onClick={() => onSelectTab(item.id!)}
+                                onClick={() => onSelectTab(item.id)}
                                 className={cn(
                                     "flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors cursor-pointer",
                                     isActive
@@ -273,7 +273,7 @@ function DesktopSettingsSidebar({
                         <button
                             key={item.id}
                             type="button"
-                            onClick={() => onSelectTab(item.id!)}
+                            onClick={() => onSelectTab(item.id)}
                             className={cn(
                                 "flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm transition-colors cursor-pointer",
                                 isActive

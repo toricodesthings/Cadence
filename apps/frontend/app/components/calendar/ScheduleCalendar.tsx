@@ -308,7 +308,7 @@ export function ScheduleCalendar(props: ScheduleCalendarProps) {
                 <div className="flex-1 min-h-0 relative flex overflow-hidden">
                     <m.div
                         {...dragProps}
-                        className={`flex-1 min-w-0 relative overflow-hidden${shell.isCompact ? " select-none" : ""}`}
+                        className={`flex-1 min-w-0 relative overflow-hidden ${shell.isCompact ? "select-none" : ""}`}
                     >
                         <AnimatePresence initial={false} custom={slideCustom} mode="wait">
                             <m.div

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useCallback, useRef } from "react";
+import { useEffect, useEffectEvent, useCallback } from "react";
 import { useSearchParams } from "react-router";
 import { openTaskDetails } from "../../lib/actions/task-details";
 
@@ -41,9 +41,6 @@ export function buildFocusSearchParams(params: RouteFocusParams): string {
 
 export function useRouteFocus(opts?: { onFocusMatch?: (params: RouteFocusParams) => void }) {
     const [searchParams, setSearchParams] = useSearchParams();
-    const attemptRef = useRef(0);
-    const cleanupTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-    const settleTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
     const focusParams = parseFocusParams(searchParams);
 
@@ -67,48 +64,45 @@ export function useRouteFocus(opts?: { onFocusMatch?: (params: RouteFocusParams)
     useEffect(() => {
         if (!focusKind || !focusId) return;
 
-        attemptRef.current = 0;
+        let attempts = 0;
+        let settleTimer: ReturnType<typeof setTimeout> | undefined;
         const maxAttempts = 20;
         const interval = 100;
 
         const tryFocus = () => {
-            attemptRef.current++;
+            attempts++;
 
-            const el = document.querySelector(
+            const el = document.querySelector<HTMLElement>(
                 `[data-focus-kind="${focusKind}"][data-focus-id="${focusId}"]`,
-            ) as HTMLElement | null;
+            );
 
             if (el) {
                 el.scrollIntoView({ behavior: "smooth", block: "center" });
-                settleTimerRef.current = setTimeout(
-                    () => el.scrollIntoView({ behavior: "smooth", block: "center" }),
-                    300,
-                );
+                settleTimer = setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
 
                 el.classList.add("focus-pulse-soft");
                 notifyFocusMatch();
 
-                cleanupTimerRef.current = setTimeout(() => {
+                timer = setTimeout(() => {
                     el.classList.remove("focus-pulse-soft");
                     clearFocusParams();
                 }, 2000);
                 return;
             }
 
-            if (attemptRef.current < maxAttempts) {
-                setTimeout(tryFocus, interval);
+            if (attempts < maxAttempts) {
+                timer = setTimeout(tryFocus, interval);
             } else {
                 if (focusKind === "task" && focusId) openTaskDetails(focusId);
                 clearFocusParams();
             }
         };
 
-        const startTimer = setTimeout(tryFocus, 150);
+        let timer = setTimeout(tryFocus, 150);
 
         return () => {
-            clearTimeout(startTimer);
-            clearTimeout(cleanupTimerRef.current);
-            clearTimeout(settleTimerRef.current);
+            clearTimeout(timer);
+            clearTimeout(settleTimer);
         };
     }, [focusKind, focusId, clearFocusParams]);
 

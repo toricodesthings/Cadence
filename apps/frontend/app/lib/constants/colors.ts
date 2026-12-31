@@ -1,4 +1,4 @@
-export { TAG_PALETTE, type TagPaletteColor } from "@cadence/contracts/constants";
+export { TAG_PALETTE } from "@cadence/contracts/constants";
 import type { AccentColor } from "@cadence/contracts/constants";
 
 export const PROJECT_ACCENT_OPTIONS = [

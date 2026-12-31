@@ -23,7 +23,7 @@ export function radioProps<T extends string>({
             event.preventDefault();
             const next = (index + step + values.length) % values.length;
             event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
-            onChange(values[next]!);
+            onChange(values[next]);
         },
     };
 }

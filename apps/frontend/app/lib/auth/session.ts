@@ -136,7 +136,7 @@ export function publishSessionRevoked(reason: SessionRevokeReason) {
 function jwtPayload(token: unknown) {
     if (typeof token !== "string" || token.split(".").length !== 3) return null;
     try {
-        return JSON.parse(atob(token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/")));
+        return JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     } catch {
         return null;
     }

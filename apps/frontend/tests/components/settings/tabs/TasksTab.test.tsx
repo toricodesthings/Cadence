@@ -22,8 +22,8 @@ it("Tag by list and section is on by default and turns off with one tap", () => 
 
 it("renders every row in order", () => {
     const { container } = render(<TasksTab />);
-    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toMatchSnapshot();
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toMatchSnapshot("headings");
+    expect(container.innerHTML).toMatchSnapshot("page");
 });
 
 it("Smart features off hides Suggest Effort; switches write their own key", () => {

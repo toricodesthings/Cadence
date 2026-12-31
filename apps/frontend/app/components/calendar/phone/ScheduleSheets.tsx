@@ -1,5 +1,6 @@
+import { useOnChange } from "../../../hooks/core/use-on-change";
 import { formatShortDateLabel } from "../../../lib/utils/date-format";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import { Check } from "lucide-react";
 import type { Task } from "@cadence/contracts/task";
 import { UtilitySheet } from "../../shared/UtilitySheet";
@@ -60,13 +61,11 @@ export function LightenTodaySheet({
     onClose: () => void;
     onMove: (tasks: Task[], to: "tomorrow" | "holding") => void;
 }) {
-    const [chosen, setChosen] = useState<Set<string>>(() => new Set());
-    const resetChosen = useEffectEvent(() => {
-        setChosen(new Set(tasks.map((task) => task.id)));
+    const everyTask = () => new Set<string>(tasks.map((task) => task.id));
+    const [chosen, setChosen] = useState(everyTask);
+    useOnChange(open, () => {
+        if (open) setChosen(everyTask());
     });
-    useEffect(() => {
-        if (open) resetChosen();
-    }, [open]);
 
     const picked = tasks.filter((task) => chosen.has(task.id));
     const toggle = (id: string) =>

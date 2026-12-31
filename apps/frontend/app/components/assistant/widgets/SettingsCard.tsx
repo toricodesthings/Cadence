@@ -1,5 +1,4 @@
 import { Check, Settings2, Undo2 } from "lucide-react";
-import type { DeepPartial, UserSettings } from "@cadence/contracts/settings";
 import { useSettings, useUpdateSettings } from "../../../hooks/core/use-settings";
 import { formatSettingValue, leafPaths, readPath, SETTING_LABELS } from "../../../lib/ai/settings-labels";
 import { ApprovalCard, outcomeOf, type ToolRenderContext } from "./ApprovalCard";
@@ -54,7 +53,7 @@ export function SettingsCard({ ctx }: { ctx: ToolRenderContext<"update_settings"
                             type="button"
                             onClick={() => {
                                 setUndone(true);
-                                update.mutate(undo as DeepPartial<UserSettings>);
+                                update.mutate(undo);
                             }}
                             className="ml-auto flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-accent-primary hover:surface-item"
                         >

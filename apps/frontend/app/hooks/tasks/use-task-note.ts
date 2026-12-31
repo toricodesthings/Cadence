@@ -20,11 +20,14 @@ function useNoteSession(
     const queryClient = useQueryClient();
     const [held, setHeld] = useState<NoteSession | null>(null);
     useEffect(() => {
-        if (!ready || !userId || !ownerId) return setHeld(null);
+        if (!ready || !userId || !ownerId) return;
         const acquired = acquireNoteSession(queryClient, userId, ownerId, () => legacy.current);
         setHeld(acquired);
         void acquired.load();
-        return () => releaseNoteSession(userId, ownerId);
+        return () => {
+            releaseNoteSession(userId, ownerId);
+            setHeld(null);
+        };
     }, [ready, queryClient, userId, ownerId, legacy]);
     return held && held.owner === ownerId && held.userId === userId ? held : null;
 }

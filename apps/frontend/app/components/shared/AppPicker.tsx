@@ -201,6 +201,17 @@ function RemoveLink({ currentId, onRemove }: { currentId: string | null | undefi
     );
 }
 
+function useMatchCount(results: readonly AppEntry[] | null) {
+    const count = results?.length;
+    const found = count === undefined ? "" : count ? `${count} ${count === 1 ? "app" : "apps"}` : "No matching apps";
+    const [announced, setAnnounced] = useState("");
+    useEffect(() => {
+        const timer = window.setTimeout(() => setAnnounced(found), 400);
+        return () => window.clearTimeout(timer);
+    }, [found]);
+    return announced;
+}
+
 export function AppChooser({
     title,
     kind,
@@ -230,23 +241,7 @@ export function AppChooser({
         [available, currentId, suggested, kind],
     );
 
-    const [announced, setAnnounced] = useState("");
-    const lastCount = useRef(-1);
-    useEffect(() => {
-        if (results === null) {
-            lastCount.current = -1;
-            setAnnounced("");
-            return;
-        }
-        const timer = window.setTimeout(() => {
-            if (lastCount.current === results.length) return;
-            lastCount.current = results.length;
-            setAnnounced(
-                results.length ? `${results.length} ${results.length === 1 ? "app" : "apps"}` : "No matching apps",
-            );
-        }, 400);
-        return () => window.clearTimeout(timer);
-    }, [results]);
+    const announced = useMatchCount(results);
 
     const unavailable = Boolean(currentId) && !available.some((entry) => entry.id === currentId);
     const markWebsite = available.some((entry) => resolveAppLaunch(entry)?.opens === "app");

@@ -86,7 +86,7 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
     "tasks.defaultPriority": { low: "On", none: "Off" },
 };
 
-function formatDays(days: unknown[]): string {
+function formatDays(days: number[]): string {
     return days.length ? days.map((n) => (n === 0 ? "On the day" : `${n}d`)).join(", ") : "None";
 }
 

@@ -63,7 +63,7 @@ describe("holiday year caching", () => {
 
     it("loads both years at New Year, then reuses them for January", async () => {
         const { result, rerender } = renderHook((options: Options) => useHolidayOverlay(options), {
-            initialProps: { start: "2026-12-28", end: "2027-01-03", viewMode: "week" } as Options,
+            initialProps: { start: "2026-12-28", end: "2027-01-03", viewMode: "week" },
             wrapper: withClient(),
         });
         await waitFor(() => expect(result.current.holidays.map((holiday) => holiday.date)).toEqual(["2027-01-01"]));

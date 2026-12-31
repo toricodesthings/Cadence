@@ -21,7 +21,7 @@ function over(pointer: { x: number; y: number }) {
         droppableRects: rects,
         pointerCoordinates: pointer,
         collisionRect: rect(pointer.x, pointer.y, 10, 10),
-    } as never)[0]!;
+    } as never)[0];
     return hit.data?.dropId ?? hit.id;
 }
 

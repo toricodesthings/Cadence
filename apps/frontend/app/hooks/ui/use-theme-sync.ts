@@ -102,6 +102,7 @@ export function useThemeSync() {
     const { theme, motion, palette, themePreset, loadingSeason } = look;
     const { backgroundMode } = backgroundOf(settings?.appearance);
     const { timeDisplay, dateStyle, weekStart } = dateFormatOf(settings?.dateTime);
+    setDateFormatConfig({ timeDisplay, dateStyle, weekStartsOn: WEEK_START_INDEX[weekStart] ?? 1 });
 
     const { kit, ready, photo, colour, gradient } = useCustomColours(settings?.appearance, themePreset);
 
@@ -225,12 +226,4 @@ export function useThemeSync() {
             );
         } catch {}
     }, [effectiveTheme, palette, themePreset, backgroundMode, motion, loadingSeason, ready]);
-
-    useEffect(() => {
-        setDateFormatConfig({
-            timeDisplay,
-            dateStyle,
-            weekStartsOn: WEEK_START_INDEX[weekStart] ?? 1,
-        });
-    }, [timeDisplay, dateStyle, weekStart]);
 }
