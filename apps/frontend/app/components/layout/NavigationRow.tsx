@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router";
 import { ChevronRight, type LucideIcon } from "lucide-react";
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 
 export const NAV_GROUP = "overflow-hidden rounded-2xl border border-twilight-border/60 bg-twilight-surface/40 p-1";
@@ -52,6 +52,25 @@ function rowBody({
     );
 }
 
+// The router's promise settles before the next page is drawn, so a transition waits for this row to leave.
+function usePush() {
+    const navigate = useNavigate();
+    const left = useRef<() => void>(undefined);
+    useLayoutEffect(() => () => left.current?.(), []);
+    return (to: string) => {
+        markPush();
+        // Not `<Link viewTransition>`: the router replays that on Back, flashing the page a swipe just left.
+        document.startViewTransition(
+            () =>
+                new Promise<void>((drawn) => {
+                    left.current = drawn;
+                    setTimeout(drawn, 400);
+                    void navigate(to);
+                }),
+        );
+    };
+}
+
 export function NavigationRow({
     to,
     icon,
@@ -71,7 +90,7 @@ export function NavigationRow({
     onClick?: () => void;
     plain?: boolean;
 }) {
-    const navigate = useNavigate();
+    const push = usePush();
     const { isTouch } = useShellMode();
     const marked = useLocation().pathname === to && plain;
     const style = { "--row-tone": tone ?? "var(--accent-primary)" } as CSSProperties;
@@ -83,9 +102,7 @@ export function NavigationRow({
                 onClick?.();
                 if (plain || !isTouch || !isPlainClick(event) || !("startViewTransition" in document)) return;
                 event.preventDefault();
-                markPush();
-                // Not `<Link viewTransition>`: the router replays that on Back, flashing the page a swipe just left.
-                document.startViewTransition(() => navigate(to, { flushSync: true }));
+                push(to);
             }}
             aria-current={marked ? "page" : undefined}
             className={ROW}

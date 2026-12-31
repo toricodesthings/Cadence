@@ -2351,10 +2351,10 @@ body:has(.layer-system-dialog, .layer-route-backdrop, .layer-room-sheet-backdrop
 }
 @media (pointer: coarse) {
     :root[data-nav-push]::view-transition-old(root) {
-        animation: push-out var(--sheet-in) both;
+        animation: push-out var(--spring-glide) both;
     }
     :root[data-nav-push]::view-transition-new(root) {
-        animation: push-in var(--sheet-in) both;
+        animation: push-in var(--spring-glide) both;
     }
 }
 [data-motion="reduced"]::view-transition-old(root),
