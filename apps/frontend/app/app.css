@@ -3183,6 +3183,15 @@ button.surface-control:not(:disabled):hover {
             }
         }
     }
+    :root :is(.header-glass button, .glass-button) > svg {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+    /* A chevron fills half its box, so it needs a bigger one to read at the same size. */
+    :root :is(.header-glass button, .glass-button) > :is(svg.lucide-chevron-left, svg.lucide-chevron-right) {
+        width: 2rem;
+        height: 2rem;
+    }
     button.glass-inset {
         border: 6px solid transparent;
         border-radius: 9999px;

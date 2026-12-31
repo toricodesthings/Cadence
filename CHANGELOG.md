@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 
+- Icons in the round buttons are bigger on touch screens.
 - On touch screens, subtasks drop the connecting line, line up with the task's name and have more room between them.
 
 ### Fixed

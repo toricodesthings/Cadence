@@ -100,7 +100,7 @@ function SheetToolbar({
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={confirm.onConfirm}
                         >
-                            <Check size={20} aria-hidden="true" />
+                            <Check size={24} aria-hidden="true" />
                         </button>
                     </Tip>
                 ) : null}
