@@ -1,6 +1,7 @@
 import { useOnChange } from "../../hooks/core/use-on-change";
 import React, { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { inlineEditKeys } from "../../lib/utils/inline-edit-keys";
+import { fitHeight } from "../../lib/utils/dom";
 import { X, GripVertical } from "lucide-react";
 import { m } from "framer-motion";
 import {
@@ -49,6 +50,26 @@ export function useTitleDraft(title: string, onCommit: (next: string) => void) {
     return { value, setValue, commit, cancel };
 }
 
+export function TitleArea({
+    draft,
+    className,
+    ...props
+}: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { draft: ReturnType<typeof useTitleDraft> }) {
+    return (
+        <textarea
+            {...props}
+            ref={(el) => {
+                if (el) fitHeight(el);
+            }}
+            rows={1}
+            value={draft.value}
+            onChange={(e) => draft.setValue(e.target.value.replace(/\n+/g, " "))}
+            onKeyDown={inlineEditKeys(draft.cancel)}
+            className={`resize-none overflow-hidden ${className}`}
+        />
+    );
+}
+
 export function EditableSubtaskRow<T extends EditableItem>({
     subtask,
     isDragging,
@@ -70,7 +91,7 @@ export function EditableSubtaskRow<T extends EditableItem>({
                 ref={dragHandleProps.ref}
                 {...dragHandleProps.attributes}
                 {...dragHandleProps.listeners}
-                className="shrink-0 rounded-xl p-0.5 text-twilight-text-muted/50 opacity-60 transition-opacity hover:bg-wash/[0.04] hover:text-twilight-text-muted group-hover:opacity-100 touch-reveal cursor-grab"
+                className="shrink-0 touch-none select-none rounded-xl p-0.5 [-webkit-touch-callout:none] pointer-coarse:p-1.5 text-twilight-text-muted/50 opacity-60 transition-opacity hover:bg-wash/[0.04] hover:text-twilight-text-muted group-hover:opacity-100 touch-reveal cursor-grab"
                 data-no-dnd="true"
                 data-no-open="true"
             >
@@ -78,12 +99,10 @@ export function EditableSubtaskRow<T extends EditableItem>({
             </div>
             {leading}
 
-            <input
-                type="text"
-                value={draft.value}
-                onChange={(e) => draft.setValue(e.target.value)}
+            <TitleArea
+                draft={draft}
+                aria-label="Subtask name"
                 onBlur={draft.commit}
-                onKeyDown={inlineEditKeys(draft.cancel)}
                 className={`flex-1 min-w-0 bg-transparent text-[14px] leading-6 transition-colors duration-200 ${
                     subtask.isComplete ? "text-twilight-text-muted/50 line-through" : "text-twilight-text"
                 }`}

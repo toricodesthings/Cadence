@@ -54,7 +54,8 @@ export function useInlineSubtasks(taskId: string) {
     };
 }
 
-export const SUBTASK_RAIL = "pointer-events-none w-px bg-gradient-to-b from-wash/[0.14] via-wash/[0.08] to-transparent";
+export const SUBTASK_RAIL =
+    "pointer-events-none w-px pointer-coarse:hidden bg-gradient-to-b from-wash/[0.14] via-wash/[0.08] to-transparent";
 
 const ICON_COLUMN = "flex w-5 shrink-0 items-center justify-center";
 

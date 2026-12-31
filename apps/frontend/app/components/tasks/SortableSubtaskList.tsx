@@ -15,7 +15,7 @@ import {
     verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
 
 interface Sortable {
     id: string;
@@ -93,7 +93,14 @@ function SortableSubtaskItem<T extends Sortable>({
                 isDragging,
                 dragHandleProps: {
                     ref: setActivatorNodeRef,
-                    listeners,
+                    // A held handle must not also start the surrounding card's long-press menu.
+                    listeners: listeners && {
+                        ...listeners,
+                        onPointerDown: (event: PointerEvent) => {
+                            event.stopPropagation();
+                            listeners.onPointerDown?.(event);
+                        },
+                    },
                     attributes,
                 },
             })}

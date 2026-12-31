@@ -6,6 +6,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- On touch screens, subtasks drop the connecting line, line up with the task's name and have more room between them.
+
+### Fixed
+
+- Subtasks can be dragged into a new order on a phone.
+- Renaming a long subtask keeps every line in view.
+
 ## [3.2.8] - 2026-12-31
 
 Smoother screens on phones, plus fixes to typing, saving and the weekly review.

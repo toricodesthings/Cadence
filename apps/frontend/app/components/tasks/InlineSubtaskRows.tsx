@@ -1,4 +1,3 @@
-import { InlineRenameInput } from "../shared/InlineRenameInput";
 import { useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
 import { GripVertical, Plus, X } from "lucide-react";
@@ -11,7 +10,7 @@ import {
 } from "../../hooks/tasks/use-subtasks";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { Reveal } from "../shared/Reveal";
-import { useTitleDraft } from "./SubtaskList";
+import { TitleArea, useTitleDraft } from "./SubtaskList";
 import { SortableSubtaskList, type SortableSubtaskRenderProps } from "./SortableSubtaskList";
 import { TaskCheckbox } from "./TaskCheckbox";
 import { SuggestedSteps, SuggestStepsButton } from "./SuggestSteps";
@@ -35,15 +34,17 @@ function InlineSubtaskItem({
     const { isTouch } = useShellMode();
     const [editing, setEditing] = useState(false);
     const draft = useTitleDraft(subtask.title, (next) => onRename(subtask.id, next));
-    const titleClass = `ml-0.5 min-w-0 flex-1 text-sm leading-5 transition-colors ${
-        subtask.isComplete ? "text-twilight-text-muted/90 line-through" : "text-twilight-text/90"
+    const titleClass = `ml-0.5 min-w-0 flex-1 text-sm leading-5 transition-colors pointer-coarse:py-1.5 ${
+        subtask.isComplete
+            ? "text-twilight-text-muted/90 line-through"
+            : "text-twilight-text/90 pointer-coarse:text-twilight-text/80"
     }`;
     const reveal = isTouch ? "opacity-100" : "opacity-0 group-hover/sub:opacity-100 group-focus-within/sub:opacity-100";
     return (
         <m.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
-            className={`group/sub flex items-center rounded-xl px-1 py-0.5 transition-colors hover:bg-wash/[0.03] ${
+            className={`group/sub flex items-center rounded-xl px-1 py-0.5 transition-colors pointer-coarse:px-0 pointer-coarse:items-start pointer-coarse:py-1 hover:bg-wash/[0.03] ${
                 isDragging ? "opacity-50" : "opacity-100"
             }`}
         >
@@ -51,7 +52,7 @@ function InlineSubtaskItem({
                 ref={dragHandleProps.ref}
                 {...dragHandleProps.attributes}
                 {...dragHandleProps.listeners}
-                className={`relative shrink-0 cursor-grab rounded-lg p-0.5 text-twilight-text-soft transition-opacity ${reveal}`}
+                className={`relative shrink-0 cursor-grab touch-none select-none rounded-lg p-0.5 text-twilight-text-soft transition-opacity [-webkit-touch-callout:none] pointer-coarse:flex pointer-coarse:h-8 pointer-coarse:w-4 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:inset-y-0 ${reveal}`}
                 data-no-dnd="true"
                 data-no-open="true"
                 aria-label="Drag to reorder subtask"
@@ -60,9 +61,14 @@ function InlineSubtaskItem({
             </div>
             <TaskCheckbox subtask={subtask} compact />
             {editing ? (
-                <InlineRenameInput
+                <TitleArea
                     draft={draft}
-                    onDone={() => setEditing(false)}
+                    autoFocus
+                    onFocus={(e) => e.currentTarget.select()}
+                    onBlur={() => {
+                        draft.commit();
+                        setEditing(false);
+                    }}
                     data-no-dnd="true"
                     data-no-open="true"
                     aria-label="Subtask name"
@@ -85,7 +91,7 @@ function InlineSubtaskItem({
                 onClick={() => onDelete(subtask.id)}
                 data-no-dnd="true"
                 data-no-open="true"
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-feedback-error/70 transition-[opacity,color,background-color] hover:bg-feedback-error/10 hover:text-feedback-error ${reveal}`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-feedback-error/70 transition-[opacity,color,background-color] hover:bg-feedback-error/10 hover:text-feedback-error pointer-coarse:text-twilight-text-muted/70 ${reveal}`}
                 aria-label={`Delete subtask ${subtask.title}`}
             >
                 <X size={14} aria-hidden="true" />
@@ -151,8 +157,8 @@ export function InlineSubtaskRows({
                     />
                 )}
                 {adding ? (
-                    <div className="flex items-center rounded-xl px-1 py-0.5">
-                        <span className="w-[18px] shrink-0" aria-hidden="true" />
+                    <div className="flex items-center rounded-xl px-1 py-0.5 pointer-coarse:px-0 pointer-coarse:py-1">
+                        <span className="w-[18px] shrink-0 pointer-coarse:w-4" aria-hidden="true" />
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">
                             <span className="h-5 w-5 rounded-full border-[1.5px] border-twilight-text-muted/70" />
                         </span>
@@ -185,13 +191,13 @@ export function InlineSubtaskRows({
                             onClick={() => onAddingChange(true)}
                             data-no-dnd="true"
                             data-no-open="true"
-                            className="flex min-w-0 flex-1 cursor-pointer items-center rounded-xl px-1 py-0.5 text-left text-sm leading-5 text-twilight-text-muted transition-colors hover:bg-wash/[0.03] hover:text-twilight-text-soft"
+                            className="flex min-w-0 flex-1 cursor-pointer items-center rounded-xl px-1 py-0.5 pointer-coarse:px-0 pointer-coarse:py-1 text-left text-sm leading-5 text-twilight-text-muted transition-colors hover:bg-wash/[0.03] hover:text-twilight-text-soft"
                         >
-                            <span className="w-[18px] shrink-0" aria-hidden="true" />
+                            <span className="w-[18px] shrink-0 pointer-coarse:w-4" aria-hidden="true" />
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">
                                 <Plus size={14} />
                             </span>
-                            <span className="ml-0.5">Add subtask</span>
+                            <span className="ml-0.5 whitespace-nowrap">Add subtask</span>
                         </button>
                         <SuggestStepsButton s={suggest} />
                     </div>

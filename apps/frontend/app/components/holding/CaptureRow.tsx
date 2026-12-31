@@ -491,7 +491,7 @@ type SubtaskArea = {
 function subtaskToggle({ task, subtasks, subtaskUi, panelId }: SubtaskArea) {
     if (!task || subtasks.length === 0) return null;
     return (
-        <div className="px-1">
+        <div className="px-1 pointer-coarse:-ml-1.5">
             <SubtaskChip subtasks={subtasks} open={subtaskUi.open} onToggle={subtaskUi.toggle} controls={panelId} />
         </div>
     );
@@ -507,7 +507,14 @@ function subtaskArea({ task, subtasks, subtaskUi, panelId }: SubtaskArea) {
                     className={`absolute bottom-3.5 left-8 top-[3.25rem] sm:left-9 ${SUBTASK_RAIL}`}
                 />
             )}
-            <div data-subtask-panel="" className={task.origin === "thought" ? "pl-[3.875rem]" : "pl-10"}>
+            <div
+                data-subtask-panel=""
+                className={
+                    task.origin === "thought"
+                        ? "pl-[3.875rem] pointer-coarse:pl-[5.5625rem]"
+                        : "pl-10 pointer-coarse:pl-[4.1875rem]"
+                }
+            >
                 <InlineSubtaskPanel
                     id={panelId}
                     taskId={task.id}

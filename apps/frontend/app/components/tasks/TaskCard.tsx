@@ -473,7 +473,7 @@ function CardBody({ isTaskSelected, onOpen, canEdit, subtaskUi, subtaskPanelId, 
                 </button>
 
                 {orderedSubtasks.length > 0 ? (
-                    <div className="relative z-10 mt-1">
+                    <div className="relative z-10 mt-1 pointer-coarse:-ml-1.5 pointer-coarse:mt-2">
                         <SubtaskChip
                             subtasks={orderedSubtasks}
                             open={subtaskUi.open}
@@ -484,7 +484,9 @@ function CardBody({ isTaskSelected, onOpen, canEdit, subtaskUi, subtaskPanelId, 
                 ) : null}
 
                 <fieldset disabled={!canEdit} className="contents">
-                    <div className="relative z-10">
+                    <div
+                        className={`relative z-10 pointer-coarse:ml-[1.4375rem] ${isBoardCard ? "" : "pointer-coarse:-mr-[2.625rem]"}`}
+                    >
                         <InlineSubtaskPanel
                             id={subtaskPanelId}
                             taskId={task.id}
