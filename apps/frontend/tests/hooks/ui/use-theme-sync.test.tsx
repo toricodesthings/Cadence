@@ -113,8 +113,8 @@ function Shell() {
 it("draws times in the new clock format in the same pass that changes it", () => {
     mocks.settings = { dateTime: { timeDisplay: "12h" } };
     const { rerender } = render(<Shell />);
-    expect(screen.getByRole("time").textContent).toMatch(/PM/);
+    expect(screen.getByRole("time").textContent).toMatch(/[AP]M/);
     mocks.settings = { dateTime: { timeDisplay: "24h" } };
     rerender(<Shell />);
-    expect(screen.getByRole("time").textContent).not.toMatch(/PM/);
+    expect(screen.getByRole("time").textContent).not.toMatch(/[AP]M/);
 });
