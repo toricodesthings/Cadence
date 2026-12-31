@@ -1,6 +1,7 @@
+import { useLatest } from "../../hooks/core/use-latest";
 import { useOnChange } from "../../hooks/core/use-on-change";
 import { useShallow } from "zustand/react/shallow";
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useState, type ComponentProps, type RefObject } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ResizableSidePanel } from "../shared/ResizableSidePanel";
 import { AssistantHeader, type AssistantChrome } from "./AssistantHeader";
@@ -68,6 +69,42 @@ function PanelOverlays({
 }
 
 // The phone page swipes its conversation drawer open from the left edge; leaving the page closes it.
+type EscapeState = {
+    isMobile: boolean;
+    assistantPanelOpen: boolean;
+    toggleAssistantPanel: () => void;
+    historyOpen: boolean;
+    setHistoryOpen: (open: boolean) => void;
+    usageOpen: boolean;
+    setUsageOpen: (open: boolean) => void;
+    memoryOpen: boolean;
+    setMemoryOpen: (open: boolean) => void;
+    textareaRef: RefObject<HTMLTextAreaElement | null>;
+};
+
+// Escape closes the topmost overlay first, then the panel.
+function useAssistantEscape(state: EscapeState) {
+    const latest = useLatest(state);
+    const { isMobile, memoryOpen, usageOpen, historyOpen } = state;
+    const overlayOpen = memoryOpen || usageOpen || historyOpen;
+    useEffect(() => {
+        // On the touch sheet, the dialog around the panel closes it; an open overlay goes first.
+        if (isMobile && !overlayOpen) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== "Escape") return;
+            const s = latest.current;
+            if (s.memoryOpen) s.setMemoryOpen(false);
+            else if (s.usageOpen) s.setUsageOpen(false);
+            else if (s.historyOpen) s.setHistoryOpen(false);
+            else if (s.assistantPanelOpen && !s.isMobile) s.toggleAssistantPanel();
+            if (s.memoryOpen || s.usageOpen) s.textareaRef.current?.focus();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [isMobile, overlayOpen, latest]);
+    return overlayOpen;
+}
+
 function useAssistantChrome(isMobile: boolean, fullscreen: boolean) {
     const { isTouch, isCompact } = useShellMode();
     const phone = isMobile && isCompact && isTouch;
@@ -183,40 +220,24 @@ export function AssistantSidePanel({
         };
     }, [isMobile, textareaRef]);
 
-    useEffect(() => {
-        if (isMobile) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key !== "Escape") return;
-            if (memoryOpen) {
-                setMemoryOpen(false);
-                textareaRef.current?.focus();
-            } else if (usageOpen) {
-                setUsageOpen(false);
-                textareaRef.current?.focus();
-            } else if (historyOpen) {
-                setHistoryOpen(false);
-            } else if (assistantPanelOpen) {
-                toggleAssistantPanel();
-            }
-        };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [
+    const overlayOpen = useAssistantEscape({
         isMobile,
         assistantPanelOpen,
         toggleAssistantPanel,
         historyOpen,
         setHistoryOpen,
         usageOpen,
+        setUsageOpen,
         memoryOpen,
         setMemoryOpen,
         textareaRef,
-    ]);
+    });
 
     const panelContent = (
         <div
             ref={setPanelElement}
             data-assistant-panel
+            data-escape-owner={overlayOpen ? "" : undefined}
             className={`surface-shell flex h-full flex-col ${isMobile ? "" : "photo-shell-surface"}`}
             role="dialog"
             aria-label={`${assistantName} assistant conversation`}

@@ -167,4 +167,14 @@ describe("assistant panel composition", () => {
         mocks.conversation.messages = [];
         mocks.conversation.threadTitle = null;
     });
+
+    it("on the sheet, Escape closes an open conversation list before anything else", () => {
+        useAssistantStore.setState({ historyOpen: true });
+        render(panel());
+        expect(screen.getByRole("dialog", { name: /assistant conversation/ }).hasAttribute("data-escape-owner")).toBe(
+            true,
+        );
+        fireEvent.keyDown(window, { key: "Escape" });
+        expect(useAssistantStore.getState()).toMatchObject({ historyOpen: false, assistantPanelOpen: true });
+    });
 });
