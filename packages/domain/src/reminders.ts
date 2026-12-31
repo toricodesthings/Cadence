@@ -293,8 +293,8 @@ function habitReminders(habit: ReminderHabit, { now, zone, prefs, today }: Deriv
     const marks = timeMarksOn(times, log);
     const setTimes = Boolean(habit.times?.length);
     const items: Reminder[] = [];
-    for (const time of times) {
-        if (setTimes ? marks[time] : log.status !== "PENDING") continue;
+    const open = times.filter((time) => (setTimes ? !marks[time] : log.status === "PENDING"));
+    for (const time of open) {
         const target = atLocal(today, time, zone);
         const diffMs = Date.parse(target) - now.getTime();
         if (Math.abs(diffMs) > 2 * HOUR) continue;
@@ -410,6 +410,9 @@ function isLate(reminder: Reminder, at: Instant, deferred: Instant | null, relea
     return gate.now.getTime() - released > LATE_ALERT_MS;
 }
 
+const isOver = ({ relevantUntil }: Reminder, now: Date) =>
+    !!relevantUntil && now.getTime() >= Date.parse(relevantUntil);
+
 export function dueAlert(reminder: Reminder, gate: AlertGate): { key: string; at: Instant } | null {
     if (!reminder.alertAt || gate.dismissed) return null;
     const deferred = deferralOf(reminder.alertAt, gate.deferredUntil);
@@ -417,9 +420,7 @@ export function dueAlert(reminder: Reminder, gate: AlertGate): { key: string; at
     if (!sendableNow(at, gate)) return null;
     const released = releasedAt(at, gate);
     if (isLate(reminder, at, deferred, released, gate)) return null;
-    const held = released > Date.parse(at);
-    if (held && !deferred && reminder.relevantUntil && gate.now.getTime() >= Date.parse(reminder.relevantUntil))
-        return null;
+    if (released > Date.parse(at) && !deferred && isOver(reminder, gate.now)) return null;
     return { key: deferred ? `${reminder.id}@${deferred}` : reminder.id, at };
 }
 

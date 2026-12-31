@@ -31,13 +31,11 @@ export function dayLoads<T extends Weighed>(
 ) {
     const loads = new Map<LocalDate, number>();
     for (let i = 0; i < days; i++) loads.set(addDays(start, i), 0);
+    const loadOf = (task: T) => weight(task, guessOf?.(task) ?? null) * (task.isHabit ? 1 : shareOf(task));
     for (const task of tasks) {
         const iso = task.scheduledStart ? dayOf(task.scheduledStart, zone) : task.dueDate;
-        if (iso && loads.has(iso))
-            loads.set(
-                iso,
-                loads.get(iso)! + weight(task, guessOf?.(task) ?? null) * (task.isHabit ? 1 : shareOf(task)),
-            );
+        const load = iso ? loads.get(iso) : undefined;
+        if (iso && load !== undefined) loads.set(iso, load + loadOf(task));
     }
     return loads;
 }
@@ -63,23 +61,25 @@ type Sized = {
     isHabit?: boolean | null;
 };
 
-export function dayMinutes<T extends Sized>(
-    tasks: readonly T[],
-    guessOf: (task: T) => { state: "tentative" | "supported"; minutes: number } | null,
-) {
+type SizeGuess = { state: "tentative" | "supported"; minutes: number } | null;
+
+const spansDays = (task: Sized) => !task.scheduledStart && !!task.endDate && task.endDate !== task.dueDate;
+
+function sizeOf(task: Sized, guess: SizeGuess): number | null {
+    const supported = guess?.state === "supported";
+    if (task.isHabit) return supported ? guess.minutes : 0;
+    if (spansDays(task)) return 0;
+    const sized = (task.scheduledStart && task.scheduledEnd) || task.durationEstimate || supported;
+    return sized ? taskMinutes(task, guess) : null;
+}
+
+export function dayMinutes<T extends Sized>(tasks: readonly T[], guessOf: (task: T) => SizeGuess) {
     let minutes = 0;
     let unsized = 0;
     for (const task of tasks) {
-        if (!task.isHabit && !task.scheduledStart && task.endDate && task.endDate !== task.dueDate) continue;
-        const guess = guessOf(task);
-        if (task.isHabit) {
-            if (guess?.state === "supported") minutes += guess.minutes;
-            continue;
-        }
-        const known =
-            (task.scheduledStart && task.scheduledEnd) || task.durationEstimate || guess?.state === "supported";
-        if (known) minutes += taskMinutes(task, guess);
-        else unsized++;
+        const size = sizeOf(task, guessOf(task));
+        if (size === null) unsized++;
+        else minutes += size;
     }
     return { minutes, unsized };
 }

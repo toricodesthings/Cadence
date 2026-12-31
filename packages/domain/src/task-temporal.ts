@@ -70,22 +70,21 @@ function timedTemporal(
     return { dueDate, endDate: null, scheduledStart: start, scheduledEnd: end, zone };
 }
 
+function assertSpan(dueDate: LocalDate | null, endDate: LocalDate) {
+    if (!dueDate) throw new DomainError("INVALID_TASK_SCHEDULE", "All-day tasks require a dueDate");
+    if (endDate < dueDate) throw new DomainError("INVALID_TASK_SCHEDULE", "endDate must not be earlier than dueDate");
+}
+
 export function normalizeTaskTemporalFields(fields: TaskTemporalFields, zone: Zone): TaskTemporal {
     if (!isZone(zone)) throw new DomainError("INVALID_TASK_SCHEDULE", "A time zone is required");
-    const start = fields.scheduledStart || null;
-    const end = fields.scheduledEnd || null;
+    const [start, end] = [fields.scheduledStart || null, fields.scheduledEnd || null];
     const dueDate = assertDay(fields.dueDate, "dueDate");
     const endDate = assertDay(fields.endDate, "endDate");
 
     if (start) return timedTemporal(start, end, { dueDate, endDate, zone: fields.zone ?? zone });
     if (end) throw new DomainError("INVALID_TASK_SCHEDULE", "scheduledEnd needs a scheduledStart");
 
-    if (!dueDate) {
-        if (endDate) throw new DomainError("INVALID_TASK_SCHEDULE", "All-day tasks require a dueDate");
-        return { dueDate: null, endDate: null, scheduledStart: null, scheduledEnd: null, zone: null };
-    }
-    if (endDate && endDate < dueDate)
-        throw new DomainError("INVALID_TASK_SCHEDULE", "endDate must not be earlier than dueDate");
+    if (endDate) assertSpan(dueDate, endDate);
     return { dueDate, endDate, scheduledStart: null, scheduledEnd: null, zone: null };
 }
 
@@ -139,23 +138,23 @@ export function movedEndDate(
         : existing.endDate;
 }
 
+function mergedEndDate(existing: TaskTemporal, body: TaskTemporalFields) {
+    if (body.endDate !== undefined) return body.endDate;
+    return body.scheduledStart ? null : movedEndDate(existing, body.dueDate);
+}
+
+function mergedEnd(existing: TaskTemporal, body: TaskTemporalFields) {
+    if (body.scheduledEnd !== undefined) return body.scheduledEnd;
+    return body.scheduledStart === null ? null : existing.scheduledEnd;
+}
+
 export function mergeTemporal(existing: TaskTemporal, body: TaskTemporalFields): TaskTemporalFields {
-    const has = (key: keyof TaskTemporalFields) => body[key] !== undefined;
-    const startsNull = body.scheduledStart === null;
-    const timeEdit = has("scheduledStart") || has("scheduledEnd");
-    const dueDate = has("dueDate") ? body.dueDate : existing.dueDate;
-    const scheduledStart = has("scheduledStart") ? body.scheduledStart : existing.scheduledStart;
-    const scheduledEnd = has("scheduledEnd") ? body.scheduledEnd : startsNull ? null : existing.scheduledEnd;
-    const endDate = has("endDate")
-        ? body.endDate
-        : scheduledStart && has("scheduledStart")
-          ? null
-          : movedEndDate(existing, body.dueDate);
+    const timeEdit = body.scheduledStart !== undefined || body.scheduledEnd !== undefined;
     return {
-        dueDate,
-        endDate,
-        scheduledStart,
-        scheduledEnd,
+        dueDate: body.dueDate !== undefined ? body.dueDate : existing.dueDate,
+        endDate: mergedEndDate(existing, body),
+        scheduledStart: body.scheduledStart !== undefined ? body.scheduledStart : existing.scheduledStart,
+        scheduledEnd: mergedEnd(existing, body),
         zone: body.zone ?? (timeEdit ? undefined : existing.zone),
     };
 }

@@ -17,20 +17,22 @@ export function fieldAskOpen(entry: FieldAskEntry | undefined, today: LocalDate)
 
 const fold = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
+const answers = (labels: string[], said: string) =>
+    labels.some((label) => fold(label) === said || said.includes(fold(label)));
+
 export function settleFieldAsk(
     state: FieldAskState | null | undefined,
     reply: string,
 ): { state: FieldAskState; answered?: FieldAskKind } | null {
     if (!state || !reply.trim()) return null;
     const said = fold(reply);
-    let next: FieldAskState | null = null;
-    let answered: FieldAskKind | undefined;
-    for (const kind of ["priority", "effort"] as const) {
+    const asked = (["priority", "effort"] as const).flatMap((kind) => {
         const entry = state[kind];
-        if (!entry?.labels) continue;
-        const hit = entry.labels.some((label) => fold(label) === said || said.includes(fold(label)));
-        if (hit) answered = kind;
-        next = { ...(next ?? state), [kind]: { lastOn: entry.lastOn, misses: hit ? 0 : entry.misses + 1 } };
-    }
-    return next && { state: next, ...(answered && { answered }) };
+        return entry?.labels ? [{ kind, entry, hit: answers(entry.labels, said) }] : [];
+    });
+    if (!asked.length) return null;
+    const next: FieldAskState = { ...state };
+    for (const { kind, entry, hit } of asked) next[kind] = { lastOn: entry.lastOn, misses: hit ? 0 : entry.misses + 1 };
+    const answered = asked.filter(({ hit }) => hit).at(-1)?.kind;
+    return { state: next, ...(answered && { answered }) };
 }

@@ -101,86 +101,122 @@ function openIn(busy: Span[], from: number, to: number) {
 
 const roundUpTo15 = (min: number) => Math.ceil(min / 15) * 15;
 
-export function analyzeDayPulse(input: DayPulseInput): DayPulse {
-    const cues = input.nlpCuesEnabled !== false;
-    const items = input.items.filter((item) => !item.isHabit);
-    const effectiveStart = Math.max(input.dayStartMin, input.nowMin ?? 0);
-    const dayEnd = input.dayEndMin;
+interface DayTally {
+    spans: Span[];
+    untimedMinutes: number;
+    unsizedCount: number;
+    effectiveEffort: number;
+    heavyAny: boolean;
+    heavyUntimed: boolean;
+    untimedTasks: number;
+    fixedCount: number;
+    taskCount: number;
+}
 
-    const spans: Span[] = [];
-    let untimedMinutes = 0;
-    let unsizedCount = 0;
-    let effectiveEffort = 0;
-    let heavyAny = false;
-    let heavyUntimed = false;
-    let untimedTasks = 0;
-    let fixedCount = 0;
-    let taskCount = 0;
+function spanOf({ startMin, endMin, knownMinutes }: DayPulseItem): number {
+    if (startMin === null) return 0;
+    return (endMin ?? startMin + (knownMinutes ?? UNSIZED_SPAN)) - startMin;
+}
 
+function taskWeight(item: DayPulseItem, span: number, cues: boolean): { effort: number; heavy: boolean } {
+    const signs = cues ? [item.effort, item.effortGuess, cueEffortOf(item.title)] : [item.effort];
+    const focus = (item.priority ?? 0) >= 3;
+    const effort = signs.find((sign) => sign !== null) ?? UNKNOWN_EFFORT;
+    return { effort: effort + (focus ? 0.5 : 0), heavy: signs.includes(3) || focus || span >= 120 };
+}
+
+function tallyTask(tally: DayTally, item: DayPulseItem, span: number, cues: boolean) {
+    const { effort, heavy } = taskWeight(item, span, cues);
+    tally.taskCount++;
+    tally.effectiveEffort += effort;
+    tally.heavyAny ||= heavy;
+    if (item.startMin !== null) return;
+    tally.untimedTasks++;
+    tally.heavyUntimed ||= heavy;
+    if (item.knownMinutes === null) tally.unsizedCount++;
+    else tally.untimedMinutes += item.knownMinutes;
+}
+
+function tallyFixed(tally: DayTally, span: number) {
+    tally.fixedCount++;
+    tally.effectiveEffort += Math.max(1, Math.min(3, Math.ceil(span / 60)));
+    tally.heavyAny ||= span >= 120;
+}
+
+function tallyDay(items: DayPulseItem[], from: number, to: number, cues: boolean): DayTally {
+    const tally: DayTally = {
+        spans: [],
+        untimedMinutes: 0,
+        unsizedCount: 0,
+        effectiveEffort: 0,
+        heavyAny: false,
+        heavyUntimed: false,
+        untimedTasks: 0,
+        fixedCount: 0,
+        taskCount: 0,
+    };
     for (const item of items) {
-        const timed = item.startMin !== null;
-        const span = timed ? (item.endMin ?? item.startMin! + (item.knownMinutes ?? UNSIZED_SPAN)) - item.startMin! : 0;
-        if (timed) {
-            const from = Math.max(item.startMin!, effectiveStart);
-            const to = Math.min(item.startMin! + span, dayEnd);
-            if (to > from) spans.push([from, to]);
+        const span = spanOf(item);
+        if (item.startMin !== null) {
+            const visible: Span = [Math.max(item.startMin, from), Math.min(item.startMin + span, to)];
+            if (visible[1] > visible[0]) tally.spans.push(visible);
         }
-        if (item.kind === "fixed") {
-            fixedCount++;
-            effectiveEffort += Math.max(1, Math.min(3, Math.ceil(span / 60)));
-            if (span >= 120) heavyAny = true;
-            continue;
-        }
-        taskCount++;
-        const cue = cues ? analyzeTaskCues(item.title) : null;
-        const guess = cues ? item.effortGuess : null;
-        const focus = (item.priority ?? 0) >= 3;
-        effectiveEffort += (item.effort ?? guess ?? cue?.effort ?? UNKNOWN_EFFORT) + (focus ? 0.5 : 0);
-        const heavy = item.effort === 3 || guess === 3 || focus || Boolean(cue?.heavy) || span >= 120;
-        if (heavy) heavyAny = true;
-        if (!timed) {
-            untimedTasks++;
-            if (heavy) heavyUntimed = true;
-            if (item.knownMinutes === null) unsizedCount++;
-            else untimedMinutes += item.knownMinutes;
-        }
+        if (item.kind === "fixed") tallyFixed(tally, span);
+        else tallyTask(tally, item, span, cues);
     }
+    return tally;
+}
 
-    const busy = merge(spans);
-    const bookedMinutes = busy.reduce((sum, [a, b]) => sum + b - a, 0) + untimedMinutes;
-    const firstStart = busy[0]?.[0] ?? null;
-    const lastEnd = busy[busy.length - 1]?.[1] ?? null;
-    const morningOpen = openIn(busy, effectiveStart, NOON);
-    const afternoonOpen = openIn(busy, Math.max(effectiveStart, NOON), Math.min(dayEnd, SIX_PM));
-    const light = untimedTasks <= 1 && !heavyUntimed;
+interface DayShape {
+    busy: Span[];
+    from: number;
+    to: number;
+    bookedMinutes: number;
+}
+
+function isFreeAfter({ taskCount, untimedTasks, heavyUntimed }: DayTally, { from, to }: DayShape, lastEnd: number) {
+    const settled = taskCount <= 2 && untimedTasks <= 1 && !heavyUntimed;
+    return settled && lastEnd <= to - 180 && lastEnd >= Math.max(from, 600);
+}
+
+function openHalf({ taskCount }: DayTally, { busy, from, to, bookedMinutes }: DayShape): DayPulseKind | null {
+    if (!busy.length || taskCount > 2 || bookedMinutes >= 240) return null;
+    if (busy[0][0] >= NOON && openIn(busy, from, NOON) >= 150) return "open_morning";
+    const afternoonOpen = openIn(busy, Math.max(from, NOON), Math.min(to, SIX_PM));
+    return afternoonOpen >= 150 && busy[busy.length - 1][1] <= 750 ? "open_afternoon" : null;
+}
+
+const isPacked = ({ taskCount, effectiveEffort }: DayTally, bookedMinutes: number) =>
+    bookedMinutes >= 300 || taskCount >= 5 || effectiveEffort >= 10;
+
+function restingKind({ heavyAny, taskCount, effectiveEffort }: DayTally, bookedMinutes: number): DayPulseKind {
+    if (heavyAny) return "focused";
+    return bookedMinutes <= 120 && taskCount <= 2 && effectiveEffort <= 4 ? "light" : "balanced";
+}
+
+export function analyzeDayPulse(input: DayPulseInput): DayPulse {
+    const items = input.items.filter((item) => !item.isHabit);
+    const from = Math.max(input.dayStartMin, input.nowMin ?? 0);
+    const tally = tallyDay(items, from, input.dayEndMin, input.nlpCuesEnabled !== false);
+    const busy = merge(tally.spans);
+    const bookedMinutes = busy.reduce((sum, [a, b]) => sum + b - a, 0) + tally.untimedMinutes;
+    const shape: DayShape = { busy, from, to: input.dayEndMin, bookedMinutes };
+    const lastEnd = busy.at(-1)?.[1] ?? null;
 
     const pulse = (kind: DayPulseKind, anchorMinutes: number | null = null): DayPulse => ({
         kind,
         tone: TONE[kind],
         anchorMinutes,
         bookedMinutes,
-        unsizedCount,
-        fixedCount,
-        taskCount,
+        unsizedCount: tally.unsizedCount,
+        fixedCount: tally.fixedCount,
+        taskCount: tally.taskCount,
         eventCount: input.eventCount,
-        effectiveEffort,
+        effectiveEffort: tally.effectiveEffort,
     });
 
     if (items.length === 0) return pulse(input.eventCount > 0 ? "event_only" : "wide_open");
-    if (bookedMinutes >= 300 || taskCount >= 5 || effectiveEffort >= 10) return pulse("packed");
-    if (
-        lastEnd !== null &&
-        taskCount <= 2 &&
-        light &&
-        lastEnd <= dayEnd - 180 &&
-        lastEnd >= Math.max(effectiveStart, 600)
-    )
-        return pulse("free_after", roundUpTo15(lastEnd));
-    if (firstStart !== null && morningOpen >= 150 && firstStart >= NOON && taskCount <= 2 && bookedMinutes < 240)
-        return pulse("open_morning");
-    if (lastEnd !== null && afternoonOpen >= 150 && lastEnd <= 750 && taskCount <= 2 && bookedMinutes < 240)
-        return pulse("open_afternoon");
-    if (heavyAny) return pulse("focused");
-    if (bookedMinutes <= 120 && taskCount <= 2 && effectiveEffort <= 4) return pulse("light");
-    return pulse("balanced");
+    if (isPacked(tally, bookedMinutes)) return pulse("packed");
+    if (lastEnd !== null && isFreeAfter(tally, shape, lastEnd)) return pulse("free_after", roundUpTo15(lastEnd));
+    return pulse(openHalf(tally, shape) ?? restingKind(tally, bookedMinutes));
 }

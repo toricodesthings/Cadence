@@ -119,9 +119,16 @@ describe("evaluation against a modal baseline", () => {
     const pick = (preferred: EffortLevel): EffortLevel => {
         const r = rand();
         if (r < 0.8) return preferred;
-        const neighbour = (preferred === 2 ? (rand() < 0.5 ? 1 : 3) : preferred === 1 ? 2 : 2) as EffortLevel;
+        const neighbour = preferred !== 2 ? 2 : rand() < 0.5 ? 1 : 3;
         return r < 0.95 ? neighbour : preferred === 3 ? 1 : 3;
     };
+
+    const usualLevel = (history: EffortEvidence[]) => {
+        const count = (level: EffortLevel) => history.filter((row) => row.level === level).length;
+        return ([1, 2, 3] as EffortLevel[]).reduce((a, b) => (count(b) > count(a) ? b : a));
+    };
+    const historyOf = (course: string, before: EffortLevel, after: EffortLevel) =>
+        Array.from({ length: 12 }, (_, i) => ev(`${course} Lab ${i}`, pick(i < 8 ? before : after), (12 - i) * 20));
 
     it("beats the user's historical mode where they overlap, and abstains where it cannot know", () => {
         let covered = 0,
@@ -133,11 +140,7 @@ describe("evaluation against a modal baseline", () => {
             const before = (1 + Math.floor(rand() * 3)) as EffortLevel;
             const after = rand() < 0.5 ? before : ((1 + Math.floor(rand() * 3)) as EffortLevel);
             const course = `Course${user}`;
-            const rows: EffortEvidence[] = [];
-            for (let i = 0; i < 12; i++) {
-                const preferred = i < 8 ? before : after;
-                rows.push(ev(`${course} Lab ${i}`, pick(preferred), (12 - i) * 20));
-            }
+            const rows = historyOf(course, before, after);
             for (let t = 8; t < 12; t++) {
                 const history = rows.slice(0, t);
                 const today = rows[t].day;
@@ -146,13 +149,11 @@ describe("evaluation against a modal baseline", () => {
                 const s = suggestEffort(`${course} Lab`, null, history, today);
                 if (!s) continue;
                 covered++;
-                const counts: Record<number, number> = { 1: 0, 2: 0, 3: 0 };
-                for (const h of history) counts[h.level]++;
-                const mode = ([1, 2, 3] as EffortLevel[]).reduce((a, b) => (counts[b] > counts[a] ? b : a));
-                const hit = s.kind === "level" ? s.level === truth : truth >= s.low && truth <= s.high;
-                if (hit) mine++;
-                if (mode === truth) baseline++;
-                if (s.kind === "level" && s.level === truth) hits++;
+                const exact = s.kind === "level" && s.level === truth;
+                const inRange = s.kind !== "level" && truth >= s.low && truth <= s.high;
+                mine += Number(exact || inRange);
+                baseline += Number(usualLevel(history) === truth);
+                hits += Number(exact);
             }
         }
         expect(covered / total).toBeGreaterThan(0.5);

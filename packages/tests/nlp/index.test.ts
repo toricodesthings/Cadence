@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyFocusView, composeFocusView, FOCUS_VIEW_PRESETS, parseCanonicalNlpEnvelope, parse } from "@cadence/nlp";
-import type { NlpClock, WarningCode } from "@cadence/nlp/core";
+import type { NlpClock } from "@cadence/nlp/core";
 
 const clockOf = (today: string): NlpClock => ({ today, now: "12:00", weekStart: "Sunday" });
 const CLOCK = clockOf("2026-03-20");
@@ -199,11 +199,8 @@ describe("Parser test matrix", () => {
                 sourceSurface: "holding_capture",
                 clock: CLOCK,
             });
-            if (result.entities.length > 0) {
-                expect(result.overallConfidence).not.toBe("high");
-            } else {
-                expect(result.overallConfidence).toBeNull();
-            }
+            expect(result.overallConfidence).not.toBe("high");
+            expect(result.overallConfidence === null).toBe(result.entities.length === 0);
         });
 
         it("parses combined shorthand: priority + date + project", () => {
@@ -460,12 +457,12 @@ describe("Parser test matrix", () => {
     describe("warning codes", () => {
         it("emits timed_deadline_needs_review for timed due dates", () => {
             const result = parse({ input: "Submit report by 5pm", sourceSurface: "inbox", clock: CLOCK });
-            expect(result.warnings).toContain("timed_deadline_needs_review" as WarningCode);
+            expect(result.warnings).toContain("timed_deadline_needs_review");
         });
 
         it("emits low_confidence_entity for low confidence dates", () => {
             const result = parse({ input: "Submit report by 5pm", sourceSurface: "inbox", clock: CLOCK });
-            expect(result.warnings).toContain("low_confidence_entity" as WarningCode);
+            expect(result.warnings).toContain("low_confidence_entity");
         });
 
         it("emits multiple_dates_detected when more than one date found", () => {
@@ -474,7 +471,7 @@ describe("Parser test matrix", () => {
                 sourceSurface: "quick_add",
                 clock: CLOCK,
             });
-            expect(result.warnings).toContain("multiple_dates_detected" as WarningCode);
+            expect(result.warnings).toContain("multiple_dates_detected");
         });
 
         it("no warnings for simple tasks", () => {

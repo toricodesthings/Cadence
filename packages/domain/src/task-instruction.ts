@@ -79,21 +79,35 @@ export function resolveSection(mention: SectionMention | null, projectId: string
     return fits.length === 1 ? fits[0] : null;
 }
 
+function followUpPatch(f: Draft["fields"], zone: Zone): InstructionPatch {
+    if (f.scheduledStart) return { waitingReminder: f.scheduledStart };
+    return f.dueDate ? { waitingReminder: atLocal(f.dueDate, FOLLOW_UP_HOUR, zone) } : {};
+}
+
+const hiddenPatch = ({ dueDate }: Draft["fields"]): InstructionPatch => (dueDate ? { notBefore: dueDate } : {});
+
 function datePatch(
     f: Draft["fields"],
     verbs: { keepUnscheduled: boolean; keepWaiting: boolean; followUp: boolean; until: boolean },
     zone: Zone,
 ): InstructionPatch {
     if (verbs.keepUnscheduled) return { dueDate: null, scheduledStart: null, scheduledEnd: null };
-    if (verbs.followUp) {
-        if (f.scheduledStart) return { waitingReminder: f.scheduledStart };
-        return f.dueDate ? { waitingReminder: atLocal(f.dueDate, FOLLOW_UP_HOUR, zone) } : {};
-    }
-    if (verbs.keepWaiting || (verbs.until && f.dueDate && !f.scheduledStart)) {
-        return f.dueDate ? { notBefore: f.dueDate } : {};
-    }
+    if (verbs.followUp) return followUpPatch(f, zone);
+    if (verbs.keepWaiting) return hiddenPatch(f);
     if (f.scheduledStart) return { scheduledStart: f.scheduledStart, scheduledEnd: f.scheduledEnd, dueDate: null };
+    if (verbs.until) return hiddenPatch(f);
     return f.dueDate ? { dueDate: f.dueDate, scheduledStart: null, scheduledEnd: null } : {};
+}
+
+function fieldPatch(f: Draft["fields"], section: NamedSection | null): InstructionPatch {
+    const patch: InstructionPatch = {};
+    if (f.durationMinutes) patch.durationEstimate = f.durationMinutes;
+    if (f.projectId) patch.projectId = f.projectId;
+    if (section) Object.assign(patch, { projectId: section.projectId, sectionId: section.id });
+    if (f.waitingOn) patch.waitingOn = f.waitingOn;
+    if (f.priority > 0) patch.priority = f.priority as TaskPriority;
+    if (f.tagIds.length) patch.addTagIds = f.tagIds;
+    return patch;
 }
 
 export function instructionPatch(
@@ -102,8 +116,6 @@ export function instructionPatch(
     zone: Zone,
     section: NamedSection | null = null,
 ): Instruction {
-    const patch: InstructionPatch = {};
-    const f = draft.fields;
     let rest = draft.title;
 
     const keepUnscheduled = VERBS.keepUnscheduled.test(text);
@@ -115,19 +127,10 @@ export function instructionPatch(
     for (const verb of [VERBS.keepUnscheduled, VERBS.keepWaiting, VERBS.activate, VERBS.followUp, VERBS.until])
         rest = rest.replace(verb, " ");
 
-    Object.assign(patch, datePatch(f, { keepUnscheduled, keepWaiting, followUp, until }, zone));
-
+    const patch = datePatch(draft.fields, { keepUnscheduled, keepWaiting, followUp, until }, zone);
     if (keepWaiting) patch.state = "WAITING";
     if (activate) patch.state = "ACTIVE";
-    if (f.durationMinutes) patch.durationEstimate = f.durationMinutes;
-    if (f.projectId) patch.projectId = f.projectId;
-    if (section) {
-        patch.projectId = section.projectId;
-        patch.sectionId = section.id;
-    }
-    if (f.waitingOn) patch.waitingOn = f.waitingOn;
-    if (f.priority > 0) patch.priority = f.priority as TaskPriority;
-    if (f.tagIds.length) patch.addTagIds = f.tagIds;
+    Object.assign(patch, fieldPatch(draft.fields, section));
 
     return { patch, unread: rest.replace(FILLER, " ").replace(/\s+/g, " ").trim() };
 }

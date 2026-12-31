@@ -85,66 +85,58 @@ export function resolveOccurrenceAnchor(
 
 export const SCHEDULE_WINDOW_MAX = 5000;
 
+function occurrencesOf<T extends TaskRow>(
+    task: T,
+    rule: string,
+    { start, zone }: { start: SeriesStart; zone: Zone },
+    range: { from: LocalDate; to: LocalDate },
+): RecurringTaskInstance<T>[] {
+    const span = task.endDate && task.dueDate ? daysBetween(task.dueDate, task.endDate) : 0;
+    return expandSeries({ rule, start, zone, range }).map((occurrence) => ({
+        ...task,
+        id: `${task.id}::${occurrence.day}`,
+        seriesId: task.id,
+        isRecurringInstance: true,
+        occurrenceDay: occurrence.day,
+        ...(occurrence.start
+            ? {
+                  occurrenceStart: occurrence.start,
+                  occurrenceEnd: occurrence.end,
+                  scheduledStart: occurrence.start,
+                  scheduledEnd: occurrence.end,
+              }
+            : { dueDate: occurrence.day, endDate: task.endDate ? addDays(occurrence.day, span) : null }),
+    }));
+}
+
+const byPinDayStartOrder =
+    (userZone: Zone) =>
+    (a: TaskRow, b: TaskRow): number =>
+        Number(b.isPinned) - Number(a.isPinned) ||
+        (taskDay(a, userZone) ?? "").localeCompare(taskDay(b, userZone) ?? "") ||
+        (a.scheduledStart ?? "").localeCompare(b.scheduledStart ?? "") ||
+        a.orderIndex - b.orderIndex;
+
 export function expandScheduleScopedTasks<T extends TaskRow>(
     tasks: T[],
-    filters: Pick<ScheduleScopeFilters, "from" | "to" | "limit" | "offset">,
+    {
+        from,
+        to,
+        offset = 0,
+        limit = SCHEDULE_WINDOW_MAX,
+    }: Pick<ScheduleScopeFilters, "from" | "to" | "limit" | "offset">,
     userZone: Zone,
 ) {
-    const { from, to } = filters;
     if (!from || !to) return tasks;
 
-    const items: RecurringTaskInstance<T>[] = [];
-
-    for (const task of tasks) {
-        const series = task.recurrenceRule ? seriesStart(task, userZone) : null;
-        if (!task.recurrenceRule || !series?.start) {
-            const day = taskDay(task, userZone);
-            if (day && day >= from && day <= to) items.push(task);
-            continue;
-        }
-
-        const span = task.endDate && task.dueDate ? daysBetween(task.dueDate, task.endDate) : 0;
-        for (const occurrence of expandSeries({
-            rule: task.recurrenceRule,
-            start: series.start,
-            zone: series.zone,
-            range: { from, to },
-        })) {
-            items.push({
-                ...task,
-                id: `${task.id}::${occurrence.day}`,
-                seriesId: task.id,
-                isRecurringInstance: true,
-                occurrenceDay: occurrence.day,
-                ...(occurrence.start
-                    ? {
-                          occurrenceStart: occurrence.start,
-                          occurrenceEnd: occurrence.end,
-                          scheduledStart: occurrence.start,
-                          scheduledEnd: occurrence.end,
-                      }
-                    : { dueDate: occurrence.day, endDate: task.endDate ? addDays(occurrence.day, span) : null }),
-            });
-        }
-    }
-
-    items.sort((a, b) => {
-        if (a.isPinned !== b.isPinned) {
-            return Number(b.isPinned) - Number(a.isPinned);
-        }
-
-        const aDay = taskDay(a, userZone) ?? "";
-        const bDay = taskDay(b, userZone) ?? "";
-        if (aDay !== bDay) return aDay.localeCompare(bDay);
-        const aStart = a.scheduledStart ?? "";
-        const bStart = b.scheduledStart ?? "";
-        if (aStart !== bStart) return aStart.localeCompare(bStart);
-
-        return a.orderIndex - b.orderIndex;
+    const items = tasks.flatMap((task): RecurringTaskInstance<T>[] => {
+        const { start, zone } = seriesStart(task, userZone);
+        if (task.recurrenceRule && start)
+            return occurrencesOf(task, task.recurrenceRule, { start, zone }, { from, to });
+        const day = taskDay(task, userZone);
+        return day && day >= from && day <= to ? [task] : [];
     });
-
-    const offset = filters.offset ?? 0;
-    return items.slice(offset, offset + (filters.limit ?? SCHEDULE_WINDOW_MAX));
+    return items.sort(byPinDayStartOrder(userZone)).slice(offset, offset + limit);
 }
 
 export function isRecurringTask(task: { recurrenceRule?: string | null }): boolean {

@@ -61,7 +61,7 @@ describe("learnedPreference", () => {
     });
 
     it("turns off after 3 of the latest 5 choices go elsewhere, and back after 5 more records", () => {
-        const history = [...evenings(8).map((r, i) => ({ ...r, saidOn: addDays(today, -(20 - i)) }))];
+        const history = evenings(8).map((r, i) => ({ ...r, saidOn: addDays(today, -(20 - i)) }));
         const contradict = (n: number, from: number) => Array.from({ length: n }, (_, i) => rec(from - i, "morning"));
         const drifted = [...history, ...contradict(3, 11)];
         expect(learnedPreference(drifted, opts)).toEqual([]);

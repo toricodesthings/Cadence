@@ -22,7 +22,7 @@
     },
     "scripts": {
         "typecheck": "tsc --noEmit",
-        "lint": "oxlint --deny-warnings -c ../oxlint.config.mts src"
+        "lint": "oxlint --deny-warnings --type-aware -c ../oxlint.config.mts src"
     },
     "dependencies": {
         "chrono-node": "^2.10.3",

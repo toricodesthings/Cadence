@@ -4,7 +4,7 @@ Shared, dependency-light packages used by every app. A break here breaks every s
 
 `domain` (pure rules), `contracts` (Zod schemas and wire types), `nlp` (parse, resolve, rank, focus views), `search` (token search; `methods` for Code Mode), `geometry` (scene math for both loading screens) and `tests`, which mirrors each `src/`.
 
-- `oxlint.config.mts` enforces the rules here: dependencies flow one way (`domain` → `contracts` → `nlp`, `search` may use all three, `geometry` imports no package); no I/O, browser/Node globals, `Date.now`, `Math.random` or `console`.
+- `oxlint.config.mts` enforces the rules here: dependencies flow one way (`domain` → `contracts` → `nlp`, `search` may use all three, `geometry` imports no package); no I/O, browser/Node globals, `Date.now`, `Math.random` or `console`; functions stay within complexity 10, depth 3 and 7 parameters.
 - Packages are source-only: `package.json#exports` points at `.ts` files. A new module needs its sub-path export.
 - Import by sub-path (`@cadence/contracts/task`). Contracts and domain have no barrel.
 

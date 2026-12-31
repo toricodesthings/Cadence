@@ -63,6 +63,13 @@ export function computeGappedOrderIndex(position: number): number {
     return position * ORDER_INDEX_GAP;
 }
 
+function midpointAt(items: { order: number }[], at: number): number | null {
+    const prev = items[at - 1]?.order;
+    const after = items[at + 1]?.order;
+    const mid = computeMidpointIndex(prev, after, 0);
+    return mid > (prev ?? -Infinity) && mid < (after ?? Infinity) ? mid : null;
+}
+
 export function reorderWrites(
     items: { id: string; order: number }[],
     id: string,
@@ -72,9 +79,8 @@ export function reorderWrites(
     if (from < 0 || to < 0 || to >= items.length || from === to) return [];
     const next = [...items];
     next.splice(to, 0, next.splice(from, 1)[0]);
-    const [prev, after] = [next[to - 1]?.order, next[to + 1]?.order];
-    const mid = computeMidpointIndex(prev, after, 0);
-    if ((prev === undefined || mid > prev) && (after === undefined || mid < after)) return [{ id, order: mid }];
+    const mid = midpointAt(next, to);
+    if (mid !== null) return [{ id, order: mid }];
     return next
         .map((item, index) => ({ id: item.id, order: computeGappedOrderIndex(index + 1) }))
         .filter((write, index) => next[index].order !== write.order);

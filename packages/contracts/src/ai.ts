@@ -92,7 +92,7 @@ export const conversationPatchSchema = z
         learn: z.boolean().optional(),
     })
     .refine((d) => d.title !== undefined || d.archived !== undefined || d.learn !== undefined, {
-        message: "At least one of `title`, `archived` or `learn` is required",
+        error: "At least one of `title`, `archived` or `learn` is required",
     });
 
 export const stopStreamSchema = z.object({

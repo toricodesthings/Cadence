@@ -1,6 +1,6 @@
 import type { CanonicalNlpSnapshot, DateValue, EntityOf, ParsedEntity, RelativeReminderValue } from "@cadence/nlp/core";
 import { cleanTitle } from "@cadence/nlp/title";
-import { addDays, atLocal, type Instant, type WallTime, type Zone } from "./time";
+import { addDays, atLocal, type Instant, type LocalDate, type WallTime, type Zone } from "./time";
 
 export type DraftField =
     | "dueDate"
@@ -99,83 +99,93 @@ function fieldOf(e: ParsedEntity, ctx: DraftContext): DraftField | null {
     return e.type === "scheduled_start" ? startFieldOf(e, ctx) : FIELD_OF[e.type];
 }
 
+type DateLike = EntityOf<"due_date"> | EntityOf<"scheduled_start">;
+
+function unfitMonthDay(e: ParsedEntity, scope: DraftScope): e is DateLike {
+    if (!scope.ctx.monthDayOnly || "dueDate" in scope.manual || scope.dismissed.has(e.id)) return false;
+    if (e.type !== "due_date" && e.type !== "scheduled_start") return false;
+    return e.normalizedValue.hasTime || /\b(?:19|20)\d{2}\b/.test(e.sourceText);
+}
+
+interface DraftScope {
+    ctx: DraftContext;
+    manual: Partial<DraftFields>;
+    dismissed: ReadonlySet<string>;
+    accepted: ReadonlySet<string>;
+    filled: Set<DraftField>;
+    removed: Array<{ start: number; end: number }>;
+    relative: RelativeReminder[];
+}
+
+function applyToDraft(out: Draft, e: ParsedEntity, field: DraftField, { ctx, manual, filled, removed }: DraftScope) {
+    if (e.type === "tag") {
+        const id = idOf(e.normalizedValue);
+        if (!out.fields.tagIds.includes(id)) out.fields.tagIds.push(id);
+    } else {
+        filled.add(field);
+        applyEntity(out.fields, e, ctx, manual);
+    }
+    out.applied.push(e.id);
+    removed.push(e.consumed ?? e);
+}
+
+function yieldToManual(e: ParsedEntity, field: DraftField, { manual, filled, removed }: DraftScope) {
+    if (!isNone(manual[field]) && manual[field] !== 0 && !filled.has(field)) removed.push(e.consumed ?? e);
+    filled.add(field);
+}
+
+function readEntity(out: Draft, e: ParsedEntity, scope: DraftScope) {
+    if (unfitMonthDay(e, scope)) {
+        if (!out.unfit.some((u) => u.start === e.start)) out.unfit.push(e);
+        return;
+    }
+    const field = fieldOf(e, scope.ctx);
+    if (!field || scope.dismissed.has(e.id) || !scope.ctx.capabilities.has(field)) return;
+    if (field in scope.manual) yieldToManual(e, field, scope);
+    else if (field === "tagIds" || !scope.filled.has(field)) placeEntity(out, e, field, scope);
+}
+
+function placeEntity(out: Draft, e: ParsedEntity, field: DraftField, scope: DraftScope) {
+    if (!scope.accepted.has(e.id) && !appliesWithoutChoice(e)) out.suggestions.push(e);
+    else if (isRelativeReminder(e)) scope.relative.push(e);
+    else applyToDraft(out, e, field, scope);
+}
+
+function applyRelativeReminders(out: Draft, { relative, filled, removed }: DraftScope) {
+    for (const e of relative) {
+        if (!out.fields.scheduledStart || filled.has("reminderAt")) continue;
+        filled.add("reminderAt");
+        out.fields.reminderAt = new Date(
+            Date.parse(out.fields.scheduledStart) - e.normalizedValue.beforeMinutes * 60_000,
+        ).toISOString();
+        out.applied.push(e.id);
+        removed.push(e.consumed ?? e);
+    }
+}
+
 export function resolveDraft(
     rawInput: string,
     entities: readonly ParsedEntity[],
     decisions: DraftDecisions,
     ctx: DraftContext,
 ): Draft {
-    const fields: DraftFields = {
-        ...EMPTY_DRAFT_FIELDS,
-        ...decisions.manual,
-        tagIds: [...(decisions.manual?.tagIds ?? [])],
-    };
     const manual = decisions.manual ?? {};
+    const fields: DraftFields = { ...EMPTY_DRAFT_FIELDS, ...manual, tagIds: [...(manual.tagIds ?? [])] };
     const out: Draft = { fields, title: rawInput.trim(), applied: [], suggestions: [], unfit: [] };
     if (decisions.literal) return out;
 
-    const dismissed = new Set(decisions.dismissed ?? []);
-    const accepted = new Set(decisions.accepted ?? []);
-    const filled = new Set<DraftField>();
-    const removed: Array<{ start: number; end: number }> = [];
-    const take = (e: ParsedEntity) => removed.push(e.consumed ?? e);
-    const relative: RelativeReminder[] = [];
-
-    for (const e of entities) {
-        if (
-            ctx.monthDayOnly &&
-            (e.type === "due_date" || e.type === "scheduled_start") &&
-            !dismissed.has(e.id) &&
-            !("dueDate" in manual)
-        ) {
-            const v = e.normalizedValue;
-            if (v.hasTime || /\b(?:19|20)\d{2}\b/.test(e.sourceText)) {
-                if (!out.unfit.some((u) => u.start === e.start)) out.unfit.push(e);
-                continue;
-            }
-        }
-        const field = fieldOf(e, ctx);
-        if (!field || dismissed.has(e.id) || !ctx.capabilities.has(field)) continue;
-
-        if (field in manual) {
-            if (!isNone(manual[field]) && manual[field] !== 0 && !filled.has(field)) take(e);
-            filled.add(field);
-            continue;
-        }
-        if (field !== "tagIds" && filled.has(field)) continue;
-
-        if (!accepted.has(e.id) && !appliesWithoutChoice(e)) {
-            out.suggestions.push(e);
-            continue;
-        }
-
-        if (isRelativeReminder(e)) {
-            relative.push(e);
-            continue;
-        }
-
-        if (e.type === "tag") {
-            const id = e.normalizedValue.resolvedId || e.normalizedValue.id;
-            if (!fields.tagIds.includes(id)) fields.tagIds.push(id);
-        } else {
-            filled.add(field);
-            applyEntity(fields, e, ctx, manual);
-        }
-        out.applied.push(e.id);
-        take(e);
-    }
-
-    for (const e of relative) {
-        if (!fields.scheduledStart || filled.has("reminderAt")) continue;
-        filled.add("reminderAt");
-        fields.reminderAt = new Date(
-            Date.parse(fields.scheduledStart) - e.normalizedValue.beforeMinutes * 60_000,
-        ).toISOString();
-        out.applied.push(e.id);
-        take(e);
-    }
-
-    out.title = cleanTitle(rawInput, removed) || rawInput.trim();
+    const scope: DraftScope = {
+        ctx,
+        manual,
+        dismissed: new Set(decisions.dismissed),
+        accepted: new Set(decisions.accepted),
+        filled: new Set(),
+        removed: [],
+        relative: [],
+    };
+    for (const e of entities) readEntity(out, e, scope);
+    applyRelativeReminders(out, scope);
+    out.title = cleanTitle(rawInput, scope.removed) || rawInput.trim();
     return out;
 }
 
@@ -200,13 +210,26 @@ function applyDate(
         return;
     }
     fields.scheduledStart = atLocal(v.date, v.time, ctx.zone);
-    if (!v.endTime || "scheduledEnd" in manual || !ctx.capabilities.has("scheduledEnd")) return;
-    const endDay = v.endDate ?? v.date;
-    const end = atLocal(endDay, v.endTime, ctx.zone);
-    fields.scheduledEnd = end <= fields.scheduledStart ? atLocal(addDays(endDay, 1), v.endTime, ctx.zone) : end;
+    if (v.endTime && !("scheduledEnd" in manual) && ctx.capabilities.has("scheduledEnd"))
+        fields.scheduledEnd = endAfter(fields.scheduledStart, v.endDate ?? v.date, v.endTime, ctx.zone);
 }
 
-function applyEntity(fields: DraftFields, e: ParsedEntity, ctx: DraftContext, manual: Partial<DraftFields>) {
+function endAfter(start: Instant, endDay: LocalDate, endTime: WallTime, zone: Zone): Instant {
+    const end = atLocal(endDay, endTime, zone);
+    return end <= start ? atLocal(addDays(endDay, 1), endTime, zone) : end;
+}
+
+const idOf = (value: { id: string; resolvedId?: string }) => value.resolvedId || value.id;
+
+const reminderField = (v: EntityOf<"reminder">["normalizedValue"], zone: Zone): Partial<DraftFields> =>
+    "beforeMinutes" in v || !v.time ? {} : { reminderAt: atLocal(v.date, v.time, zone) };
+
+function applyEntity(
+    fields: DraftFields,
+    e: Exclude<ParsedEntity, EntityOf<"tag">>,
+    ctx: DraftContext,
+    manual: Partial<DraftFields>,
+) {
     switch (e.type) {
         case "due_date":
         case "scheduled_start":
@@ -215,11 +238,9 @@ function applyEntity(fields: DraftFields, e: ParsedEntity, ctx: DraftContext, ma
         case "not_before":
             fields.notBefore = e.normalizedValue.date;
             break;
-        case "reminder": {
-            const v = e.normalizedValue;
-            if (!("beforeMinutes" in v) && v.time) fields.reminderAt = atLocal(v.date, v.time, ctx.zone);
+        case "reminder":
+            Object.assign(fields, reminderField(e.normalizedValue, ctx.zone));
             break;
-        }
         case "recurrence":
             fields.recurrenceRule = e.normalizedValue.rrule;
             break;
@@ -227,15 +248,13 @@ function applyEntity(fields: DraftFields, e: ParsedEntity, ctx: DraftContext, ma
             fields.priority = e.normalizedValue;
             break;
         case "project":
-            fields.projectId = e.normalizedValue.resolvedId || e.normalizedValue.id;
+            fields.projectId = idOf(e.normalizedValue);
             break;
         case "waiting_on":
             fields.waitingOn = e.normalizedValue.person;
             break;
         case "duration":
             fields.durationMinutes = e.normalizedValue.minutes;
-            break;
-        case "tag":
             break;
         default: {
             const unhandled: never = e;

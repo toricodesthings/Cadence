@@ -16,24 +16,30 @@ function inChosen<T>(chosen: readonly T[], value: T): boolean {
     return chosen.length === 0 || chosen.includes(value);
 }
 
-function matchesPlacement(task: FocusTask, definition: FocusViewDefinition): boolean {
+function lacksWhatIsNeeded(task: FocusTask, definition: FocusViewDefinition): boolean {
     const hasDate = Boolean(task.dueDate || task.scheduledStart);
-    if (!inChosen(definition.states, task.state) || !inChosen(definition.projectIds, task.projectId ?? ""))
-        return false;
     if (definition.needsDate && hasDate) return false;
     if (definition.needsProject && task.projectId) return false;
-    if (definition.waitingOnly && task.state !== "WAITING") return false;
     return !(definition.missingStructureOnly && hasDate && task.projectId);
 }
 
-function matchesSize(task: FocusTask, definition: FocusViewDefinition): boolean {
-    if (definition.priorityMin !== null && task.priority < definition.priorityMin) return false;
-    if (definition.effortMax !== null && task.effort !== null && task.effort > definition.effortMax) return false;
-    if (definition.effortMin !== null && task.effort !== null && task.effort < definition.effortMin) return false;
+function matchesPlacement(task: FocusTask, definition: FocusViewDefinition): boolean {
+    if (definition.waitingOnly && task.state !== "WAITING") return false;
     return (
-        definition.durationMaxMinutes === null ||
-        (task.durationEstimate != null && task.durationEstimate <= definition.durationMaxMinutes)
+        inChosen(definition.states, task.state) &&
+        inChosen(definition.projectIds, task.projectId ?? "") &&
+        lacksWhatIsNeeded(task, definition)
     );
+}
+
+const inEffort = (effort: number | null, { effortMin, effortMax }: FocusViewDefinition) =>
+    effort === null || (effort >= (effortMin ?? -Infinity) && effort <= (effortMax ?? Infinity));
+
+function matchesSize(task: FocusTask, definition: FocusViewDefinition): boolean {
+    const { priorityMin, durationMaxMinutes } = definition;
+    if (priorityMin !== null && task.priority < priorityMin) return false;
+    if (!inEffort(task.effort, definition)) return false;
+    return durationMaxMinutes === null || (task.durationEstimate ?? Infinity) <= durationMaxMinutes;
 }
 
 function inDueWindow(

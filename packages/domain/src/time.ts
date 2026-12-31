@@ -203,12 +203,10 @@ export function formatInZone(
     options: Intl.DateTimeFormatOptions,
     locale = "en-US",
 ): string {
-    const day = typeof value === "string" && isLocalDate(value);
+    const day = typeof value === "string" && isLocalDate(value) ? value : null;
     const timeZone = day ? "UTC" : zone;
     const format = formatter(`${locale}|${timeZone}|${JSON.stringify(options)}`, locale, { ...options, timeZone });
-    return format.format(
-        day ? new Date(wallMs(value as LocalDate, "12:00")) : typeof value === "string" ? new Date(value) : value,
-    );
+    return format.format(day ? new Date(wallMs(day, "12:00")) : typeof value === "string" ? new Date(value) : value);
 }
 
 export const floatingStart = (day: LocalDate): Date => new Date(wallMs(day, "00:00"));
@@ -300,13 +298,12 @@ export function joinRule(parts: Map<string, string>): string {
     return [...parts].map(([key, value]) => `${key}=${value}`).join(";");
 }
 
-export function parseRecurrenceRule(rule: string, zone: Zone = "UTC") {
-    if (rule.length > 500) invalidRule();
+function readRuleFields(rule: string): Map<string, string> {
+    const fields = new Map<string, string>();
     const normalized = rule
         .trim()
         .replace(/^RRULE:/i, "")
         .toUpperCase();
-    const fields = new Map<string, string>();
     for (const part of normalized.split(";")) {
         const match = /^([A-Z]+)=([A-Z0-9,+-]+)$/.exec(part);
         if (!match) invalidRule();
@@ -314,13 +311,23 @@ export function parseRecurrenceRule(rule: string, zone: Zone = "UTC") {
         if (fields.has(key)) invalidRule();
         fields.set(key, match[2]);
     }
+    return fields;
+}
+
+function assertRuleFields(fields: Map<string, string>) {
     const freq = fields.get("FREQ") ?? "";
     if (!Object.hasOwn(SETPOS_MAX, freq)) invalidRule();
     for (const [key, value] of fields) {
         if (!Object.hasOwn(RRULE_FIELDS, key) || !RRULE_FIELDS[key](value, freq)) invalidRule();
     }
+}
+
+export function parseRecurrenceRule(rule: string, zone: Zone = "UTC") {
+    if (rule.length > 500) invalidRule();
+    const fields = readRuleFields(rule);
+    assertRuleFields(fields);
     try {
-        const { rule: bare, until } = splitUntil([...fields].map(([key, value]) => `${key}=${value}`).join(";"), zone);
+        const { rule: bare, until } = splitUntil(joinRule(fields), zone);
         if (until === undefined || (until !== null && !isLocalDate(until))) invalidRule();
         return { ...RRule.parseString(bare), ...(until ? { until: floatingEnd(until) } : {}) };
     } catch {
@@ -337,6 +344,18 @@ export function isValidRule(rule: string, zone: Zone = "UTC"): boolean {
     }
 }
 
+function seriesShape(
+    start: SeriesStart,
+    zone: Zone,
+): { startDay: LocalDate; startWall: WallTime | null; spanMs: number | null } {
+    if (!("instant" in start)) return { startDay: start.day, startWall: null, spanMs: null };
+    const startDay = dayOf(start.instant, zone);
+    const startWall = wallTimeOf(start.instant, zone);
+    if (!start.end) return { startDay, startWall, spanMs: null };
+    const endMs = wallMs(dayOf(start.end, zone), wallTimeOf(start.end, zone));
+    return { startDay, startWall, spanMs: Math.max(0, endMs - wallMs(startDay, startWall)) };
+}
+
 export function expandSeries(args: {
     rule: string;
     start: SeriesStart;
@@ -344,14 +363,7 @@ export function expandSeries(args: {
     range: { from: LocalDate; to: LocalDate };
 }): SeriesOccurrence[] {
     const { zone, range } = args;
-    const s = args.start;
-    const timed = "instant" in s;
-    const startDay = "instant" in s ? dayOf(s.instant, zone) : s.day;
-    const startWall = "instant" in s ? wallTimeOf(s.instant, zone) : "00:00";
-    const endInstant = "instant" in s ? s.end : null;
-    const spanMs = endInstant
-        ? Math.max(0, wallMs(dayOf(endInstant, zone), wallTimeOf(endInstant, zone)) - wallMs(startDay, startWall))
-        : 0;
+    const { startDay, startWall, spanMs } = seriesShape(args.start, zone);
 
     const options = parseRecurrenceRule(args.rule, zone);
     const until = options.until ? floatingDay(options.until) : null;
@@ -365,7 +377,7 @@ export function expandSeries(args: {
         );
     }
 
-    const parsed = new RRule({ ...options, dtstart: new Date(wallMs(startDay, startWall)) }, true);
+    const parsed = new RRule({ ...options, dtstart: new Date(wallMs(startDay, startWall ?? "00:00")) }, true);
     const floating = parsed.between(floatingStart(range.from), floatingEnd(last), true, (_date, index) => {
         if (index >= MAX_RECURRENCE_DAYS)
             throw new DomainError("INVALID_RECURRENCE_RULE", "This repeat produces too many occurrences");
@@ -373,8 +385,8 @@ export function expandSeries(args: {
     });
     return floating.map((f) => {
         const day = floatingDay(f);
-        if (!timed) return { day, start: null, end: null };
-        const end = endInstant ? new Date(f.getTime() + spanMs) : null;
+        if (startWall === null) return { day, start: null, end: null };
+        const end = spanMs === null ? null : new Date(f.getTime() + spanMs);
         return {
             day,
             start: atLocal(day, startWall, zone),

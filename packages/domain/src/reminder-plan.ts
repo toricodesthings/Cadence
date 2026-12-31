@@ -11,7 +11,7 @@ import {
 } from "./reminders";
 import { habitDays } from "./repeats";
 import { turnFor, turnOrderOf, type TurnScheduleFields } from "./routine-turns";
-import { addDays, atLocal, formatInZone, todayIn, type Zone } from "./time";
+import { addDays, atLocal, formatInZone, todayIn, type LocalDate, type Zone } from "./time";
 
 const HOUR = 3600_000;
 
@@ -47,51 +47,29 @@ export interface PlanInput {
     personalEvents: PersonalEvent[];
 }
 
+function isTheirTurn(habit: PlanHabitRow, day: LocalDate, zone: Zone): boolean {
+    const { shareMode, callerId, participants } = habit;
+    if (shareMode !== "turns" || !callerId || !participants?.length) return true;
+    const order = turnOrderOf({ userId: habit.ownerId ?? callerId, turnOrder: habit.turnOrder ?? null }, participants);
+    const { recurrenceRule, createdAt, turnsFrom = null } = habit;
+    return turnFor({ recurrenceRule, createdAt, turnsFrom }, order, day, zone) === callerId;
+}
+
+function dueRoutines({ habits, logs, zone }: PlanInput, day: LocalDate): ReminderHabit[] {
+    return habits
+        .filter((habit) => habitDays(habit, new Map(), day, day, zone, day).length > 0 && isTheirTurn(habit, day, zone))
+        .map((habit) => ({
+            ...habit,
+            logs: [logs.get(habit.id)?.get(day) ?? { targetDate: day, status: "PENDING", timeMarks: null }],
+        }));
+}
+
 function reminderDeriver(input: PlanInput) {
     const { zone, prefs } = input;
     const routinesByDay = new Map<string, ReminderHabit[]>();
-    const routinesOn = (day: string) => {
-        let routines = routinesByDay.get(day);
-        if (!routines) {
-            routines = input.habits.flatMap(
-                ({
-                    recurrenceRule,
-                    createdAt,
-                    pausedUntil,
-                    shareMode,
-                    turnOrder,
-                    turnsFrom,
-                    participants,
-                    callerId,
-                    ownerId,
-                    ...habit
-                }) => {
-                    if (
-                        habitDays({ recurrenceRule, createdAt, pausedUntil }, new Map(), day, day, zone, day).length ===
-                        0
-                    )
-                        return [];
-                    if (shareMode === "turns" && callerId && participants && participants.length > 0) {
-                        const order = turnOrderOf(
-                            { userId: ownerId ?? callerId, turnOrder: turnOrder ?? null },
-                            participants,
-                        );
-                        if (
-                            turnFor({ recurrenceRule, createdAt, turnsFrom: turnsFrom ?? null }, order, day, zone) !==
-                            callerId
-                        )
-                            return [];
-                    }
-                    const log = input.logs.get(habit.id)?.get(day) ?? {
-                        targetDate: day,
-                        status: "PENDING",
-                        timeMarks: null,
-                    };
-                    return [{ ...habit, logs: [log] }];
-                },
-            );
-            routinesByDay.set(day, routines);
-        }
+    const routinesOn = (day: LocalDate) => {
+        const routines = routinesByDay.get(day) ?? dueRoutines(input, day);
+        routinesByDay.set(day, routines);
         return routines;
     };
     const fmt = {
@@ -118,14 +96,13 @@ export function sampleReminders(input: PlanInput, now: number, until: number): R
     return [...seen.values()];
 }
 
-export function planAlerts(
-    input: PlanInput,
+function alertInstants(
+    { zone, prefs }: PlanInput,
     sampled: Reminder[],
     states: Map<string, AlertState>,
     now: number,
     until: number,
-): PlanEntry[] {
-    const { zone, prefs } = input;
+): number[] {
     const instants = new Set<number>([now]);
     for (const reminder of sampled) {
         instants.add(Date.parse(reminder.alertAt!));
@@ -138,12 +115,22 @@ export function planAlerts(
         for (let day = addDays(todayIn(zone, new Date(now)), -1); day <= last; day = addDays(day, 1))
             instants.add(Date.parse(atLocal(day, prefs.quietHoursEnd, zone)));
     }
+    return [...instants].filter((ms) => ms >= now && ms <= until).sort((a, b) => a - b);
+}
 
+export function planAlerts(
+    input: PlanInput,
+    sampled: Reminder[],
+    states: Map<string, AlertState>,
+    now: number,
+    until: number,
+): PlanEntry[] {
+    const { zone, prefs } = input;
     const derive = reminderDeriver(input);
     const quietHours = { enabled: prefs.quietHoursEnabled, start: prefs.quietHoursStart, end: prefs.quietHoursEnd };
     const planned = new Set<string>();
     const entries: PlanEntry[] = [];
-    for (const t of [...instants].filter((ms) => ms >= now && ms <= until).sort((a, b) => a - b)) {
+    for (const t of alertInstants(input, sampled, states, now, until)) {
         for (const reminder of derive(t)) {
             const state = states.get(reminder.id);
             const due = dueAlert(reminder, {

@@ -27,23 +27,21 @@ export function isPausedOn(pausedUntil: string | null | undefined, day: string, 
     return !!pausedUntil && day >= today && day <= pausedUntil;
 }
 
+const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+
+function yearBefore(anchor: LocalDate, from: LocalDate): LocalDate {
+    const year = Number(from.slice(0, 4)) - 1;
+    const rest = anchor.slice(4);
+    return `${String(year).padStart(4, "0")}${rest === "-02-29" && !isLeapYear(year) ? "-02-28" : rest}`;
+}
+
 function habitStart(recurrenceRule: string, createdAt: string, from: LocalDate, zone: Zone) {
     const { freq, interval = 1, count } = parseRecurrenceRule(recurrenceRule, zone);
-    let anchor = dayOf(createdAt, zone);
-    if (anchor > from && interval <= 1 && !count) {
-        if (freq === RRule.DAILY || freq === RRule.WEEKLY) {
-            const period = freq === RRule.DAILY ? 1 : 7;
-            anchor = addDays(anchor, -Math.ceil(daysBetween(from, anchor) / period) * period);
-        } else {
-            const y = Number(anchor.slice(0, 4));
-            const targetYear = y - (y - Number(from.slice(0, 4)) + 1);
-            const rest = anchor.slice(4);
-            const isLeap = (targetYear % 4 === 0 && targetYear % 100 !== 0) || targetYear % 400 === 0;
-            const safeRest = rest === "-02-29" && !isLeap ? "-02-28" : rest;
-            anchor = `${String(targetYear).padStart(4, "0")}${safeRest}`;
-        }
-    }
-    return anchor;
+    const anchor = dayOf(createdAt, zone);
+    if (anchor <= from || interval > 1 || count) return anchor;
+    if (freq !== RRule.DAILY && freq !== RRule.WEEKLY) return yearBefore(anchor, from);
+    const period = freq === RRule.DAILY ? 1 : 7;
+    return addDays(anchor, -Math.ceil(daysBetween(from, anchor) / period) * period);
 }
 
 export function habitOccurrences(
@@ -203,5 +201,5 @@ export function parseVirtualHabitId(id: string): { habitId: string; day: LocalDa
     if (!id.startsWith("habit-")) return null;
     const [head, day, time] = id.split("--", 3);
     if (!day) return null;
-    return { habitId: head.slice("habit-".length), day: day as LocalDate, time: time ?? null };
+    return { habitId: head.slice("habit-".length), day, time: time ?? null };
 }

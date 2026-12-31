@@ -38,33 +38,33 @@ function same(c: Case, key: keyof DraftFields, got: unknown, want: unknown) {
     return JSON.stringify(got) === JSON.stringify(want);
 }
 
+function checkField(c: Case, key: keyof DraftFields, got: unknown) {
+    const want = (c.fields as Record<string, unknown>)[key];
+    if (empty(got)) return { applied: false, problem: want === undefined ? null : `missing ${key}` };
+    const correct = want !== undefined && same(c, key, got, want);
+    return {
+        applied: true,
+        problem: correct ? null : `${key}=${JSON.stringify(got)} (wanted ${JSON.stringify(want)})`,
+    };
+}
+
 function score(cases: Case[]) {
-    let applied = 0,
-        correct = 0,
-        complete = 0;
-    const failures: string[] = [];
-    for (const c of cases) {
+    const results = cases.map((c) => {
         const d = run(c);
-        let ok = d.title === c.title;
-        const why: string[] = d.title === c.title ? [] : [`title "${d.title}"`];
-        for (const key of KEYS) {
-            const got = (d.fields as unknown as Record<string, unknown>)[key];
-            const want = (c.fields as Record<string, unknown>)[key];
-            if (!empty(got)) {
-                applied++;
-                if (want !== undefined && same(c, key, got, want)) correct++;
-                else {
-                    ok = false;
-                    why.push(`${key}=${JSON.stringify(got)} (wanted ${JSON.stringify(want)})`);
-                }
-            } else if (want !== undefined) {
-                ok = false;
-                why.push(`missing ${key}`);
-            }
-        }
-        if (ok) complete++;
-        else failures.push(`${c.id} ⟶ ${c.text} :: ${why.join("; ")}`);
-    }
+        const fields = d.fields as unknown as Record<string, unknown>;
+        const checks = KEYS.map((key) => checkField(c, key, fields[key]));
+        const problems = [
+            d.title === c.title ? null : `title "${d.title}"`,
+            ...checks.map((check) => check.problem),
+        ].filter((problem) => problem !== null);
+        return { c, checks: checks.filter((check) => check.applied), problems };
+    });
+    const checks = results.flatMap((result) => result.checks);
+    const applied = checks.length;
+    const correct = checks.filter((check) => check.problem === null).length;
+    const failed = results.filter((result) => result.problems.length > 0);
+    const complete = cases.length - failed.length;
+    const failures = failed.map(({ c, problems }) => `${c.id} ⟶ ${c.text} :: ${problems.join("; ")}`);
     return {
         total: cases.length,
         applied,

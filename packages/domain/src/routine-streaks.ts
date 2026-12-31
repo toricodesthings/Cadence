@@ -64,90 +64,130 @@ export function projectHabitRange<
         byDate.set(log.targetDate, list);
     }
 
-    return userHabits.map((habit) => {
-        const access = habit.access ?? "owner";
-        const isSupporter = access === "view";
-        const isTurns = habit.shareMode === "turns";
-        const byDate = logsByHabit.get(habit.id) ?? new Map<string, HabitLog[]>();
+    return userHabits.map((habit) =>
+        projectHabit(habit, {
+            byDate: logsByHabit.get(habit.id) ?? new Map<string, HabitLog[]>(),
+            tagIds: tagsByHabit.get(habit.id) ?? [],
+            callerId,
+            start,
+            end,
+            tz,
+            todayStr,
+        }),
+    );
+}
 
-        const primaryLogByDate = new Map<string, HabitLog>();
-        for (const [dateKey, dayLogs] of byDate) {
-            if (isSupporter) {
-                const completed = dayLogs.find((l) => l.status === "COMPLETED");
-                if (completed) primaryLogByDate.set(dateKey, completed);
-            } else if (isTurns) {
-                const mine = callerId ? dayLogs.find((l) => l.userId === callerId) : dayLogs[0];
-                const resolved = dayLogs.find((l) => l.status === "COMPLETED" || l.status === "SKIPPED");
-                const chosen = mine ?? resolved;
-                if (chosen) primaryLogByDate.set(dateKey, chosen);
-            } else {
-                const mine = callerId ? dayLogs.find((l) => l.userId === callerId) : dayLogs[0];
-                if (mine) primaryLogByDate.set(dateKey, mine);
-            }
-        }
+type ProjectedHabit = HabitRow & {
+    turnOrder?: string[] | null;
+    access?: ListRole;
+    participants?: string[];
+};
 
-        const days = habitDays(habit, primaryLogByDate, start, end, tz, todayStr);
-        const dayShares: Record<string, RoutineDayShare> = {};
-        const order =
-            isTurns && habit.participants
-                ? turnOrderOf({ userId: habit.userId ?? "", turnOrder: habit.turnOrder ?? null }, habit.participants)
-                : (habit.turnOrder ?? []);
+interface HabitWindow {
+    byDate: Map<string, HabitLog[]>;
+    tagIds: string[];
+    callerId: string | undefined;
+    start: string;
+    end: string;
+    tz: string;
+    todayStr: string;
+}
 
-        const logsHydrated = days.map(({ date: dateKey, log: existingLog }) => {
-            const rawDayLogs = byDate.get(dateKey) ?? [];
-            const others = rawDayLogs
-                .filter((l) => l.status === "COMPLETED" && (!callerId || l.userId !== callerId) && l.userId)
-                .map((l) => ({ userId: l.userId!, status: "COMPLETED" as const }));
-            const turn = isTurns && !isSupporter && order.length > 0 ? turnFor(habit, order, dateKey, tz) : null;
-            dayShares[dateKey] = { turn, others };
+const completedOf = (logs: HabitLog[]) => logs.find((log) => log.status === "COMPLETED");
 
-            if (isSupporter) {
-                const completed = rawDayLogs.find((l) => l.status === "COMPLETED");
-                return {
-                    id: completed?.id || `virt_${dateKey}`,
-                    habitId: habit.id,
-                    status: (completed ? "COMPLETED" : "PENDING") as HabitLog["status"],
-                    targetDate: dateKey,
-                    completedAt: completed?.completedAt || null,
-                    stepStatus: null,
-                    timeMarks: null,
-                };
-            }
+function primaryLog(habit: ProjectedHabit, logs: HabitLog[], callerId: string | undefined): HabitLog | undefined {
+    if (habit.access === "view") return completedOf(logs);
+    const mine = callerId ? logs.find((log) => log.userId === callerId) : logs[0];
+    if (mine || habit.shareMode !== "turns") return mine;
+    return logs.find((log) => log.status === "COMPLETED" || log.status === "SKIPPED");
+}
 
-            return {
-                id: existingLog?.id || `virt_${dateKey}`,
-                habitId: habit.id,
-                userId: existingLog?.userId,
-                status: existingLog?.status || "PENDING",
-                targetDate: dateKey,
-                completedAt: existingLog?.completedAt || null,
-                stepStatus: existingLog?.stepStatus ?? null,
-                timeMarks: existingLog?.timeMarks ?? null,
-            };
-        });
+function turnOrderFor(habit: ProjectedHabit): string[] {
+    const turnOrder = habit.turnOrder ?? null;
+    if (habit.shareMode !== "turns" || !habit.participants) return turnOrder ?? [];
+    return turnOrderOf({ userId: habit.userId ?? "", turnOrder }, habit.participants);
+}
 
-        const completedInWindow = logsHydrated.filter((l) => l.status === "COMPLETED").length;
-        const pendingInWindow = logsHydrated.filter((l) => l.status === "PENDING").length;
-        const scheduledInWindow = logsHydrated.length;
-        const adherenceInWindow = scheduledInWindow > 0 ? completedInWindow / scheduledInWindow : 0;
+const othersWhoDid = (logs: HabitLog[], callerId: string | undefined) =>
+    logs
+        .filter((log) => log.status === "COMPLETED" && (!callerId || log.userId !== callerId) && log.userId)
+        .map((log) => ({ userId: log.userId!, status: "COMPLETED" as const }));
 
-        const isDueToday = !isSupporter && days.some((day) => day.date === todayStr);
-        const isOverdue = !isSupporter && logsHydrated.some((l) => l.status === "PENDING" && l.targetDate < todayStr);
+const supporterLog = (habitId: string, targetDate: string, log: HabitLog | undefined) => ({
+    id: log?.id || `virt_${targetDate}`,
+    habitId,
+    status: (log ? "COMPLETED" : "PENDING") as HabitLog["status"],
+    targetDate,
+    completedAt: log?.completedAt || null,
+    stepStatus: null,
+    timeMarks: null,
+});
 
-        const { participants: _participants, ...rest } = habit;
-        return {
-            ...rest,
-            tagIds: access === "owner" ? tagsByHabit.get(habit.id) || [] : [],
-            logs: logsHydrated,
-            days: dayShares,
-            isDueToday,
-            isOverdue,
-            pendingCountInWindow: isSupporter ? 0 : pendingInWindow,
-            completedCountInWindow: completedInWindow,
-            scheduledCountInWindow: scheduledInWindow,
-            adherenceRateInWindow: isSupporter ? 0 : Math.round(adherenceInWindow * 100) / 100,
+const pendingLog = (targetDate: string): Partial<HabitLog> & Pick<HabitLog, "id" | "status"> => ({
+    id: `virt_${targetDate}`,
+    status: "PENDING",
+});
+
+function memberLog(habitId: string, targetDate: string, existing: HabitLog | undefined) {
+    const log = existing ?? pendingLog(targetDate);
+    return {
+        id: log.id,
+        habitId,
+        userId: log.userId,
+        status: log.status,
+        targetDate,
+        completedAt: log.completedAt || null,
+        stepStatus: log.stepStatus ?? null,
+        timeMarks: log.timeMarks ?? null,
+    };
+}
+
+function projectHabit<H extends ProjectedHabit>(
+    habit: H,
+    { byDate, tagIds, callerId, start, end, tz, todayStr }: HabitWindow,
+) {
+    const isSupporter = habit.access === "view";
+    const primary = new Map<string, HabitLog>();
+    for (const [dateKey, dayLogs] of byDate) {
+        const log = primaryLog(habit, dayLogs, callerId);
+        if (log) primary.set(dateKey, log);
+    }
+
+    const days = habitDays(habit, primary, start, end, tz, todayStr);
+    const order = turnOrderFor(habit);
+    const takesTurns = habit.shareMode === "turns" && !isSupporter && order.length > 0;
+    const dayShares: Record<string, RoutineDayShare> = {};
+    for (const { date } of days)
+        dayShares[date] = {
+            turn: takesTurns ? turnFor(habit, order, date, tz) : null,
+            others: othersWhoDid(byDate.get(date) ?? [], callerId),
         };
-    });
+
+    const logs = days.map(({ date, log }) =>
+        isSupporter ? supporterLog(habit.id, date, log) : memberLog(habit.id, date, log),
+    );
+    const { participants: _participants, ...rest } = habit;
+    return {
+        ...rest,
+        tagIds: (habit.access ?? "owner") === "owner" ? tagIds : [],
+        logs,
+        days: dayShares,
+        ...windowCounts(logs, isSupporter, todayStr),
+    };
+}
+
+function windowCounts(logs: Pick<HabitLog, "status" | "targetDate">[], isSupporter: boolean, today: string) {
+    const completed = logs.filter((log) => log.status === "COMPLETED").length;
+    const pending = logs.filter((log) => log.status === "PENDING");
+    const adherence = logs.length > 0 ? completed / logs.length : 0;
+    return {
+        isDueToday: !isSupporter && logs.some((log) => log.targetDate === today),
+        isOverdue: !isSupporter && pending.some((log) => log.targetDate < today),
+        pendingCountInWindow: isSupporter ? 0 : pending.length,
+        completedCountInWindow: completed,
+        scheduledCountInWindow: logs.length,
+        adherenceRateInWindow: isSupporter ? 0 : Math.round(adherence * 100) / 100,
+    };
 }
 
 export function recomputeStreaks(
@@ -155,36 +195,18 @@ export function recomputeStreaks(
     occurrenceDates: string[],
     today: string,
 ): { currentStreak: number; longestStreak: number; totalCompletions: number; totalSkips: number } {
-    const logByDate = new Map<string, string>();
-    let totalCompletions = 0;
-    let totalSkips = 0;
-    for (const log of logs) {
-        logByDate.set(log.targetDate, log.status);
-        if (log.status === "COMPLETED") totalCompletions++;
-        if (log.status === "SKIPPED") totalSkips++;
-    }
+    const logByDate = new Map(logs.map((log) => [log.targetDate, log.status]));
+    const totalCompletions = logs.filter((log) => log.status === "COMPLETED").length;
+    const totalSkips = logs.filter((log) => log.status === "SKIPPED").length;
 
-    const sorted = [...occurrenceDates].sort((a, b) => b.localeCompare(a));
-    let currentStreak: number | null = null;
-    let longestStreak = 0;
-    let streak = 0;
-
-    for (const date of sorted) {
+    const runs = [0];
+    for (const date of [...occurrenceDates].sort((a, b) => b.localeCompare(a))) {
         const status = logByDate.get(date);
-        if (status === "COMPLETED") {
-            streak++;
-        } else if (status !== "SKIPPED") {
-            if (date >= today) continue;
-
-            if (streak > longestStreak) longestStreak = streak;
-            currentStreak ??= streak;
-            streak = 0;
-        }
+        if (status === "COMPLETED") runs[runs.length - 1]++;
+        else if (status !== "SKIPPED" && date < today) runs.push(0);
     }
-    if (streak > longestStreak) longestStreak = streak;
-    currentStreak ??= streak;
 
-    return { currentStreak, longestStreak, totalCompletions, totalSkips };
+    return { currentStreak: runs[0], longestStreak: Math.max(...runs), totalCompletions, totalSkips };
 }
 
 export function scanStreak(
@@ -251,6 +273,20 @@ export function impliedTime(
     );
 }
 
+function resolveSteps(
+    steps: RoutineStep[],
+    { status, stepStatus }: Pick<ResolveHabitAction, "status" | "stepStatus">,
+): DayMarks {
+    if (!steps.length || !stepStatus) return { status, stepStatus: null, timeMarks: null };
+    return {
+        ...stepDayStatus(
+            steps.map((step) => step.id),
+            stepStatus,
+        ),
+        timeMarks: null,
+    };
+}
+
 export function resolveHabitDay(
     habit: { steps?: RoutineStep[] | null; times?: string[] | null },
     existing: { status: string; timeMarks?: TimeMarks | null } | undefined,
@@ -259,20 +295,13 @@ export function resolveHabitDay(
     zone: Zone,
     nowIso: Instant,
 ): DayMarks {
-    const stepIds = (habit.steps ?? []).map((step) => step.id);
     const times = habit.times ?? [];
-    if (!times.length) {
-        return stepIds.length && action.stepStatus
-            ? { ...stepDayStatus(stepIds, action.stepStatus), timeMarks: null }
-            : { status: action.status, stepStatus: null, timeMarks: null };
-    }
+    if (!times.length) return resolveSteps(habit.steps ?? [], action);
     if (action.time && !times.includes(action.time))
         throw new DomainError("VALIDATION_ERROR", "This routine has no such time.", 400);
     const at = action.at ?? nowIso;
-    const time =
-        !action.time && action.status === "COMPLETED"
-            ? impliedTime(times, existing, targetDate, at, zone)
-            : action.time;
+    const implied = !action.time && action.status === "COMPLETED";
+    const time = implied ? impliedTime(times, existing, targetDate, at, zone) : action.time;
     return { ...applyTimeMark(times, existing, { time, status: action.status, at }), stepStatus: null };
 }
 

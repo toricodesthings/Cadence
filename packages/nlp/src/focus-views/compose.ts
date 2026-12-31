@@ -88,23 +88,27 @@ export interface FocusViewComposerResult {
     matchedPreset: FocusViewPreset | null;
 }
 
+function bestMatch<T>(items: T[], keys: string[], text: string, maxScore: number): T | null {
+    const [best] = new Fuse(items, { includeScore: true, threshold: 0.3, keys }).search(text);
+    return best?.score !== undefined && best.score < maxScore ? best.item : null;
+}
+
+function projectIn(phrase: string, projects: Array<{ id: string; name: string }> = []) {
+    const mention = projects.length ? phrase.match(/\b(?:in|for|from)\s+(\w[\w\s]*)/i) : null;
+    return mention && bestMatch(projects, ["name"], mention[1].trim(), 0.2);
+}
+
 export function composeFocusView(
     phrase: string,
     context?: { projects: Array<{ id: string; name: string }> },
 ): FocusViewComposerResult {
-    const presetFuse = new Fuse(FOCUS_VIEW_PRESETS, {
-        includeScore: true,
-        threshold: 0.3,
-        keys: ["name", "description"],
-    });
-    const presetResults = presetFuse.search(phrase);
-    if (presetResults.length > 0 && presetResults[0].score !== undefined && presetResults[0].score < 0.15) {
+    const preset = bestMatch(FOCUS_VIEW_PRESETS, ["name", "description"], phrase, 0.15);
+    if (preset)
         return {
-            definition: { ...presetResults[0].item.definition },
-            matchedRules: [`Matched preset: ${presetResults[0].item.name}`],
-            matchedPreset: presetResults[0].item,
+            definition: { ...preset.definition },
+            matchedRules: [`Matched preset: ${preset.name}`],
+            matchedPreset: preset,
         };
-    }
 
     const definition = { ...DEFAULT_DEFINITION };
     const matchedRules: string[] = [];
@@ -117,21 +121,10 @@ export function composeFocusView(
         }
     }
 
-    if (context?.projects && context.projects.length > 0) {
-        const projectFuse = new Fuse(context.projects, {
-            includeScore: true,
-            threshold: 0.3,
-            keys: ["name"],
-        });
-
-        const projectMatch = phrase.match(/\b(?:in|for|from)\s+(\w[\w\s]*)/i);
-        if (projectMatch) {
-            const results = projectFuse.search(projectMatch[1].trim());
-            if (results.length > 0 && results[0].score !== undefined && results[0].score < 0.2) {
-                definition.projectIds = [results[0].item.id];
-                matchedRules.push(`List: ${results[0].item.name}`);
-            }
-        }
+    const project = projectIn(phrase, context?.projects);
+    if (project) {
+        definition.projectIds = [project.id];
+        matchedRules.push(`List: ${project.name}`);
     }
 
     return {

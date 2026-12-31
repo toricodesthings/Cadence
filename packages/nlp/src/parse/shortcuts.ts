@@ -82,7 +82,7 @@ export function expandShortcuts(input: string): Expanded {
             const start = m.index ?? 0;
             const end = start + m[0].length;
             if (found.some((f) => start < f.end && end > f.start)) continue;
-            found.push({ start, end, to: rule.to(m as RegExpExecArray), shortcut: rule.shortcut });
+            found.push({ start, end, to: rule.to(m), shortcut: rule.shortcut });
         }
     }
     found.sort((a, b) => a.start - b.start);

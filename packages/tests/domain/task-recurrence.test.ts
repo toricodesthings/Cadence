@@ -163,7 +163,9 @@ describe("task recurrence expansion", () => {
 
     it("validates rules, including a LocalDate UNTIL", () => {
         expect(() => validateTaskRecurrenceRule("FREQ=WEEKLY;UNTIL=20260502", TORONTO)).not.toThrow();
-        expect(() => validateTaskRecurrenceRule("NOT A RULE", TORONTO)).toThrow();
+        expect(() => validateTaskRecurrenceRule("NOT A RULE", TORONTO)).toThrow(
+            "Use a daily, weekly, monthly or yearly repeat",
+        );
         expect(() => validateTaskRecurrenceRule(null)).not.toThrow();
     });
 

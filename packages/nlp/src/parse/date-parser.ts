@@ -131,238 +131,248 @@ function capShortcuts(
     return result;
 }
 
-function readDates(input: string, options: DateParseOptions): DateParseResult {
-    const { clock, dateStyle = "mdy" } = options;
+type Range = { start: number; end: number };
+type Reading = ReturnType<typeof chrono.en.parse>[number];
+type DateKind = "not_before" | "reminder" | "due_date" | "scheduled_start";
+
+const overlaps = (a: Range, b: Range) => a.start < b.end && a.end > b.start;
+const slug = (text: string) => text.toLowerCase().replace(/\s+/g, "_");
+const dayOfDate = (date: Date): LocalDate =>
+    `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+const wallTimeAt = (date: Date, shift = 0): WallTime =>
+    `${pad(date.getUTCHours() + shift)}:${pad(date.getUTCMinutes())}`;
+const readsTime = ({ start }: Reading) => start.isCertain("hour") || start.isCertain("minute");
+
+function deadlinePhrase(
+    match: RegExpExecArray,
+    day: LocalDate,
+    today: LocalDate,
+    confidence: "low" | "medium",
+): DateEntity {
+    const humanLabel = formatHumanLabel(day, null, today);
+    return {
+        id: `due_date:${slug(match[0])}`,
+        type: "due_date",
+        sourceText: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
+        confidence,
+        normalizedValue: { date: day, time: null, hasTime: false, humanLabel },
+        explanation: `${confidence === "low" ? "Possible" : "Detected"} deadline: ${humanLabel}`,
+    };
+}
+
+function windowDeadline(input: string, today: LocalDate): DateEntity | null {
+    const match = WINDOW_RE.exec(input);
+    if (!match) return null;
+    const days = NUMBER_WORDS[match[1].toLowerCase()] ?? Number(match[1]);
+    return deadlinePhrase(match, addDaysLocal(today, days), today, "low");
+}
+
+const MONTH_END_RE = /\b(?:(?:by|before)\s+)?(?:the\s+)?end\s+of\s+(this|next|the)\s+month\b/i;
+
+function monthEndDeadline(match: RegExpExecArray, today: LocalDate): DateEntity | null {
+    if (/^before\b/i.test(match[0])) return null;
+    const base = /next/i.test(match[1]) ? addDaysLocal(endOfMonthLocal(today), 1) : today;
+    return deadlinePhrase(match, endOfMonthLocal(base), today, "medium");
+}
+
+const isLeapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+
+function nextLeapDay(today: LocalDate): Date {
+    let year = Number(today.slice(0, 4));
+    while (!isLeapYear(year) || `${year}-02-29` < today) year++;
+    return new Date(Date.UTC(year, 1, 29, 12));
+}
+
+function leapDaysMissedIn(input: string, readings: Reading[], today: LocalDate): Reading[] {
+    return [...input.matchAll(/\bfeb(?:ruary)?\.?\s+29(?:st|nd|rd|th)?\b/gi)]
+        .filter(({ index, 0: text }) => {
+            const span = { start: index, end: index + text.length };
+            return !readings.some((r) => overlaps(span, { start: r.index, end: r.index + r.text.length }));
+        })
+        .map(
+            ({ index, 0: text }) =>
+                ({
+                    text,
+                    index,
+                    start: { date: () => nextLeapDay(today), isCertain: () => false },
+                    end: null,
+                }) as unknown as Reading,
+        );
+}
+
+function readingsOf(input: string, { clock, dateStyle = "mdy" }: DateParseOptions): Reading[] {
     const [y, mo, d] = clock.today.split("-").map(Number);
     const [h, mi] = clock.now.split(":").map(Number);
     const reference = { instant: new Date(Date.UTC(y, mo - 1, d, h, mi)), timezone: 0 };
-
     const parser = dateStyle === "dmy" ? chrono.en.GB : chrono.en;
+    const readings = parser.parse(input, reference, { forwardDate: true });
+    return [...readings, ...leapDaysMissedIn(input, readings, clock.today)].sort((a, b) => a.index - b.index);
+}
 
-    const results = parser.parse(input, reference, {
-        forwardDate: true,
-    });
+function sourceOf({ text, index }: Reading): (Range & { sourceText: string }) | null {
+    const filler = /^(?:the\s+)?day\s+(?=at\s+\d)/i.exec(text)?.[0].length ?? 0;
+    const bareDay = /^(?:the\s+)?day$/i.test(text);
+    if (bareDay || /^(?:in\s+the\s+)?(?:morning|afternoon|evening|night)$/i.test(text)) return null;
+    return { sourceText: text.slice(filler), start: index + filler, end: index + text.length };
+}
 
-    const entities: DateEntity[] = [];
-    const consumedRanges: Array<{ start: number; end: number }> = [];
-    const guards = guardRanges(input);
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
-    const windowMatch = WINDOW_RE.exec(input);
-    const windowSpan = windowMatch && {
-        start: windowMatch.index,
-        end: windowMatch.index + windowMatch[0].length,
-    };
-    if (windowMatch && windowSpan) {
-        const n = NUMBER_WORDS[windowMatch[1].toLowerCase()] ?? Number(windowMatch[1]);
-        const day = addDaysLocal(clock.today, n);
-        const sourceText = windowMatch[0];
-        entities.push({
-            id: `due_date:${sourceText.toLowerCase().replace(/\s+/g, "_")}`,
-            type: "due_date",
+function dayRead(reading: Reading, sourceText: string, lead: string, clock: NlpClock): LocalDate {
+    const parsed = reading.start.date();
+    const weekday = /^(?:(?:on|this)\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/i.exec(sourceText);
+    if (!weekday || /\b(?:next|last|past)\b/i.test(lead.slice(-6) + sourceText)) return dayOfDate(parsed);
+    const ahead = (WEEKDAYS.indexOf(weekday[1].toLowerCase()) - weekdayLocal(clock.today) + 7) % 7;
+    const alreadyPassed = ahead === 0 && readsTime(reading) && wallTimeAt(parsed) <= clock.now;
+    return addDaysLocal(clock.today, alreadyPassed ? 7 : ahead);
+}
+
+const CUES: Array<[DateKind, RegExp]> = [
+    ["not_before", /\b(?:(?:hide|hidden|snooze)(?:\s+it)?\s+until|not\s+before)\s+$/i],
+    ["reminder", /\b(?:remind(?:\s+me)?|reminder)(?:\s+(?:at|on|for))?\s+$/i],
+    ["due_date", /\b(?:by|before|due(?:\s+(?:at|by|on))?)\s+$/i],
+    ["scheduled_start", /\bon\s+$/i],
+];
+
+function cueIn(lead: string): { type: DateKind; length: number } {
+    for (const [type, pattern] of CUES) {
+        const cue = pattern.exec(lead);
+        if (cue) return { type, length: cue[0].length };
+    }
+    return { type: "scheduled_start", length: 0 };
+}
+
+const lengthAfter = (input: string, at: number, pattern: RegExp) => pattern.exec(input.slice(at))?.[0].length ?? 0;
+
+function claimedRange(input: string, span: Range, cue: ReturnType<typeof cueIn>, negated: Range | null): Range {
+    const claimed = { start: span.start - cue.length, end: span.end };
+    if (negated && /^[\s,;]*(?:but\s+)?$/i.test(input.slice(negated.end, span.start))) {
+        claimed.start = Math.min(claimed.start, negated.start);
+        claimed.end += lengthAfter(input, span.end, /^\s+instead\b/i);
+    }
+    if (cue.type === "reminder") claimed.end += lengthAfter(input, span.end, /^\s+to(?=\s)/i);
+    return claimed;
+}
+
+const settlesMeridiem = (text: string) =>
+    /\d\s*(?:a\.?m|p\.?m)\b|\b(?:tonight|morning|afternoon|evening|night|noon|midnight)\b|\b(?:minutes?|mins?|hours?|hrs?)\b/i.test(
+        text,
+    ) ||
+    /(?:^|\D)(?:0\d|1[3-9]|2[0-3]):\d\d/.test(text) ||
+    /\bat\s+(?:1[3-9]|2[0-3])\b/i.test(text);
+
+function couldBeEitherHalf(type: DateKind, hour: number, words: string): boolean {
+    if (type !== "scheduled_start" && type !== "reminder") return false;
+    return hour >= 1 && hour <= 11 && !settlesMeridiem(words);
+}
+
+const HEDGE_RE = /\b(?:maybe|perhaps|possibly|probably|sometime|someday|might|whenever|around)\s+(?:\w+\s+){0,2}$/i;
+const ANCHOR_RE = /\b(?:starting|starts?|beginning|from)\s+$/i;
+const VAGUE_RE = /^(?:(?:this|next|the)\s+(?:week|month|year)|(?:in\s+)?a\s+(?:week|month))$/i;
+
+const isUnsure = (lead: string, sourceText: string) =>
+    HEDGE_RE.test(lead) || (!ANCHOR_RE.test(lead) && VAGUE_RE.test(sourceText.trim()));
+
+function confidenceOf(type: DateKind, timed: boolean, sourceText: string): ConfidenceTier {
+    if ((type === "due_date" && timed) || (type === "reminder" && !timed)) return "low";
+    return isHighConfidenceDate(sourceText) ? "high" : "medium";
+}
+
+const EXPLAIN: Record<DateKind, string> = {
+    due_date: "Detected deadline",
+    not_before: "Hidden until",
+    reminder: "Reminder",
+    scheduled_start: "Detected date",
+};
+
+const HALVES = [
+    { shift: 0, suffix: ":am" },
+    { shift: 12, suffix: ":pm" },
+];
+
+const endOf = ({ end }: Reading): Date | null => (end?.isCertain("hour") ? end.date() : null);
+
+function entitiesFrom(
+    reading: Reading,
+    source: Range & { sourceText: string },
+    lead: string,
+    type: DateKind,
+    clock: NlpClock,
+): DateEntity[] {
+    const { sourceText, start, end } = source;
+    const parsed = reading.start.date();
+    const timed = readsTime(reading) && type !== "not_before";
+    const isDayBefore = type === "due_date" && !timed && /\bbefore\s+$/i.test(lead);
+    const day = addDaysLocal(dayRead(reading, sourceText, lead, clock), isDayBefore ? -1 : 0);
+    const until = timed ? endOf(reading) : null;
+
+    const ambiguous = timed && couldBeEitherHalf(type, parsed.getUTCHours(), `${lead.slice(-12)}${sourceText}`);
+    const confidence = ambiguous || isUnsure(lead, sourceText) ? "low" : confidenceOf(type, timed, sourceText);
+
+    return (ambiguous ? HALVES : [{ shift: 0, suffix: "" }]).map(({ shift, suffix }) => {
+        const time = timed ? wallTimeAt(parsed, shift) : null;
+        const value: DateValue = {
+            date: day,
+            time,
+            hasTime: timed,
+            humanLabel: formatHumanLabel(day, time, clock.today),
+            ...(until && { endDate: dayOfDate(until), endTime: wallTimeAt(until, shift) }),
+        };
+        return {
+            id: `${type}:${slug(sourceText)}${suffix}`,
+            type,
             sourceText,
-            ...windowSpan,
-            confidence: "low",
-            normalizedValue: {
-                date: day,
-                time: null,
-                hasTime: false,
-                humanLabel: formatHumanLabel(day, null, clock.today),
-            },
-            explanation: `Possible deadline: ${formatHumanLabel(day, null, clock.today)}`,
-        });
-        consumedRanges.push(windowSpan);
-    }
+            start,
+            end,
+            confidence,
+            normalizedValue: value,
+            explanation: `${EXPLAIN[type]}: ${value.humanLabel}`,
+        };
+    });
+}
 
-    const eom = /\b(?:(?:by|before)\s+)?(?:the\s+)?end\s+of\s+(this|next|the)\s+month\b/i.exec(input);
-    const eomSpan = eom && { start: eom.index, end: eom.index + eom[0].length };
-    if (eom && eomSpan && !/^before\b/i.test(eom[0])) {
-        const base = /next/i.test(eom[1]) ? addDaysLocal(endOfMonthLocal(clock.today), 1) : clock.today;
-        const day = endOfMonthLocal(base);
-        const label = formatHumanLabel(day, null, clock.today);
-        entities.push({
-            id: `due_date:${eom[0].toLowerCase().replace(/\s+/g, "_")}`,
-            type: "due_date",
-            sourceText: eom[0],
-            ...eomSpan,
-            confidence: "medium",
-            normalizedValue: { date: day, time: null, hasTime: false, humanLabel: label },
-            explanation: `Detected deadline: ${label}`,
-        });
-        consumedRanges.push(eomSpan);
-    }
-
-    const leapYear = (year: number) => (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-    for (const m of input.matchAll(/\bfeb(?:ruary)?\.?\s+29(?:st|nd|rd|th)?\b/gi)) {
-        let year = Number(clock.today.slice(0, 4));
-        while (!leapYear(year) || `${year}-02-29` < clock.today) year++;
-        const date = new Date(Date.UTC(year, 1, 29, 12));
-        const index = m.index ?? 0;
-        if (results.some((r) => index < r.index + r.text.length && index + m[0].length > r.index)) continue;
-        results.push({
-            text: m[0],
-            index,
-            start: { date: () => date, isCertain: () => false },
-            end: null,
-        } as unknown as (typeof results)[number]);
-    }
-    results.sort((a, b) => a.index - b.index);
-
-    const settlesMeridiem = (text: string) =>
-        /\d\s*(?:a\.?m|p\.?m)\b|\b(?:tonight|morning|afternoon|evening|night|noon|midnight)\b|\b(?:minutes?|mins?|hours?|hrs?)\b/i.test(
-            text,
-        ) ||
-        /(?:^|\D)(?:0\d|1[3-9]|2[0-3]):\d\d/.test(text) ||
-        /\bat\s+(?:1[3-9]|2[0-3])\b/i.test(text);
-
-    let negated: { start: number; end: number } | null = null;
-
-    for (const result of results) {
-        let sourceText = result.text;
-        let start = result.index;
-        const lead0 = /^(?:the\s+)?day\s+(?=at\s+\d)/i.exec(sourceText);
-        if (lead0) {
-            sourceText = sourceText.slice(lead0[0].length);
-            start += lead0[0].length;
-        } else if (
-            /^(?:the\s+)?day$/i.test(sourceText) ||
-            /^(?:in\s+the\s+)?(?:morning|afternoon|evening|night)$/i.test(sourceText)
-        ) {
-            continue;
-        }
-        const end = start + sourceText.length;
-
-        if (guards.some((g) => start < g.end && end > g.start)) continue;
-        if (windowSpan && start < windowSpan.end && end > windowSpan.start) continue;
-        if (eomSpan && start < eomSpan.end && end > eomSpan.start) continue;
-
-        const lead = input.slice(Math.max(0, start - 28), start);
-
-        const not = /\bnot\s+(?:on\s+)?$/i.exec(lead);
-        if (not) {
-            negated = { start: start - not[0].length, end };
-            continue;
-        }
-
-        const parsed = result.start.date();
-        let day: LocalDate = `${parsed.getUTCFullYear()}-${pad(parsed.getUTCMonth() + 1)}-${pad(parsed.getUTCDate())}`;
-        const weekday = /^(?:(?:on|this)\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/i.exec(sourceText);
-        if (weekday && !/\b(?:next|last|past)\b/i.test(lead.slice(-6) + sourceText)) {
-            const want = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(weekday[1].toLowerCase());
-            day = addDaysLocal(clock.today, (want - weekdayLocal(clock.today) + 7) % 7);
-            const at = `${pad(parsed.getUTCHours())}:${pad(parsed.getUTCMinutes())}`;
-            if (
-                day === clock.today &&
-                (result.start.isCertain("hour") || result.start.isCertain("minute")) &&
-                at <= clock.now
-            )
-                day = addDaysLocal(day, 7);
-        }
-        const hasTime = result.start.isCertain("hour") || result.start.isCertain("minute");
-
-        const hide = /\b(?:(?:hide|hidden|snooze)(?:\s+it)?\s+until|not\s+before)\s+$/i.exec(lead);
-        const remind = /\b(?:remind(?:\s+me)?|reminder)(?:\s+(?:at|on|for))?\s+$/i.exec(lead);
-        const dueMatch = /\b(?:by|before|due(?:\s+(?:at|by|on))?)\s+$/i.exec(lead);
-        const onCue = hide || remind || dueMatch ? null : /\bon\s+$/i.exec(lead);
-        const cue = hide ?? remind ?? dueMatch ?? onCue;
-        if (dueMatch && !hasTime && /\bbefore\s+$/i.test(lead)) day = addDaysLocal(day, -1);
-
-        const entityType = hide
-            ? ("not_before" as const)
-            : remind
-              ? ("reminder" as const)
-              : dueMatch
-                ? ("due_date" as const)
-                : ("scheduled_start" as const);
-
-        let consumedStart = cue ? start - cue[0].length : start;
-        let consumedEnd = end;
-        if (negated && /^[\s,;]*(?:but\s+)?$/i.test(input.slice(negated.end, start))) {
-            consumedStart = Math.min(consumedStart, negated.start);
-            const instead = /^\s+instead\b/i.exec(input.slice(end));
-            if (instead) consumedEnd = end + instead[0].length;
-        }
-        negated = null;
-        if (remind) consumedEnd += /^\s+to(?=\s)/i.exec(input.slice(end))?.[0].length ?? 0;
-
-        const time: WallTime | null =
-            hasTime && entityType !== "not_before"
-                ? `${pad(parsed.getUTCHours())}:${pad(parsed.getUTCMinutes())}`
-                : null;
-        const endParsed = result.end;
-        const endDate = endParsed && hasTime && endParsed.isCertain("hour") ? endParsed.date() : null;
-
-        const hour = parsed.getUTCHours();
-        const ambiguous =
-            time !== null &&
-            (entityType === "scheduled_start" || entityType === "reminder") &&
-            hour >= 1 &&
-            hour <= 11 &&
-            !settlesMeridiem(`${lead.slice(-12)}${sourceText}`);
-        const variants: Array<{ shift: number; suffix: string }> = ambiguous
-            ? [
-                  { shift: 0, suffix: ":am" },
-                  { shift: 12, suffix: ":pm" },
-              ]
-            : [{ shift: 0, suffix: "" }];
-
-        const hedged =
-            /\b(?:maybe|perhaps|possibly|probably|sometime|someday|might|whenever|around)\s+(?:\w+\s+){0,2}$/i.test(
-                lead,
-            );
-        const anchors = /\b(?:starting|starts?|beginning|from)\s+$/i.test(lead);
-        const vague =
-            !anchors &&
-            /^(?:(?:this|next|the)\s+(?:week|month|year)|(?:in\s+)?a\s+(?:week|month))$/i.test(sourceText.trim());
-
-        for (const variant of variants) {
-            let confidence: ConfidenceTier;
-            if (ambiguous || hedged || vague) {
-                confidence = "low";
-            } else if ((entityType === "due_date" && hasTime) || (entityType === "reminder" && !time)) {
-                confidence = "low";
-            } else if (isHighConfidenceDate(sourceText)) {
-                confidence = "high";
-            } else {
-                confidence = "medium";
-            }
-
-            const shownTime = time === null ? null : `${pad(hour + variant.shift)}:${pad(parsed.getUTCMinutes())}`;
-            const dateValue: DateValue = {
-                date: day,
-                time: shownTime,
-                hasTime: shownTime !== null,
-                humanLabel: formatHumanLabel(day, shownTime, clock.today),
-            };
-            if (endDate && shownTime) {
-                dateValue.endDate = `${endDate.getUTCFullYear()}-${pad(endDate.getUTCMonth() + 1)}-${pad(endDate.getUTCDate())}`;
-                dateValue.endTime = `${pad(endDate.getUTCHours() + (ambiguous ? variant.shift : 0))}:${pad(endDate.getUTCMinutes())}`;
-            }
-
-            entities.push({
-                id: `${entityType}:${sourceText.toLowerCase().replace(/\s+/g, "_")}${variant.suffix}`,
-                type: entityType,
-                sourceText,
-                start,
-                end,
-                confidence,
-                normalizedValue: dateValue,
-                explanation:
-                    entityType === "due_date"
-                        ? `Detected deadline: ${dateValue.humanLabel}`
-                        : entityType === "not_before"
-                          ? `Hidden until: ${dateValue.humanLabel}`
-                          : entityType === "reminder"
-                            ? `Reminder: ${dateValue.humanLabel}`
-                            : `Detected date: ${dateValue.humanLabel}`,
-            });
-            consumedRanges.push({ start: consumedStart, end: consumedEnd });
-        }
-    }
-
-    for (const type of ["due_date", "scheduled_start", "not_before", "reminder"] as const) {
+function doubtCompetingDates(entities: DateEntity[]) {
+    for (const type of ["due_date", "scheduled_start", "not_before", "reminder"]) {
         const clear = entities.filter((e) => e.type === type && e.confidence !== "low");
         if (clear.length > 1) for (const e of clear) e.confidence = "low";
     }
+}
 
+function readDates(input: string, options: DateParseOptions): DateParseResult {
+    const { clock } = options;
+    const monthEnd = MONTH_END_RE.exec(input);
+    const phrases = [windowDeadline(input, clock.today), monthEnd && monthEndDeadline(monthEnd, clock.today)].filter(
+        (entity) => entity !== null,
+    );
+
+    const entities: DateEntity[] = [...phrases];
+    const consumedRanges: Range[] = phrases.map(({ start, end }) => ({ start, end }));
+    const taken = [...guardRanges(input), ...consumedRanges];
+    if (monthEnd) taken.push({ start: monthEnd.index, end: monthEnd.index + monthEnd[0].length });
+
+    let negated: Range | null = null;
+    for (const reading of readingsOf(input, options)) {
+        const source = sourceOf(reading);
+        if (!source || taken.some((range) => overlaps(source, range))) continue;
+
+        const lead = input.slice(Math.max(0, source.start - 28), source.start);
+        const not = /\bnot\s+(?:on\s+)?$/i.exec(lead);
+        if (not) {
+            negated = { start: source.start - not[0].length, end: source.end };
+            continue;
+        }
+
+        const cue = cueIn(lead);
+        const claimed = claimedRange(input, source, cue, negated);
+        negated = null;
+        for (const entity of entitiesFrom(reading, source, lead, cue.type, clock)) {
+            entities.push(entity);
+            consumedRanges.push({ ...claimed });
+        }
+    }
+
+    doubtCompetingDates(entities);
     return { entities, consumedRanges };
 }

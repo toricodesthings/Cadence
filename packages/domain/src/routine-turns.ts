@@ -78,19 +78,29 @@ export function reanchoredOrder(
     return next;
 }
 
+interface CallerRoutine {
+    userId?: string;
+    access?: string | null;
+    pausedUntil?: string | null;
+    shareMode?: "together" | "turns" | null;
+    recurrenceRule: string;
+    createdAt: string;
+    turnOrder?: string[] | null;
+    turnsFrom?: string | null;
+    participants?: readonly string[];
+    turnHolder?: string | null;
+}
+
+function holderOn(habit: CallerRoutine, day: LocalDate, zone: Zone): string | null {
+    if (habit.turnHolder !== undefined) return habit.turnHolder;
+    if (!habit.participants?.length) return null;
+    const { userId = "", turnOrder = null, turnsFrom = null, recurrenceRule, createdAt } = habit;
+    const order = turnOrderOf({ userId, turnOrder }, habit.participants);
+    return turnFor({ recurrenceRule, createdAt, turnsFrom }, order, day, zone);
+}
+
 export function isRoutineActiveForCallerOn(
-    habit: {
-        userId?: string;
-        access?: string | null;
-        pausedUntil?: string | null;
-        shareMode?: "together" | "turns" | null;
-        recurrenceRule: string;
-        createdAt: string;
-        turnOrder?: string[] | null;
-        turnsFrom?: string | null;
-        participants?: readonly string[];
-        turnHolder?: string | null;
-    },
+    habit: CallerRoutine,
     day: LocalDate,
     today: LocalDate,
     callerId: string | null | undefined,
@@ -99,16 +109,8 @@ export function isRoutineActiveForCallerOn(
     if (habit.access === "view") return false;
     if (isPausedOn(habit.pausedUntil, day, today)) return false;
     if (habit.shareMode !== "turns" || !callerId) return true;
-    if (habit.turnHolder !== undefined) return !habit.turnHolder || habit.turnHolder === callerId;
-    if (!habit.participants?.length) return true;
-    const order = turnOrderOf({ userId: habit.userId ?? "", turnOrder: habit.turnOrder ?? null }, habit.participants);
-    const holder = turnFor(
-        { recurrenceRule: habit.recurrenceRule, createdAt: habit.createdAt, turnsFrom: habit.turnsFrom ?? null },
-        order,
-        day,
-        zone,
-    );
-    return holder === callerId;
+    const holder = holderOn(habit, day, zone);
+    return !holder || holder === callerId;
 }
 
 export function routinesDue(

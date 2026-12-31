@@ -62,13 +62,12 @@ const centreOf = (e: DurationEvidence) => (e.low === e.high ? e.low : Math.sqrt(
 const weightOf = ({ e, sim, age, range }: Match) =>
     (e.anchored ? WEIGHT_ANCHORED : 1) * (range ? WEIGHT_RANGE : 1) * 0.5 ** (age / HALF_LIFE_DAYS) * sim;
 
-export function estimateDuration(
-    q: { taskId: string | null; title: string; projectId: string | null },
-    evidence: readonly DurationEvidence[],
-    today: LocalDate,
-): DurationGuess | null {
+type DurationQuery = { taskId: string | null; title: string; projectId: string | null };
+
+function closestMatches(q: DurationQuery, evidence: readonly DurationEvidence[], today: LocalDate): Match[] {
     const query = meaningOf(q.title);
-    let matches: Match[] = evidence
+    const inOtherProject = (e: DurationEvidence) => !!q.projectId && !!e.projectId && e.projectId !== q.projectId;
+    return evidence
         .map((e) => ({
             e,
             sim: q.taskId && e.taskId === q.taskId ? 1 : similarity(query, meaningOf(e.title)),
@@ -76,30 +75,48 @@ export function estimateDuration(
             centre: centreOf(e),
             range: e.low !== e.high,
         }))
-        .filter(
-            ({ e, sim, age }) =>
-                sim >= MIN_SIMILARITY &&
-                age >= 0 &&
-                age <= WINDOW_DAYS &&
-                !(q.projectId && e.projectId && e.projectId !== q.projectId),
-        )
+        .filter(({ e, sim, age }) => sim >= MIN_SIMILARITY && age >= 0 && age <= WINDOW_DAYS && !inOtherProject(e))
         .sort((x, y) => y.sim - x.sim || x.age - y.age || x.e.taskId.localeCompare(y.e.taskId))
         .slice(0, MAX_MATCHES);
-    if (matches.length === 0) return null;
+}
 
-    if (matches.length >= 4) {
-        const byAge = [...matches].sort((x, y) => x.age - y.age);
-        const newest = byAge.slice(0, 2);
-        const older = byAge.slice(2);
-        const median = weightedQuantile(
-            older.map((m) => m.centre),
-            older.map(weightOf),
-            0.5,
-        );
-        const above = newest.every((m) => m.centre > median * DRIFT_FACTOR);
-        const below = newest.every((m) => m.centre < median / DRIFT_FACTOR);
-        if (above || below) matches = newest;
-    }
+function afterDrift(matches: Match[]): Match[] {
+    if (matches.length < 4) return matches;
+    const byAge = [...matches].sort((x, y) => x.age - y.age);
+    const newest = byAge.slice(0, 2);
+    const older = byAge.slice(2);
+    const median = weightedQuantile(
+        older.map((m) => m.centre),
+        older.map(weightOf),
+        0.5,
+    );
+    const above = newest.every((m) => m.centre > median * DRIFT_FACTOR);
+    const below = newest.every((m) => m.centre < median / DRIFT_FACTOR);
+    return above || below ? newest : matches;
+}
+
+const isWithin = (age: number, maxAge: number, ratio: number, maxRatio: number) => age <= maxAge && ratio <= maxRatio;
+
+function supportOf(
+    matches: Match[],
+    days: number,
+    ratio: number,
+    taskId: string | null,
+): DurationGuess["state"] | null {
+    const newestAge = Math.min(...matches.map((m) => m.age));
+    const wellReported = matches.length >= 3 && days >= 2 && matches.filter((m) => !m.e.anchored).length >= 2;
+    if (wellReported && isWithin(newestAge, SUPPORTED_MAX_AGE, ratio, SUPPORTED_MAX_RATIO)) return "supported";
+    const enough = matches.length >= 2 || (!!taskId && matches.some((m) => m.sim === 1));
+    return enough && isWithin(newestAge, TENTATIVE_MAX_AGE, ratio, TENTATIVE_MAX_RATIO) ? "tentative" : null;
+}
+
+export function estimateDuration(
+    q: DurationQuery,
+    evidence: readonly DurationEvidence[],
+    today: LocalDate,
+): DurationGuess | null {
+    const matches = afterDrift(closestMatches(q, evidence, today));
+    if (matches.length === 0) return null;
 
     const w = matches.map(weightOf);
     const centre = weightedQuantile(
@@ -125,23 +142,12 @@ export function estimateDuration(
     );
 
     const days = new Set(matches.map((m) => m.e.day)).size;
-    const newestAge = Math.min(...matches.map((m) => m.age));
-    const ratio = high / low;
-    const supported =
-        matches.length >= 3 &&
-        days >= 2 &&
-        matches.filter((m) => !m.e.anchored).length >= 2 &&
-        newestAge <= SUPPORTED_MAX_AGE &&
-        ratio <= SUPPORTED_MAX_RATIO;
-    const tentative =
-        (matches.some((m) => m.sim === 1 && q.taskId) || matches.length >= 2) &&
-        newestAge <= TENTATIVE_MAX_AGE &&
-        ratio <= TENTATIVE_MAX_RATIO;
-    if (!supported && !tentative) return null;
+    const state = supportOf(matches, days, high / low, q.taskId);
+    if (!state) return null;
 
     const clip = (minutes: number) => Math.min(1440, Math.max(1, minutes));
     return {
-        state: supported ? "supported" : "tentative",
+        state,
         minutes: roundMinutes(clip(centre)),
         low: roundMinutes(clip(low)),
         high: roundMinutes(clip(high)),

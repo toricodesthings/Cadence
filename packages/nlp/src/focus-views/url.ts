@@ -24,21 +24,28 @@ const num = (v: string | undefined, min: number, max: number) => {
     return v !== undefined && Number.isInteger(n) && n >= min && n <= max ? n : null;
 };
 
+const flag = (on: boolean) => (on ? "1" : "");
+const count = (value: number | null) => (value === null ? "" : String(value));
+
 export function definitionToParams(d: FocusViewDefinition): Record<string, string> {
-    const out: Record<string, string> = {};
-    if (d.states.join() !== D.states.join()) out.state = d.states.join(",").toLowerCase();
-    if (d.projectIds.length) out.list = d.projectIds.join(",");
-    if (d.tagIds.length) out.tags = d.tagIds.join(",");
-    if (d.dueWindow) out.due = d.dueWindow;
-    if (d.priorityMin !== null) out.pmin = String(d.priorityMin);
-    if (d.effortMin !== null) out.emin = String(d.effortMin);
-    if (d.effortMax !== null) out.emax = String(d.effortMax);
-    if (d.durationMaxMinutes !== null) out.dmax = String(d.durationMaxMinutes);
-    if (d.waitingOnly) out.waiting = "1";
-    if (d.missingStructureOnly) out.bare = "1";
-    if (d.needsDate) out.undated = "1";
-    if (d.needsProject) out.nolist = "1";
-    return out;
+    const states = d.states.join(",");
+    const params = {
+        list: d.projectIds.join(","),
+        tags: d.tagIds.join(","),
+        due: d.dueWindow ?? "",
+        pmin: count(d.priorityMin),
+        emin: count(d.effortMin),
+        emax: count(d.effortMax),
+        dmax: count(d.durationMaxMinutes),
+        waiting: flag(d.waitingOnly),
+        bare: flag(d.missingStructureOnly),
+        undated: flag(d.needsDate),
+        nolist: flag(d.needsProject),
+    };
+    return {
+        ...(states !== D.states.join(",") && { state: states.toLowerCase() }),
+        ...Object.fromEntries(Object.entries(params).filter(([, value]) => value !== "")),
+    };
 }
 
 export function definitionFromParams(p: URLSearchParams): FocusViewDefinition | null {

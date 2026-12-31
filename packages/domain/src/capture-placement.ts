@@ -57,15 +57,10 @@ export function placementFor(
     { cue, suggestion = storedSuggestion(item) }: { cue?: string | null; suggestion?: SuggestedPlacement | null } = {},
 ): { projectId: string; sectionId: string | null } | null {
     const picked = overridesOf(item);
-    const projectId = picked.projectId !== undefined ? picked.projectId : (cue ?? suggestion?.projectId ?? null);
+    const projectId = picked.projectId !== undefined ? picked.projectId : (cue ?? suggestion?.projectId);
     if (!projectId) return null;
-    const sectionId =
-        picked.sectionId !== undefined
-            ? picked.sectionId
-            : suggestion?.projectId === projectId
-              ? suggestion.sectionId
-              : null;
-    return { projectId, sectionId };
+    if (picked.sectionId !== undefined) return { projectId, sectionId: picked.sectionId };
+    return { projectId, sectionId: suggestion?.projectId === projectId ? suggestion.sectionId : null };
 }
 
 export function priorityFromWords(item: Pick<InboxItem, "analysis">): number {

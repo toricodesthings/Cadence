@@ -35,12 +35,19 @@ export default {
     // Declared so no-restricted-globals can see (and ban) browser and Node globals.
     env: { browser: true, node: true },
     rules: {
+        "eslint/complexity": ["error", { max: 10 }],
+        "eslint/max-depth": ["error", { max: 3 }],
+        "eslint/max-params": ["error", { max: 7 }],
         "eslint/no-console": "error",
         "cadence/no-doc-comment": "error",
         "cadence/shortcut-format": "error",
         "cadence/no-and-export": "warn",
         "cadence/no-pass-through-export": "warn",
         "typescript/ban-ts-comment": "error",
+        "typescript/no-floating-promises": "error",
+        "typescript/no-deprecated": "error",
+        "typescript/no-unnecessary-type-assertion": "off",
+        "typescript/no-duplicate-type-constituents": "off",
         "eslint/no-restricted-globals": ["error", ...globals.map((name) => ({ name, message: pure }))],
         "eslint/no-restricted-properties": [
             "error",
@@ -49,7 +56,6 @@ export default {
         ],
     },
     overrides: [
-        { files: ["nlp/src/resolve/index.ts"], rules: { "cadence/no-and-export": "off" } },
         {
             files: ["contracts/src/ai-tools.ts", "search/src/terms.ts"],
             rules: { "cadence/no-pass-through-export": "off" },

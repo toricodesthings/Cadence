@@ -622,5 +622,5 @@ for (const text of UNFIT)
 for (const text of ["Birthday party", "Reunion", "Garden day", "Retreat"])
     add({ id: `event-plain:${text}`, family: `event-plain:${text}`, surface: "event", text, fields: {}, title: text });
 
-const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const hash = (s: string) => Array.from(s).reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 export const CORPUS: Case[] = cases.map((c) => ({ ...c, split: hash(c.family) % 3 === 0 ? "held-out" : "dev" }));

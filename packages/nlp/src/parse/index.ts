@@ -15,7 +15,7 @@ import { parsePriority } from "./priority-parser.js";
 export { parsePriority };
 import { parseDuration, parseRelativeReminder, parseWaitingOn } from "./entity-parser.js";
 export { parseDuration };
-import { resolveProjectsAndTags } from "../resolve/index.js";
+import { resolveCues } from "../resolve/index.js";
 import { buildCleanedTitle, quotedSegmentsOf } from "../title/index.js";
 
 export function parse(options: ParseOptions): ParseResult {
@@ -28,17 +28,9 @@ export function parse(options: ParseOptions): ParseResult {
 
     const quotedSegments = quotedSegmentsOf(input);
 
-    for (const seg of quotedSegments) {
-        consumedRanges.push({ start: seg.start, end: seg.end });
-    }
+    consumedRanges.push(...quotedSegments.map(({ start, end }) => ({ start, end })));
 
-    const literalRanges = [
-        ...quotedSegments,
-        ...Array.from(
-            input.matchAll(/\x60[^\x60]*\x60|https?:\/\/\S+|www\.\S+|\b[\w.+-]+@[\w-]+\.[\w.-]+\b/gi),
-            (m) => ({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length }),
-        ),
-    ];
+    const literalRanges = [...quotedSegments, ...linksIn(input)];
     const text = blanked(input, literalRanges);
 
     const take = (
@@ -69,43 +61,26 @@ export function parse(options: ParseOptions): ParseResult {
     if (recurrenceEntity) endSeriesAtUntil(recurrenceEntity, text, dateResult, consumedRanges);
 
     take(dateResult, true, (entity) => {
-        if (entity.type === "due_date" && entity.normalizedValue.hasTime) {
-            warnings.push("timed_deadline_needs_review");
-        }
-        if (entity.confidence === "low") {
-            warnings.push("low_confidence_entity");
-        }
+        warnings.push(...dateWarnings(entity));
     });
 
     if (recurrenceEntity) claimStartCues(allEntities, text, consumedRanges);
 
-    if (dateResult.entities.length > 1) {
-        warnings.push("multiple_dates_detected");
-    }
-
-    if (recurrenceResult.entities.length > 0 && dateResult.entities.some((e) => e.type === "due_date")) {
+    if (dateResult.entities.length > 1) warnings.push("multiple_dates_detected");
+    if (recurrenceResult.entities.length > 0 && dateResult.entities.some((e) => e.type === "due_date"))
         warnings.push("recurrence_with_deadline");
-    }
 
     take(parsePriority(text), false);
 
     take(parseWaitingOn(text), false);
 
-    const shorthandEntities = parseShorthand(text, context, dismissed);
-    for (const entity of shorthandEntities) {
+    const claim = (entity: ParsedEntity) => {
         entity.consumed = { start: entity.start, end: entity.end };
         allEntities.push(entity);
-        consumedRanges.push({ start: entity.start, end: entity.end });
-    }
-
-    if (context) {
-        const fuzzyEntities = resolveProjectsAndTags(text, context, consumedRanges, dismissed);
-        allEntities.push(...fuzzyEntities);
-        for (const entity of fuzzyEntities) {
-            entity.consumed = { start: entity.start, end: entity.end };
-            if (entity.confidence !== "low") consumedRanges.push({ start: entity.start, end: entity.end });
-        }
-    }
+        if (entity.confidence !== "low") consumedRanges.push(entity.consumed);
+    };
+    parseShorthand(text, context, dismissed).forEach(claim);
+    if (context) resolveCues(text, context, consumedRanges, dismissed).forEach(claim);
 
     const cleanedTitle = buildCleanedTitle(input, consumedRanges, quotedSegments);
 
@@ -126,6 +101,19 @@ export function parse(options: ParseOptions): ParseResult {
 }
 
 type Range = { start: number; end: number };
+
+const linksIn = (input: string): Range[] =>
+    [...input.matchAll(/\x60[^\x60]*\x60|https?:\/\/\S+|www\.\S+|\b[\w.+-]+@[\w-]+\.[\w.-]+\b/gi)].map((m) => ({
+        start: m.index,
+        end: m.index + m[0].length,
+    }));
+
+function dateWarnings(entity: ParsedEntity): WarningCode[] {
+    const warnings: WarningCode[] = [];
+    if (entity.type === "due_date" && entity.normalizedValue.hasTime) warnings.push("timed_deadline_needs_review");
+    if (entity.confidence === "low") warnings.push("low_confidence_entity");
+    return warnings;
+}
 
 function blanked(text: string, ranges: Range[]): string {
     return ranges.reduce((acc, r) => acc.slice(0, r.start) + " ".repeat(r.end - r.start) + acc.slice(r.end), text);
@@ -245,37 +233,15 @@ function buildSummary(entities: ParsedEntity[]): string | null {
     const highConfidence = entities.filter((e) => e.confidence === "high");
     if (highConfidence.length === 0) return null;
 
-    const parts: string[] = [];
-    for (const entity of highConfidence) {
-        switch (entity.type) {
-            case "due_date":
-            case "scheduled_start":
-            case "not_before":
-            case "reminder":
-            case "recurrence":
-            case "duration":
-                parts.push(entity.normalizedValue.humanLabel);
-                break;
-            case "priority":
-                parts.push(`P${5 - entity.normalizedValue}`);
-                break;
-            case "project":
-                parts.push(entity.normalizedValue.name);
-                break;
-            case "tag":
-                parts.push(`#${entity.normalizedValue.name}`);
-                break;
-            case "waiting_on":
-                parts.push(`Waiting on ${entity.normalizedValue.person}`);
-                break;
-            default: {
-                const unhandled: never = entity;
-                throw new Error(`Unhandled entity type: ${(unhandled as ParsedEntity).type}`);
-            }
-        }
-    }
+    return `Cadence understood: ${highConfidence.map(summaryOf).join(" · ")}`;
+}
 
-    return parts.length > 0 ? `Cadence understood: ${parts.join(" · ")}` : null;
+function summaryOf(entity: ParsedEntity): string {
+    if (entity.type === "priority") return `P${5 - entity.normalizedValue}`;
+    if (entity.type === "project") return entity.normalizedValue.name;
+    if (entity.type === "tag") return `#${entity.normalizedValue.name}`;
+    if (entity.type === "waiting_on") return `Waiting on ${entity.normalizedValue.person}`;
+    return entity.normalizedValue.humanLabel;
 }
 
 export function parseCanonicalNlpEnvelope(

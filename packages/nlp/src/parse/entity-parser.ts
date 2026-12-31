@@ -75,38 +75,29 @@ export function parseDuration(
     input: string,
     { maxMinutes = TITLE_MAX_MINUTES }: { maxMinutes?: number } = {},
 ): EntityParseResult {
-    const entities: ParsedEntity[] = [];
-    const consumedRanges: Array<{ start: number; end: number }> = [];
-
     for (const { pattern, resolve } of DURATION_PATTERNS) {
-        const match = input.match(pattern);
+        const match = pattern.exec(input);
         if (!match) continue;
-        if (/\b(?:in|within|after)\s+$/i.test(input.slice(0, match.index ?? 0))) continue;
-
+        const before = input.slice(0, match.index);
         const value = resolve(match);
-        if (value.minutes < 1 || value.minutes > maxMinutes) continue;
+        if (/\b(?:in|within|after)\s+$/i.test(before) || value.minutes < 1 || value.minutes > maxMinutes) continue;
 
-        const sourceText = match[0];
-        const start = match.index ?? 0;
-        const end = start + sourceText.length;
-
-        entities.push({
+        const start = match.index;
+        const end = start + match[0].length;
+        const entity: ParsedEntity = {
             id: `duration:${value.minutes}`,
             type: "duration",
-            sourceText,
+            sourceText: match[0],
             start,
             end,
             confidence: "high",
             normalizedValue: value,
             explanation: `Detected duration: ${value.humanLabel}`,
-        });
-
-        const cue = /\b(?:takes?|taking|about|around|for)\s+$/i.exec(input.slice(0, start));
-        consumedRanges.push({ start: cue ? start - cue[0].length : start, end });
-        break;
+        };
+        const cue = /\b(?:takes?|taking|about|around|for)\s+$/i.exec(before);
+        return { entities: [entity], consumedRanges: [{ start: cue ? cue.index : start, end }] };
     }
-
-    return { entities, consumedRanges };
+    return { entities: [], consumedRanges: [] };
 }
 
 export function parseWaitingOn(input: string): EntityParseResult {

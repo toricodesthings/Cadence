@@ -5,6 +5,8 @@ import { habitOccurrences } from "@cadence/domain/repeats";
 const range = { from: "2026-10-07", to: "2027-10-06" };
 const series = (rule: string) => ({ rule, start: { day: range.from }, zone: "UTC", range });
 
+const INVALID = expect.objectContaining({ code: "INVALID_RECURRENCE_RULE" });
+
 describe("bounded recurrence", () => {
     it.each([
         "FREQ=SECONDLY",
@@ -38,16 +40,18 @@ describe("bounded recurrence", () => {
         "FREQ=DAILY;BYSETPOS=" + Array(230).fill("1").join(","),
     ])("rejects %s before both task and routine expansion", (rule) => {
         expect(isValidRule(rule)).toBe(false);
-        expect(() => expandSeries(series(rule))).toThrow(expect.objectContaining({ code: "INVALID_RECURRENCE_RULE" }));
-        expect(() => habitOccurrences(rule, "2026-10-07T00:00:00Z", range.from, range.to, "UTC")).toThrow();
-        expect(() => nextOccurrence({ ...series(rule), from: range.from })).toThrow();
+        expect(() => expandSeries(series(rule))).toThrow(INVALID);
+        expect(() => habitOccurrences(rule, "2026-10-07T00:00:00Z", range.from, range.to, "UTC")).toThrow(INVALID);
+        expect(() => nextOccurrence({ ...series(rule), from: range.from })).toThrow(INVALID);
     });
 
     it("rejects excessive ranges and ancient anchor prefixes without truncating", () => {
-        expect(() =>
-            expandSeries({ ...series("FREQ=DAILY"), range: { from: range.from, to: "9999-12-31" } }),
-        ).toThrow();
-        expect(() => expandSeries({ ...series("FREQ=DAILY"), start: { day: "1900-01-01" } })).toThrow();
+        expect(() => expandSeries({ ...series("FREQ=DAILY"), range: { from: range.from, to: "9999-12-31" } })).toThrow(
+            "date range is too long",
+        );
+        expect(() => expandSeries({ ...series("FREQ=DAILY"), start: { day: "1900-01-01" } })).toThrow(
+            "date range is too long",
+        );
     });
 
     it("rejects repeated positions before scanning a long prefix", () => {

@@ -69,39 +69,37 @@ describe("normalizeTaskTemporalFields", () => {
     });
 
     it("rejects bad shapes", () => {
-        expect(() => normalizeTaskTemporalFields({ endDate: "2026-03-10" }, TORONTO)).toThrowError(DomainError);
-        expect(() =>
-            normalizeTaskTemporalFields({ dueDate: "2026-03-12", endDate: "2026-03-10" }, TORONTO),
-        ).toThrowError(DomainError);
-        expect(() => normalizeTaskTemporalFields({ scheduledStart: "2026-03-10" }, TORONTO)).toThrowError(DomainError);
-        expect(() => normalizeTaskTemporalFields({ dueDate: "2026-03-10T12:00:00Z" }, TORONTO)).toThrowError(
+        expect(() => normalizeTaskTemporalFields({ endDate: "2026-03-10" }, TORONTO)).toThrow(DomainError);
+        expect(() => normalizeTaskTemporalFields({ dueDate: "2026-03-12", endDate: "2026-03-10" }, TORONTO)).toThrow(
             DomainError,
         );
+        expect(() => normalizeTaskTemporalFields({ scheduledStart: "2026-03-10" }, TORONTO)).toThrow(DomainError);
+        expect(() => normalizeTaskTemporalFields({ dueDate: "2026-03-10T12:00:00Z" }, TORONTO)).toThrow(DomainError);
         expect(() =>
             normalizeTaskTemporalFields({ dueDate: "2026-03-10", scheduledEnd: "2026-03-10T13:00:00Z" }, TORONTO),
-        ).toThrowError(DomainError);
+        ).toThrow(DomainError);
         expect(() =>
             normalizeTaskTemporalFields(
                 { scheduledStart: "2026-03-10T14:00:00Z", scheduledEnd: "2026-03-10T13:00:00Z" },
                 TORONTO,
             ),
-        ).toThrowError(DomainError);
+        ).toThrow(DomainError);
         expect(() =>
             normalizeTaskTemporalFields({ scheduledStart: "2026-03-10T14:00:00Z", endDate: "2026-03-12" }, TORONTO),
-        ).toThrowError(DomainError);
+        ).toThrow(DomainError);
         expect(() =>
             normalizeTaskTemporalFields(
                 { dueDate: "2026-03-10", scheduledStart: "2026-03-10T14:00:00Z", zone: "Not/AZone" },
                 TORONTO,
             ),
-        ).toThrowError(DomainError);
-        expect(() => normalizeTaskTemporalFields({ dueDate: "2026-03-10" }, "Not/AZone")).toThrowError(DomainError);
+        ).toThrow(DomainError);
+        expect(() => normalizeTaskTemporalFields({ dueDate: "2026-03-10" }, "Not/AZone")).toThrow(DomainError);
     });
 
     it("hide-until is a day", () => {
         expect(normalizeHiddenUntil("2026-03-10")).toBe("2026-03-10");
         expect(normalizeHiddenUntil(null)).toBeNull();
-        expect(() => normalizeHiddenUntil("2026-03-10T04:00:00.000Z")).toThrowError(DomainError);
+        expect(() => normalizeHiddenUntil("2026-03-10T04:00:00.000Z")).toThrow(DomainError);
     });
 });
 

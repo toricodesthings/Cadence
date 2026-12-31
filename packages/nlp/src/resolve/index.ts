@@ -7,7 +7,7 @@ const FUSE_OPTIONS = {
     keys: ["name"],
 };
 
-export function resolveProjectsAndTags(
+export function resolveCues(
     input: string,
     context: ResolutionContext,
     consumedRanges: Array<{ start: number; end: number }>,
@@ -37,31 +37,31 @@ type CueScope = {
     tagFuse: Fuse<ResolutionContext["tags"][number]>;
 };
 
+const cueName = (run: WordPosition[]) => run.map((w) => w.text.replace(/[.,;:!?]+$/, "")).join(" ");
+
+const isUnbroken = (run: WordPosition[]) => run.every((w, i) => i === 0 || w.start - run[i - 1].end <= 1);
+
+function isTaken(id: string, isTag: boolean, { dismissed, entities }: CueScope) {
+    if (dismissed.has(id) || entities.some((e) => e.id === id)) return true;
+    return !isTag && entities.some((e) => e.type === "project");
+}
+
 function resolveCue(input: string, match: RegExpMatchArray, scope: CueScope): ParsedEntity | null {
-    const { words, consumedRanges, dismissed, entities, projectFuse, tagFuse } = scope;
     const cueStart = match.index ?? 0;
-    const isTag = /^tag/i.test(match[1]);
     const cueEnd = cueStart + match[0].length;
-    const after = words.filter(
-        (w) => w.start >= cueEnd && !consumedRanges.some((r) => w.start < r.end && w.end > r.start),
+    const isTag = /^tag/i.test(match[1]);
+    const after = scope.words.filter(
+        (w) => w.start >= cueEnd && !scope.consumedRanges.some((r) => w.start < r.end && w.end > r.start),
     );
-    for (let size = Math.min(3, after.length); size >= 1; size--) {
-        const run = after.slice(0, size);
-        if (run.some((w, i) => i > 0 && w.start - run[i - 1].end > 1)) continue;
-        const phrase = run.map((w) => w.text.replace(/[.,;:!?]+$/, "")).join(" ");
-        const best = (isTag ? tagFuse : projectFuse).search(phrase)[0];
-        if (!best || (best.score ?? 1) > 0.2) continue;
+    const fuse = isTag ? scope.tagFuse : scope.projectFuse;
+    const runs = [3, 2, 1].filter((size) => size <= after.length).map((size) => after.slice(0, size));
+    for (const run of runs.filter(isUnbroken)) {
+        const [best] = fuse.search(cueName(run));
+        const score = best?.score ?? 1;
+        if (score > 0.2) continue;
         const id = `${isTag ? "tag" : "project"}:${best.item.id}`;
-        if (dismissed.has(id) || entities.some((e) => e.id === id)) return null;
-        if (!isTag && entities.some((e) => e.type === "project")) return null;
-        return cueEntity(input, {
-            id,
-            isTag,
-            cueStart,
-            end: run[run.length - 1].end,
-            item: best.item,
-            score: best.score ?? 0,
-        });
+        if (isTaken(id, isTag, scope)) return null;
+        return cueEntity(input, { id, isTag, cueStart, end: run[run.length - 1].end, item: best.item, score });
     }
     return null;
 }
