@@ -92,6 +92,7 @@ export function RoutineAgendaRow({
         setIsResolving(true);
         try {
             await onComplete();
+        } catch {
         } finally {
             setIsResolving(false);
         }
@@ -108,7 +109,7 @@ export function RoutineAgendaRow({
                     tone={tone}
                     done={done}
                     isResolving={isResolving}
-                    onClick={handleResolve}
+                    onClick={(event) => void handleResolve(event)}
                 />
             }
             onOpen={onOpen}

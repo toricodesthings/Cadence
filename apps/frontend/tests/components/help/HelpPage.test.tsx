@@ -5,7 +5,7 @@ import { HelpPage } from "../../../app/components/help/HelpPage";
 
 function HistoryBack() {
     const navigate = useNavigate();
-    return <button onClick={() => navigate(-1)}>Browser back</button>;
+    return <button onClick={() => void navigate(-1)}>Browser back</button>;
 }
 
 function renderHelp(path = "/help-feedback") {

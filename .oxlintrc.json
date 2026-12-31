@@ -64,7 +64,7 @@
                 ]
             }
         ],
-        "typescript/no-misused-promises": ["error", { "checksVoidReturn": false }],
+        "typescript/no-misused-promises": "error",
         "typescript/return-await": ["error", "error-handling-correctness-only"],
         "typescript/no-unnecessary-type-assertion": "error",
         "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
@@ -73,10 +73,10 @@
         "@tanstack/query/no-unstable-deps": "error",
         "@tanstack/query/infinite-query-property-order": "error",
         "@tanstack/query/mutation-property-order": "error",
-        "typescript/await-thenable": "off",
+        "typescript/await-thenable": "error",
         "typescript/unbound-method": "off",
-        "typescript/no-base-to-string": "off",
-        "typescript/restrict-template-expressions": "off",
+        "typescript/no-base-to-string": "error",
+        "typescript/restrict-template-expressions": "error",
         "typescript/no-duplicate-type-constituents": "off",
         "typescript/no-redundant-type-constituents": "off",
         "typescript/no-misused-spread": "off",
@@ -468,8 +468,7 @@
                     { "assertFunctionNames": ["expect", "expect*", "refused", "morphs"] }
                 ],
                 "vitest/no-focused-tests": "error",
-                "vitest/no-duplicate-hooks": "error",
-                "typescript/require-array-sort-compare": "off"
+                "vitest/no-duplicate-hooks": "error"
             }
         },
         {

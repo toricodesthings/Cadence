@@ -25,7 +25,7 @@ async function send(
     vi.stubGlobal(
         "fetch",
         vi.fn(async (_url: string, init: RequestInit) => {
-            bodies.push(JSON.parse(String(init.body)));
+            bodies.push(JSON.parse(init.body as string));
             return new Response(
                 JSON.stringify({
                     id: "gen-1",

@@ -5,7 +5,7 @@ const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Respons
 vi.mock("../../../app/lib/api/client", async () => {
     const { hc } = await import("hono/client");
     const { api } = hc<import("@cadence/backend").AppType>("http://api.test", {
-        fetch: (input: RequestInfo | URL, init?: RequestInit) => fetchMock(String(input), init),
+        fetch: (input: RequestInfo | URL, init?: RequestInit) => fetchMock(input as string, init),
     });
     return { apiClient: { api: api.v1 } };
 });
@@ -17,7 +17,7 @@ const SID = "stream-abc";
 
 function lastArgs() {
     const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
-    return { url, init, body: JSON.parse(String(init.body)) };
+    return { url, init, body: JSON.parse(init.body as string) };
 }
 
 describe("stopServerStream", () => {

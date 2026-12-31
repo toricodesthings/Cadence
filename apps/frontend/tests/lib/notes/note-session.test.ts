@@ -112,7 +112,7 @@ describe("note session saving", () => {
         let release!: () => void;
         sendImpl = (p) =>
             new Promise((res, rej) => {
-                release = () => applyToServer(p).then(res, rej);
+                release = () => void applyToServer(p).then(res, rej);
             });
         const s = make();
         await s.load();

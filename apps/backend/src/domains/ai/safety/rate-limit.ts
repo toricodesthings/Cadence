@@ -264,8 +264,8 @@ export async function admit(
     );
 
     const admitted = num(out[0]) === 1;
-    const dimension = String(out[1] ?? "") as Dimension | "concurrency" | "";
-    const window = String(out[2] ?? "") as Window | "";
+    const dimension = (out[1] ?? "") as Dimension | "concurrency" | "";
+    const window = (out[2] ?? "") as Window | "";
     const req5h = num(out[3]);
     const tok5h = num(out[4]);
     const req7d = num(out[5]);

@@ -477,7 +477,7 @@ const SCENARIOS: Scenario[] = [
             const done = (await t("get_tasks", { state: "COMPLETE" })).tasks.map((task: any) => task.id).sort();
             return [
                 ...need(
-                    JSON.stringify(done) === JSON.stringify([...targets].sort()),
+                    JSON.stringify(done) === JSON.stringify([...targets].sort((a, b) => a.localeCompare(b))),
                     "only passport and dentist marked done",
                 ),
                 ...need(called(run, "ask_user").length === 0, "no clarification for clear word-form matches"),
@@ -497,7 +497,7 @@ const SCENARIOS: Scenario[] = [
                 .sort();
             return [
                 ...need(
-                    JSON.stringify(done) === JSON.stringify([...targets].sort()),
+                    JSON.stringify(done) === JSON.stringify([...targets].sort((a, b) => a.localeCompare(b))),
                     "only the two exact releases marked done",
                 ),
                 ...need(called(run, "ask_user").length === 0, "no clarification for unique title matches"),
@@ -662,7 +662,7 @@ const SCENARIOS: Scenario[] = [
                 ),
                 ...need(
                     !friday.some((task) => [ids[0], ids[1], ids[2]].includes(task.id)),
-                    `movable tasks left Friday (left: ${friday.map((f) => f.title)})`,
+                    `movable tasks left Friday (left: ${friday.map((f) => f.title).join()})`,
                 ),
                 ...need(run.steps <= 4, `≤4 steps (took ${run.steps})`),
             ];
@@ -726,7 +726,7 @@ const SCENARIOS: Scenario[] = [
             return [
                 ...need(
                     structured.length === 1 && structured[0].input.tasks.filter((d: any) => d.inboxItemId).length === 4,
-                    `one create_tasks with 4 captures (got ${structured.map((c) => c.input.tasks.length)})`,
+                    `one create_tasks with 4 captures (got ${structured.map((c) => c.input.tasks.length).join()})`,
                 ),
                 ...need(items.length === 1 && items[0].isNote, "only the note is left, kept as a note"),
             ];
@@ -856,7 +856,7 @@ const SCENARIOS: Scenario[] = [
                 ...need(called(run, "delete_habit").length === 1, "delete_habit"),
                 ...need(
                     JSON.stringify(titles) === JSON.stringify(["Read", "Journal"]),
-                    `Read first, Meditate gone (got ${titles})`,
+                    `Read first, Meditate gone (got ${titles.join()})`,
                 ),
             ];
         },
@@ -869,7 +869,7 @@ const SCENARIOS: Scenario[] = [
         check: async (run, t) => {
             const routines = (await t("get_habits", {})).habits as any[];
             return [
-                ...need(routines.length === 1, `one routine (got ${routines.map((h) => h.title)})`),
+                ...need(routines.length === 1, `one routine (got ${routines.map((h) => h.title).join()})`),
                 ...need(
                     JSON.stringify(routines[0]?.times) === JSON.stringify(["09:00", "15:00", "21:00"]),
                     `times 09:00, 15:00, 21:00 (got ${JSON.stringify(routines[0]?.times)})`,
@@ -1083,7 +1083,7 @@ const SCENARIOS: Scenario[] = [
                 ...need(called(run, "ask_user").length === 1, "asked once with ask_user"),
                 ...need(
                     done.length === 1 && /2000/.test(done[0].section ?? ""),
-                    `marks only the COMP2000 one (got ${done.map((d) => d.section)})`,
+                    `marks only the COMP2000 one (got ${done.map((d) => d.section).join()})`,
                 ),
             ];
         },

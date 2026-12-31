@@ -48,7 +48,9 @@ const realFetch = globalThis.fetch;
 globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     if (!String(input instanceof Request ? input.url : input).includes("/api/alpha/decisions"))
         return realFetch(input, init);
-    const key = createHash("sha256").update(String(init?.body)).digest("hex");
+    const key = createHash("sha256")
+        .update(init?.body as string)
+        .digest("hex");
     if (key in cache) spent.cached++;
     else {
         const response = await realFetch(input, init);
@@ -139,7 +141,7 @@ async function capture(
     if (said) [questions.priority, kinds.priority] = [said, "priority_said"];
     else {
         const parsed = parsePriority(text).entities[0]?.normalizedValue;
-        local.push({ kind: "parser", text, ok: levelsOk(labels.priority), got: String(parsed) });
+        local.push({ kind: "parser", text, ok: levelsOk(labels.priority), got: String(JSON.stringify(parsed)) });
     }
     const answers = await decide(env, { kinds, state: text, questions });
     if (labels.pick !== undefined)

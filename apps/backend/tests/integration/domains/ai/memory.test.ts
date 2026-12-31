@@ -929,7 +929,7 @@ describe("the nightly pass", () => {
         );
         return id as string;
     };
-    const left = async () => (await facts(userId)).map((f) => f.content).sort();
+    const left = async () => (await facts(userId)).map((f) => f.content).sort((a, b) => a.localeCompare(b));
 
     it("merges a near-duplicate consolidation names, keeping the first mention and the counts", async () => {
         await setMode("basic");
@@ -1073,7 +1073,7 @@ describe("Full: learning from what the person does", () => {
 
         const first = await nightlyForUser(env, userId, new Date("2026-10-12T07:30:00Z"));
         expect(first).toMatchObject({ activity: 2 });
-        expect((await facts(userId)).map((f) => f.content).sort()).toEqual([
+        expect((await facts(userId)).map((f) => f.content).sort((a, b) => a.localeCompare(b))).toEqual([
             "Lab report usually takes about 50 minutes (based on 3 of your answers)",
             "Tends to finish things in the evening (6 of 6 in the last 4 weeks)",
         ]);

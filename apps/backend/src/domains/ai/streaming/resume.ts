@@ -193,7 +193,7 @@ export function startAbortWatcher(args: {
                 return;
             }
         } catch {}
-        if (!signal.aborted) setTimeout(tick, intervalMs);
+        if (!signal.aborted) setTimeout(() => void tick(), intervalMs);
     };
-    setTimeout(tick, intervalMs);
+    setTimeout(() => void tick(), intervalMs);
 }

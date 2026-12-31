@@ -193,11 +193,12 @@ function AccountProviders({ children }: { children: ReactNode }) {
             });
         };
 
-        const interval = window.setInterval(check, 10 * 60 * 1000);
-        document.addEventListener("visibilitychange", check);
+        const onCheck = () => void check();
+        const interval = window.setInterval(onCheck, 10 * 60 * 1000);
+        document.addEventListener("visibilitychange", onCheck);
         return () => {
             window.clearInterval(interval);
-            document.removeEventListener("visibilitychange", check);
+            document.removeEventListener("visibilitychange", onCheck);
         };
     }, []);
 

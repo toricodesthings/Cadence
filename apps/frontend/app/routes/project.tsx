@@ -112,7 +112,7 @@ function listNotFound(navigate: ReturnType<typeof useNavigate>) {
                     </p>
                     <button
                         type="button"
-                        onClick={() => navigate("/")}
+                        onClick={() => void navigate("/")}
                         className="px-5 py-2.5 rounded-2xl text-sm font-medium bg-accent-primary/20 text-accent-primary hover:bg-accent-primary/30 transition-colors"
                     >
                         Go to Capture
@@ -620,7 +620,7 @@ export default function ProjectView() {
                     rationaleByTaskId,
                     dueLinkedHabits,
                     todayISO,
-                    onOpenRoutines: () => navigate("/routines"),
+                    onOpenRoutines: () => void navigate("/routines"),
                 })}
 
                 {compactSheets({

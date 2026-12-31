@@ -64,7 +64,7 @@ export function useCreateInboxItem() {
             if (!item || placing) return;
             reconcileInboxItemInCaches(queryClient, item, context?.optimisticId);
             if (smartPlacementOn)
-                setTimeout(() => queryClient.invalidateQueries({ queryKey: queryKeys.inbox.all }), 4_000);
+                setTimeout(() => void queryClient.invalidateQueries({ queryKey: queryKeys.inbox.all }), 4_000);
         },
 
         onError: (err, _input, context) => {

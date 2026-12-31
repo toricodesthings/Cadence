@@ -6,7 +6,7 @@ const fetchMock = vi.fn();
 vi.mock("../../../app/lib/api/client", async () => {
     const { hc } = await import("hono/client");
     const { api } = hc<import("@cadence/backend").AppType>("http://api.test", {
-        fetch: (input: RequestInfo | URL, init?: RequestInit) => fetchMock(String(input), init),
+        fetch: (input: RequestInfo | URL, init?: RequestInit) => fetchMock(input, init),
     });
     return { apiClient: { api: api.v1 } };
 });

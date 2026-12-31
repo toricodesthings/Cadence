@@ -286,7 +286,7 @@ async function toolCallIdFor(
     input: Record<string, unknown>,
 ) {
     if (!write) return "mcp";
-    return `${dryRun ? DRY_RUN_PREFIX : ""}mcp:${connectionId}:${operationKey ?? crypto.randomUUID()}:${await hashIdentifier(JSON.stringify(input))}`;
+    return `${dryRun ? DRY_RUN_PREFIX : ""}mcp:${connectionId}:${(operationKey as string | undefined) ?? crypto.randomUUID()}:${await hashIdentifier(JSON.stringify(input))}`;
 }
 
 function withAppLinks<T extends { text?: string }>(name: PublishedTool, result: T | undefined, app: string) {
@@ -469,10 +469,12 @@ function buildServer(
                 )
                     return busy;
                 const { code, executionId, decision } = parsed.data;
-                const { outcome, wrote } = (await host().run(
+                // Workers RPC types drop the promise: the outcome carries `unknown` values.
+                const ran = host().run(
                     session,
                     code !== undefined ? { code } : { executionId: executionId!, decision: decision! },
-                )) as { outcome: { status: string }; wrote: boolean };
+                ) as unknown as Promise<{ outcome: { status: string }; wrote: boolean }>;
+                const { outcome, wrote } = await ran;
                 if (wrote) ctx.waitUntil?.(replanReminders(env, userId));
                 return { ...ok(outcome), ...(outcome.status === "error" && { isError: true }) };
             },

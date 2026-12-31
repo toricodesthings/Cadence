@@ -163,7 +163,7 @@ export default function TagView() {
                         <p className="mb-6 max-w-sm text-sm text-twilight-text-muted">
                             This tag may have been deleted or the link is incorrect.
                         </p>
-                        <Button variant="cardPrimary" size="md" onClick={() => navigate("/")}>
+                        <Button variant="cardPrimary" size="md" onClick={() => void navigate("/")}>
                             Go to Capture
                         </Button>
                     </div>

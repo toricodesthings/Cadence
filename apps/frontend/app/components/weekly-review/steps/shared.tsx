@@ -164,7 +164,7 @@ export function ReviewListItem({
     pendingActionKey: string | null;
     actionKeyPrefix: string;
     actionError: string | null;
-    onRunAction: (key: string, fn: () => Promise<void>) => void;
+    onRunAction: (key: string, fn: () => Promise<void>) => unknown;
     select?: { checked: boolean; onChange: () => void };
     typed?: {
         placeholder: string;

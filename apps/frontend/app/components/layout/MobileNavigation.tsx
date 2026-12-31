@@ -30,7 +30,7 @@ export function MobileTabBar() {
     const navigate = useNavigate();
     const { trackRef, lens, handlers, hoverIndex, held } = useLensScrub({
         activeIndex,
-        onCommit: (i) => navigate(TABS[i].to),
+        onCommit: (i) => void navigate(TABS[i].to),
         rememberAs: "dock",
     });
     return (

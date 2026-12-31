@@ -67,7 +67,7 @@ export function AutoTagOfferDialog() {
                     </AlertDialog.Description>
                 </AlertDialog.Header>
                 <ConfirmFooter cancelLabel="Not now">
-                    <Button size="md" onClick={confirm}>
+                    <Button size="md" onClick={() => void confirm()}>
                         Tag {offer ? count(offer.taskIds.length) : ""}
                     </Button>
                 </ConfirmFooter>

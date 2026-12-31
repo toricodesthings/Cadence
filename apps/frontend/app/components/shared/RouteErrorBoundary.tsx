@@ -27,7 +27,7 @@ export function RouteErrorBoundary({ error }: { error: unknown }) {
             description={detail}
             actions={
                 <>
-                    <Button variant="secondary" size="md" onClick={() => navigate("/", { replace: true })}>
+                    <Button variant="secondary" size="md" onClick={() => void navigate("/", { replace: true })}>
                         <ArrowLeft size={14} aria-hidden="true" />
                         Go home
                     </Button>

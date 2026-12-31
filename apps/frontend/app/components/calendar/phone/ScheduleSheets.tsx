@@ -38,7 +38,7 @@ export function ReadyToPlaceSheet({
                                 variant="cardPrimary"
                                 size="sm"
                                 className="shrink-0"
-                                onClick={() => place(task, dateIso)}
+                                onClick={() => void place(task, dateIso).catch(() => {})}
                             >
                                 Place
                             </Button>

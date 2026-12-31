@@ -399,7 +399,7 @@ export function HoldingPlannerPanel({
                     </section>
 
                     <section aria-live="polite" aria-label="Day" className="surface-card rounded-[24px] p-4">
-                        {dayHeading(selected, todayIso, () => navigate(`/schedule?date=${selected}`))}
+                        {dayHeading(selected, todayIso, () => void navigate(`/schedule?date=${selected}`))}
                         {isPast || pulse.kind === "wide_open" ? null : <DayPulsePill pulse={pulse} />}
 
                         {dayList({ selected, dayTasks, dayEvents, shownRoutines, timed, allDay, offers, onSelectTask })}

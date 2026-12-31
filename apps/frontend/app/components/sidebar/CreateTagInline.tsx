@@ -72,7 +72,7 @@ export function CreateTagInline({ onCreated, onCancel }: CreateTagInlineProps) {
                     </Tip>
                     <Tip label="Save tag" side="bottom">
                         <button
-                            onClick={handleSubmit}
+                            onClick={() => void handleSubmit()}
                             disabled={!name.trim()}
                             className="flex size-9 items-center justify-center rounded-xl text-accent-primary hover:bg-accent-primary/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             aria-label="Save tag"

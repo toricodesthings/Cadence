@@ -302,7 +302,9 @@ describe("batches across lists", () => {
         const done = (
             await editor.tasks("PATCH", "/batch/state", { taskIds: [mine.id, task.id, stranger.id], state: "COMPLETE" })
         ).body.data;
-        expect(done.map((t: any) => t.id).sort()).toEqual([mine.id, task.id].sort());
+        expect(done.map((t: any) => t.id).sort((a: string, b: string) => a.localeCompare(b))).toEqual(
+            [mine.id, task.id].sort((a, b) => a.localeCompare(b)),
+        );
         expect(mine.userId).toBe(editorId);
         expect(list.id).toBeTruthy();
     });

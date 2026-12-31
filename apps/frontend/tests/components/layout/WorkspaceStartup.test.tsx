@@ -132,7 +132,7 @@ describe("workspace startup", () => {
     it("does not bring startup back for navigation or subsequent requests", async () => {
         function Routes() {
             const navigate = useNavigate();
-            return <button onClick={() => navigate("/schedule")}>Navigate</button>;
+            return <button onClick={() => void navigate("/schedule")}>Navigate</button>;
         }
         const { client } = mount(<Routes />);
         await waitFor(() => expect(screen.queryByTestId("startup")).toBeNull());

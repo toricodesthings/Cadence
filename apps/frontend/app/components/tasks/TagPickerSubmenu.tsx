@@ -64,7 +64,7 @@ export const TagPickerList: React.FC<TagPickerListProps> = ({
                     <input
                         value={newTagName}
                         onChange={(e) => setNewTagName(e.target.value)}
-                        onKeyDown={handleCreate}
+                        onKeyDown={(e) => void handleCreate(e)}
                         placeholder="Create new tag..."
                         className="w-full bg-transparent text-[13px] placeholder:text-twilight-text-muted/80"
                     />

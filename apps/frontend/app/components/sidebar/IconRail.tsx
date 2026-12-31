@@ -219,7 +219,7 @@ function ProfileMenu({
                 <div className="p-1">
                     <DropdownMenu.Item
                         className="group flex items-center gap-3 px-3 py-2.5 text-[15px] rounded-lg hover:bg-wash/5 cursor-pointer transition-colors"
-                        onSelect={() => navigate("?settings=account")}
+                        onSelect={() => void navigate("?settings=account")}
                     >
                         <Settings
                             size={16}
@@ -420,7 +420,7 @@ export function IconRail({
 
             <Tip label="Settings" side="right">
                 <button
-                    onClick={() => navigate("?settings=account")}
+                    onClick={() => void navigate("?settings=account")}
                     aria-label="Settings"
                     className="btn-icon rounded-2xl text-twilight-text-muted hover:text-accent-primary hover:bg-accent-primary-dim "
                 >

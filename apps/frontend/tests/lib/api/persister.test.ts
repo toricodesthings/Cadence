@@ -30,7 +30,7 @@ afterEach(() => {
 
 describe("workspace cache persistence", () => {
     it("coalesces a burst and saves the newest complete snapshot", async () => {
-        const writes = Array.from({ length: 50 }, (_, i) => persister.persistClient(snapshot(i)));
+        const writes = Array.from({ length: 50 }, async (_, i) => persister.persistClient(snapshot(i)));
         expect(storage.set).not.toHaveBeenCalled();
         await vi.advanceTimersByTimeAsync(250);
         await Promise.all(writes);

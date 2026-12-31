@@ -205,7 +205,7 @@ function attemptFor(
         init: requestInit,
         headers: new Headers(requestInit.headers ?? request?.headers),
         callerSignal: requestInit.signal ?? request?.signal,
-        bounded: authenticated && isBounded(request?.url ?? String(input), requestInit.body),
+        bounded: authenticated && isBounded(input instanceof Request ? input.url : input.toString(), requestInit.body),
         generation: _authGeneration,
     };
 }

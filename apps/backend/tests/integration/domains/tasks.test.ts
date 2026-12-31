@@ -205,7 +205,7 @@ describe("listing tasks", () => {
 
         const { body } = await tasks("GET", "?state=ACTIVE&hasNoProject=true&effectiveOnOrBeforeDate=2026-03-09");
 
-        expect(titles(body.data).sort()).toEqual(["Overdue", "Today"]);
+        expect(titles(body.data).sort((a, b) => a.localeCompare(b))).toEqual(["Overdue", "Today"]);
     });
 
     it("expands a recurring series into one instance per occurrence inside the range", async () => {
@@ -246,7 +246,7 @@ describe("listing tasks", () => {
         expect(
             titles(body.data)
                 .filter((title: string) => title.startsWith("W "))
-                .sort(),
+                .sort((a, b) => a.localeCompare(b)),
         ).toEqual(["W due", "W timed", "W weekly"]);
     });
 
@@ -362,7 +362,7 @@ describe("updating tasks", () => {
         const results = await Promise.all(
             ["A", "B"].map((title) => tasks("PATCH", `/${task.id}`, { title, expectedUpdatedAt })),
         );
-        expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
+        expect(results.map((result) => result.status).sort((a, b) => a - b)).toEqual([200, 409]);
         expect((await tasks("GET", `/${task.id}`)).body.data.title).toBe(
             results.find((result) => result.status === 200)!.body.data.title,
         );
@@ -428,7 +428,7 @@ describe("batch operations", () => {
             date: "2026-03-10",
         });
 
-        expect(titles(body.data).sort()).toEqual(["A", "B"]);
+        expect(titles(body.data).sort((a, b) => a.localeCompare(b))).toEqual(["A", "B"]);
         for (const t of body.data) expect(t).toMatchObject({ dueDate: "2026-03-10", scheduledStart: null });
         const counts = await asOwner(
             async (pg) =>
@@ -513,7 +513,7 @@ describe("batch operations", () => {
 
         const { body } = await tasks("POST", "/batch/delete", { taskIds: [a.id, b.id, theirs.id] });
 
-        expect(titles(body.data).sort()).toEqual(["A", "B"]);
+        expect(titles(body.data).sort((a, b) => a.localeCompare(b))).toEqual(["A", "B"]);
         expect((await tasks("GET", `/${a.id}`)).status).toBe(404);
         expect((await otherTasks("GET", `/${theirs.id}`)).status).toBe(200);
     });
@@ -772,7 +772,11 @@ describe("effort evidence", () => {
         await create({ title: "Class X Lab 1", effort: 3, effortOrigin: "manual" });
         await create({ title: "Class X Lab 2", effort: 3, effortOrigin: "accepted" });
 
-        expect((await evidence()).map((e) => [e.title, e.effort, e.origin]).sort()).toEqual([
+        expect(
+            (await evidence())
+                .map((e) => [e.title, e.effort, e.origin])
+                .sort((a, b) => String(a).localeCompare(String(b))),
+        ).toEqual([
             ["Class X Lab 1", 3, "manual"],
             ["Class X Lab 2", 3, "accepted"],
         ]);

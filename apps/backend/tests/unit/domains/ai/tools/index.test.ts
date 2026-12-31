@@ -223,7 +223,9 @@ describe("tool registry", () => {
         const lean = buildToolRegistry({} as never, "u", { ...ctx, nullableOptionals: false }) as any;
         const padded = buildToolRegistry({} as never, "u", ctx) as any;
         const text = async (tools: any) =>
-            JSON.stringify(await Promise.all(Object.values(tools).map((t: any) => asSchema(t.inputSchema).jsonSchema)));
+            JSON.stringify(
+                await Promise.all(Object.values(tools).map(async (t: any) => asSchema(t.inputSchema).jsonSchema)),
+            );
         const model = (await asSchema(lean.get_tasks.inputSchema).jsonSchema) as any;
         expect(model.properties.query.type).toBe("string");
         expect(model.properties.state.enum).not.toContain(null);

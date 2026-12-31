@@ -177,7 +177,7 @@ export default function WeeklyReview() {
     const [panel, setPanel] = useState<Panel>(null);
     const panelHabit = panelHabitOf(panel, review.habits);
     const closePanel = () => setPanel(null);
-    const panelBody = resetPanelBody(panel, panelHabit, closePanel, (id) => navigate(`/routines?routine=${id}`));
+    const panelBody = resetPanelBody(panel, panelHabit, closePanel, (id) => void navigate(`/routines?routine=${id}`));
 
     const counts = [null, inboxItems.length, workRows.length, unreviewedHabits.length, null, null] as const;
 

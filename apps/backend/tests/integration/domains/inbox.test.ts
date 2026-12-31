@@ -311,7 +311,9 @@ describe("Capture exits", () => {
         await asOwner(async (pg) => {
             await pg.query("UPDATE inbox_items SET created_at = '2026-01-01' WHERE id IN ($1, $2)", [a.id, b.id]);
         });
-        expect((await inbox("GET", "")).body.data.map((i: any) => i.id)).toEqual([a.id, b.id].sort().reverse());
+        expect((await inbox("GET", "")).body.data.map((i: any) => i.id)).toEqual(
+            [a.id, b.id].sort((a, b) => a.localeCompare(b)).reverse(),
+        );
     });
 });
 

@@ -363,7 +363,7 @@ describe("get_schedule_window", () => {
         expect(all).toHaveLength(65);
         expect(all.filter((t: any) => t.title === "Daily standup")).toHaveLength(5);
         const days = all.map((t: any) => (t.dueDate ?? t.scheduledStart).slice(0, 10));
-        expect(days).toEqual([...days].sort());
+        expect(days).toEqual([...days].sort((a, b) => a.localeCompare(b)));
     });
 });
 

@@ -75,7 +75,7 @@ const components: Components = {
     a: ({ href, children }) => <AssistantLink href={href}>{children}</AssistantLink>,
 
     code: ({ className, children, ...props }) => {
-        const isBlock = /language-/.test(className ?? "") || String(children).includes("\n");
+        const isBlock = /language-/.test(className ?? "") || (typeof children === "string" && children.includes("\n"));
         if (!isBlock) {
             return (
                 <code className="rounded-[5px] bg-twilight-void/80 px-1.5 py-0.5 font-mono text-[0.85em] text-twilight-text ring-1 ring-twilight-border">

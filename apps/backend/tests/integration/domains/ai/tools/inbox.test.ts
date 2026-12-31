@@ -30,7 +30,9 @@ it("reads only live thoughts and explicitly marked notes, never discarded captur
     await inbox("PATCH", `/${note.id}`, { captureStatus: "kept" });
     await inbox("PATCH", `/${discarded.id}`, { captureStatus: "discarded" });
     const result = await run({ includeProcessed: false, limit: 20 });
-    expect(result.items.map((i: any) => i.id).sort()).toEqual([thought.id, note.id].sort());
+    expect(result.items.map((i: any) => i.id).sort((a: string, b: string) => a.localeCompare(b))).toEqual(
+        [thought.id, note.id].sort((a, b) => a.localeCompare(b)),
+    );
     expect(result.items.find((i: any) => i.id === note.id).isNote).toBe(true);
 });
 

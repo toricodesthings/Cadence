@@ -54,7 +54,7 @@ beforeEach(async () => {
     });
 });
 
-const titles = (list: any[]) => list.map((t) => t.title).sort();
+const titles = (list: any[]) => list.map((t) => t.title).sort((a, b) => a.localeCompare(b));
 
 describe("assistant tools use the user's day and clock", () => {
     it("get_tasks 'today' returns Monday's tasks for the user, not the UTC day's", async () => {

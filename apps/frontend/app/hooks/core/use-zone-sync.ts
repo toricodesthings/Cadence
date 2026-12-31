@@ -29,17 +29,18 @@ export function useZoneSync() {
 
     useEffect(() => {
         void sync();
+        const onOnline = () => void sync();
         const onVisible = () => {
             if (document.visibilityState === "visible" && (setting === undefined || setting === "device")) void sync();
         };
         document.addEventListener("visibilitychange", onVisible);
-        window.addEventListener("online", sync);
+        window.addEventListener("online", onOnline);
         window.addEventListener("focus", onVisible);
         window.addEventListener(WAKE_EVENT, onVisible);
         return () => {
             window.removeEventListener(WAKE_EVENT, onVisible);
             document.removeEventListener("visibilitychange", onVisible);
-            window.removeEventListener("online", sync);
+            window.removeEventListener("online", onOnline);
             window.removeEventListener("focus", onVisible);
         };
     }, [sync, setting]);

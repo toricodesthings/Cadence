@@ -48,7 +48,7 @@ const notices: AppNotification[] = [
 
 function Back() {
     const navigate = useNavigate();
-    return <button onClick={() => navigate(-1)}>Back</button>;
+    return <button onClick={() => void navigate(-1)}>Back</button>;
 }
 function setup(items = notices) {
     const cleared = vi.fn();

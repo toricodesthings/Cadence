@@ -231,7 +231,7 @@ export function DateTimeTab() {
                             variant="ghost"
                             size="sm"
                             aria-label="Change holiday region"
-                            onClick={() => navigate("?settings=location")}
+                            onClick={() => void navigate("?settings=location")}
                         >
                             Change
                         </Button>,

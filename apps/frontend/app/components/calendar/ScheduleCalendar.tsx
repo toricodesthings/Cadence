@@ -248,21 +248,16 @@ export function ScheduleCalendar(props: ScheduleCalendarProps) {
     } = navigation;
     const { periodRange, weekDates, weekStartsOn, weekLoads, phoneGroups, phoneMarkers } = data;
     const { reducedMotion, dragProps } = swipe;
+    const { resolveRoutine } = actions;
     const chipActions = useMemo<CalendarChipActions>(
         () => ({
             complete: actions.completeTask,
-            resolveRoutine: actions.resolveRoutine,
+            resolveRoutine: (task, status) => void resolveRoutine(task, status)?.catch(() => {}),
             moveToTomorrow: actions.moveToTomorrow,
             pickDay: actions.setPlaceTask,
             openInRoutines: selection.openInRoutines,
         }),
-        [
-            actions.completeTask,
-            actions.resolveRoutine,
-            actions.moveToTomorrow,
-            actions.setPlaceTask,
-            selection.openInRoutines,
-        ],
+        [actions.completeTask, resolveRoutine, actions.moveToTomorrow, actions.setPlaceTask, selection.openInRoutines],
     );
     const slideCustom = useMemo<SlideCustom>(
         () => ({ direction, distance: reducedMotion || zoom ? 0 : 32, zoom: reducedMotion ? 0 : zoom }),

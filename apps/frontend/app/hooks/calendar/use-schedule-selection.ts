@@ -43,7 +43,7 @@ export function useScheduleSelection(
     const selectedTaskId = selected?.kind === "task" ? selected.id : null;
     const selectedHabit = selected?.kind === "habit" ? selected : null;
     const clearSelection = useCallback(() => setSelected(null), []);
-    const openInRoutines = useCallback((habitId: string) => navigate(`/routines?routine=${habitId}`), [navigate]);
+    const openInRoutines = useCallback((habitId: string) => void navigate(`/routines?routine=${habitId}`), [navigate]);
 
     return useMemo(
         () => ({

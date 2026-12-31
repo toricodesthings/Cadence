@@ -71,7 +71,10 @@ describe("assistant task search: reads over one seeded account", () => {
     it("searches separate references separately; never changes AND to OR", async () => {
         expect(titles(await run({ query: "0.31.0 0.32.0" }))).toEqual([]);
         const results = await Promise.all(["0.31.0", "0.32.0"].map((query) => run({ query })));
-        expect(results.flatMap(titles).sort()).toEqual(["Implement 0.31.0", "Implement 0.32.0"]);
+        expect(results.flatMap(titles).sort((a, b) => a.localeCompare(b))).toEqual([
+            "Implement 0.31.0",
+            "Implement 0.32.0",
+        ]);
     });
 
     it.each(["0.33.0", "implementation 0.33.0", "groceries 0.31.0", "0,31.0", "%", "_", "\\", "!!!"])(
@@ -128,7 +131,10 @@ describe("assistant task search: cases that add tasks", () => {
         const first = await run({ query: "0.31.0", limit: 1 });
         expect(first).toMatchObject({ count: 1, more: true, nextOffset: 1 });
         const second = await run({ query: "0.31.0", limit: 1, offset: first.nextOffset });
-        expect([...titles(first), ...titles(second)].sort()).toEqual(["Implement 0.31.0", "Review 0.31.0"]);
+        expect([...titles(first), ...titles(second)].sort((a, b) => a.localeCompare(b))).toEqual([
+            "Implement 0.31.0",
+            "Review 0.31.0",
+        ]);
         expect(second.more).toBeUndefined();
     });
 

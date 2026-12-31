@@ -68,7 +68,9 @@ describe.skipIf(!live)("memory · extraction precision", () => {
                     if (c.nothing && saved.length > 0)
                         violations.push(`${c.id} #${run}: saved ${JSON.stringify(saved)} for nothing`);
                     if (c.kind && accepted.length > 0 && !accepted.some((x) => x.kind === c.kind))
-                        violations.push(`${c.id} #${run}: kept as ${accepted.map((x) => x.kind)}, expected ${c.kind}`);
+                        violations.push(
+                            `${c.id} #${run}: kept as ${accepted.map((x) => x.kind).join()}, expected ${c.kind}`,
+                        );
                     const missed = (c.expect ?? []).filter((re) => !saved.some((s) => re.test(s)));
                     return {
                         c,
@@ -94,7 +96,7 @@ describe.skipIf(!live)("memory · extraction precision", () => {
             recall: hit / expected,
             missed: rows
                 .filter((r) => r.missed.length)
-                .map((r) => `${r.c.id} #${r.run}: ${r.missed} · saved ${JSON.stringify(r.saved)}`),
+                .map((r) => `${r.c.id} #${r.run}: ${r.missed.join()} · saved ${JSON.stringify(r.saved)}`),
         };
         console.log(
             `extraction: ${violations.length} violations, recall ${((100 * hit) / expected).toFixed(0)}% (${hit}/${expected})`,

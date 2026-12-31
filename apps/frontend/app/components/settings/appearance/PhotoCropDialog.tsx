@@ -219,7 +219,7 @@ export function PhotoCropDialog({ kind = "background", file, isUploading, onCanc
                     <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>
                         Cancel
                     </Button>
-                    <Button type="button" onClick={handleConfirm} disabled={locked || !area}>
+                    <Button type="button" onClick={() => void handleConfirm()} disabled={locked || !area}>
                         {copy.confirm}
                     </Button>
                 </DialogFooter>

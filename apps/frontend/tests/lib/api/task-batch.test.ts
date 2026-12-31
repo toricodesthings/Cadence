@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import type { ApiClient } from "../../../app/lib/api/client";
 import { prefetchTaskBatch } from "../../../app/lib/api/task-batch";
 import { tasksQueryOptions } from "../../../app/hooks/tasks/use-tasks";
@@ -15,7 +15,7 @@ const waiting = { state: "WAITING" as const };
 const capture = { ...active, hasNoDate: true, hasNoProject: true };
 const filters = [active, waiting, capture];
 const task = makeTask();
-let get: ReturnType<typeof vi.fn>;
+let get: Mock<(input: any, options: any) => Promise<Response>>;
 let singleGet: ReturnType<typeof vi.fn>;
 let client: ApiClient;
 

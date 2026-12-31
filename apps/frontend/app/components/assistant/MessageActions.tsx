@@ -48,7 +48,7 @@ export function MessageActions({
                     : "opacity-0 translate-y-0.5 pointer-events-none group-hover/msg:pointer-events-auto group-hover/msg:translate-y-0 group-hover/msg:opacity-100 group-focus-within/msg:pointer-events-auto group-focus-within/msg:translate-y-0 group-focus-within/msg:opacity-100"
             } ${isUser ? "flex-row-reverse" : "flex-row"}`}
         >
-            <ActionButton label="Copy message" onClick={handleCopy}>
+            <ActionButton label="Copy message" onClick={() => void handleCopy()}>
                 <AnimatePresence mode="wait" initial={false}>
                     <m.span
                         key={copied ? "check" : "copy"}

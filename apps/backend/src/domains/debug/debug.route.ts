@@ -83,7 +83,7 @@ export const debugRoutes = new Hono<AppEnv>()
             });
         } catch (err: unknown) {
             const cause = err instanceof Error && err.cause ? err.cause : null;
-            const detail = cause instanceof Error ? cause.message : String(cause ?? "");
+            const detail = cause instanceof Error ? cause.message : cause && JSON.stringify(cause);
             throw new AppError(
                 500,
                 "SEED_FAILED",

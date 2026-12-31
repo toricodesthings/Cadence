@@ -107,9 +107,9 @@ describe("task notes", () => {
         it("lets exactly one of several same-revision writers win, without a 500", async () => {
             const taskId = await newTask();
             const first = await Promise.all(["x", "y", "z"].map((body) => patch(taskId, { body, expectedVersion: 0 })));
-            expect(first.map((r) => r.status).sort()).toEqual([200, 409, 409]);
+            expect(first.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409, 409]);
             const second = await Promise.all(["p", "q"].map((body) => patch(taskId, { body, expectedVersion: 1 })));
-            expect(second.map((r) => r.status).sort()).toEqual([200, 409]);
+            expect(second.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409]);
             expect((await notes("GET", `/tasks/${taskId}/note`)).body.data.version).toBe(2);
         });
 

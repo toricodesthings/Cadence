@@ -62,7 +62,8 @@ describe("batched open task reads", () => {
             { state: "ACTIVE", from: "2026-03-09", to: "2026-03-09" },
         ];
         const singles = [];
-        for (const query of queries) singles.push((await tasks("GET", `?${new URLSearchParams(query)}`)).body.data);
+        for (const query of queries)
+            singles.push((await tasks("GET", `?${new URLSearchParams(query).toString()}`)).body.data);
         const { status, body, response } = await tasks("GET", batchPath(queries));
         expect(status, JSON.stringify(body)).toBe(200);
         expect(unpack(body.data)).toEqual(singles);
@@ -81,7 +82,7 @@ describe("batched open task reads", () => {
         const db = getTestDb();
         const original = db.transaction.bind(db);
         const reads = vi.fn();
-        const transactions = vi.spyOn(db, "transaction").mockImplementation(async (callback: any) =>
+        const transactions = vi.spyOn(db, "transaction").mockImplementation((callback: any) =>
             original(async (tx: any) => {
                 const findMany = tx.query.tasks.findMany.bind(tx.query.tasks);
                 tx.query.tasks.findMany = (...args: any[]) => {

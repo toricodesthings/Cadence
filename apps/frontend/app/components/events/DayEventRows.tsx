@@ -18,7 +18,7 @@ export function DayEventRows({ events, className = "" }: { events: DayEvent[]; c
                 <li key={`${evt.id}-${evt.dateStr}`}>
                     <button
                         type="button"
-                        onClick={() => navigate(`/events?event=${evt.id}`)}
+                        onClick={() => void navigate(`/events?event=${evt.id}`)}
                         className="flex min-h-11 w-full items-center gap-2.5 rounded-2xl border border-accent-nav-schedule/15 bg-accent-nav-schedule/[0.07] px-3.5 text-left text-[13px] font-medium text-accent-nav-schedule transition-colors hover:bg-accent-nav-schedule/[0.12] pointer-fine:min-h-9"
                     >
                         <span aria-hidden="true">{evt.emoji ?? "🎉"}</span>

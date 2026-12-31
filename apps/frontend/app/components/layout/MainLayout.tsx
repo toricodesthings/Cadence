@@ -321,7 +321,7 @@ function authGate({
                             Retry
                         </button>
                         <button
-                            onClick={() => navigate("/auth/sign-in", { replace: true })}
+                            onClick={() => void navigate("/auth/sign-in", { replace: true })}
                             className="rounded-xl border border-twilight-border px-4 py-2 text-sm text-twilight-text-soft"
                         >
                             Sign in
@@ -425,7 +425,7 @@ function updateButton(version: string, navigate: ReturnType<typeof useNavigate>)
     return (
         <button
             type="button"
-            onClick={() => navigate("?settings=about")}
+            onClick={() => void navigate("?settings=about")}
             className="hidden h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border surface-control-accent border-accent-primary/25 px-3 text-[13px] font-medium text-accent-primary transition-colors lg:flex"
         >
             <Download size={14} aria-hidden="true" />

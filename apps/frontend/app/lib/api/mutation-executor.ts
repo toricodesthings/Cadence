@@ -299,31 +299,32 @@ export function startWalSync(queryClient: QueryClient): () => void {
         });
         if (stopped) return;
         if (outcome === "offline") {
-            timer = window.setTimeout(run, BACKOFF_MS[Math.min(attempt++, BACKOFF_MS.length - 1)]);
+            timer = window.setTimeout(retry, BACKOFF_MS[Math.min(attempt++, BACKOFF_MS.length - 1)]);
         } else {
             attempt = 0;
         }
     };
+    const retry = () => void run();
     const onVisible = () => document.visibilityState === "visible" && void run();
     const onWorkerMessage = (event: MessageEvent) => event.data?.type === "cadence-wal-replay" && void run();
 
     void run();
-    window.addEventListener("online", run);
+    window.addEventListener("online", retry);
     document.addEventListener("visibilitychange", onVisible);
     navigator.serviceWorker?.addEventListener("message", onWorkerMessage);
-    replayTrigger = run;
+    replayTrigger = retry;
     return () => {
         stopped = true;
         window.clearTimeout(timer);
-        window.removeEventListener("online", run);
+        window.removeEventListener("online", retry);
         document.removeEventListener("visibilitychange", onVisible);
         navigator.serviceWorker?.removeEventListener("message", onWorkerMessage);
-        if (replayTrigger === run) replayTrigger = null;
+        if (replayTrigger === retry) replayTrigger = null;
     };
 }
 
-let replayTrigger: (() => Promise<void>) | null = null;
+let replayTrigger: (() => void) | null = null;
 
 export function requestReplay(): void {
-    void replayTrigger?.();
+    replayTrigger?.();
 }

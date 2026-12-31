@@ -360,7 +360,7 @@ export default function Upcoming() {
         resolveHabit({ habitId: item.habitId, targetDate: item.habitTargetDate, status: "COMPLETED" });
     };
 
-    const openHabits = () => navigate("/routines");
+    const openHabits = () => void navigate("/routines");
 
     const renderUpcomingBucket = (
         title: string,
