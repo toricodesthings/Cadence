@@ -6,6 +6,23 @@ export const StandInContext = createContext(false);
 type Opener = RefObject<{ element: HTMLElement | null; handedOver: boolean }>;
 let standIn: { opener: Opener; since: number } | null = null;
 
+// iOS Safari never focuses a tapped button, so the control just pressed stands in for focus.
+let pressed: { element: HTMLElement; at: number } | null = null;
+document.addEventListener(
+    "pointerdown",
+    (event) => {
+        const element = event.target instanceof Element ? event.target.closest("button, a[href], [role=button]") : null;
+        pressed = element instanceof HTMLElement ? { element, at: performance.now() } : null;
+    },
+    true,
+);
+
+function currentOpener(): HTMLElement | null {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body) return active;
+    return pressed && performance.now() - pressed.at < 1000 ? pressed.element : null;
+}
+
 function resumeOpening(since: number) {
     const panel = [...document.querySelectorAll("[role=dialog]")].at(-1);
     for (const element of [panel, panel?.previousElementSibling])
@@ -16,7 +33,7 @@ function CaptureOpener({ into }: { into: Opener }) {
     const isStandIn = useContext(StandInContext);
     // During render: a field's `autoFocus` takes focus at commit, and Radix then skips `onOpenAutoFocus`.
     useState(() => {
-        into.current = { element: document.activeElement as HTMLElement | null, handedOver: false };
+        into.current = { element: currentOpener(), handedOver: false };
     });
     useLayoutEffect(() => {
         if (standIn) {
