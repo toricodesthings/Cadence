@@ -39,7 +39,7 @@ function ArchiveButton({
             <button
                 type="button"
                 onClick={() => onArchive(!archived)}
-                className="ml-1.5 flex h-7 w-7 min-w-7 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-opacity hover:bg-twilight-surface-hover hover:text-twilight-text group-hover:opacity-100 focus-visible:opacity-100 touch-reveal cursor-pointer"
+                className="ml-1.5 flex h-7 w-7 min-w-7 pointer-coarse:hidden items-center justify-center rounded-lg text-twilight-text-muted opacity-0 transition-opacity hover:bg-twilight-surface-hover hover:text-twilight-text group-hover:opacity-100 focus-visible:opacity-100 cursor-pointer"
                 aria-label={`${archived ? "Unarchive" : "Archive"} “${title}”`}
             >
                 {archived ? <ArchiveRestore size={15} /> : <Archive size={15} />}
@@ -50,12 +50,16 @@ function ArchiveButton({
 
 function ConversationMenu({
     learn,
+    archived,
     onRename,
+    onArchive,
     onToggleLearn,
     onDelete,
 }: {
     learn: ConversationListItem["learn"];
+    archived: ConversationListItem["archived"];
     onRename: () => void;
+    onArchive: (archived: boolean) => void;
     onToggleLearn?: (learn: boolean) => void;
     onDelete: () => void;
 }) {
@@ -76,6 +80,10 @@ function ConversationMenu({
                 <DropdownMenu.Item onSelect={onRename} className="text-[14px]">
                     <Pencil size={14} />
                     Rename
+                </DropdownMenu.Item>
+                <DropdownMenu.Item onSelect={() => onArchive(!archived)} className="text-[14px]">
+                    {archived ? <ArchiveRestore size={14} /> : <Archive size={14} />}
+                    {archived ? "Unarchive" : "Archive"}
                 </DropdownMenu.Item>
                 {onToggleLearn ? (
                     <DropdownMenu.Item onSelect={() => onToggleLearn(!learn)} className="text-[14px]">
@@ -222,7 +230,9 @@ export function ConversationListItem({
 
             <ConversationMenu
                 learn={conversation.learn}
+                archived={conversation.archived}
                 onRename={() => setEditing(true)}
+                onArchive={onArchive}
                 onToggleLearn={onToggleLearn}
                 onDelete={onDelete}
             />
