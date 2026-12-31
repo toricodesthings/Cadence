@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 - On phones, rapid swipes no longer leave the Workspace panel stuck with the screen frozen.
 - The Workspace panel keeps your finger's speed when you let go, and opens with a quick, soft curve.
+- The tab bar highlight now glides to the page you switch to.
 
 ## [3.2.9] - 2026-12-31
 

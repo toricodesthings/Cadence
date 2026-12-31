@@ -108,8 +108,11 @@ export function useLensScrub({
         if (!track) return;
         const scroller = track.parentElement;
         const observer = new ResizeObserver(() => {
-            measure();
-            if (!press.current) glideTo(activeIndex, true);
+            const before = spans.current.items[activeIndex];
+            const after = measure().items[activeIndex];
+            // It reports once on observe too: snapping then would cut the glide off.
+            const moved = before?.left !== after?.left || before?.width !== after?.width;
+            if (moved && !press.current) glideTo(activeIndex, true);
             setOverflowing(
                 Boolean(
                     scroller &&
