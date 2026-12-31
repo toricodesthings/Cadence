@@ -267,7 +267,7 @@ function PhoneYear({
     onSelectMonth: (month: number, year: number) => void;
     onYearChange?: (year: number) => void;
 }) {
-    const { scrollRef, focusRef, range, handleScroll } = useEndlessYears(year, onYearChange);
+    const { scrollRef, focusRef, anchor, seen, step, handleScroll } = useEndlessYears(year, onYearChange);
     const { y: todayYear } = parseYMD(today);
 
     return (
@@ -276,27 +276,31 @@ function PhoneYear({
             onScroll={handleScroll}
             className="touch-scroll-y h-full px-3 pb-(--orb-clearance) [overflow-anchor:none]"
         >
-            {Array.from({ length: range.to - range.from + 1 }, (_, i) => range.from + i).map((y) => (
-                <section key={y} data-year={y} aria-label={String(y)} className="pt-3">
-                    <h2
-                        className={`mb-3 border-b border-twilight-border/40 pb-2 font-display text-2xl font-semibold ${y === todayYear ? "text-accent-primary" : "text-twilight-text"}`}
-                    >
-                        {y}
-                    </h2>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-                        {Array.from({ length: 12 }, (_, month) => (
-                            <PhoneMonth
-                                key={month}
-                                ref={y === year && month === focusMonth ? focusRef : undefined}
-                                year={y}
-                                month={month}
-                                today={today}
-                                taskDateCounts={taskDateCounts}
-                                onSelectMonth={onSelectMonth}
-                                weekStartsOn={weekStartsOn}
-                            />
-                        ))}
-                    </div>
+            {Array.from({ length: YEAR_REACH * 2 + 1 }, (_, i) => anchor - YEAR_REACH + i).map((y) => (
+                <section key={y} data-year={y} aria-label={String(y)} style={{ height: step || undefined }}>
+                    {Math.abs(y - seen) <= 1 && (
+                        <div data-filled className="pt-3">
+                            <h2
+                                className={`mb-3 border-b border-twilight-border/40 pb-2 font-display text-2xl font-semibold ${y === todayYear ? "text-accent-primary" : "text-twilight-text"}`}
+                            >
+                                {y}
+                            </h2>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+                                {Array.from({ length: 12 }, (_, month) => (
+                                    <PhoneMonth
+                                        key={month}
+                                        ref={y === anchor && month === focusMonth ? focusRef : undefined}
+                                        year={y}
+                                        month={month}
+                                        today={today}
+                                        taskDateCounts={taskDateCounts}
+                                        onSelectMonth={onSelectMonth}
+                                        weekStartsOn={weekStartsOn}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </section>
             ))}
         </div>
@@ -323,10 +327,9 @@ function PhoneMonth({
     const { y: todayYear, m: todayMonth } = parseYMD(today);
     const todayStr = today;
     const isCurrent = todayYear === year && todayMonth === month;
-    const cells = [
-        ...Array.from({ length: getFirstDayOfWeek(year, month, weekStartsOn) }, () => 0),
-        ...Array.from({ length: getDaysInMonth(year, month) }, (_, i) => i + 1),
-    ];
+    const offset = getFirstDayOfWeek(year, month, weekStartsOn);
+    const days = getDaysInMonth(year, month);
+    const cells = Array.from({ length: 42 }, (_, i) => (i >= offset && i < offset + days ? i - offset + 1 : 0));
     return (
         <button
             ref={ref}
@@ -344,7 +347,7 @@ function PhoneMonth({
             {/* Cells keep the month view's 52:50 shape and digit height, so the zoom lands digit on digit. */}
             <span data-zoom-month={`${year}-${month}`} className="grid grid-cols-7" aria-hidden="true">
                 {cells.map((day, i) => {
-                    if (!day) return <span key={i} />;
+                    if (!day) return <span key={i} className="aspect-[52/50]" />;
                     const dayStr = isoDay(year, month, day);
                     const count = taskDateCounts.get(dayStr) ?? 0;
                     const isToday = dayStr === todayStr;
@@ -374,49 +377,45 @@ function PhoneMonth({
     );
 }
 
-// A year is added before either end is reached, so the scroll never stops.
+// shortcut: a century either side of the year opened on, widen it if anyone reaches an end.
+const YEAR_REACH = 100;
+
+// Every year keeps its place and only those near the view are drawn. Nothing moves `scrollTop` while it
+// scrolls: iOS momentum overrides such a write, which once ran the years back to the 1900s.
 function useEndlessYears(year: number, onYearChange?: (year: number) => void) {
     const scrollRef = useRef<HTMLDivElement | null>(null);
     const focusRef = useRef<HTMLButtonElement | null>(null);
-    const prepended = useRef<number | null>(null);
-    const [range, setRange] = useState(() => ({ from: year - 1, to: year + 1 }));
+    const [anchor] = useState(year);
+    const [seen, setSeen] = useState(year);
+    const [step, setStep] = useState(0);
+
+    const measure = () => scrollRef.current?.querySelector<HTMLElement>("[data-filled]")?.offsetHeight ?? 0;
 
     // Before paint, so the zoom measures the month where it will rest.
     useLayoutEffect(() => {
-        const box = scrollRef.current;
-        const tile = focusRef.current;
-        if (!box || !tile) return;
-        const offset = tile.getBoundingClientRect().top - box.getBoundingClientRect().top;
-        box.scrollTop += offset - (box.clientHeight - tile.offsetHeight) / 2;
+        setStep(measure());
     }, []);
 
-    // Safari has no scroll anchoring: hold the view still when a year lands above it.
+    const placed = useRef(false);
     useLayoutEffect(() => {
         const box = scrollRef.current;
-        if (box && prepended.current !== null) box.scrollTop += box.scrollHeight - prepended.current;
-        prepended.current = null;
-    }, [range.from]);
+        const tile = focusRef.current;
+        if (!box || !tile || !step || placed.current) return;
+        placed.current = true;
+        const offset = tile.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        box.scrollTop += offset - (box.clientHeight - tile.offsetHeight) / 2;
+    }, [step]);
 
     const handleScroll = () => {
         const box = scrollRef.current;
-        if (!box) return;
-        if (box.scrollTop < box.clientHeight && prepended.current === null) {
-            prepended.current = box.scrollHeight;
-            setRange((r) => ({ ...r, from: r.from - 1 }));
-        }
-        if (box.scrollHeight - box.scrollTop < box.clientHeight * 2) {
-            setRange((r) => ({
-                ...r,
-                to: Math.min(r.to + 1, Number(box.lastElementChild?.getAttribute("data-year")) + 1),
-            }));
-        }
-        const line = box.getBoundingClientRect().top + box.clientHeight / 3;
-        const passed = [...box.querySelectorAll<HTMLElement>("[data-year]")].filter(
-            (section) => section.getBoundingClientRect().top <= line,
-        );
-        const visible = Number(passed.at(-1)?.dataset.year);
-        if (visible && visible !== year) onYearChange?.(visible);
+        const height = measure() || step;
+        if (!box || !height) return;
+        if (height !== step) setStep(height);
+        const visible = anchor - YEAR_REACH + Math.floor((box.scrollTop + box.clientHeight / 3) / height);
+        if (visible === seen) return;
+        setSeen(visible);
+        onYearChange?.(visible);
     };
 
-    return { scrollRef, focusRef, range, handleScroll };
+    return { scrollRef, focusRef, anchor, seen, step, handleScroll };
 }
