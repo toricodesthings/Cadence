@@ -1900,7 +1900,7 @@ body:has(.layer-system-dialog, .layer-route-backdrop, .layer-room-sheet-backdrop
     position: relative;
     border-radius: 9999px;
     background: radial-gradient(
-        circle closest-side,
+        ellipse closest-side,
         color-mix(in oklab, var(--sky) var(--sky-glow-core), transparent),
         color-mix(in oklab, var(--sky) var(--sky-glow-mid), transparent) 62%,
         transparent

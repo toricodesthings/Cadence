@@ -149,13 +149,17 @@ export function CaptureWindow({ variant }: { variant: "band" | "empty" | "clear"
         <div
             data-period={period}
             style={skyStyle}
-            className={`capture-sky-tone capture-sky flex shrink-0 flex-col items-center justify-center ${empty ? "size-24" : "size-16"}`}
+            className={`capture-sky-tone capture-sky flex shrink-0 items-center justify-center ${empty ? "size-24 flex-col" : "px-3 py-1"}`}
             aria-hidden={!weather}
         >
             {weather ? (
-                <span className="flex flex-col items-center animate-in fade-in duration-500 motion-reduce:animate-none">
-                    <weather.icon size={empty ? 26 : 20} strokeWidth={1.6} aria-hidden="true" />
-                    <span className="mt-0.5 text-[13px] font-medium tabular-nums text-twilight-text">
+                <span
+                    className={`flex items-center animate-in fade-in duration-500 motion-reduce:animate-none ${empty ? "flex-col" : "gap-1.5"}`}
+                >
+                    <weather.icon size={empty ? 26 : 22} strokeWidth={empty ? 1.6 : 1.75} aria-hidden="true" />
+                    <span
+                        className={`tabular-nums text-twilight-text ${empty ? "mt-0.5 text-[13px] font-medium" : "font-display text-[22px] font-semibold leading-tight tracking-tight"}`}
+                    >
                         {weather.temp}°
                     </span>
                     <span className="sr-only">{weather.condition}</span>
