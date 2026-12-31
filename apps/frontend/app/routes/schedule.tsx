@@ -45,6 +45,11 @@ function scheduleDetail(
     );
 }
 
+// The phone year scrolls vertically, so nothing drags it sideways.
+function canSwipePeriod(shell: ReturnType<typeof useShellMode>, viewMode: string) {
+    return shell.isCompact && !(shell.isPhone && viewMode === "year");
+}
+
 export default function Schedule() {
     const shell = useShellMode();
     const navigation = useScheduleNavigation(shell);
@@ -60,7 +65,7 @@ export default function Schedule() {
     const creation = useScheduleCreation(navigation.currentDate);
     useScheduleShortcuts(navigation, creation, selection);
     const swipe = usePeriodSwipe({
-        enabled: shell.isCompact && !drag.activeDragTask,
+        enabled: canSwipePeriod(shell, navigation.viewMode) && !drag.activeDragTask,
         onCommit: navigation.handleNavigate,
     });
 
@@ -102,12 +107,17 @@ export default function Schedule() {
                     show={shell.isPhone && navigation.isOffToday}
                     reducedMotion={Boolean(swipe.reducedMotion)}
                     onToday={() => {
-                        if (navigation.viewMode === "year") navigation.handleViewMode("month");
-                        navigation.handleToday();
+                        if (navigation.viewMode !== "year") return navigation.handleToday();
+                        // Zoom into today's month; handleToday would turn this into a slide.
+                        navigation.setCurrentDate(navigation.todayIso);
+                        navigation.handleViewMode("month");
                     }}
                 />
                 {shell.isCompact ? (
-                    <div className="layer-floating-bar pointer-events-none mobile-floating-action fixed bottom-5 right-4 flex flex-col items-end sm:right-5">
+                    <div
+                        data-zoom-above="add"
+                        className="layer-floating-bar pointer-events-none mobile-floating-action fixed bottom-5 right-4 flex flex-col items-end sm:right-5"
+                    >
                         <Tip label="Add to schedule" side="left">
                             <button
                                 type="button"

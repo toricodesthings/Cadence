@@ -61,6 +61,12 @@ describe("schedule navigation", () => {
         act(() => result.current.shiftStripWeek(1));
         expect(result.current.currentDate).toBe("2026-11-08");
     });
+    it("opens a month as a zoom in, never with the slide the last year swipe left behind", () => {
+        const { result } = setup(phone, "/schedule?view=year");
+        act(() => result.current.handleNavigate(1));
+        act(() => result.current.handleYearSelectMonth(2));
+        expect([result.current.zoom, result.current.direction]).toEqual([1, 0]);
+    });
     it("opens a month in the viewed year and returns to today through the same navigation state", () => {
         const { result } = setup(desktop, "/schedule?view=year&date=2027-04-15");
         act(() => result.current.handleYearSelectMonth(6));

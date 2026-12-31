@@ -85,6 +85,7 @@ export function PeriodTodayPill({
             {show ? (
                 <m.div
                     key="back-to-today"
+                    data-zoom-above="today"
                     initial={hidden}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={hidden}

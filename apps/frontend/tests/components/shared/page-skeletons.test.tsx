@@ -84,7 +84,7 @@ describe("main page layout skeletons", () => {
         rerender(<ScheduleDaySkeleton phone />);
         expect(screen.getByRole("status", { name: "Loading day schedule" })).toBeTruthy();
 
-        rerender(<ScheduleYearSkeleton compact={false} />);
+        rerender(<ScheduleYearSkeleton />);
         expect(screen.getByRole("status", { name: "Loading year schedule" })).toBeTruthy();
     });
 

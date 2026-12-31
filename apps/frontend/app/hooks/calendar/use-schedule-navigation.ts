@@ -81,14 +81,6 @@ export function useScheduleNavigation({ isPhone, isDesktop }: { isPhone: boolean
         setCurrentDate(todayStr);
     }, [currentDate]);
 
-    const handleSelectDate = useCallback(
-        (day: LocalDate) => {
-            setCurrentDate(day);
-            setViewMode("day");
-        },
-        [setViewMode],
-    );
-
     const handleViewMode = useCallback(
         (mode: CalendarViewMode) => {
             const depth: Record<CalendarViewMode, number> = { day: 0, week: 1, month: 2, year: 3 };
@@ -108,11 +100,11 @@ export function useScheduleNavigation({ isPhone, isDesktop }: { isPhone: boolean
     );
 
     const handleYearSelectMonth = useCallback(
-        (m: number) => {
-            setCurrentDate(isoMonthStart(parseYMD(currentDate).y, m));
-            setViewMode("month");
+        (m: number, y = parseYMD(currentDate).y) => {
+            setCurrentDate(isoMonthStart(y, m));
+            handleViewMode("month");
         },
-        [currentDate, setViewMode],
+        [currentDate, handleViewMode],
     );
 
     const viewed = parseYMD(currentDate);
@@ -127,13 +119,6 @@ export function useScheduleNavigation({ isPhone, isDesktop }: { isPhone: boolean
         setDirection(delta);
         setCurrentDate((prev) => addDays(prev, delta * 7));
     };
-    const selectViewShortcut = useCallback(
-        (mode: CalendarViewMode) => {
-            setDirection(0);
-            setViewMode(mode);
-        },
-        [setViewMode],
-    );
     return {
         currentDate,
         setCurrentDate,
@@ -147,13 +132,13 @@ export function useScheduleNavigation({ isPhone, isDesktop }: { isPhone: boolean
         month: viewed.m,
         handleNavigate,
         handleToday,
-        handleSelectDate,
+        handleSelectDate: openDay,
         handleViewMode,
         openDay,
         handleYearSelectMonth,
         selectStripDay,
         shiftStripWeek,
-        selectViewShortcut,
+        selectViewShortcut: handleViewMode,
     };
 }
 export type ScheduleNavigation = ReturnType<typeof useScheduleNavigation>;

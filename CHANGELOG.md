@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 
+- On phones, the calendar now zooms between year and month from the month you tapped, with no stray slides.
+- On phones, the year view now scrolls up and down through the years, like Apple’s Calendar.
 - On phones, swiping right on Capture opens Workspace instead of going back.
 - On phones, Workspace is now a side panel with search and the add composer at the bottom; drag left to close.
 - Icons in the round buttons are bigger on touch screens.

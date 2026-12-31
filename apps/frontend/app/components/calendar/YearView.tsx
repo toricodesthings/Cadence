@@ -1,6 +1,6 @@
 import { countOn } from "./CalendarGrid";
 import { getDaysInMonth, getFirstDayOfWeek, isoDay } from "@cadence/domain/time";
-import { useEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
 import type { Task } from "@cadence/contracts/task";
 import type { LocalDate } from "@cadence/domain/time";
 import { MONTH_NAMES, getDateFormatConfig, weekdayLabels } from "../../lib/utils/date-format";
@@ -181,9 +181,11 @@ export interface YearViewProps {
     birthdayDate?: LocalDate | null;
     personalEventDateSet?: Set<LocalDate>;
     personalEventsByDay?: ReadonlyMap<LocalDate, readonly unknown[]>;
-    onSelectMonth: (month: number) => void;
+    onSelectMonth: (month: number, year?: number) => void;
     onSelectDay: (day: LocalDate) => void;
+    onYearChange?: (year: number) => void;
     compact?: boolean;
+    focusMonth?: number;
 }
 
 export function YearView({
@@ -195,7 +197,9 @@ export function YearView({
     personalEventsByDay,
     onSelectMonth,
     onSelectDay,
+    onYearChange,
     compact = false,
+    focusMonth = 0,
     weekStartsOn = getDateFormatConfig().weekStartsOn,
 }: YearViewProps) {
     const today = useToday();
@@ -214,7 +218,9 @@ export function YearView({
                 year={year}
                 taskDateCounts={taskDateCounts}
                 today={today}
+                focusMonth={focusMonth}
                 onSelectMonth={onSelectMonth}
+                onYearChange={onYearChange}
                 weekStartsOn={weekStartsOn}
             />
         );
@@ -248,78 +254,169 @@ function PhoneYear({
     year,
     taskDateCounts,
     today,
+    focusMonth,
     onSelectMonth,
+    onYearChange,
     weekStartsOn,
 }: {
+    focusMonth: number;
     weekStartsOn: 0 | 1 | 6;
     year: number;
     taskDateCounts: Map<LocalDate, number>;
     today: LocalDate;
-    onSelectMonth: (month: number) => void;
+    onSelectMonth: (month: number, year: number) => void;
+    onYearChange?: (year: number) => void;
 }) {
-    const todayStr = today;
-    const { y: todayYear, m: todayMonth } = parseYMD(today);
-    const currentRef = useRef<HTMLButtonElement | null>(null);
-
-    useEffect(() => {
-        currentRef.current?.scrollIntoView({ block: "center" });
-    }, [year]);
+    const { scrollRef, focusRef, range, handleScroll } = useEndlessYears(year, onYearChange);
+    const { y: todayYear } = parseYMD(today);
 
     return (
-        <div className="touch-scroll-y h-full px-3 pb-(--orb-clearance) pt-2">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-                {Array.from({ length: 12 }, (_, month) => {
-                    const isCurrent = todayYear === year && todayMonth === month;
-                    const cells = [
-                        ...Array.from({ length: getFirstDayOfWeek(year, month, weekStartsOn) }, () => 0),
-                        ...Array.from({ length: getDaysInMonth(year, month) }, (_, i) => i + 1),
-                    ];
-                    return (
-                        <button
-                            key={month}
-                            ref={isCurrent ? currentRef : undefined}
-                            type="button"
-                            onClick={() => onSelectMonth(month)}
-                            aria-label={`${MONTH_NAMES[month]} ${year}`}
-                            data-lift
-                            className="surface-card flex cursor-pointer flex-col rounded-2xl p-2 text-left transition-colors"
-                        >
-                            <span
-                                className={`mb-1.5 block font-display text-[15px] font-semibold ${isCurrent ? "text-accent-primary" : "text-twilight-text"}`}
-                            >
-                                {MONTHS[month]}
-                            </span>
-                            <span className="grid grid-cols-7 gap-y-0.5" aria-hidden="true">
-                                {cells.map((day, i) => {
-                                    if (!day) return <span key={i} />;
-                                    const dayStr = isoDay(year, month, day);
-                                    const count = taskDateCounts.get(dayStr) ?? 0;
-                                    const isToday = dayStr === todayStr;
-                                    return (
-                                        <span
-                                            key={i}
-                                            className={`flex aspect-square items-center justify-center rounded-full text-[10.5px] tabular-nums ${
-                                                isToday
-                                                    ? "bg-accent-primary font-bold text-twilight-void"
-                                                    : "text-twilight-text-soft"
-                                            }`}
-                                            style={
-                                                count > 0 && !isToday
-                                                    ? {
-                                                          backgroundColor: `color-mix(in srgb, var(--accent-primary) ${Math.min(45, 12 + count * 8)}%, transparent)`,
-                                                      }
-                                                    : undefined
-                                            }
-                                        >
-                                            {day}
-                                        </span>
-                                    );
-                                })}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
+        <div
+            ref={scrollRef}
+            onScroll={handleScroll}
+            className="touch-scroll-y h-full px-3 pb-(--orb-clearance) [overflow-anchor:none]"
+        >
+            {Array.from({ length: range.to - range.from + 1 }, (_, i) => range.from + i).map((y) => (
+                <section key={y} data-year={y} aria-label={String(y)} className="pt-3">
+                    <h2
+                        className={`mb-3 border-b border-twilight-border/40 pb-2 font-display text-2xl font-semibold ${y === todayYear ? "text-accent-primary" : "text-twilight-text"}`}
+                    >
+                        {y}
+                    </h2>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-5">
+                        {Array.from({ length: 12 }, (_, month) => (
+                            <PhoneMonth
+                                key={month}
+                                ref={y === year && month === focusMonth ? focusRef : undefined}
+                                year={y}
+                                month={month}
+                                today={today}
+                                taskDateCounts={taskDateCounts}
+                                onSelectMonth={onSelectMonth}
+                                weekStartsOn={weekStartsOn}
+                            />
+                        ))}
+                    </div>
+                </section>
+            ))}
         </div>
     );
+}
+
+function PhoneMonth({
+    ref,
+    year,
+    month,
+    today,
+    taskDateCounts,
+    onSelectMonth,
+    weekStartsOn,
+}: {
+    ref?: Ref<HTMLButtonElement>;
+    year: number;
+    month: number;
+    today: LocalDate;
+    taskDateCounts: Map<LocalDate, number>;
+    onSelectMonth: (month: number, year: number) => void;
+    weekStartsOn: 0 | 1 | 6;
+}) {
+    const { y: todayYear, m: todayMonth } = parseYMD(today);
+    const todayStr = today;
+    const isCurrent = todayYear === year && todayMonth === month;
+    const cells = [
+        ...Array.from({ length: getFirstDayOfWeek(year, month, weekStartsOn) }, () => 0),
+        ...Array.from({ length: getDaysInMonth(year, month) }, (_, i) => i + 1),
+    ];
+    return (
+        <button
+            ref={ref}
+            type="button"
+            onClick={() => onSelectMonth(month, year)}
+            aria-label={`${MONTH_NAMES[month]} ${year}`}
+            data-lift
+            className="surface-card flex cursor-pointer flex-col rounded-2xl p-2 text-left transition-colors"
+        >
+            <span
+                className={`mb-1.5 block font-display text-[15px] font-semibold ${isCurrent ? "text-accent-primary" : "text-twilight-text"}`}
+            >
+                {MONTHS[month]}
+            </span>
+            {/* Cells keep the month view's 52:50 shape and digit height, so the zoom lands digit on digit. */}
+            <span data-zoom-month={`${year}-${month}`} className="grid grid-cols-7" aria-hidden="true">
+                {cells.map((day, i) => {
+                    if (!day) return <span key={i} />;
+                    const dayStr = isoDay(year, month, day);
+                    const count = taskDateCounts.get(dayStr) ?? 0;
+                    const isToday = dayStr === todayStr;
+                    return (
+                        <span key={i} className="flex aspect-[52/50] items-start justify-center">
+                            <span
+                                className={`flex size-4 items-center justify-center rounded-full text-[10.5px] leading-none tabular-nums ${
+                                    isToday
+                                        ? "bg-accent-primary font-bold text-twilight-void"
+                                        : "text-twilight-text-soft"
+                                }`}
+                                style={
+                                    count > 0 && !isToday
+                                        ? {
+                                              backgroundColor: `color-mix(in srgb, var(--accent-primary) ${Math.min(45, 12 + count * 8)}%, transparent)`,
+                                          }
+                                        : undefined
+                                }
+                            >
+                                {day}
+                            </span>
+                        </span>
+                    );
+                })}
+            </span>
+        </button>
+    );
+}
+
+// A year is added before either end is reached, so the scroll never stops.
+function useEndlessYears(year: number, onYearChange?: (year: number) => void) {
+    const scrollRef = useRef<HTMLDivElement | null>(null);
+    const focusRef = useRef<HTMLButtonElement | null>(null);
+    const prepended = useRef<number | null>(null);
+    const [range, setRange] = useState(() => ({ from: year - 1, to: year + 1 }));
+
+    // Before paint, so the zoom measures the month where it will rest.
+    useLayoutEffect(() => {
+        const box = scrollRef.current;
+        const tile = focusRef.current;
+        if (!box || !tile) return;
+        const offset = tile.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        box.scrollTop += offset - (box.clientHeight - tile.offsetHeight) / 2;
+    }, []);
+
+    // Safari has no scroll anchoring: hold the view still when a year lands above it.
+    useLayoutEffect(() => {
+        const box = scrollRef.current;
+        if (box && prepended.current !== null) box.scrollTop += box.scrollHeight - prepended.current;
+        prepended.current = null;
+    }, [range.from]);
+
+    const handleScroll = () => {
+        const box = scrollRef.current;
+        if (!box) return;
+        if (box.scrollTop < box.clientHeight && prepended.current === null) {
+            prepended.current = box.scrollHeight;
+            setRange((r) => ({ ...r, from: r.from - 1 }));
+        }
+        if (box.scrollHeight - box.scrollTop < box.clientHeight * 2) {
+            setRange((r) => ({
+                ...r,
+                to: Math.min(r.to + 1, Number(box.lastElementChild?.getAttribute("data-year")) + 1),
+            }));
+        }
+        const line = box.getBoundingClientRect().top + box.clientHeight / 3;
+        const passed = [...box.querySelectorAll<HTMLElement>("[data-year]")].filter(
+            (section) => section.getBoundingClientRect().top <= line,
+        );
+        const visible = Number(passed.at(-1)?.dataset.year);
+        if (visible && visible !== year) onYearChange?.(visible);
+    };
+
+    return { scrollRef, focusRef, range, handleScroll };
 }

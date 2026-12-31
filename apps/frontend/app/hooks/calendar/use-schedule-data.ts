@@ -28,6 +28,12 @@ function scheduleSettings(settings: ReturnType<typeof useSettings>["data"]) {
     };
 }
 
+// The phone year shows its neighbours while scrolling, so their days are fetched too.
+function taskRange(range: { start: LocalDate; end: LocalDate }, phoneYear: boolean, year: number) {
+    if (!phoneYear) return { range: { from: range.start, to: range.end } };
+    return { range: { from: isoDay(year - 1, 0, 1), to: isoDay(year + 1, 11, 31) }, keepPrevious: true };
+}
+
 export function useScheduleData({
     currentDate,
     viewMode,
@@ -48,7 +54,7 @@ export function useScheduleData({
     const queryRange = isPhoneDay ? ranges.week : periodRange;
     const { data: tasks = EMPTY_TASKS, isLoading: tasksLoading } = useTasks({
         state: "ACTIVE",
-        range: { from: queryRange.start, to: queryRange.end },
+        ...taskRange(queryRange, isPhone && viewMode === "year", year),
     });
     const weekDates = useMemo(() => getWeekDays(currentDate, weekStartsOn), [currentDate, weekStartsOn]);
     const holidayOverlay = useHolidayOverlay({ ...queryRange, viewMode });

@@ -1,8 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { CalendarChipActionsContext, type CalendarChipActions } from "./CalendarItem";
 import { AnimatePresence, m } from "framer-motion";
 import { slideVariants, type SlideCustom, SPRINGS } from "../../lib/constants/motion";
-import { daysBetween } from "@cadence/domain/time";
+import { daysBetween, isoMonthStart } from "@cadence/domain/time";
 import { CalendarGrid } from "./CalendarGrid";
 import { WeekView } from "./WeekView";
 import { DayView } from "./DayView";
@@ -21,6 +21,7 @@ import { DayAgenda } from "./phone/DayAgenda";
 import { MonthFold } from "./phone/MonthFold";
 import { MONTH_NAMES } from "../../lib/utils/date-format";
 import { dayHeading, parseYMD } from "../../lib/utils/calendar/calendar-math";
+import { monthZoom } from "../../lib/utils/calendar/month-zoom";
 import { dayLoad, taskDays } from "../../lib/utils/calendar/schedule-day";
 import { loadWord } from "../../lib/utils/task/day-load";
 import { useLoadShare } from "../../hooks/sharing/use-load-share";
@@ -75,7 +76,35 @@ function usePhoneHeader(navigation: ScheduleNavigation, phoneGroups: ScheduleDat
     }, [currentDate, handleViewMode, month, phoneGroups, shareOf, todayIso, todayYear, viewMode, year]);
 }
 
-function viewKeyOf({ viewMode, year, month, currentDate }: ScheduleNavigation, weekDates: string[]) {
+function useMonthZoom(navigation: ScheduleNavigation, enabled: boolean) {
+    const [cut, setCut] = useState(0);
+    const zoom = (month: string, change: () => void) => {
+        const started =
+            enabled &&
+            monthZoom(month, () => {
+                setCut((n) => n + 1);
+                change();
+            });
+        if (!started) change();
+    };
+    return {
+        cut,
+        navigation: {
+            ...navigation,
+            handleYearSelectMonth: (month: number, year = navigation.year) =>
+                zoom(`${year}-${month}`, () => navigation.handleYearSelectMonth(month, year)),
+            handleViewMode: (mode: ScheduleNavigation["viewMode"]) => {
+                const toYear = navigation.viewMode === "month" && mode === "year";
+                if (toYear) zoom(`${navigation.year}-${navigation.month}`, () => navigation.handleViewMode(mode));
+                else navigation.handleViewMode(mode);
+            },
+        },
+    };
+}
+
+function viewKeyOf({ viewMode, year, month, currentDate }: ScheduleNavigation, weekDates: string[], phone: boolean) {
+    // The phone year scrolls through years itself; a new key would remount it mid-scroll.
+    if (viewMode === "year" && phone) return "year";
     if (viewMode === "month") return `month-${year}-${month}`;
     if (viewMode === "week") return `week-${weekDates[0]}`;
     return viewMode === "day" ? `day-${currentDate}` : `year-${year}`;
@@ -208,12 +237,15 @@ function DayPane({ shell, navigation, data, selection, actions, drag, creation, 
 }
 
 function YearPane({ shell, navigation, data }: ScheduleCalendarProps) {
-    if (data.isLoading) return <ScheduleYearSkeleton compact={shell.isPhone} />;
+    // The phone zoom lands on a real month, so its grid shows while the dots load.
+    if (data.isLoading && !shell.isPhone) return <ScheduleYearSkeleton />;
     return (
         <div className="flex-1 min-h-0 p-4">
             <YearView
                 weekStartsOn={data.weekStartsOn}
                 year={navigation.year}
+                focusMonth={navigation.month}
+                onYearChange={(year) => navigation.setCurrentDate(isoMonthStart(year, navigation.month))}
                 tasks={data.visibleTasks}
                 holidayDateSet={data.holidayOverlay.enabled ? data.holidayOverlay.holidayDateSet : undefined}
                 birthdayDate={data.birthdayDate}
@@ -230,7 +262,8 @@ function YearPane({ shell, navigation, data }: ScheduleCalendarProps) {
 const PANES = { month: MonthPane, week: WeekPane, day: DayPane, year: YearPane };
 
 export function ScheduleCalendar(props: ScheduleCalendarProps) {
-    const { shell, navigation, data, selection, actions, swipe } = props;
+    const { shell, data, selection, actions, swipe } = props;
+    const { cut, navigation } = useMonthZoom(props.navigation, shell.isPhone && !swipe.reducedMotion);
     const {
         year,
         month,
@@ -300,14 +333,14 @@ export function ScheduleCalendar(props: ScheduleCalendarProps) {
                     />
                 ) : null}
 
-                <div className="flex-1 min-h-0 relative flex overflow-hidden">
+                <div data-zoom-stage className="flex-1 min-h-0 relative flex overflow-hidden">
                     <m.div
                         {...dragProps}
                         className={`flex-1 min-w-0 relative overflow-hidden ${shell.isCompact ? "select-none" : ""}`}
                     >
-                        <AnimatePresence initial={false} custom={slideCustom} mode="wait">
+                        <AnimatePresence key={cut} initial={false} custom={slideCustom} mode="wait">
                             <m.div
-                                key={viewKeyOf(navigation, weekDates)}
+                                key={viewKeyOf(navigation, weekDates, shell.isPhone)}
                                 custom={slideCustom}
                                 variants={slideVariants}
                                 initial="enter"
@@ -324,7 +357,7 @@ export function ScheduleCalendar(props: ScheduleCalendarProps) {
                                 }
                                 className="absolute inset-0 flex flex-col"
                             >
-                                <Pane {...props} />
+                                <Pane {...props} navigation={navigation} />
                             </m.div>
                         </AnimatePresence>
                     </m.div>

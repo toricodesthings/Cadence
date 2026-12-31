@@ -209,7 +209,7 @@ export function MonthFold({
                         </span>
                     ))}
                 </div>
-                <div role="grid" aria-label={`${MONTH_NAMES[month]} ${year}`}>
+                <div data-zoom-month={`${year}-${month}`} role="grid" aria-label={`${MONTH_NAMES[month]} ${year}`}>
                     <AnimatePresence initial={false}>
                         {weeks.map((week) => {
                             const visible = !folded || week.includes(selectedIso);

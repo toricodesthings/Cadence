@@ -73,7 +73,7 @@ export function ScheduleMonthSkeleton({
                             </div>
                         ))}
                     </div>
-                    <div className="grid grid-cols-7 gap-y-1">
+                    <div data-zoom-month={`${year}-${month}`} className="grid grid-cols-7 gap-y-1">
                         {cells.map((day, i) => (
                             <div key={day ?? `blank-${i}`} className="flex flex-col items-center gap-1 py-1">
                                 {day ? (
@@ -283,7 +283,7 @@ export function ScheduleDaySkeleton({ phone, startHour = 7 }: { phone: boolean; 
     );
 }
 
-export function ScheduleYearSkeleton({ compact }: { compact: boolean }) {
+export function ScheduleYearSkeleton() {
     return (
         <div
             role="status"
@@ -292,11 +292,7 @@ export function ScheduleYearSkeleton({ compact }: { compact: boolean }) {
         >
             <div
                 aria-hidden="true"
-                className={
-                    compact
-                        ? "grid grid-cols-2 gap-3 pb-24"
-                        : "grid grid-cols-1 gap-4 pb-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                }
+                className="grid grid-cols-1 gap-4 pb-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             >
                 {SHORT_MONTHS.map((label) => (
                     <div key={label} className="surface-card rounded-2xl p-3">

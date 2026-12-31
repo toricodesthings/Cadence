@@ -2361,6 +2361,50 @@ body:has(.layer-system-dialog, .layer-route-backdrop, .layer-room-sheet-backdrop
 [data-motion="reduced"]::view-transition-new(root) {
     animation: none;
 }
+/* Phone schedule: year ↔ month zoom (lib/utils/calendar/month-zoom.ts). */
+:root[data-month-zoom] [data-zoom-stage] {
+    view-transition-name: month-zoom;
+}
+:root[data-month-zoom] [data-zoom-above="add"] {
+    view-transition-name: zoom-add;
+}
+:root[data-month-zoom] [data-zoom-above="today"] {
+    view-transition-name: zoom-today;
+}
+:root[data-month-zoom]::view-transition {
+    pointer-events: none;
+}
+/* The header changes at once; two titles must never overlap. */
+:root[data-month-zoom]::view-transition-old(root) {
+    opacity: 0;
+}
+::view-transition-group(month-zoom) {
+    overflow: clip;
+}
+::view-transition-old(month-zoom),
+::view-transition-new(month-zoom) {
+    transform-origin: 0 0;
+}
+::view-transition-old(month-zoom) {
+    animation:
+        month-zoom-away var(--month-zoom-spring) both,
+        sheet-fade-out 130ms linear both;
+}
+::view-transition-new(month-zoom) {
+    animation:
+        month-zoom-in var(--month-zoom-spring) both,
+        sheet-fade-in 180ms linear 70ms both;
+}
+@keyframes month-zoom-away {
+    to {
+        transform: var(--month-zoom-old);
+    }
+}
+@keyframes month-zoom-in {
+    from {
+        transform: var(--month-zoom-new);
+    }
+}
 @keyframes push-in {
     from {
         translate: 100% 0;

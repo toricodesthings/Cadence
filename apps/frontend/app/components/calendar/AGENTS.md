@@ -2,10 +2,10 @@
 
 - **Schedule:**
   - `schedule.tsx` composes `use-schedule-*` hooks, `ScheduleCalendar` and `ScheduleOverlays`; `use-schedule-data` reads the active month/week/day/year range; holidays reuse cached years for 7 days per country, subdivision and locale.
-  - Compact shells change period by dragging the calendar body (`hooks/ui/use-period-swipe.ts`) through the same path the header arrows use.
+  - Compact shells change period by dragging the calendar body (`hooks/ui/use-period-swipe.ts`) through the same path the header arrows use. The phone Year is the exception: it scrolls vertically through endless years (`useEndlessYears` in `YearView.tsx`).
   - Trash on a recurring block uses whole-series wording; Undo restores the task and reopens its details through `useTaskDetailsRequest`.
   - Habit logs hydrate into **virtual habit tasks** on some schedule surfaces (intentional hybrid behavior; keep it).
-  - **Phones** (`components/calendar/phone/`) zoom Day → Month → Year (no Week; `?view=week` shows Day, which fetches the whole week): `DayStrip` (`day-<iso>` drop targets) over `DayAgenda`, and `MonthFold`.
+  - **Phones** (`components/calendar/phone/`) zoom Day → Month → Year (no Week; `?view=week` shows Day, which fetches the whole week): `DayStrip` (`day-<iso>` drop targets) over `DayAgenda`, and `MonthFold`. Year ↔ Month is a view-transition zoom (`lib/utils/calendar/month-zoom.ts`): both grids carry `data-zoom-month` and share a 52:50 cell, and anything floating over the calendar needs `data-zoom-above`.
   - Rows are `ScheduleRow`, grouped by kind in one place (`lib/utils/calendar/schedule-day.ts`, routines included).
   - On a row, swipe right completes, left offers Tomorrow / Pick day, then a clock and **4:30 PM** (Later today; the tray measures itself, never wraps; `useLaterToday`: the first gap from now, for an untimed task or a block whose time has passed, only when today has one; it never moves the first two).
   - Clutter toggles are per kind (such as `calendar.clutter.showFixed`); Day and Week open at `calendar.timelineStartHour` (default 7).
