@@ -102,7 +102,7 @@ describe("run diagnostics", () => {
             expect.objectContaining({ step: 0, name: "read", outcome: "complete", endMs: expect.any(Number) }),
         ]);
         expect(record.generationEndMs).toEqual(expect.any(Number));
-        expect(record.steps[0]!.endMs).toBeGreaterThan(record.modelCalls[0]!.endMs!);
+        expect(record.steps[0].endMs).toBeGreaterThan(record.modelCalls[0].endMs!);
         expect(JSON.stringify(record)).not.toContain("private");
     });
 
@@ -138,8 +138,8 @@ describe("run diagnostics", () => {
         expect(record.modelCalls).toHaveLength(2);
         expect(record.steps).toHaveLength(1);
         expect(record.modelCalls[0]).toMatchObject({ usage: null, costUsd: null });
-        expect(record.modelCalls[0]!.endMs).toBeUndefined();
-        expect(record.modelCalls[1]!.costUsd).toBe(0.01);
+        expect(record.modelCalls[0].endMs).toBeUndefined();
+        expect(record.modelCalls[1].costUsd).toBe(0.01);
         expect(record.exactCostUsd).toBeNull();
     });
 

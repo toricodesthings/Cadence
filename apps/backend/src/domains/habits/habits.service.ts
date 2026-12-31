@@ -120,7 +120,7 @@ function memberRow(base: ResolvedHabitRow, access: ListRole, member: MemberRecor
             times: null,
             targetTime: null,
             targetTimes: null,
-            today: { turn: null, others: base.today!.others, cheers: [] },
+            today: { turn: null, others: base.today.others, cheers: [] },
         };
     }
     return {

@@ -66,10 +66,10 @@ describe("a shared event under row-level security", () => {
         ).toEqual([]);
         await expect(
             as(member, (tx) => tx.insert(personalEvents).values({ userId: owner, label: "Spoof", monthDay: "02-02" })),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
         await expect(
             as(member, (tx) => tx.insert(eventMembers).values({ eventId, userId: member, role: "edit" })),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
     });
 
     it("scopes event_members reads to the people involved", async () => {

@@ -67,7 +67,7 @@ function mcpAs(
         return {
             status: response.status,
             headers: response.headers,
-            body: json ? (JSON.parse(json) as any) : undefined,
+            body: json ? JSON.parse(json) : undefined,
         };
     };
 }
@@ -829,8 +829,11 @@ describe("2.2.1: errors, dry runs, confirm, examples", () => {
         for (const tool of tools) {
             const props = tool.inputSchema.properties ?? {};
             expect([tool.name, "dryRun" in props]).toEqual([tool.name, DRY_RUN_TOOLS.has(tool.name)]);
-            if (tool.name.startsWith("delete_")) expect(props).toHaveProperty("confirm");
-            if ("operationKey" in props) expect(tool.description).toContain("never guess");
+            expect([tool.name, tool.name.startsWith("delete_") && !("confirm" in props)]).toEqual([tool.name, false]);
+            expect([tool.name, "operationKey" in props && !tool.description.includes("never guess")]).toEqual([
+                tool.name,
+                false,
+            ]);
             expect(tool.description).toContain("Example (ids come from a read)");
         }
     });

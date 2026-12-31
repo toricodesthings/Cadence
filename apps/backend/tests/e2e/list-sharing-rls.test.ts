@@ -80,7 +80,7 @@ describe("a shared list under row-level security", () => {
             as(member, (tx) =>
                 tx.insert(tasks).values({ userId: owner, projectId: listId, title: "Nope", orderIndex: 1 }),
             ),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
         expect(
             await as(member, (tx) =>
                 tx.update(tasks).set({ title: "Changed" }).where(eq(tasks.id, taskId)).returning(),
@@ -88,7 +88,7 @@ describe("a shared list under row-level security", () => {
         ).toEqual([]);
         await expect(
             as(member, (tx) => tx.insert(subtasks).values({ taskId, userId: owner, title: "Nope", orderIndex: 2 })),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
         expect(
             await as(member, (tx) =>
                 tx.update(taskNotes).set({ body: "x" }).where(eq(taskNotes.taskId, taskId)).returning(),
@@ -137,15 +137,15 @@ describe("a shared list under row-level security", () => {
         expect(await as(member, (tx) => tx.delete(projects).where(eq(projects.id, listId)).returning())).toEqual([]);
         await expect(
             as(member, (tx) => tx.update(tasks).set({ projectId: otherList }).where(eq(tasks.id, taskId))),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
         await expect(
             as(member, (tx) => tx.update(tasks).set({ userId: member }).where(eq(tasks.id, taskId))),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
         await expect(
             as(member, (tx) =>
                 tx.insert(tasks).values({ userId: member, projectId: listId, title: "Mine", orderIndex: 1 }),
             ),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
     });
 
     it("can delete a step as an editor (not as a viewer)", async () => {
@@ -178,12 +178,10 @@ describe("a shared list under row-level security", () => {
 
     it("keeps membership rows to the people involved, and only the owner changes a role", async () => {
         const { owner, member, outsider, listId } = await seedSharedList("view");
-        expect(await as(outsider, (tx) => tx.execute("select * from list_members" as never))).toMatchObject({
+        expect(await as(outsider, (tx) => tx.execute("select * from list_members"))).toMatchObject({
             rows: [],
         });
-        expect(
-            ((await as(member, (tx) => tx.execute("select * from list_members" as never))) as any).rows,
-        ).toHaveLength(1);
+        expect(((await as(member, (tx) => tx.execute("select * from list_members"))) as any).rows).toHaveLength(1);
         const promote = (who: string) =>
             as(who, (tx) =>
                 tx.execute(`update list_members set role = 'edit' where list_id = '${listId}' returning 1` as never),
@@ -196,7 +194,7 @@ describe("a shared list under row-level security", () => {
                     `insert into list_members (list_id, user_id, role) values ('${listId}','${outsider}','edit')` as never,
                 ),
             ),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
     });
 
     it("keeps invite links to the list's owner", async () => {
@@ -207,12 +205,8 @@ describe("a shared list under row-level security", () => {
                 [listId, owner],
             ),
         );
-        expect(
-            ((await as(member, (tx) => tx.execute("select * from share_invites" as never))) as any).rows,
-        ).toHaveLength(0);
-        expect(
-            ((await as(owner, (tx) => tx.execute("select * from share_invites" as never))) as any).rows,
-        ).toHaveLength(1);
+        expect(((await as(member, (tx) => tx.execute("select * from share_invites"))) as any).rows).toHaveLength(0);
+        expect(((await as(owner, (tx) => tx.execute("select * from share_invites"))) as any).rows).toHaveLength(1);
     });
 
     it("isolates task_personal per member and blocks non-members", async () => {
@@ -227,7 +221,7 @@ describe("a shared list under row-level security", () => {
 
         await expect(
             as(outsider, (tx) => tx.insert(taskPersonal).values({ taskId, userId: outsider, reminderAt })),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
     });
 
     it("isolates task_tags per person on shared tasks", async () => {

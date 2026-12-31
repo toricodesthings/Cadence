@@ -230,7 +230,7 @@ export const aiRoutes = new Hono<AppEnv>()
 
         const conversation = await withCallerRls(c, (tx) => getConversation(tx, userId, id));
         throwIfNotFound(conversation, "Conversation");
-        const sid = conversation!.activeStreamId ?? conversation!.lastStreamId;
+        const sid = conversation.activeStreamId ?? conversation.lastStreamId;
         if (!sid) return new Response(null, { status: 204 });
 
         const userKey = await hashIdentifier(userId);
@@ -247,7 +247,7 @@ export const aiRoutes = new Hono<AppEnv>()
 
         const conversation = await withCallerRls(c, (tx) => getConversation(tx, userId, id));
         throwIfNotFound(conversation, "Conversation");
-        const sid = conversation!.activeStreamId;
+        const sid = conversation.activeStreamId;
         if (!redis || !sid) return c.json({ data: { success: true } });
 
         if (body.activeStreamId && body.activeStreamId !== sid) {

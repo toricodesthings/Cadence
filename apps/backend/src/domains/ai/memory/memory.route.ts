@@ -54,10 +54,7 @@ async function readPage(tx: Tx, userId: string, cursor?: string): Promise<Memory
         mode: state.stored,
         choiceAt,
         inactive: !isLearning(state.mode),
-        catchUp:
-            state.mode === "full"
-                ? catchUpOf(settings?.assistant?.memoryBackfill as Backfill | null | undefined, new Date())
-                : null,
+        catchUp: state.mode === "full" ? catchUpOf(settings?.assistant?.memoryBackfill, new Date()) : null,
         facts,
         nextCursor,
         forgotten: cursor ? [] : await listForgotten(tx, userId),

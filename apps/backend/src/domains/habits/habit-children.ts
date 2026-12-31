@@ -22,7 +22,6 @@ import {
 import type { Tx } from "../../types/db";
 
 type HabitWeekday = (typeof habitWeekdayTimes.$inferInsert)["weekday"];
-type MarkStatus = "COMPLETED" | "SKIPPED";
 
 export const logResultColumns = {
     habitId: habitLogs.habitId,
@@ -276,7 +275,7 @@ export async function writeHabitLogChildren(
                     habitLogId,
                     habitId,
                     stepKey,
-                    status: status as MarkStatus,
+                    status: status,
                 })),
             );
         }
@@ -289,7 +288,7 @@ export async function writeHabitLogChildren(
                     habitLogId,
                     habitId,
                     wallTime,
-                    status: mark.status as MarkStatus,
+                    status: mark.status,
                     markedAt: mark.at,
                 })),
             );

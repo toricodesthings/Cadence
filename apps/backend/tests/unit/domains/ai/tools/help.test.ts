@@ -31,12 +31,12 @@ const SETTINGS_TABS = [
     "privacy",
 ];
 
-const links = (text: string) => [...text.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]!);
+const links = (text: string) => [...text.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
 
 describe("get_cadence_help", () => {
     it("returns the topic's text", async () => {
         const tool = helpTools().get_cadence_help;
-        const out = await tool.execute!({ topic: "repeats" }, {
+        const out = await tool.execute({ topic: "repeats" }, {
             toolCallId: "t",
             messages: [],
             context: undefined,
@@ -56,9 +56,10 @@ describe("get_cadence_help", () => {
     it("links only to real in-app places (guide + primer)", () => {
         const all = [...Object.values(HELP_TOPICS), PROMPT_BLOCKS.base.join("\n")].flatMap(links);
         expect(all.length).toBeGreaterThan(20);
-        for (const href of all) {
-            if (href.startsWith("?settings=")) expect(SETTINGS_TABS).toContain(href.slice("?settings=".length));
-            else expect(ROUTES).toContain(href.split("?")[0]);
-        }
+        const known = (href: string) =>
+            href.startsWith("?settings=")
+                ? (SETTINGS_TABS as readonly string[]).includes(href.slice("?settings=".length))
+                : (ROUTES as readonly string[]).includes(href.split("?")[0]);
+        expect(all.filter((href) => !known(href))).toEqual([]);
     });
 });

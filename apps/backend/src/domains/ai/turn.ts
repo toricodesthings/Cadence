@@ -1,4 +1,4 @@
-import { addDays, formatInZone, isZone, todayIn, toZonedIso, wallTimeOf, type Zone } from "@cadence/domain/time";
+import { addDays, formatInZone, isZone, todayIn, toZonedIso, wallTimeOf } from "@cadence/domain/time";
 import { weekRoom } from "@cadence/domain/fit-day";
 import { withLoadShares } from "../../platform/load-share";
 import { taskDay } from "@cadence/domain/task-recurrence";
@@ -64,7 +64,7 @@ export async function loadWeekAhead(
     userId: string,
     ctx: Pick<AgentContext, "timezone" | "today" | "currentDate">,
 ): Promise<string> {
-    const zone = ctx.timezone as Zone;
+    const zone = ctx.timezone;
     const last = addDays(ctx.today, 6);
     return withRls(getDbClient(env), userId, async (tx) => {
         const [tasks, routines, hours] = await Promise.all([
@@ -106,7 +106,7 @@ export function loadAgentSnapshot(
 ) {
     let pending: ReturnType<SnapshotRoutineReader> | undefined;
     const readRoutines: SnapshotRoutineReader = (tx) =>
-        (pending ??= Promise.resolve(readSnapshotRoutines(tx, userId, ctx.timezone as Zone)).catch((error) => {
+        (pending ??= Promise.resolve(readSnapshotRoutines(tx, userId, ctx.timezone)).catch((error) => {
             pending = undefined;
             throw error;
         }));

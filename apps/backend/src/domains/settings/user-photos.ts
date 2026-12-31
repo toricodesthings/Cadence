@@ -74,7 +74,7 @@ export async function serveWebpPhoto(c: Context, bucket: R2Bucket, key: string, 
     return webpResponse(object, cacheControl);
 }
 
-export async function putAndPersistPhoto<T>(
+export async function replacePhoto<T>(
     c: Context,
     opts: {
         bucket: R2Bucket;

@@ -17,12 +17,12 @@ if (resumeId && !/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.tes
 const env = { OPENROUTER_API_KEY: vars.OPENROUTER_API_KEY, AI_CHAT_MODEL: vars.AI_CHAT_MODEL } as Env;
 
 function probeFields(result: Awaited<ReturnType<typeof generateText>>) {
-    const body = result.response.body as { provider?: string } | undefined;
+    const body = result.finalStep.response.body as { provider?: string } | undefined;
     return {
         costUsd: addStepSpend({}, result).costUsd ?? null,
         provider: body?.provider ?? null,
-        servedModel: result.response.modelId ?? null,
-        generationId: result.response.id ?? null,
+        servedModel: result.finalStep.response.modelId ?? null,
+        generationId: result.finalStep.response.id ?? null,
         ...usageFields(result.usage),
     };
 }

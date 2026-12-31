@@ -125,7 +125,7 @@ export async function nightlyForUser(env: Env, userId: string, now: Date = new D
                 expired,
                 decayed,
                 pairs: resolvedPairs,
-                signals: signals as SignalRow[],
+                signals: signals,
                 reports,
                 slots,
             };

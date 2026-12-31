@@ -33,7 +33,7 @@ async function secretsEqual(provided: string, expected: string): Promise<boolean
     const va = new Uint8Array(a);
     const vb = new Uint8Array(b);
     let diff = 0;
-    for (let i = 0; i < va.length; i++) diff |= va[i]! ^ vb[i]!;
+    for (let i = 0; i < va.length; i++) diff |= va[i] ^ vb[i];
     return diff === 0;
 }
 

@@ -163,50 +163,47 @@ export const userMetrics = pgTable(
         scheduleDensity: real("schedule_density").default(0).notNull(),
         lastCalculatedAt: nowTimestamp("last_calculated_at"),
     },
-    (table) => ({
-        userIdIdx: uniqueIndex("user_metrics_user_id_unique").on(table.userId),
-        ...ownerAccess("user_metrics"),
-    }),
+    (table) => [uniqueIndex("user_metrics_user_id_unique").on(table.userId), ...ownerAccess("user_metrics")],
 ).enableRLS();
 
 const memberOwned = sql`(project_id IN ${memberEdit} AND user_id = (SELECT p.user_id FROM projects p WHERE p.id = project_id))`;
 
-const sameOwnerAs = (name: string, owner: ReturnType<typeof sql>) => ({
-    [`${name}SameOwnerInsert`]: pgPolicy(`${name}_same_owner_insert`, {
+const sameOwnerAs = (name: string, owner: ReturnType<typeof sql>) => [
+    pgPolicy(`${name}_same_owner_insert`, {
         as: "restrictive",
         for: "insert",
         withCheck: owner,
     }),
-    [`${name}SameOwnerUpdate`]: pgPolicy(`${name}_same_owner_update`, {
+    pgPolicy(`${name}_same_owner_update`, {
         as: "restrictive",
         for: "update",
         using: sql`true`,
         withCheck: owner,
     }),
-});
+];
 const sameOwnerAsList = sql`(project_id IS NULL OR user_id = (SELECT p.user_id FROM projects p WHERE p.id = project_id))`;
 const sameOwnerAsTask = sql`(user_id = (SELECT t.user_id FROM tasks t WHERE t.id = task_id))`;
 
-const listChildPolicies = (name: string) => ({
+const listChildPolicies = (name: string) => [
     ...ownerAccess(name),
     ...sameOwnerAs(name, sameOwnerAsList),
-    memberRead: pgPolicy(`${name}_member_read`, {
+    pgPolicy(`${name}_member_read`, {
         as: "permissive",
         for: "select",
         using: sql`project_id IN ${memberView}`,
     }),
-    memberInsert: pgPolicy(`${name}_member_insert`, {
+    pgPolicy(`${name}_member_insert`, {
         as: "permissive",
         for: "insert",
         withCheck: memberOwned,
     }),
-    memberUpdate: pgPolicy(`${name}_member_update`, {
+    pgPolicy(`${name}_member_update`, {
         as: "permissive",
         for: "update",
         using: sql`project_id IN ${memberEdit}`,
         withCheck: memberOwned,
     }),
-});
+];
 
 export const taskSections = pgTable(
     "task_sections",
@@ -219,20 +216,20 @@ export const taskSections = pgTable(
         createdBy: createdBy(),
         createdAt: createdAt(),
     },
-    (table) => ({
-        idUserUnique: unique("task_sections_id_user_unique").on(table.id, table.userId),
-        idProjectUserUnique: unique("task_sections_id_project_user_unique").on(table.id, table.projectId, table.userId),
-        projectUserFk: compositeFk(
+    (table) => [
+        unique("task_sections_id_user_unique").on(table.id, table.userId),
+        unique("task_sections_id_project_user_unique").on(table.id, table.projectId, table.userId),
+        compositeFk(
             "task_sections_project_user_fk",
             [table.projectId, table.userId],
             [projects.id, projects.userId],
             "cascade",
             "cascade",
         ),
-        userIdIdx: index("task_sections_user_id_idx").on(table.userId),
-        projectIdIdx: index("task_sections_project_id_idx").on(table.projectId),
+        index("task_sections_user_id_idx").on(table.userId),
+        index("task_sections_project_id_idx").on(table.projectId),
         ...listChildPolicies("task_sections"),
-    }),
+    ],
 ).enableRLS();
 
 export const projects = pgTable(
@@ -245,16 +242,16 @@ export const projects = pgTable(
         emoji: text("emoji"),
         createdAt: createdAt(),
     },
-    (table) => ({
-        idUserUnique: unique("projects_id_user_unique").on(table.id, table.userId),
-        userIdIdx: index("projects_user_id_idx").on(table.userId),
+    (table) => [
+        unique("projects_id_user_unique").on(table.id, table.userId),
+        index("projects_user_id_idx").on(table.userId),
         ...ownerAccess("projects"),
-        memberRead: pgPolicy("projects_member_read", {
+        pgPolicy("projects_member_read", {
             as: "permissive",
             for: "select",
             using: sql`id IN ${memberView}`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 export const listMembers = pgTable(
@@ -266,11 +263,11 @@ export const listMembers = pgTable(
         invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
         joinedAt: createdAt(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.listId, table.userId] }),
-        userIdIdx: index("list_members_user_id_idx").on(table.userId),
+    (table) => [
+        primaryKey({ columns: [table.listId, table.userId] }),
+        index("list_members_user_id_idx").on(table.userId),
         ...memberTablePolicies("list_members", "list_id", "projects", memberView),
-    }),
+    ],
 ).enableRLS();
 
 export const personalEvents = pgTable(
@@ -287,16 +284,16 @@ export const personalEvents = pgTable(
         createdAt: createdAt(),
         updatedAt: updatedAt(),
     },
-    (table) => ({
-        userIdIdx: index("personal_events_user_id_idx").on(table.userId),
-        labelLen: check("personal_events_label_len", sql`char_length(${table.label}) BETWEEN 1 AND 80`),
-        monthDayFormat: check(
+    (table) => [
+        index("personal_events_user_id_idx").on(table.userId),
+        check("personal_events_label_len", sql`char_length(${table.label}) BETWEEN 1 AND 80`),
+        check(
             "personal_events_month_day",
             sql`${table.monthDay} ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' AND ((substring(${table.monthDay}, 1, 2) IN ('01','03','05','07','08','10','12')) OR (substring(${table.monthDay}, 1, 2) IN ('04','06','09','11') AND substring(${table.monthDay}, 4, 2)::int <= 30) OR (substring(${table.monthDay}, 1, 2) = '02' AND substring(${table.monthDay}, 4, 2)::int <= 29))`,
         ),
-        emojiLen: check("personal_events_emoji_len", sql`${table.emoji} IS NULL OR char_length(${table.emoji}) <= 4`),
+        check("personal_events_emoji_len", sql`${table.emoji} IS NULL OR char_length(${table.emoji}) <= 4`),
         ...sharedRowPolicies("personal_events", memberEventView, memberEventEdit),
-    }),
+    ],
 ).enableRLS();
 
 export const eventMembers = pgTable(
@@ -309,11 +306,11 @@ export const eventMembers = pgTable(
         notify: boolean("notify").default(true).notNull(),
         joinedAt: nowTimestamp("joined_at"),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.eventId, table.userId] }),
-        userIdIdx: index("event_members_user_id_idx").on(table.userId),
+    (table) => [
+        primaryKey({ columns: [table.eventId, table.userId] }),
+        index("event_members_user_id_idx").on(table.userId),
         ...memberTablePolicies("event_members", "event_id", "personal_events", memberEventView),
-    }),
+    ],
 ).enableRLS();
 
 export const shareInvites = pgTable(
@@ -329,19 +326,19 @@ export const shareInvites = pgTable(
         expiresAt: timestamptz("expires_at").notNull(),
         createdAt: createdAt(),
     },
-    (table) => ({
-        listIdIdx: index("share_invites_list_id_idx").on(table.listId),
-        eventIdIdx: index("share_invites_event_id_idx").on(table.eventId),
-        routineIdIdx: index("share_invites_routine_id_idx").on(table.routineId),
-        oneTarget: check("share_invites_one_target", sql`num_nonnulls(list_id, event_id, routine_id) = 1`),
-        expiresCheck: check("share_invites_expires_check", sql`expires_at > created_at`),
-        ownerAccess: pgPolicy("share_invites_owner_access", {
+    (table) => [
+        index("share_invites_list_id_idx").on(table.listId),
+        index("share_invites_event_id_idx").on(table.eventId),
+        index("share_invites_routine_id_idx").on(table.routineId),
+        check("share_invites_one_target", sql`num_nonnulls(list_id, event_id, routine_id) = 1`),
+        check("share_invites_expires_check", sql`expires_at > created_at`),
+        pgPolicy("share_invites_owner_access", {
             as: "permissive",
             for: "all",
             using: sql`(list_id IN (SELECT id FROM projects WHERE user_id = ${rlsUserId}) OR event_id IN (SELECT id FROM personal_events WHERE user_id = ${rlsUserId}) OR routine_id IN (SELECT id FROM habits WHERE user_id = ${rlsUserId}))`,
             withCheck: sql`(created_by = ${rlsUserId} AND (list_id IN (SELECT id FROM projects WHERE user_id = ${rlsUserId}) OR event_id IN (SELECT id FROM personal_events WHERE user_id = ${rlsUserId}) OR routine_id IN (SELECT id FROM habits WHERE user_id = ${rlsUserId})))`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 export const tasks = pgTable(
@@ -394,95 +391,77 @@ export const tasks = pgTable(
         createdAt: createdAt(),
         updatedAt: updatedAt(),
     },
-    (table) => ({
-        idUserUnique: unique("tasks_id_user_unique").on(table.id, table.userId),
-        projectUserFk: compositeFk(
+    (table) => [
+        unique("tasks_id_user_unique").on(table.id, table.userId),
+        compositeFk(
             "tasks_project_user_fk",
             [table.projectId, table.userId],
             [projects.id, projects.userId],
             "set null",
             "cascade",
         ),
-        sectionUserFk: compositeFk(
+        compositeFk(
             "tasks_section_user_fk",
             [table.sectionId, table.userId],
             [taskSections.id, taskSections.userId],
             "set null",
             "cascade",
         ),
-        sectionProjectUserFk: compositeFk(
+        compositeFk(
             "tasks_section_project_user_fk",
             [table.sectionId, table.projectId, table.userId],
             [taskSections.id, taskSections.projectId, taskSections.userId],
             "set null",
             "cascade",
         ),
-        userListIdx: index("tasks_user_list_idx").on(
+        index("tasks_user_list_idx").on(
             table.userId,
             table.state,
             table.isPinned.desc().nullsFirst(),
             table.orderIndex,
         ),
-        userUpdatedIdx: index("tasks_user_updated_idx").on(table.userId, table.state, table.updatedAt, table.id),
-        userDueIdx: index("tasks_user_due_idx").on(table.userId, table.dueDate),
-        userStartIdx: index("tasks_user_start_idx").on(table.userId, table.scheduledStart),
-        userSeriesIdx: index("tasks_user_series_idx")
+        index("tasks_user_updated_idx").on(table.userId, table.state, table.updatedAt, table.id),
+        index("tasks_user_due_idx").on(table.userId, table.dueDate),
+        index("tasks_user_start_idx").on(table.userId, table.scheduledStart),
+        index("tasks_user_series_idx")
             .on(table.userId)
             .where(sql`${table.recurrenceRule} IS NOT NULL`),
-        overdueIdx: index("tasks_overdue_idx")
+        index("tasks_overdue_idx")
             .on(table.dueDate)
             .where(sql`${table.state} = 'ACTIVE'`),
-        projectIdIdx: index("tasks_project_id_idx").on(table.projectId),
-        sectionIdIdx: index("tasks_section_id_idx").on(table.sectionId),
-        linkedUrlCheck: linkedUrlCheck("tasks"),
-        completedAtCheck: check("tasks_completed_at_check", sql`(state = 'COMPLETE') = (completed_at IS NOT NULL)`),
-        scheduledOrderCheck: check(
-            "tasks_scheduled_order_check",
-            sql`scheduled_end IS NULL OR scheduled_end >= scheduled_start`,
-        ),
-        priorityCheck: check("tasks_priority_check", sql`priority BETWEEN 0 AND 4`),
-        durationEstimateCheck: check(
-            "tasks_duration_estimate_check",
-            sql`duration_estimate IS NULL OR duration_estimate BETWEEN 1 AND 10080`,
-        ),
-        takenRequiresProjectCheck: check(
-            "tasks_taken_requires_project_check",
-            sql`taken_by IS NULL OR project_id IS NOT NULL`,
-        ),
-        waitingReminderCheck: check(
-            "tasks_waiting_reminder_check",
-            sql`waiting_reminder IS NULL OR waiting_on IS NOT NULL`,
-        ),
-        effortCheck: check("tasks_effort_check", sql`effort IS NULL OR effort BETWEEN 1 AND 3`),
-        effortOriginCheck: check(
+        index("tasks_project_id_idx").on(table.projectId),
+        index("tasks_section_id_idx").on(table.sectionId),
+        linkedUrlCheck("tasks"),
+        check("tasks_completed_at_check", sql`(state = 'COMPLETE') = (completed_at IS NOT NULL)`),
+        check("tasks_scheduled_order_check", sql`scheduled_end IS NULL OR scheduled_end >= scheduled_start`),
+        check("tasks_priority_check", sql`priority BETWEEN 0 AND 4`),
+        check("tasks_duration_estimate_check", sql`duration_estimate IS NULL OR duration_estimate BETWEEN 1 AND 10080`),
+        check("tasks_taken_requires_project_check", sql`taken_by IS NULL OR project_id IS NOT NULL`),
+        check("tasks_waiting_reminder_check", sql`waiting_reminder IS NULL OR waiting_on IS NOT NULL`),
+        check("tasks_effort_check", sql`effort IS NULL OR effort BETWEEN 1 AND 3`),
+        check(
             "tasks_effort_origin_check",
             sql`effort_origin IS NULL OR (effort IS NOT NULL AND effort_origin IN ('manual', 'accepted'))`,
         ),
-        effortChosenAtCheck: check(
-            "tasks_effort_chosen_at_check",
-            sql`(effort_origin IS NULL) = (effort_chosen_at IS NULL)`,
-        ),
-        effortGuessCheck: check("tasks_effort_guess_check", sql`effort_guess IS NULL OR effort_guess BETWEEN 1 AND 3`),
-        effortGuessSourceCheck: check(
+        check("tasks_effort_chosen_at_check", sql`(effort_origin IS NULL) = (effort_chosen_at IS NULL)`),
+        check("tasks_effort_guess_check", sql`effort_guess IS NULL OR effort_guess BETWEEN 1 AND 3`),
+        check(
             "tasks_effort_guess_source_check",
             sql`effort_guess_source IS NULL OR effort_guess_source IN ('model', 'dismissed')`,
         ),
-        effortGuessPairCheck: check(
+        check(
             "tasks_effort_guess_pair_check",
             sql`(effort_guess IS NULL AND (effort_guess_source IS NULL OR effort_guess_source = 'dismissed')) OR (effort_guess IS NOT NULL AND effort_guess_source = 'model')`,
         ),
-        userEffortIdx: index("tasks_user_effort_idx")
+        index("tasks_user_effort_idx")
             .on(table.userId, table.effortChosenAt.desc())
             .where(sql`${table.effortOrigin} IS NOT NULL`),
-        timedHasZoneCheck: check("tasks_timed_zone_check", sql`scheduled_start IS NULL OR zone IS NOT NULL`),
-        noEndWithoutStartCheck: check(
-            "tasks_end_needs_start_check",
-            sql`scheduled_start IS NOT NULL OR scheduled_end IS NULL`,
-        ),
-        endOnCheck: check("tasks_end_on_check", sql`end_on IS NULL OR (due_on IS NOT NULL AND end_on >= due_on)`),
-        timedNoEndOnCheck: check("tasks_timed_end_on_check", sql`scheduled_start IS NULL OR end_on IS NULL`),
+        check("tasks_timed_zone_check", sql`scheduled_start IS NULL OR zone IS NOT NULL`),
+        check("tasks_end_needs_start_check", sql`scheduled_start IS NOT NULL OR scheduled_end IS NULL`),
+        check("tasks_end_on_check", sql`end_on IS NULL OR (due_on IS NOT NULL AND end_on >= due_on)`),
+        check("tasks_timed_end_on_check", sql`scheduled_start IS NULL OR end_on IS NULL`),
         ...listChildPolicies("tasks"),
-    }),
+    ],
 ).enableRLS();
 
 export const taskPersonal = pgTable(
@@ -494,16 +473,16 @@ export const taskPersonal = pgTable(
         reminderSilenced: boolean("reminder_silenced").default(false).notNull(),
         createdAt: createdAt(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.taskId, table.userId] }),
-        userIdIdx: index("task_personal_user_id_idx").on(table.userId),
-        rlsPolicy: pgPolicy("task_personal_access", {
+    (table) => [
+        primaryKey({ columns: [table.taskId, table.userId] }),
+        index("task_personal_user_id_idx").on(table.userId),
+        pgPolicy("task_personal_access", {
             as: "permissive",
             for: "all",
             using: sql`(user_id = ${rlsUserId} AND task_id IN (SELECT id FROM tasks))`,
             withCheck: sql`(user_id = ${rlsUserId} AND task_id IN (SELECT id FROM tasks))`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 export const tags = pgTable(
@@ -516,11 +495,11 @@ export const tags = pgTable(
         sortOrder: doublePrecision("sort_order").notNull().default(0),
         createdAt: createdAt(),
     },
-    (table) => ({
-        idUserUnique: unique("tags_id_user_unique").on(table.id, table.userId),
-        userNameUnique: uniqueIndex("tags_user_name_unique").on(table.userId, sql`lower(${table.name})`),
+    (table) => [
+        unique("tags_id_user_unique").on(table.id, table.userId),
+        uniqueIndex("tags_user_name_unique").on(table.userId, sql`lower(${table.name})`),
         ...ownerAccess("tags"),
-    }),
+    ],
 ).enableRLS();
 
 export const taskTags = pgTable(
@@ -530,22 +509,22 @@ export const taskTags = pgTable(
         taskId: parentId("task_id", () => tasks.id),
         tagId: parentId("tag_id", () => tags.id),
     },
-    (table) => ({
-        uniquePair: uniqueIndex("task_tags_unique_pair").on(table.taskId, table.tagId),
-        tagIdIdx: index("task_tags_tag_id_idx").on(table.tagId),
-        rlsPolicy: pgPolicy("task_tags_owner_access", {
+    (table) => [
+        uniqueIndex("task_tags_unique_pair").on(table.taskId, table.tagId),
+        index("task_tags_tag_id_idx").on(table.tagId),
+        pgPolicy("task_tags_owner_access", {
             as: "permissive",
             for: "all",
             using: sql`(EXISTS (SELECT 1 FROM tasks WHERE tasks.id = task_tags.task_id AND tasks.user_id = ${rlsUserId}) AND tag_id IN (SELECT id FROM tags WHERE user_id = ${rlsUserId}))`,
             withCheck: sql`(EXISTS (SELECT 1 FROM tasks WHERE tasks.id = task_tags.task_id AND tasks.user_id = ${rlsUserId}) AND tag_id IN (SELECT id FROM tags WHERE user_id = ${rlsUserId}))`,
         }),
-        memberAccess: pgPolicy("task_tags_member_access", {
+        pgPolicy("task_tags_member_access", {
             as: "permissive",
             for: "all",
             using: sql`(tag_id IN (SELECT id FROM tags WHERE user_id = ${rlsUserId}) AND task_id IN (SELECT id FROM tasks))`,
             withCheck: sql`(tag_id IN (SELECT id FROM tags WHERE user_id = ${rlsUserId}) AND task_id IN (SELECT id FROM tasks))`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 export const tasksRelations = relations(tasks, ({ many }) => ({
@@ -572,11 +551,11 @@ export const inboxSections = pgTable(
         orderIndex: integer("order_index").notNull().default(0),
         createdAt: createdAt(),
     },
-    (table) => ({
-        idUserUnique: unique("inbox_sections_id_user_unique").on(table.id, table.userId),
-        userIdIdx: index("inbox_sections_user_id_idx").on(table.userId),
+    (table) => [
+        unique("inbox_sections_id_user_unique").on(table.id, table.userId),
+        index("inbox_sections_user_id_idx").on(table.userId),
         ...ownerAccess("inbox_sections"),
-    }),
+    ],
 ).enableRLS();
 
 export const inboxItems = pgTable(
@@ -593,30 +572,27 @@ export const inboxItems = pgTable(
         sourceSurface: sourceSurfaceEnum("source_surface").default("inbox"),
         createdAt: createdAt(),
     },
-    (table) => ({
-        idUserUnique: unique("inbox_items_id_user_unique").on(table.id, table.userId),
-        sectionUserFk: compositeFk(
+    (table) => [
+        unique("inbox_items_id_user_unique").on(table.id, table.userId),
+        compositeFk(
             "inbox_items_section_user_fk",
             [table.sectionId, table.userId],
             [inboxSections.id, inboxSections.userId],
             "set null",
         ),
-        placedStatusCheck: check(
-            "inbox_items_placed_status_check",
-            sql`placed_task_id IS NULL OR capture_status = 'placed'`,
-        ),
-        userIdIdx: index("inbox_items_user_id_idx").on(table.userId),
-        sectionIdIdx: index("inbox_items_section_id_idx").on(table.sectionId),
-        placedTaskIdx: index("inbox_items_placed_task_id_idx")
+        check("inbox_items_placed_status_check", sql`placed_task_id IS NULL OR capture_status = 'placed'`),
+        index("inbox_items_user_id_idx").on(table.userId),
+        index("inbox_items_section_id_idx").on(table.sectionId),
+        index("inbox_items_placed_task_id_idx")
             .on(table.placedTaskId)
             .where(sql`${table.placedTaskId} IS NOT NULL`),
-        ownerAccess: pgPolicy("inbox_items_owner_access", {
+        pgPolicy("inbox_items_owner_access", {
             as: "permissive",
             for: "all",
             using: sql`(user_id = ${rlsUserId})`,
             withCheck: sql`(user_id = ${rlsUserId} AND (placed_task_id IS NULL OR placed_task_id IN (SELECT id FROM tasks)))`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 export const inboxItemSuggestions = pgTable(
@@ -640,69 +616,63 @@ export const inboxItemSuggestions = pgTable(
         overrideProjectId: uuid("override_project_id"),
         overrideSectionId: uuid("override_section_id"),
     },
-    (table) => ({
-        itemUserFk: compositeFk(
+    (table) => [
+        compositeFk(
             "inbox_item_suggestions_item_user_fk",
             [table.inboxItemId, table.userId],
             [inboxItems.id, inboxItems.userId],
             "cascade",
         ),
-        projectUserFk: compositeFk(
+        compositeFk(
             "inbox_item_suggestions_project_user_fk",
             [table.projectId, table.userId],
             [projects.id, projects.userId],
             "set null",
             "cascade",
         ),
-        sectionProjectUserFk: compositeFk(
+        compositeFk(
             "inbox_item_suggestions_section_project_user_fk",
             [table.sectionId, table.projectId, table.userId],
             [taskSections.id, taskSections.projectId, taskSections.userId],
             "set null",
             "cascade",
         ),
-        overrideProjectUserFk: compositeFk(
+        compositeFk(
             "inbox_item_suggestions_override_project_user_fk",
             [table.overrideProjectId, table.userId],
             [projects.id, projects.userId],
             "set null",
             "cascade",
         ),
-        overrideSectionProjectUserFk: compositeFk(
+        compositeFk(
             "inbox_item_suggestions_override_section_project_user_fk",
             [table.overrideSectionId, table.overrideProjectId, table.userId],
             [taskSections.id, taskSections.projectId, taskSections.userId],
             "set null",
             "cascade",
         ),
-        placementProbCheck: check(
+        check(
             "inbox_item_suggestions_placement_prob_check",
             sql`placement_probability IS NULL OR (placement_probability >= 0 AND placement_probability <= 1)`,
         ),
-        placementCostCheck: check(
+        check(
             "inbox_item_suggestions_placement_cost_check",
             sql`placement_cost_usd IS NULL OR placement_cost_usd >= 0`,
         ),
-        placementMsCheck: check(
-            "inbox_item_suggestions_placement_ms_check",
-            sql`placement_ms IS NULL OR placement_ms >= 0`,
-        ),
-        priorityCheck: check(
-            "inbox_item_suggestions_priority_check",
-            sql`priority IS NULL OR priority BETWEEN 1 AND 4`,
-        ),
-        priorityProbCheck: check(
+        check("inbox_item_suggestions_placement_ms_check", sql`placement_ms IS NULL OR placement_ms >= 0`),
+        check("inbox_item_suggestions_priority_check", sql`priority IS NULL OR priority BETWEEN 1 AND 4`),
+        check(
             "inbox_item_suggestions_priority_prob_check",
             sql`priority_probability IS NULL OR (priority_probability >= 0 AND priority_probability <= 1)`,
         ),
-        effortCheck: check("inbox_item_suggestions_effort_check", sql`effort IS NULL OR effort BETWEEN 1 AND 3`),
-        effortProbCheck: check(
+        check("inbox_item_suggestions_effort_check", sql`effort IS NULL OR effort BETWEEN 1 AND 3`),
+        check(
             "inbox_item_suggestions_effort_prob_check",
             sql`effort_probability IS NULL OR (effort_probability >= 0 AND effort_probability <= 1)`,
         ),
-        userIdIdx: index("inbox_item_suggestions_user_idx").on(table.userId),
+        index("inbox_item_suggestions_user_idx").on(table.userId),
         ...ownerAccess("inbox_item_suggestions"),
-    }),
+    ],
 ).enableRLS();
 
 export const inboxItemOverrideTags = pgTable(
@@ -712,22 +682,22 @@ export const inboxItemOverrideTags = pgTable(
         userId: ownerId(),
         tagId: uuid("tag_id").notNull(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.inboxItemId, table.tagId] }),
-        itemUserFk: compositeFk(
+    (table) => [
+        primaryKey({ columns: [table.inboxItemId, table.tagId] }),
+        compositeFk(
             "inbox_item_override_tags_item_user_fk",
             [table.inboxItemId, table.userId],
             [inboxItems.id, inboxItems.userId],
             "cascade",
         ),
-        tagUserFk: compositeFk(
+        compositeFk(
             "inbox_item_override_tags_tag_user_fk",
             [table.tagId, table.userId],
             [tags.id, tags.userId],
             "cascade",
         ),
         ...ownerAccess("inbox_item_override_tags"),
-    }),
+    ],
 ).enableRLS();
 
 export const inboxItemDismissedEntities = pgTable(
@@ -736,15 +706,15 @@ export const inboxItemDismissedEntities = pgTable(
         inboxItemId: parentId("inbox_item_id", () => inboxItems.id),
         entityId: text("entity_id").notNull(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.inboxItemId, table.entityId] }),
-        rlsPolicy: pgPolicy("inbox_item_dismissed_entities_access", {
+    (table) => [
+        primaryKey({ columns: [table.inboxItemId, table.entityId] }),
+        pgPolicy("inbox_item_dismissed_entities_access", {
             as: "permissive",
             for: "all",
             using: sql`inbox_item_id IN (SELECT id FROM inbox_items)`,
             withCheck: sql`inbox_item_id IN (SELECT id FROM inbox_items)`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 export const habits = pgTable(
@@ -785,47 +755,44 @@ export const habits = pgTable(
         createdAt: createdAt(),
         updatedAt: updatedAt(),
     },
-    (table) => ({
-        idUserUnique: unique("habits_id_user_unique").on(table.id, table.userId),
-        idModeUnique: unique("habits_id_mode_unique").on(table.id, table.scheduleMode),
-        projectUserFk: compositeFk(
+    (table) => [
+        unique("habits_id_user_unique").on(table.id, table.userId),
+        unique("habits_id_mode_unique").on(table.id, table.scheduleMode),
+        compositeFk(
             "habits_project_user_fk",
             [table.projectId, table.userId],
             [projects.id, projects.userId],
             "set null",
         ),
-        userIdIdx: index("habits_user_id_idx").on(table.userId),
-        projectIdIdx: index("habits_project_id_idx").on(table.projectId),
-        linkedUrlCheck: linkedUrlCheck("habits"),
-        targetTimeFormatCheck: check(
+        index("habits_user_id_idx").on(table.userId),
+        index("habits_project_id_idx").on(table.projectId),
+        linkedUrlCheck("habits"),
+        check(
             "habits_target_time_format_check",
             sql`target_time IS NULL OR target_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
         ),
-        timesNoTargetTimeCheck: check(
-            "habits_times_no_target_time_check",
-            sql`schedule_mode <> 'times' OR target_time IS NULL`,
-        ),
-        turnsFromCheck: check("habits_turns_from_check", sql`(share_mode = 'turns') = (turns_from IS NOT NULL)`),
+        check("habits_times_no_target_time_check", sql`schedule_mode <> 'times' OR target_time IS NULL`),
+        check("habits_turns_from_check", sql`(share_mode = 'turns') = (turns_from IS NOT NULL)`),
         ...sharedRowPolicies("habits", memberRoutineView, memberRoutineEdit),
-    }),
+    ],
 ).enableRLS();
 
-const habitReadPolicy = (name: string) => ({
-    readPolicy: pgPolicy(`${name}_read`, {
+const habitReadPolicy = (name: string) => [
+    pgPolicy(`${name}_read`, {
         as: "permissive",
         for: "select",
         using: sql`habit_id IN (SELECT id FROM habits)`,
     }),
-});
+];
 
-const habitWritePolicy = (name: string) => ({
-    writePolicy: pgPolicy(`${name}_write`, {
+const habitWritePolicy = (name: string) => [
+    pgPolicy(`${name}_write`, {
         as: "permissive",
         for: "all",
         using: sql`(habit_id IN (SELECT id FROM habits WHERE user_id = ${rlsUserId}) OR habit_id IN ${memberRoutineEdit})`,
         withCheck: sql`(habit_id IN (SELECT id FROM habits WHERE user_id = ${rlsUserId}) OR habit_id IN ${memberRoutineEdit})`,
     }),
-});
+];
 
 export const habitSteps = pgTable(
     "habit_steps",
@@ -836,22 +803,22 @@ export const habitSteps = pgTable(
         title: text("title").notNull(),
         sortOrder: integer("sort_order").notNull(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.habitId, table.stepKey] }),
-        orderUnique: unique("habit_steps_habit_order_unique").on(table.habitId, table.sortOrder),
-        habitModeFk: compositeFk(
+    (table) => [
+        primaryKey({ columns: [table.habitId, table.stepKey] }),
+        unique("habit_steps_habit_order_unique").on(table.habitId, table.sortOrder),
+        compositeFk(
             "habit_steps_habit_mode_fk",
             [table.habitId, table.scheduleMode],
             [habits.id, habits.scheduleMode],
             "cascade",
         ),
-        modeCheck: check("habit_steps_mode_check", sql`schedule_mode = 'steps'`),
-        keyLenCheck: check("habit_steps_key_len_check", sql`char_length(step_key) BETWEEN 1 AND 64`),
-        titleLenCheck: check("habit_steps_title_len_check", sql`char_length(btrim(title)) BETWEEN 1 AND 200`),
-        orderCheck: check("habit_steps_order_check", sql`sort_order >= 0`),
+        check("habit_steps_mode_check", sql`schedule_mode = 'steps'`),
+        check("habit_steps_key_len_check", sql`char_length(step_key) BETWEEN 1 AND 64`),
+        check("habit_steps_title_len_check", sql`char_length(btrim(title)) BETWEEN 1 AND 200`),
+        check("habit_steps_order_check", sql`sort_order >= 0`),
         ...habitReadPolicy("habit_steps"),
         ...habitWritePolicy("habit_steps"),
-    }),
+    ],
 ).enableRLS();
 
 export const habitTimes = pgTable(
@@ -861,19 +828,19 @@ export const habitTimes = pgTable(
         scheduleMode: routineScheduleModeEnum("schedule_mode").default("times").notNull(),
         wallTime: text("wall_time").notNull(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.habitId, table.wallTime] }),
-        habitModeFk: compositeFk(
+    (table) => [
+        primaryKey({ columns: [table.habitId, table.wallTime] }),
+        compositeFk(
             "habit_times_habit_mode_fk",
             [table.habitId, table.scheduleMode],
             [habits.id, habits.scheduleMode],
             "cascade",
         ),
-        modeCheck: check("habit_times_mode_check", sql`schedule_mode = 'times'`),
-        wallTimeCheck: check("habit_times_wall_time_check", sql`wall_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+        check("habit_times_mode_check", sql`schedule_mode = 'times'`),
+        check("habit_times_wall_time_check", sql`wall_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
         ...habitReadPolicy("habit_times"),
         ...habitWritePolicy("habit_times"),
-    }),
+    ],
 ).enableRLS();
 
 export const habitWeekdayTimes = pgTable(
@@ -884,23 +851,23 @@ export const habitWeekdayTimes = pgTable(
         weekday: weekdayCodeEnum("weekday").notNull(),
         wallTime: text("wall_time"),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.habitId, table.weekday] }),
-        habitModeFk: compositeFk(
+    (table) => [
+        primaryKey({ columns: [table.habitId, table.weekday] }),
+        compositeFk(
             "habit_weekday_times_habit_mode_fk",
             [table.habitId, table.scheduleMode],
             [habits.id, habits.scheduleMode],
             "cascade",
             "cascade",
         ),
-        modeCheck: check("habit_weekday_times_mode_check", sql`schedule_mode <> 'times'`),
-        wallTimeCheck: check(
+        check("habit_weekday_times_mode_check", sql`schedule_mode <> 'times'`),
+        check(
             "habit_weekday_times_wall_time_check",
             sql`wall_time IS NULL OR wall_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`,
         ),
         ...habitReadPolicy("habit_weekday_times"),
         ...habitWritePolicy("habit_weekday_times"),
-    }),
+    ],
 ).enableRLS();
 
 export const habitTurnOrder = pgTable(
@@ -910,14 +877,14 @@ export const habitTurnOrder = pgTable(
         position: integer("position").notNull(),
         userId: parentId("user_id", () => users.id),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.habitId, table.position] }),
-        habitUserUnique: unique("habit_turn_order_habit_user_unique").on(table.habitId, table.userId),
-        userIdIdx: index("habit_turn_order_user_idx").on(table.userId),
-        positionCheck: check("habit_turn_order_position_check", sql`position >= 0`),
+    (table) => [
+        primaryKey({ columns: [table.habitId, table.position] }),
+        unique("habit_turn_order_habit_user_unique").on(table.habitId, table.userId),
+        index("habit_turn_order_user_idx").on(table.userId),
+        check("habit_turn_order_position_check", sql`position >= 0`),
         ...habitReadPolicy("habit_turn_order"),
         ...habitWritePolicy("habit_turn_order"),
-    }),
+    ],
 ).enableRLS();
 
 export const routineMembers = pgTable(
@@ -932,11 +899,11 @@ export const routineMembers = pgTable(
         pausedUntil: date("paused_until", { mode: "string" }),
         joinedAt: nowTimestamp("joined_at"),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.habitId, table.userId] }),
-        userIdIdx: index("routine_members_user_id_idx").on(table.userId),
+    (table) => [
+        primaryKey({ columns: [table.habitId, table.userId] }),
+        index("routine_members_user_id_idx").on(table.userId),
         ...memberTablePolicies("routine_members", "habit_id", "habits", memberRoutineView),
-    }),
+    ],
 ).enableRLS();
 
 export const routineCheers = pgTable(
@@ -949,21 +916,21 @@ export const routineCheers = pgTable(
         targetDate: date("target_date", { mode: "string" }).notNull(),
         createdAt: createdAt(),
     },
-    (table) => ({
-        once: uniqueIndex("routine_cheers_once").on(table.habitId, table.fromUserId, table.toUserId, table.targetDate),
-        toUserIdx: index("routine_cheers_to_user_id_idx").on(table.toUserId),
-        noSelfCheck: check("routine_cheers_no_self_check", sql`from_user_id <> to_user_id`),
-        readPolicy: pgPolicy("routine_cheers_read", {
+    (table) => [
+        uniqueIndex("routine_cheers_once").on(table.habitId, table.fromUserId, table.toUserId, table.targetDate),
+        index("routine_cheers_to_user_id_idx").on(table.toUserId),
+        check("routine_cheers_no_self_check", sql`from_user_id <> to_user_id`),
+        pgPolicy("routine_cheers_read", {
             as: "permissive",
             for: "select",
             using: sql`(from_user_id = ${rlsUserId} OR to_user_id = ${rlsUserId})`,
         }),
-        insertPolicy: pgPolicy("routine_cheers_insert", {
+        pgPolicy("routine_cheers_insert", {
             as: "permissive",
             for: "insert",
             withCheck: sql`(from_user_id = ${rlsUserId} AND habit_id IN (SELECT id FROM habits))`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 export const habitTags = pgTable(
@@ -974,24 +941,14 @@ export const habitTags = pgTable(
         tagId: uuid("tag_id").notNull(),
         userId: ownerId(),
     },
-    (table) => ({
-        habitUserFk: compositeFk(
-            "habit_tags_habit_user_fk",
-            [table.habitId, table.userId],
-            [habits.id, habits.userId],
-            "cascade",
-        ),
-        tagUserFk: compositeFk(
-            "habit_tags_tag_user_fk",
-            [table.tagId, table.userId],
-            [tags.id, tags.userId],
-            "cascade",
-        ),
-        uniquePair: uniqueIndex("habit_tags_unique_pair").on(table.habitId, table.tagId),
-        tagIdIdx: index("habit_tags_tag_id_idx").on(table.tagId),
-        userIdIdx: index("habit_tags_user_id_idx").on(table.userId),
+    (table) => [
+        compositeFk("habit_tags_habit_user_fk", [table.habitId, table.userId], [habits.id, habits.userId], "cascade"),
+        compositeFk("habit_tags_tag_user_fk", [table.tagId, table.userId], [tags.id, tags.userId], "cascade"),
+        uniqueIndex("habit_tags_unique_pair").on(table.habitId, table.tagId),
+        index("habit_tags_tag_id_idx").on(table.tagId),
+        index("habit_tags_user_id_idx").on(table.userId),
         ...ownerAccess("habit_tags"),
-    }),
+    ],
 ).enableRLS();
 
 export const habitLogs = pgTable(
@@ -1008,54 +965,47 @@ export const habitLogs = pgTable(
 
         createdAt: createdAt(),
     },
-    (table) => ({
-        idHabitUnique: unique("habit_logs_id_habit_unique").on(table.id, table.habitId),
-        habitUserDateUnique: uniqueIndex("habit_logs_habit_user_date_unique").on(
-            table.habitId,
-            table.userId,
-            table.targetDate,
-        ),
-        userIdIdx: index("habit_logs_user_id_idx").on(table.userId),
-        totalsCoveringIdx: index("habit_logs_totals_covering_idx").on(table.userId, table.habitId, table.status),
-        completedAtCheck: check(
-            "habit_logs_completed_at_check",
-            sql`(status = 'COMPLETED') = (completed_at IS NOT NULL)`,
-        ),
+    (table) => [
+        unique("habit_logs_id_habit_unique").on(table.id, table.habitId),
+        uniqueIndex("habit_logs_habit_user_date_unique").on(table.habitId, table.userId, table.targetDate),
+        index("habit_logs_user_id_idx").on(table.userId),
+        index("habit_logs_totals_covering_idx").on(table.userId, table.habitId, table.status),
+        check("habit_logs_completed_at_check", sql`(status = 'COMPLETED') = (completed_at IS NOT NULL)`),
         ...ownerAccess("habit_logs"),
-        memberRead: pgPolicy("habit_logs_member_read", {
+        pgPolicy("habit_logs_member_read", {
             as: "permissive",
             for: "select",
             using: sql`(habit_id IN (SELECT id FROM habits WHERE user_id = ${rlsUserId}) OR habit_id IN ${memberRoutineView})`,
         }),
-        ownerDelete: pgPolicy("habit_logs_owner_delete", {
+        pgPolicy("habit_logs_owner_delete", {
             as: "permissive",
             for: "delete",
             using: sql`habit_id IN (SELECT id FROM habits WHERE user_id = ${rlsUserId})`,
         }),
-        routineWriteInsert: pgPolicy("habit_logs_routine_write_insert", {
+        pgPolicy("habit_logs_routine_write_insert", {
             as: "restrictive",
             for: "insert",
             withCheck: sql`(habit_id IN (SELECT id FROM habits WHERE user_id = ${rlsUserId}) OR habit_id IN ${memberRoutineEdit})`,
         }),
-        routineWriteUpdate: pgPolicy("habit_logs_routine_write_update", {
+        pgPolicy("habit_logs_routine_write_update", {
             as: "restrictive",
             for: "update",
             using: sql`true`,
             withCheck: sql`(habit_id IN (SELECT id FROM habits WHERE user_id = ${rlsUserId}) OR habit_id IN ${memberRoutineEdit})`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 const ownLog = sql`habit_log_id IN (SELECT id FROM habit_logs WHERE user_id = ${rlsUserId})`;
 
-const habitLogChildPolicies = (name: string) => ({
-    readPolicy: pgPolicy(`${name}_read`, {
+const habitLogChildPolicies = (name: string) => [
+    pgPolicy(`${name}_read`, {
         as: "permissive",
         for: "select",
         using: sql`habit_log_id IN (SELECT id FROM habit_logs)`,
     }),
-    writePolicy: pgPolicy(`${name}_write`, { as: "permissive", for: "all", using: ownLog, withCheck: ownLog }),
-});
+    pgPolicy(`${name}_write`, { as: "permissive", for: "all", using: ownLog, withCheck: ownLog }),
+];
 
 export const habitLogSteps = pgTable(
     "habit_log_steps",
@@ -1065,15 +1015,15 @@ export const habitLogSteps = pgTable(
         stepKey: text("step_key").notNull(),
         status: routineMarkStatusEnum("status").notNull(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.habitLogId, table.stepKey] }),
-        logHabitFk: compositeFk(
+    (table) => [
+        primaryKey({ columns: [table.habitLogId, table.stepKey] }),
+        compositeFk(
             "habit_log_steps_log_habit_fk",
             [table.habitLogId, table.habitId],
             [habitLogs.id, habitLogs.habitId],
             "cascade",
         ),
-        habitStepFk: compositeFk(
+        compositeFk(
             "habit_log_steps_habit_step_fk",
             [table.habitId, table.stepKey],
             [habitSteps.habitId, habitSteps.stepKey],
@@ -1081,7 +1031,7 @@ export const habitLogSteps = pgTable(
             "cascade",
         ),
         ...habitLogChildPolicies("habit_log_steps"),
-    }),
+    ],
 ).enableRLS();
 
 export const habitLogTimeMarks = pgTable(
@@ -1093,42 +1043,42 @@ export const habitLogTimeMarks = pgTable(
         status: routineMarkStatusEnum("status").notNull(),
         markedAt: timestamptz("marked_at"),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.habitLogId, table.wallTime] }),
-        logHabitFk: compositeFk(
+    (table) => [
+        primaryKey({ columns: [table.habitLogId, table.wallTime] }),
+        compositeFk(
             "habit_log_time_marks_log_habit_fk",
             [table.habitLogId, table.habitId],
             [habitLogs.id, habitLogs.habitId],
             "cascade",
         ),
-        habitTimeFk: compositeFk(
+        compositeFk(
             "habit_log_time_marks_habit_time_fk",
             [table.habitId, table.wallTime],
             [habitTimes.habitId, habitTimes.wallTime],
             "cascade",
             "cascade",
         ),
-        habitTimeIdx: index("habit_log_time_marks_habit_time_idx").on(table.habitId, table.wallTime),
+        index("habit_log_time_marks_habit_time_idx").on(table.habitId, table.wallTime),
         ...habitLogChildPolicies("habit_log_time_marks"),
-    }),
+    ],
 ).enableRLS();
 
 const taskInView = sql`task_id IN (SELECT id FROM tasks WHERE project_id IN ${memberView})`;
 const taskInEdit = sql`task_id IN (SELECT id FROM tasks WHERE project_id IN ${memberEdit})`;
 const taskOwnedEdit = sql`(task_id IN (SELECT id FROM tasks WHERE project_id IN ${memberEdit}) AND user_id = (SELECT t.user_id FROM tasks t WHERE t.id = task_id))`;
 
-const taskChildPolicies = (name: string) => ({
+const taskChildPolicies = (name: string) => [
     ...ownerAccess(name),
     ...sameOwnerAs(name, sameOwnerAsTask),
-    memberRead: pgPolicy(`${name}_member_read`, { as: "permissive", for: "select", using: taskInView }),
-    memberInsert: pgPolicy(`${name}_member_insert`, { as: "permissive", for: "insert", withCheck: taskOwnedEdit }),
-    memberUpdate: pgPolicy(`${name}_member_update`, {
+    pgPolicy(`${name}_member_read`, { as: "permissive", for: "select", using: taskInView }),
+    pgPolicy(`${name}_member_insert`, { as: "permissive", for: "insert", withCheck: taskOwnedEdit }),
+    pgPolicy(`${name}_member_update`, {
         as: "permissive",
         for: "update",
         using: taskInEdit,
         withCheck: taskOwnedEdit,
     }),
-});
+];
 
 export const subtasks = pgTable(
     "subtasks",
@@ -1142,19 +1092,19 @@ export const subtasks = pgTable(
         createdBy: createdBy(),
         createdAt: createdAt(),
     },
-    (table) => ({
-        taskUserFk: compositeFk(
+    (table) => [
+        compositeFk(
             "subtasks_task_user_fk",
             [table.taskId, table.userId],
             [tasks.id, tasks.userId],
             "cascade",
             "cascade",
         ),
-        taskIdIdx: index("subtasks_task_id_idx").on(table.taskId),
-        userIdIdx: index("subtasks_user_id_idx").on(table.userId),
+        index("subtasks_task_id_idx").on(table.taskId),
+        index("subtasks_user_id_idx").on(table.userId),
         ...taskChildPolicies("subtasks"),
-        memberDelete: pgPolicy("subtasks_member_delete", { as: "permissive", for: "delete", using: taskInEdit }),
-    }),
+        pgPolicy("subtasks_member_delete", { as: "permissive", for: "delete", using: taskInEdit }),
+    ],
 ).enableRLS();
 
 export const taskNotes = pgTable(
@@ -1174,23 +1124,23 @@ export const taskNotes = pgTable(
         createdAt: createdAt(),
         updatedAt: updatedAt(),
     },
-    (table) => ({
-        taskUserUnique: unique("task_notes_task_user_unique").on(table.taskId, table.userId),
-        taskUserFk: compositeFk(
+    (table) => [
+        unique("task_notes_task_user_unique").on(table.taskId, table.userId),
+        compositeFk(
             "task_notes_task_user_fk",
             [table.taskId, table.userId],
             [tasks.id, tasks.userId],
             "cascade",
             "cascade",
         ),
-        taskIdIdx: uniqueIndex("task_notes_task_id_idx").on(table.taskId),
-        userIdIdx: index("task_notes_user_id_idx").on(table.userId),
-        learnPendingIdx: index("task_notes_learn_pending_idx")
+        uniqueIndex("task_notes_task_id_idx").on(table.taskId),
+        index("task_notes_user_id_idx").on(table.userId),
+        index("task_notes_learn_pending_idx")
             .on(table.userId, table.updatedAt)
             .where(sql`word_count > 3`),
-        versionCheck: check("task_notes_version_check", sql`version >= 1`),
+        check("task_notes_version_check", sql`version >= 1`),
         ...taskChildPolicies("task_notes"),
-    }),
+    ],
 ).enableRLS();
 
 export const taskMetrics = pgTable(
@@ -1204,16 +1154,11 @@ export const taskMetrics = pgTable(
         lastRescheduledAt: timestamptz("last_rescheduled_at"),
         createdAt: createdAt(),
     },
-    (table) => ({
-        taskUserFk: compositeFk(
-            "task_metrics_task_user_fk",
-            [table.taskId, table.userId],
-            [tasks.id, tasks.userId],
-            "cascade",
-        ),
-        userIdIdx: index("task_metrics_user_id_idx").on(table.userId),
-        taskIdUnique: uniqueIndex("task_metrics_task_id_unique").on(table.taskId),
-        countsCheck: check("task_metrics_counts_check", sql`reschedule_count >= 0`),
+    (table) => [
+        compositeFk("task_metrics_task_user_fk", [table.taskId, table.userId], [tasks.id, tasks.userId], "cascade"),
+        index("task_metrics_user_id_idx").on(table.userId),
+        uniqueIndex("task_metrics_task_id_unique").on(table.taskId),
+        check("task_metrics_counts_check", sql`reschedule_count >= 0`),
         ...ownerAccess("task_metrics"),
-    }),
+    ],
 ).enableRLS();

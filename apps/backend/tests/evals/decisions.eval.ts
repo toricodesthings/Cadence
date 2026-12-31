@@ -45,7 +45,7 @@ const CACHE = join(DIR, "decisions-cache.json");
 const cache: Record<string, unknown> = existsSync(CACHE) ? JSON.parse(readFileSync(CACHE, "utf8")) : {};
 const spent = { calls: 0, cached: 0, costUsd: 0 };
 const realFetch = globalThis.fetch;
-globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     if (!String(input instanceof Request ? input.url : input).includes("/api/alpha/decisions"))
         return realFetch(input, init);
     const key = createHash("sha256").update(String(init?.body)).digest("hex");
@@ -58,7 +58,7 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
         spent.costUsd += (cache[key] as { usage?: { cost?: number } }).usage?.cost ?? 0;
     }
     return new Response(JSON.stringify(cache[key]), { status: 200, headers: { "Content-Type": "application/json" } });
-}) as typeof fetch;
+};
 
 function shuffled<T>(items: T[], seed: number): T[] {
     const out = [...items];

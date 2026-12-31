@@ -92,7 +92,7 @@ describe("completed_at", () => {
             sql("ALTER TABLE tasks DISABLE TRIGGER tasks_completed_at")
                 .then(() => sql("UPDATE tasks SET state = 'COMPLETE' WHERE id = $1", [a]))
                 .finally(() => sql("ALTER TABLE tasks ENABLE TRIGGER tasks_completed_at")),
-        ).rejects.toThrow();
+        ).rejects.toThrow("tasks_completed_at_check");
     });
 });
 
@@ -555,6 +555,6 @@ describe("routine durations: 'Took 30 min' on a marked day", () => {
                 `INSERT INTO duration_reports (user_id, task_id, completed_at, habit_id, target_date, low_minutes, high_minutes, title, group_key, said_on) VALUES ($1, $2, now(), $3, '2026-10-01', 5, 5, 't', 'g', '2026-10-01')`,
                 [userId, taskId, id],
             ),
-        ).rejects.toThrow();
+        ).rejects.toThrow("duration_reports_subject_check");
     });
 });

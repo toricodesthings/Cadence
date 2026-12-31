@@ -36,7 +36,7 @@ import {
     updateFact,
 } from "../memory/memory-store";
 import { scheduleScrub } from "../memory/queue";
-import { atLocal, dayOf, type Zone } from "@cadence/domain/time";
+import { atLocal, dayOf } from "@cadence/domain/time";
 
 const SAYABLE_KINDS = MEMORY_KINDS.filter((kind) => kind !== "pattern" && kind !== "duration") as [string, ...string[]];
 
@@ -278,7 +278,7 @@ export const memoryTools = (env: Env, userId: string, ctx: AgentContext) => {
             execute: async ({ query, after, before }) =>
                 safeExecute("search_past_chats", userId, () =>
                     whileLearning(env, userId, async (db) => {
-                        const zone = ctx.timezone as Zone;
+                        const zone = ctx.timezone;
                         const hits = await withRls(db, userId, (tx) =>
                             searchPastChats(tx, userId, {
                                 query,

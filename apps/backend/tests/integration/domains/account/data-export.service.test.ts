@@ -41,7 +41,7 @@ function accountAs(userId: string, email: string | undefined, sendImpl?: () => P
             "http://localhost/account/export",
             { method, headers: { Authorization: "Bearer test-token" } },
             env,
-            ctx as unknown as ExecutionContext,
+            ctx,
         );
         await Promise.all(pending);
         return { status: res.status, body: (await res.json()) as any };

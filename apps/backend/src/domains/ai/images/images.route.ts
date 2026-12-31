@@ -105,7 +105,7 @@ export const aiImageRoutes = new Hono<AppEnv>()
                         id: existing.id,
                         reused: true,
                         pages: existing.pages,
-                        mediaType: existing.mediaType as ChatImageUpload["mediaType"],
+                        mediaType: existing.mediaType,
                     };
 
                 if ((await countPending(tx, userId)) >= limits.imagesMaxPending) {

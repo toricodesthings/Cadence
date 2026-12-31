@@ -15,7 +15,7 @@ const getPath = (source: unknown, path: string) =>
 function setPath(target: Json, path: string, value: unknown) {
     const keys = path.split(".");
     const last = keys.pop()!;
-    const parent = keys.reduce<Json>((node, key) => (node[key] = isObject(node[key]) ? node[key] : {}) as Json, target);
+    const parent = keys.reduce<Json>((node, key) => (node[key] = isObject(node[key]) ? node[key] : {}), target);
     parent[last] = value;
 }
 
@@ -48,7 +48,7 @@ export const settingsTools = (env: Env, userId: string) => {
             inputSchema: z.object({}),
             execute: async () =>
                 run.read("get_settings", async (tx) => {
-                    const settings = normalizeSettings(((await readUserSettings(tx, userId)) ?? {}) as Json);
+                    const settings = normalizeSettings((await readUserSettings(tx, userId)) ?? {});
                     const out: Json = {};
                     for (const path of ASSISTANT_SETTING_PATHS) setPath(out, path, getPath(settings, path) ?? null);
                     return { settings: out };

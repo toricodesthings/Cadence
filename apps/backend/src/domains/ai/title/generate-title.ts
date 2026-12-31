@@ -30,7 +30,7 @@ export async function generateConversationTitle(
 
     try {
         const provider = openrouter(apiKey);
-        const { text, usage, providerMetadata, response } = await generateText({
+        const { text, usage, finalStep } = await generateText({
             model: provider(getTitleModelId(env), {
                 models: [getTitleModelId(env), TITLE_FALLBACK_MODEL],
                 user: ctx.userHash,
@@ -46,7 +46,7 @@ export async function generateConversationTitle(
             model: getTitleModelId(env),
             inputTokens: usage?.inputTokens,
             outputTokens: usage?.outputTokens,
-            ...addStepSpend({}, { providerMetadata, response }),
+            ...addStepSpend({}, finalStep),
         };
         logger.info("ai", "ai_title", { ...ctx, ...spend });
         return { title: normalizeTitle(text) || fallback.title, spend };

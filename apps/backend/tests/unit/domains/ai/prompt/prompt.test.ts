@@ -161,13 +161,13 @@ describe("composePrompt", () => {
                 ["a1", "never on a reply"],
             ]),
         );
-        expect(out[2]!.parts).toHaveLength(2);
-        expect((out[2]!.parts[1] as { text: string }).text).toContain("CTX");
-        expect((out[2]!.parts[1] as { text: string }).text).toMatch(/^\n\n/);
-        expect((out[0]!.parts[1] as { text: string }).text).toContain("OLD");
+        expect(out[2].parts).toHaveLength(2);
+        expect((out[2].parts[1] as { text: string }).text).toContain("CTX");
+        expect((out[2].parts[1] as { text: string }).text).toMatch(/^\n\n/);
+        expect((out[0].parts[1] as { text: string }).text).toContain("OLD");
         expect(out[1]).toBe(msgs[1]);
-        expect(msgs[2]!.parts).toHaveLength(1);
-        expect(withTurnContext([msgs[1]!], new Map([["a1", "CTX"]]))).toEqual([msgs[1]]);
+        expect(msgs[2].parts).toHaveLength(1);
+        expect(withTurnContext([msgs[1]], new Map([["a1", "CTX"]]))).toEqual([msgs[1]]);
     });
 
     it("leaves the turn context off messages before the recent cut", () => {
@@ -184,7 +184,7 @@ describe("composePrompt", () => {
             1,
         );
         expect(out[0]).toBe(msgs[0]);
-        expect(out[1]!.parts).toHaveLength(1);
+        expect(out[1].parts).toHaveLength(1);
     });
 
     it("states the assistant's name once, in the fenced Environment names", () => {
@@ -273,7 +273,7 @@ describe("composePrompt", () => {
 
     it("throws naming the token on an unknown placeholder", () => {
         const blocks = { ...PROMPT_BLOCKS, base: ["Hello {{bogusToken}}"] };
-        expect(() => composePrompt(blocks, ctx(), "N")).toThrowError(/bogusToken/);
+        expect(() => composePrompt(blocks, ctx(), "N")).toThrow(/bogusToken/);
     });
 });
 

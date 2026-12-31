@@ -133,7 +133,7 @@ export async function patchInboxAnalysis(
     raw: Record<string, unknown>,
 ): Promise<void> {
     if (raw.userOverrides && typeof raw.userOverrides === "object") {
-        await applyUserOverrides(tx, userId, itemId, raw.userOverrides as ThoughtOverrides);
+        await applyUserOverrides(tx, userId, itemId, raw.userOverrides);
     }
     if (!Array.isArray(raw.dismissedEntityIds)) return;
     await tx.delete(inboxItemDismissedEntities).where(eq(inboxItemDismissedEntities.inboxItemId, itemId));

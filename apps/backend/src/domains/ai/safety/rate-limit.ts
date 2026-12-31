@@ -278,13 +278,13 @@ export async function admit(
     const remaining = buildRemaining({ req5h, tok5h, req7d, tok7d, pttl5h, pttl7d, img24h, pttl24h }, limits);
     if (admitted) return { ok: true, reserved: reserve, remaining };
 
-    const breachWindow = (window || "5h") as Window;
+    const breachWindow = window || "5h";
     const retryAfterS = retryAfterFor(dimension, breachWindow, { pttl5h, pttl7d, pttl24h });
     return {
         ok: false,
         code: dimension === "img" ? "AI_IMAGE_LIMITED" : "AI_RATE_LIMITED",
         window: breachWindow,
-        dimension: (dimension || "req") as Dimension | "concurrency",
+        dimension: dimension || "req",
         retryAfterS,
         remaining,
     };
@@ -395,7 +395,7 @@ function rejectResponse(c: AiContext, code: RejectCode, retryAfterS: number, ext
     const { status, isRetryable } = AI_ERROR_CODES[code];
     return c.json(
         { error: { code, message: AI_ERROR_MESSAGES[code], status, isRetryable, requestId: getRequestId(c) } },
-        { status: status as 429 | 503, headers: { "Retry-After": String(Math.max(1, retryAfterS)), ...extraHeaders } },
+        { status: status, headers: { "Retry-After": String(Math.max(1, retryAfterS)), ...extraHeaders } },
     );
 }
 

@@ -23,7 +23,7 @@ async function subtasksByTask<P extends string, I extends Input>(c: AppContext<P
     const userId = c.get("userId");
     const uniqueTaskIds = [...new Set(taskIds)];
     c.header("Cache-Control", "private, no-store");
-    if (uniqueTaskIds.length === 0) return c.json({ data: {} as Record<string, (typeof subtasks.$inferSelect)[]> });
+    if (uniqueTaskIds.length === 0) return c.json({ data: {} });
 
     const rows = await withRls(getDbClient(c.env), userId, (tx) =>
         tx

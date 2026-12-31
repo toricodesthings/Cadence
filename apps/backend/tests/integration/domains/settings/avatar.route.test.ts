@@ -66,7 +66,7 @@ describe("avatar routes", () => {
     it("stores a Cadence-only picture that the Mistwood sync no longer overwrites", async () => {
         const res = await upload();
         expect(res.status).toBe(200);
-        const picture = ((await res.json()) as { data: any }).data.profile.picture as string;
+        const picture = (await res.json<{ data: any }>()).data.profile.picture as string;
         expect(picture).toMatch(new RegExp(`^/api/v1/avatars/${userId}/[0-9a-f-]+$`));
         expect(await storedImage(userId)).toBe(picture);
 
@@ -114,7 +114,7 @@ describe("avatar routes", () => {
             { method: "DELETE", headers: { Authorization: "Bearer t" } },
             { USER_ASSETS: bucket, MISTWOOD_ISSUER: "https://issuer.test" },
         );
-        expect(((await res.json()) as { data: any }).data.profile.picture).toBeNull();
+        expect((await res.json<{ data: any }>()).data.profile.picture).toBeNull();
         expect(bucket.objects.size).toBe(0);
         expect(await storedImage(userId)).toBe(MISTWOOD_PICTURE);
 

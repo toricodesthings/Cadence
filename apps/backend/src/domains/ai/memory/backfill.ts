@@ -205,7 +205,7 @@ export async function backfillForUser(env: Env, userId: string, now: Date = new 
             const step = await withRls(db, userId, async (tx) => {
                 const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, userId));
                 const state = memoryStateOf(row?.settings);
-                const backfill = (row?.settings?.assistant?.memoryBackfill ?? null) as Backfill | null;
+                const backfill = row?.settings?.assistant?.memoryBackfill ?? null;
                 if (state.mode !== "full" || !isBackfilling(backfill)) return null;
                 const zone = await userZone(tx, userId);
                 const today = todayIn(zone, now);

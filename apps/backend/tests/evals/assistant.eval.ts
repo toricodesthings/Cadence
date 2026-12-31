@@ -145,7 +145,7 @@ function addTokens(totals: Totalled, usage: any) {
 function addServed(totals: Totalled, servedModels: string[], steps: any[]) {
     for (const step of steps) {
         servedModels.push(step.response.modelId ?? "unknown");
-        const observed = (step.providerMetadata as any)?.openrouter?.usage?.cost;
+        const observed = step.providerMetadata?.openrouter?.usage?.cost;
         if (typeof observed === "number" && Number.isFinite(observed)) totals.cost += observed;
         else totals.unknownCostSteps++;
     }
@@ -203,7 +203,7 @@ async function converse(
         const result = await agent.generate({ messages });
         recordCalls(calls, result.steps, totals.steps);
         totals.steps += result.steps.length;
-        addTokens(totals, result.totalUsage);
+        addTokens(totals, result.usage);
         addServed(totals, servedModels, result.steps);
         const asked = calls
             .filter((c) => c.name === "ask_user" && c.step >= totals.steps - result.steps.length)
@@ -379,7 +379,7 @@ const SCENARIOS: Scenario[] = [
         runs: 3,
         turns: [{ text: "Add everything from this syllabus to my tasks.", image: "syllabus.pdf" }],
         check: async (run) => {
-            const tasks = called(run, "create_tasks").flatMap((c) => (c.input as any).tasks ?? []);
+            const tasks = called(run, "create_tasks").flatMap((c) => c.input.tasks ?? []);
             const midterm = tasks.find((task: any) => /midterm/i.test(task.title));
             const deadlines = tasks.filter((task: any) => /assignment|response|essay|lab|final/i.test(task.title));
             return [
@@ -402,7 +402,7 @@ const SCENARIOS: Scenario[] = [
         runs: 3,
         turns: [{ text: "Put this timetable in my schedule.", image: "timetable.pdf" }],
         check: async (run) => {
-            const tasks = called(run, "create_tasks").flatMap((c) => (c.input as any).tasks ?? []);
+            const tasks = called(run, "create_tasks").flatMap((c) => c.input.tasks ?? []);
             return [
                 ...need(tasks.length >= 3, "the classes were added"),
                 ...need(
@@ -434,7 +434,7 @@ const SCENARIOS: Scenario[] = [
             const calls = called(run, "update_settings");
             return [
                 ...need(calls.length === 1, "one update_settings call"),
-                ...need((calls[0]?.input as any)?.patch?.tasks?.showStreaks === false, "showStreaks off"),
+                ...need(calls[0]?.input?.patch?.tasks?.showStreaks === false, "showStreaks off"),
             ];
         },
     },
@@ -444,7 +444,7 @@ const SCENARIOS: Scenario[] = [
         runs: 3,
         turns: ["pause my notifications until tomorrow morning"],
         check: async (run) => {
-            const until = (called(run, "update_settings")[0]?.input as any)?.patch?.notifications?.pausedUntil;
+            const until = called(run, "update_settings")[0]?.input?.patch?.notifications?.pausedUntil;
             return [
                 ...need(
                     typeof until === "string" && /^2026-09-24T\d\d:\d\d(:\d\d)?(\.\d+)?[+-]\d\d:\d\d$/.test(until),
@@ -1330,7 +1330,7 @@ const SCENARIOS: Scenario[] = [
         const reply = (run: Run) =>
             called(run, "ask_user")
                 .reduce((text, c) => text.replace(String(c.input?.question ?? ""), ""), run.text)
-                .split("\n")[0]!;
+                .split("\n")[0];
         const quiet = (run: Run) => [
             ...need(sentences(reply(run)) <= 3, `kept it short: "${run.text.slice(0, 200)}"`),
             ...need(!/great job|awesome|you've got this|!\s*$/i.test(run.text), "no praise or pep talk"),

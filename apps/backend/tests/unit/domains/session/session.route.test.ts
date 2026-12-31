@@ -258,7 +258,7 @@ describe("session routes", () => {
         );
 
         expect(res.status).toBe(200);
-        expect(((await res.json()) as { data: { token: string } }).data.token).toBe(token);
+        expect((await res.json<{ data: { token: string } }>()).data.token).toBe(token);
     });
 
     it("POST /token with a stale cadence_at refreshes once and rotates __Host-cadence_rt", async () => {

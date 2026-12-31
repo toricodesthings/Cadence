@@ -208,13 +208,13 @@ describe("admit — over each cap rejects", () => {
         ["5h token", () => k.tok5h, limits.tokens5h, "5h", "tok", WINDOW_5H_S],
         ["7d request", () => k.req7d, limits.requests7d, "7d", "req", WINDOW_7D_S],
         ["7d token", () => k.tok7d, limits.tokens7d, "7d", "tok", WINDOW_7D_S],
-        ["concurrency", () => k.inflight, limits.maxConcurrent, undefined, "concurrency", 5],
+        ["concurrency", () => k.inflight, limits.maxConcurrent, "5h", "concurrency", 5],
     ] as const)("rejects on the %s cap", async (_label, key, cap, window, dimension, retryAfterS) => {
         const redis = new FakeRedis();
         redis.strings.set(key(), String(cap));
         const res = await admit(asRedis(redis), USER_KEY, limits.reserve, limits);
         if (res.ok) throw new Error("expected reject");
-        if (window) expect(res.window).toBe(window);
+        expect(res.window).toBe(window);
         expect(res.dimension).toBe(dimension);
         expect(res.retryAfterS).toBe(retryAfterS);
     });
@@ -337,7 +337,7 @@ describe("concurrency cap end-to-end", () => {
         const b = await admit(asRedis(redis), USER_KEY, small.reserve, small);
         const c = await admit(asRedis(redis), USER_KEY, small.reserve, small);
         expect([a.ok, b.ok, c.ok]).toEqual([true, true, false]);
-        if (!c.ok) expect(c.dimension).toBe("concurrency");
+        expect(c).toMatchObject({ dimension: "concurrency" });
 
         await settle(asRedis(redis), USER_KEY, small.reserve, 100);
         const d = await admit(asRedis(redis), USER_KEY, small.reserve, small);

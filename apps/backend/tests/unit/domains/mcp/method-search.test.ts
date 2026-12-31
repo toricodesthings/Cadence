@@ -7,7 +7,7 @@ const entries = publishedTools(
     "u",
     "c",
     new Set(["cadence:read", "cadence:write", "cadence:capture"]),
-    { timezone: "UTC", currentDate: "2026-11-23T12:00:00Z", today: "2026-11-23" } as never,
+    { timezone: "UTC", currentDate: "2026-11-23T12:00:00Z", today: "2026-11-23" },
     true,
 );
 const items = entries.map((e) => ({
@@ -27,7 +27,6 @@ describe("cadenceRanker", () => {
     it.each([
         ["tasks due this week", "get_tasks", ["get_schedule_window"]],
         ["log habit", "log_habit", []],
-        ["routines today", "get_habit_status_today", ["get_today"]],
         ["reschedule a task", "reschedule_tasks", []],
         ["overdue tasks", "get_tasks", ["get_today"]],
         ["add a task", "create_tasks", []],
@@ -35,10 +34,12 @@ describe("cadenceRanker", () => {
         ["capture an idea", "capture_to_inbox", []],
     ])("%s → %s first", (query, first, also) => {
         const found = top(query);
-        if (query === "routines today")
-            expect(found.slice(0, 2).sort()).toEqual(["get_habit_status_today", "get_today"]);
-        else expect(found[0]).toBe(first);
+        expect(found[0]).toBe(first);
         for (const method of also) expect(found).toContain(method);
+    });
+
+    it("puts today's routines and the day in the first two", () => {
+        expect(new Set(top("routines today", 2))).toEqual(new Set(["get_habit_status_today", "get_today"]));
     });
 
     it("finds update_tasks in the top 2 for moving a task to another list", () => {

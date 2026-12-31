@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import { and, desc, eq, gt, gte, lt, max, sql } from "drizzle-orm";
 import { aiConversations, taskNotes } from "../../../db/schema";
 import { getDbClient } from "../../../platform/db";
@@ -167,7 +168,7 @@ async function followUpLearn(env: Env, userId: string, activeAt: string | null) 
 // onLearned counts before the follow-up, which can fail after facts are already saved.
 async function runMemoryMessage(
     env: Env,
-    { kind, userId, at }: typeof memoryMessageSchema._output,
+    { kind, userId, at }: z.output<typeof memoryMessageSchema>,
     onLearned: (count: number) => void,
 ) {
     if (kind === "nightly") {

@@ -58,10 +58,10 @@ export const usageEvents = pgTable(
         taskId: uuid("task_id"),
         createdAt: createdAt(),
     },
-    (table) => ({
-        userCreatedIdx: index("usage_events_user_created_idx").on(table.userId, table.createdAt),
+    (table) => [
+        index("usage_events_user_created_idx").on(table.userId, table.createdAt),
         ...ownerAccess("usage_events"),
-    }),
+    ],
 ).enableRLS();
 
 export const notificationState = pgTable(
@@ -90,33 +90,26 @@ export const notificationState = pgTable(
         createdAt: createdAt(),
         updatedAt: updatedAt(),
     },
-    (table) => ({
-        userObjectTriggerIdx: uniqueIndex("notification_state_user_object_trigger_unique").on(
-            table.userId,
-            table.objectId,
-            table.triggerId,
-        ),
-        taskIdx: index("notification_state_task_idx")
+    (table) => [
+        uniqueIndex("notification_state_user_object_trigger_unique").on(table.userId, table.objectId, table.triggerId),
+        index("notification_state_task_idx")
             .on(table.taskId)
             .where(sql`${table.taskId} IS NOT NULL`),
-        habitIdx: index("notification_state_habit_idx")
+        index("notification_state_habit_idx")
             .on(table.habitId)
             .where(sql`${table.habitId} IS NOT NULL`),
-        eventIdx: index("notification_state_event_idx")
+        index("notification_state_event_idx")
             .on(table.eventId)
             .where(sql`${table.eventId} IS NOT NULL`),
-        oneTargetCheck: check(
-            "notification_state_one_target_check",
-            sql`num_nonnulls(task_id, habit_id, event_id) = 1`,
-        ),
-        countCheck: check("notification_state_count_check", sql`presentation_count >= 0`),
-        rlsPolicy: pgPolicy("notification_state_owner_access", {
+        check("notification_state_one_target_check", sql`num_nonnulls(task_id, habit_id, event_id) = 1`),
+        check("notification_state_count_check", sql`presentation_count >= 0`),
+        pgPolicy("notification_state_owner_access", {
             as: "permissive",
             for: "all",
             using: sql`(user_id = ${rlsUserId})`,
             withCheck: sql`(user_id = ${rlsUserId} AND (task_id IS NULL OR task_id IN (SELECT id FROM tasks)) AND (habit_id IS NULL OR habit_id IN (SELECT id FROM habits)) AND (event_id IS NULL OR event_id IN (SELECT id FROM personal_events)))`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 export const devices = pgTable(
@@ -136,19 +129,19 @@ export const devices = pgTable(
         failureCount: integer("failure_count").default(0).notNull(),
         createdAt: createdAt(),
     },
-    (table) => ({
-        idUserUnique: unique("devices_id_user_unique").on(table.id, table.userId),
-        userInstallIdx: uniqueIndex("devices_user_install_unique").on(table.userId, table.installId),
-        endpointIdx: uniqueIndex("devices_endpoint_unique")
+    (table) => [
+        unique("devices_id_user_unique").on(table.id, table.userId),
+        uniqueIndex("devices_user_install_unique").on(table.userId, table.installId),
+        uniqueIndex("devices_endpoint_unique")
             .on(table.endpoint)
             .where(sql`${table.endpoint} IS NOT NULL`),
-        pushTripletCheck: check(
+        check(
             "devices_push_triplet_check",
             sql`(endpoint IS NULL AND p256dh IS NULL AND auth IS NULL) OR (endpoint IS NOT NULL AND p256dh IS NOT NULL AND auth IS NOT NULL)`,
         ),
-        failureCountCheck: check("devices_failure_count_check", sql`failure_count >= 0`),
+        check("devices_failure_count_check", sql`failure_count >= 0`),
         ...ownerAccess("devices"),
-    }),
+    ],
 ).enableRLS();
 
 export const mutationDedup = pgTable(
@@ -161,10 +154,10 @@ export const mutationDedup = pgTable(
         result: jsonb("result"),
         createdAt: createdAt(),
     },
-    (table) => ({
-        dedupIdx: uniqueIndex("mutation_dedup_user_mutation_idx").on(table.userId, table.clientMutationId),
+    (table) => [
+        uniqueIndex("mutation_dedup_user_mutation_idx").on(table.userId, table.clientMutationId),
         ...ownerAccess("mutation_dedup"),
-    }),
+    ],
 ).enableRLS();
 
 export const taskNlpMetadata = pgTable(
@@ -181,18 +174,18 @@ export const taskNlpMetadata = pgTable(
         confidenceTier: confidenceTierEnum("confidence_tier").default("medium").notNull(),
         createdAt: createdAt(),
     },
-    (table) => ({
-        taskUserFk: compositeFk(
+    (table) => [
+        compositeFk(
             "task_nlp_metadata_task_user_fk",
             [table.taskId, table.userId],
             [tasks.id, tasks.userId],
             "cascade",
         ),
-        taskIdIdx: uniqueIndex("task_nlp_metadata_task_id_unique").on(table.taskId),
-        userIdIdx: index("task_nlp_metadata_user_id_idx").on(table.userId),
-        parseResultCheck: check("task_nlp_metadata_parse_result_check", sql`jsonb_typeof(parse_result) = 'object'`),
+        uniqueIndex("task_nlp_metadata_task_id_unique").on(table.taskId),
+        index("task_nlp_metadata_user_id_idx").on(table.userId),
+        check("task_nlp_metadata_parse_result_check", sql`jsonb_typeof(parse_result) = 'object'`),
         ...ownerAccess("task_nlp_metadata"),
-    }),
+    ],
 ).enableRLS();
 
 export const savedFocusViews = pgTable(
@@ -221,36 +214,21 @@ export const savedFocusViews = pgTable(
         createdAt: createdAt(),
         updatedAt: updatedAt(),
     },
-    (table) => ({
-        idUserUnique: unique("saved_focus_views_id_user_unique").on(table.id, table.userId),
-        userIdIdx: index("saved_focus_views_user_id_idx").on(table.userId),
-        presetKeyIdx: uniqueIndex("saved_focus_views_user_preset_key_idx").on(table.userId, table.presetKey),
-        priorityMinCheck: check(
-            "saved_focus_views_priority_min_check",
-            sql`priority_min IS NULL OR priority_min BETWEEN 0 AND 4`,
-        ),
-        effortMinCheck: check(
-            "saved_focus_views_effort_min_check",
-            sql`effort_min IS NULL OR effort_min BETWEEN 1 AND 3`,
-        ),
-        effortMaxCheck: check(
-            "saved_focus_views_effort_max_check",
-            sql`effort_max IS NULL OR effort_max BETWEEN 1 AND 3`,
-        ),
-        effortRangeCheck: check(
+    (table) => [
+        unique("saved_focus_views_id_user_unique").on(table.id, table.userId),
+        index("saved_focus_views_user_id_idx").on(table.userId),
+        uniqueIndex("saved_focus_views_user_preset_key_idx").on(table.userId, table.presetKey),
+        check("saved_focus_views_priority_min_check", sql`priority_min IS NULL OR priority_min BETWEEN 0 AND 4`),
+        check("saved_focus_views_effort_min_check", sql`effort_min IS NULL OR effort_min BETWEEN 1 AND 3`),
+        check("saved_focus_views_effort_max_check", sql`effort_max IS NULL OR effort_max BETWEEN 1 AND 3`),
+        check(
             "saved_focus_views_effort_range_check",
             sql`effort_min IS NULL OR effort_max IS NULL OR effort_min <= effort_max`,
         ),
-        durationMaxCheck: check(
-            "saved_focus_views_duration_max_check",
-            sql`duration_max_minutes IS NULL OR duration_max_minutes >= 1`,
-        ),
-        presetKeyCheck: check(
-            "saved_focus_views_preset_key_check",
-            sql`(source = 'preset') = (preset_key IS NOT NULL)`,
-        ),
+        check("saved_focus_views_duration_max_check", sql`duration_max_minutes IS NULL OR duration_max_minutes >= 1`),
+        check("saved_focus_views_preset_key_check", sql`(source = 'preset') = (preset_key IS NOT NULL)`),
         ...ownerAccess("saved_focus_views"),
-    }),
+    ],
 ).enableRLS();
 
 export const savedFocusViewStates = pgTable(
@@ -259,15 +237,15 @@ export const savedFocusViewStates = pgTable(
         focusViewId: parentId("focus_view_id", () => savedFocusViews.id),
         state: taskStateEnum("state").notNull(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.focusViewId, table.state] }),
-        rlsPolicy: pgPolicy("saved_focus_view_states_access", {
+    (table) => [
+        primaryKey({ columns: [table.focusViewId, table.state] }),
+        pgPolicy("saved_focus_view_states_access", {
             as: "permissive",
             for: "all",
             using: sql`focus_view_id IN (SELECT id FROM saved_focus_views)`,
             withCheck: sql`focus_view_id IN (SELECT id FROM saved_focus_views)`,
         }),
-    }),
+    ],
 ).enableRLS();
 
 export const savedFocusViewProjects = pgTable(
@@ -277,22 +255,22 @@ export const savedFocusViewProjects = pgTable(
         userId: ownerId(),
         projectId: uuid("project_id").notNull(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.focusViewId, table.projectId] }),
-        viewUserFk: compositeFk(
+    (table) => [
+        primaryKey({ columns: [table.focusViewId, table.projectId] }),
+        compositeFk(
             "saved_focus_view_projects_view_user_fk",
             [table.focusViewId, table.userId],
             [savedFocusViews.id, savedFocusViews.userId],
             "cascade",
         ),
-        projectUserFk: compositeFk(
+        compositeFk(
             "saved_focus_view_projects_project_user_fk",
             [table.projectId, table.userId],
             [projects.id, projects.userId],
             "cascade",
         ),
         ...ownerAccess("saved_focus_view_projects"),
-    }),
+    ],
 ).enableRLS();
 
 export const savedFocusViewTags = pgTable(
@@ -302,22 +280,22 @@ export const savedFocusViewTags = pgTable(
         userId: ownerId(),
         tagId: uuid("tag_id").notNull(),
     },
-    (table) => ({
-        pk: primaryKey({ columns: [table.focusViewId, table.tagId] }),
-        viewUserFk: compositeFk(
+    (table) => [
+        primaryKey({ columns: [table.focusViewId, table.tagId] }),
+        compositeFk(
             "saved_focus_view_tags_view_user_fk",
             [table.focusViewId, table.userId],
             [savedFocusViews.id, savedFocusViews.userId],
             "cascade",
         ),
-        tagUserFk: compositeFk(
+        compositeFk(
             "saved_focus_view_tags_tag_user_fk",
             [table.tagId, table.userId],
             [tags.id, tags.userId],
             "cascade",
         ),
         ...ownerAccess("saved_focus_view_tags"),
-    }),
+    ],
 ).enableRLS();
 
 export const dataExports = pgTable(
@@ -331,10 +309,10 @@ export const dataExports = pgTable(
         requestedAt: nowTimestamp("requested_at"),
         completedAt: timestamptz("completed_at"),
     },
-    (table) => ({
-        userRequestedIdx: index("data_exports_user_requested_idx").on(table.userId, table.requestedAt),
-        completedCheck: check("data_exports_completed_check", sql`(status = 'pending') = (completed_at IS NULL)`),
-        bytesCheck: check("data_exports_bytes_check", sql`bytes IS NULL OR bytes >= 0`),
+    (table) => [
+        index("data_exports_user_requested_idx").on(table.userId, table.requestedAt),
+        check("data_exports_completed_check", sql`(status = 'pending') = (completed_at IS NULL)`),
+        check("data_exports_bytes_check", sql`bytes IS NULL OR bytes >= 0`),
         ...ownerAccess("data_exports"),
-    }),
+    ],
 ).enableRLS();

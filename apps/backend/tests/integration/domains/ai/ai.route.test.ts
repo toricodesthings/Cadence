@@ -158,7 +158,7 @@ describe("what the model is sent", () => {
         await chat();
 
         const prompt = sentToModel();
-        expect(prompt[0]![1]).toMatch(/^earlier ask .*Today is Monday\./s);
+        expect(prompt[0][1]).toMatch(/^earlier ask .*Today is Monday\./s);
         expect(prompt.at(-1)![1]).toMatch(/^hello there .*Today is Tuesday\./s);
         expect(prompt.at(-1)![1]).not.toContain("Monday");
         expect(setTurnContext).toHaveBeenCalledWith({}, TEST_USER_ID, CONV_ID, "m-new", "Today is Tuesday.");
@@ -294,7 +294,7 @@ describe("what is saved", () => {
                 exactCostUsd: null,
             },
         });
-        expect(records[0]!.runId).not.toBe(records[1]!.runId);
+        expect(records[0].runId).not.toBe(records[1].runId);
         expect(JSON.stringify(records)).not.toContain("private question");
         expect(first.sse).not.toContain("sdk_observed");
         expect(first.opts.metadata).not.toHaveProperty("diagnostics");

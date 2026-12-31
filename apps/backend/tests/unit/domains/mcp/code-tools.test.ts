@@ -99,7 +99,7 @@ describe("REVERTS", () => {
         expect(Object.keys(REVERTS).sort()).toEqual(Object.keys(results).sort());
         for (const [name, revert] of Object.entries(REVERTS)) {
             const [args, result] = results[name];
-            const pairs = revert!(args, result);
+            const pairs = revert(args, result);
             expect(pairs.length).toBeGreaterThan(0);
             for (const [target, input] of pairs) {
                 const shape = { ...input, operationKey: callKey(ctx.executionId, true), confirm: true };
@@ -138,7 +138,7 @@ describe("search index", () => {
         "u",
         "c",
         new Set(["cadence:read", "cadence:write"]),
-        { timezone: "UTC", currentDate: "2026-11-23T12:00:00Z", today: "2026-11-23" } as never,
+        { timezone: "UTC", currentDate: "2026-11-23T12:00:00Z", today: "2026-11-23" },
         true,
     );
 

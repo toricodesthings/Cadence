@@ -1,6 +1,6 @@
 import type { LiveChange } from "@cadence/contracts/live";
 import { eq } from "drizzle-orm";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Env } from "../types/env";
 import type { AppContext } from "./types";
@@ -58,7 +58,7 @@ export async function fetchMistwoodUserinfo(issuer: string, authorization: strin
             signal: AbortSignal.timeout(USERINFO_TIMEOUT_MS),
         });
         if (!res.ok) return null;
-        const data = (await res.json()) as Record<string, unknown>;
+        const data = await res.json<Record<string, unknown>>();
         return {
             sub: typeof data.sub === "string" ? data.sub : undefined,
             name: typeof data.name === "string" ? data.name : undefined,
@@ -319,7 +319,7 @@ async function syncUser(env: Env, userId: string, authorization: string) {
     }
 }
 
-export const authMiddleware = createMiddleware<{
+export const authMiddleware = defineMiddleware<{
     Bindings: Env;
     Variables: AuthVariables;
 }>(async (c, next) => {

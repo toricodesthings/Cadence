@@ -107,7 +107,7 @@ export const isTextPart = (part: unknown): part is { type: "text"; text?: unknow
 
 export const extractText = (parts: unknown[] | undefined, sep = "\n"): string =>
     (parts ?? [])
-        .map((p) => (isTextPart(p) ? String(p.text ?? "") : ""))
+        .map((p) => (isTextPart(p) && typeof p.text === "string" ? p.text : ""))
         .filter(Boolean)
         .join(sep)
         .trim();
@@ -311,7 +311,7 @@ export function recentStart(messages: { role: string }[]): number {
     const users = messages.flatMap((m, i) => (m.role === "user" ? [i] : []));
     const current = users.length - 1;
     if (current <= 0) return 0;
-    return users[Math.floor((current - 1) / COMPACT_EVERY_TURNS) * COMPACT_EVERY_TURNS]!;
+    return users[Math.floor((current - 1) / COMPACT_EVERY_TURNS) * COMPACT_EVERY_TURNS];
 }
 
 export function compactOldReads<T extends { role: string; parts: unknown[] }>(

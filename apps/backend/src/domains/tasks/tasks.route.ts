@@ -160,10 +160,8 @@ type NlpRuntime = Awaited<ReturnType<typeof loadNlpRuntime>>;
 function fallbackEnvelope(body: z.infer<typeof nlpReparseSchema>, runtime: NlpRuntime) {
     return {
         rawInput: body.rawInput,
-        sourceSurface: (body.sourceSurface ?? "quick_add") as CanonicalNlpEnvelope["sourceSurface"],
-        dateStyle: (body.dateStyle ??
-            runtime.settings.dateTime?.dateStyle ??
-            "mdy") as CanonicalNlpEnvelope["dateStyle"],
+        sourceSurface: body.sourceSurface ?? "quick_add",
+        dateStyle: body.dateStyle ?? runtime.settings.dateTime?.dateStyle ?? "mdy",
         dismissedEntityIds: body.dismissedEntityIds ?? Array.from(runtime.dismissedEntityIds),
         userOverrides: body.userOverrides ?? {},
     } satisfies CanonicalNlpEnvelope;

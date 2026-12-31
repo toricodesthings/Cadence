@@ -33,7 +33,7 @@ import {
 } from "@cadence/contracts/habit";
 import { MAX_ROUTINE_STEPS } from "@cadence/contracts/constants";
 import { stepMarksOn, timeMarksOn } from "@cadence/domain/repeats";
-import { addDays, type LocalDate, type Zone } from "@cadence/domain/time";
+import { addDays } from "@cadence/domain/time";
 import type { Tx } from "../../../types/db";
 
 const stepTitle = routineStepSchema.shape.title;
@@ -234,8 +234,8 @@ export const habitTools = (env: Env, userId: string, ctx: AgentContext, readRout
                     const cap = clampLimit(limit);
                     const { rows: all } = await loadHabitsForCaller(tx, userId, {
                         archived: includeArchived ? undefined : false,
-                        zone: ctx.timezone as Zone,
-                        today: ctx.today as LocalDate,
+                        zone: ctx.timezone,
+                        today: ctx.today,
                     });
                     const sliced = all.slice(offset, offset + cap + 1);
                     const { items: live, ...page } = pageOf(sliced, cap, offset);
@@ -309,7 +309,7 @@ export const habitTools = (env: Env, userId: string, ctx: AgentContext, readRout
                     const today = ctx.today;
                     const rows = await (readRoutines
                         ? readRoutines(tx)
-                        : readSnapshotRoutines(tx, userId, ctx.timezone as Zone));
+                        : readSnapshotRoutines(tx, userId, ctx.timezone));
                     const active = routinesDue(rows, today, today, today, ctx.timezone);
                     const activeIds = active.map((h) => h.id);
                     const rawLogs = activeIds.length
@@ -360,7 +360,7 @@ export const habitTools = (env: Env, userId: string, ctx: AgentContext, readRout
                     const { rows: loaded } = await loadHabitsForCaller(tx, userId, {
                         archived: includeArchived || habitId ? undefined : false,
                         habitId,
-                        zone: ctx.timezone as Zone,
+                        zone: ctx.timezone,
                     });
                     const rows = loaded.slice(0, 50);
                     const days = await routineDays(tx, userId, rows, start, to, ctx.timezone, ctx.today);

@@ -15,13 +15,13 @@ const model = vi.hoisted(() => ({
 }));
 const scriptedReply = async () => {
     await model.beforeWrite?.();
-    return { output: JSON.parse(model.reply), usage: {}, providerMetadata: {}, response: {} };
+    return { output: JSON.parse(model.reply), usage: {}, finalStep: { providerMetadata: {}, response: {} } };
 };
 vi.mock("ai", async (importOriginal) => ({
     ...(await importOriginal<typeof import("ai")>()),
     generateText: vi.fn(async () => {
         await model.beforeWrite?.();
-        return { output: JSON.parse(model.reply), usage: {}, providerMetadata: {}, response: {} };
+        return { output: JSON.parse(model.reply), usage: {}, finalStep: { providerMetadata: {}, response: {} } };
     }),
 }));
 vi.mock("../../../../src/domains/ai/memory/embedding", async (importOriginal) => ({
@@ -59,6 +59,7 @@ import { getTestDb } from "../../../support/db";
 const env = { OPENROUTER_API_KEY: "k" } as any;
 afterEach(() => {
     model.embedFails = false;
+    vi.useRealTimers();
 });
 
 let userId: string;
@@ -107,8 +108,6 @@ beforeEach(async () => {
     model.match = null;
     model.beforeWrite = undefined;
 });
-
-afterEach(() => vi.useRealTimers());
 
 describe("the mode choice", () => {
     it("is unchosen at first (which behaves as Basic), and only POST /mode writes it (the settings PATCH refuses it)", async () => {
@@ -1175,13 +1174,13 @@ describe("Full: the 90-day catch-up", () => {
         vi.useFakeTimers({ toFake: ["Date"] });
         vi.setSystemTime(now);
         await setMode("basic");
-        const old = await seedChat(userId, ["I am allergic to peanuts"], "2026-09-01T15:00:00Z");
-        const older = await seedChat(userId, ["I teach on Thursdays"], "2026-08-10T15:00:00Z");
+        await seedChat(userId, ["I am allergic to peanuts"], "2026-09-01T15:00:00Z");
+        await seedChat(userId, ["I teach on Thursdays"], "2026-08-10T15:00:00Z");
         const covered = await seedChat(userId, ["Already read this one"], "2026-09-10T15:00:00Z");
         await sql("UPDATE ai_conversations SET memory_cursor = '2026-09-10T15:00:00Z'::timestamptz WHERE id = $1", [
             covered,
         ]);
-        const ancient = await seedChat(userId, ["From before the 90 days"], "2026-05-01T15:00:00Z");
+        await seedChat(userId, ["From before the 90 days"], "2026-05-01T15:00:00Z");
 
         const page = (await setMode("full")).body.data;
         expect(page.catchUp).toEqual({ progress: 0.05, learned: 0, doneAt: null });
@@ -1190,7 +1189,7 @@ describe("Full: the 90-day catch-up", () => {
         const { generateText } = await import("ai");
         vi.mocked(generateText).mockImplementation((async (args: { prompt: string }) => {
             seen.push(args.prompt);
-            return { output: { facts: [] }, usage: {}, providerMetadata: {}, response: {} };
+            return { output: { facts: [] }, usage: {}, finalStep: { providerMetadata: {}, response: {} } };
         }) as never);
 
         await nightlyForUser(env, userId, now);
@@ -1212,9 +1211,6 @@ describe("Full: the 90-day catch-up", () => {
             learned: 0,
             failedNights: 0,
         });
-        void old;
-        void older;
-        void ancient;
         vi.useRealTimers();
     });
 
@@ -1237,8 +1233,7 @@ describe("Full: the 90-day catch-up", () => {
         vi.mocked(generateText).mockResolvedValue({
             output: { facts: [] },
             usage: {},
-            providerMetadata: {},
-            response: {},
+            finalStep: { providerMetadata: {}, response: {} },
         } as never);
         await nightlyForUser(env, userId, now);
         expect(await progress()).toMatchObject({ failedNights: 0, doneAt: now.toISOString() });
@@ -1365,7 +1360,7 @@ describe("0.37.0: memory that keeps what matters", () => {
             timezone: "America/Toronto",
             currentDate: "2026-10-12T14:00:00Z",
             today: "2026-10-12",
-        } as any) as any;
+        }) as any;
         expect(
             await tools.remember.execute(
                 { action: "save", kind: "life", text: "Training for a Toronto marathon" },

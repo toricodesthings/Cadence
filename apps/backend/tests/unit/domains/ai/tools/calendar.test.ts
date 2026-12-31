@@ -40,9 +40,12 @@ describe.each([
                     return [2];
                 },
             });
-            if (method === "between") expect(rule.between(start, end, true)).toEqual([]);
-            else if (method === "before") expect(rule.before(end, true)).toBeNull();
-            else expect(rule.all()).toEqual([]);
+            const search = {
+                between: () => rule.between(start, end, true),
+                before: () => [rule.before(end, true)].filter(Boolean),
+                until: () => rule.all(),
+            };
+            expect(search[method]()).toEqual([]);
             expect(inspected).toBeLessThan(1000);
         },
     );

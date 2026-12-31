@@ -168,7 +168,7 @@ function issuePaths(error: unknown, input: unknown): PropertyKey[][] {
     const paths = issues.map((issue) => issue.path ?? []);
     const initialLength = paths.length;
     for (let i = 0; i < initialLength; i++) {
-        const path = paths[i]!;
+        const path = paths[i];
         const target = valueAt(input, path);
         if (isRecord(target))
             paths.push(

@@ -13,7 +13,7 @@ import { taskCoreColumns } from "./tasks";
 import { inDayWindow, readTasks } from "../../tasks/tasks.service";
 import { sharedTaskMeta } from "./shared-guard";
 import { expandScheduleScopedTasks, taskDay } from "@cadence/domain/task-recurrence";
-import { addDays, formatInZone, toZonedIso, type Zone } from "@cadence/domain/time";
+import { addDays, formatInZone, toZonedIso } from "@cadence/domain/time";
 import { canFindTime, dayHoursOf, planDay } from "@cadence/domain/find-time";
 import { preferredBuckets } from "@cadence/domain/slot-preference";
 import { taskMinutes } from "@cadence/domain/task-length";
@@ -82,7 +82,7 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
 
                     const habitRows = await (readRoutines
                         ? readRoutines(tx)
-                        : readSnapshotRoutines(tx, userId, ctx.timezone as Zone));
+                        : readSnapshotRoutines(tx, userId, ctx.timezone));
 
                     const expanded = expandScheduleScopedTasks(series, { from, to }, ctx.timezone);
                     const when = (row: (typeof dated)[number]) =>
@@ -133,7 +133,7 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                     ),
             }),
             execute: async ({ taskId, day, minutes: said }) => {
-                const zone = ctx.timezone as Zone;
+                const zone = ctx.timezone;
                 if (day < ctx.today) return refuse("INVALID_REQUEST", "That day has passed; look at today or later.");
                 return run.read("find_time", async (tx) => {
                     const [task] = await tx
@@ -220,7 +220,7 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                     ),
             }),
             execute: async ({ day, through, includeUnscheduled }) => {
-                const zone = ctx.timezone as Zone;
+                const zone = ctx.timezone;
                 if (day < ctx.today) return refuse("INVALID_REQUEST", "That day has passed; look at today or later.");
                 const max = addDays(day, MAX_FIT_DAYS - 1);
                 const last = !through || through <= day ? day : through > max ? max : through;
@@ -314,7 +314,7 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                         })),
                         notSized: result.notSized.map((id) => ({ id, title: titleOf(id) })),
                     }));
-                    if (last === day) return { ok: true as const, ...days[0]!, gaps: true as const };
+                    if (last === day) return { ok: true as const, ...days[0], gaps: true as const };
                     return { ok: true as const, day, through: last, days, gaps: true as const };
                 });
             },

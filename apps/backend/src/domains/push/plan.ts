@@ -20,7 +20,7 @@ import type { PushOutcome } from "./web-push";
 import type { DbClient } from "../../platform/db";
 import type { Tx } from "../../types/db";
 
-export { planAlerts, sampleReminders, type PlanEntry, type PlanInput };
+export { planAlerts, sampleReminders, type PlanEntry };
 
 export const PLAN_HORIZON_MS = 7 * 24 * 3600_000;
 const MAX_FAILURES = 10;

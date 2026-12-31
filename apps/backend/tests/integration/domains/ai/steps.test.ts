@@ -23,8 +23,7 @@ const reply = (steps: string[]) =>
     vi.mocked(generateText).mockResolvedValue({
         output: { steps },
         usage: { inputTokens: 10, outputTokens: 5 },
-        providerMetadata: {},
-        response: {},
+        finalStep: { providerMetadata: {}, response: {} },
     } as never);
 
 beforeAll(startTestDb);

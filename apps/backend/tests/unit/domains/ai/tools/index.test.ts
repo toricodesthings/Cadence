@@ -502,8 +502,9 @@ describe("which calls wait for a tap", () => {
         expect(approval("ask", "create_tag")).toBe("user-approval");
         expect(approval("ask", "get_tasks")).toBeUndefined();
         expect(approval("ask", "capture_to_inbox")).toBeUndefined();
-        for (const [name, spec] of Object.entries(TOOL_CATALOG))
-            if (spec.kind === "read") expect([name, approval("ask", name)]).toEqual([name, undefined]);
+        const reads = Object.entries(TOOL_CATALOG).filter(([, spec]) => spec.kind === "read");
+        expect(reads.length).toBeGreaterThan(0);
+        for (const [name] of reads) expect([name, approval("ask", name)]).toEqual([name, undefined]);
     });
 
     it("Auto waits on more than 5 tasks, permanent deletes, removed steps and note rewrites", () => {

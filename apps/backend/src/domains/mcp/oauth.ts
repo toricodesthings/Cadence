@@ -32,16 +32,16 @@ function oauthOptions(env: Env): OAuthProviderOptions<Env> {
     return {
         apiRoute: "/mcp",
         apiHandler: { fetch: serveMcp as never },
-        defaultHandler: { fetch: (request, handlerEnv) => authorizationPages(request, handlerEnv as Env) },
+        defaultHandler: { fetch: (request, handlerEnv) => authorizationPages(request, handlerEnv) },
         authorizeEndpoint: "/authorize",
         tokenEndpoint: "/oauth/token",
         clientRegistrationEndpoint: "/oauth/register",
         clientIdMetadataDocumentEnabled: true,
         scopesSupported: [...MCP_SCOPES],
+        requiredScopes: [...MCP_SCOPES],
         resourceMetadata: {
             resource: `${origin}/mcp`,
             authorization_servers: [origin],
-            scopes_supported: [...MCP_SCOPES],
             bearer_methods_supported: ["header"],
             resource_name: "Cadence",
         },

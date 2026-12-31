@@ -8,6 +8,6 @@ export default defineConfig({
     out: "./drizzle",
     dialect: "postgresql",
     dbCredentials: {
-        url: (prod ? process.env.PROD_MANAGEMENT_DATABASE_URL : process.env.MANAGEMENT_DATABASE_URL)!,
+        url: prod ? process.env.PROD_MANAGEMENT_DATABASE_URL : process.env.MANAGEMENT_DATABASE_URL,
     },
 });

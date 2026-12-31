@@ -100,7 +100,7 @@ describe("POST /api/v1/mistwood/revoke", () => {
                 headers: { "content-type": "application/json", Authorization: `Bearer ${SECRET}` },
                 body: JSON.stringify({ sub: SUB }),
             },
-            {} as Env,
+            {},
         );
         expect(unconfigured.status).toBe(503);
 
@@ -111,7 +111,7 @@ describe("POST /api/v1/mistwood/revoke", () => {
                 headers: { "content-type": "application/json", Authorization: "Bearer nope" },
                 body: JSON.stringify({ sub: SUB }),
             },
-            { MISTWOOD_ERASE_SECRET: SECRET } as Env,
+            { MISTWOOD_ERASE_SECRET: SECRET },
         );
         expect(wrong.status).toBe(401);
         expect(markSessionRevokedMock).not.toHaveBeenCalled();
@@ -127,7 +127,7 @@ describe("POST /api/v1/mistwood/revoke", () => {
                 headers: { "content-type": "application/json", Authorization: `Bearer ${SECRET}` },
                 body: JSON.stringify({ sub: "bad-id", reason: "disconnected" }),
             },
-            { MISTWOOD_ERASE_SECRET: SECRET } as Env,
+            { MISTWOOD_ERASE_SECRET: SECRET },
         );
         expect(res.status).toBe(400);
         expect(markSessionRevokedMock).not.toHaveBeenCalled();
@@ -178,7 +178,7 @@ describe("POST /api/v1/mistwood/revoke", () => {
                 headers: { "content-type": "application/json", Authorization: `Bearer ${SECRET}` },
                 body: JSON.stringify({ sub: SUB }),
             },
-            { MISTWOOD_ERASE_SECRET: SECRET } as Env,
+            { MISTWOOD_ERASE_SECRET: SECRET },
         );
         expect(res.ok).toBe(false);
     });

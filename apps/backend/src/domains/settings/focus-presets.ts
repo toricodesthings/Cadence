@@ -107,7 +107,7 @@ export async function hydrateFocusViews(tx: Tx, rows: SavedFocusViewRow[]): Prom
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
         definition: {
-            states: (statesByView.get(row.id) ?? ["ACTIVE"]) as SavedFocusView["definition"]["states"],
+            states: statesByView.get(row.id) ?? ["ACTIVE"],
             projectIds: projectsByView.get(row.id) ?? [],
             tagIds: tagsByView.get(row.id) ?? [],
             needsDate: row.needsDate,

@@ -48,7 +48,7 @@ function fakeState() {
             send: (msg: string) => sent.push(msg),
             close: (code = 1000, reason = "") => {
                 closed.push({ code, reason });
-                sockets.delete(ws as unknown as WebSocket);
+                sockets.delete(ws);
             },
         } as unknown as WebSocket;
         return { ws, sent, closed };

@@ -22,7 +22,7 @@ type DeviceRow = typeof devices.$inferSelect;
 
 const toDevice = (row: DeviceRow): Device => ({
     installId: row.installId,
-    kind: row.kind as Device["kind"],
+    kind: row.kind,
     label: row.label,
     enabled: row.enabled,
     push: !!row.endpoint,

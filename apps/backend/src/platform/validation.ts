@@ -1,6 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import type { ValidationTargets } from "hono";
-import type { ZodSchema } from "zod";
+import type { ZodType } from "zod";
 import { uuidParamSchema } from "@cadence/contracts/common";
 import { createErrorBody } from "./errors";
 import { getRequestId, logValidationFailure, setRequestErrorCode } from "./request-log";
@@ -15,7 +15,7 @@ function formatIssues(issues: Array<{ code: string; message: string; path?: Prop
     }));
 }
 
-export function apiValidator<T extends keyof ValidationTargets, S extends ZodSchema>(target: T, schema: S) {
+export function apiValidator<T extends keyof ValidationTargets, S extends ZodType>(target: T, schema: S) {
     return zValidator(target, schema, async (result, c) => {
         if (result.success) {
             return;

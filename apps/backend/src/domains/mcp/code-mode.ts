@@ -9,7 +9,6 @@ import {
 } from "@cloudflare/codemode";
 import { appOrigin, type Env } from "../../types/env";
 import { callDo } from "../../platform/log";
-import type { AgentContext } from "../ai/tools/runtime";
 import { codeTools, publicOutcome } from "./code-tools";
 import { installCadenceSearch } from "./method-search";
 import { instructions, publishedTools, type PublishedEntry } from "./server";
@@ -65,12 +64,7 @@ export class CodeModeHost extends DurableObject<Env> {
             name: s.connectionId,
             executor: new DynamicWorkerExecutor({ loader: this.env.LOADER!, timeout: 30_000, globalOutbound: null }),
             connectors: [
-                new CadenceConnector(
-                    this.ctx,
-                    this.env,
-                    entries,
-                    instructions(s.ctx as AgentContext, appOrigin(this.env), "code"),
-                ),
+                new CadenceConnector(this.ctx, this.env, entries, instructions(s.ctx, appOrigin(this.env), "code")),
             ],
             transformResult: (r) => truncateResult(r),
         });
@@ -93,9 +87,9 @@ export class CodeModeHost extends DurableObject<Env> {
             let outcome: CodeOutcome;
             if ("code" in input) {
                 await rt.expirePaused();
-                outcome = (await rt.execute({ code: input.code })) as CodeOutcome;
+                outcome = await rt.execute({ code: input.code });
             } else if (input.decision === "approve") {
-                outcome = (await rt.approve({ executionId })) as CodeOutcome;
+                outcome = await rt.approve({ executionId });
             } else if (input.decision === "reject") {
                 const [first] = await rt.pending(executionId);
                 outcome = first

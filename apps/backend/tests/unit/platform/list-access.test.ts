@@ -34,12 +34,12 @@ describe("roles in a list", () => {
         expect(() => requireEdit(null)).not.toThrow();
         expect(() => requireEdit(access("owner"))).not.toThrow();
         expect(() => requireEdit(access("edit"))).not.toThrow();
-        expect(() => requireEdit(access("view"))).toThrowError(
+        expect(() => requireEdit(access("view"))).toThrow(
             expect.objectContaining({ statusCode: 403, code: "VIEW_ONLY" }),
         );
         expect(() => requireOwner(null)).not.toThrow();
         expect(() => requireOwner(access("owner"))).not.toThrow();
-        expect(() => requireOwner(access("edit"))).toThrowError(
+        expect(() => requireOwner(access("edit"))).toThrow(
             expect.objectContaining({ statusCode: 403, code: "OWNER_ONLY" }),
         );
     });

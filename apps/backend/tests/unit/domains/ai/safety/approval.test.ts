@@ -30,7 +30,7 @@ async function runTurn(
     const execute = vi.fn(async () => ({ ok: true }));
     const agent = new ToolLoopAgent({
         model: scriptedModel(call.name, call.input),
-        tools: { [call.name]: tool({ inputSchema: z.object({ name: z.string() }).passthrough(), execute }) },
+        tools: { [call.name]: tool({ inputSchema: z.looseObject({ name: z.string() }), execute }) },
         toolApproval: approvalFor(mode, { hasAttachments: () => hasAttachments }),
         experimental_toolApprovalSecret: SECRET,
     });

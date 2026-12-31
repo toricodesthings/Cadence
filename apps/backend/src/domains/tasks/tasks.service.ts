@@ -462,7 +462,7 @@ export async function updateTask(tx: Tx, userId: string, id: string, body: TaskP
     const { effortOrigin, ...columns } = patch as typeof patch & { effortOrigin?: "manual" | "accepted" };
     const provenance = {
         ...(columns.effort !== undefined ? effortProvenance(columns.effort as number | null, effortOrigin) : {}),
-        ...guessAfterWrite(columns as Parameters<typeof guessAfterWrite>[0]),
+        ...guessAfterWrite(columns),
     };
 
     const [row] = await tracing.enterSpan("tasks.update.write", () =>

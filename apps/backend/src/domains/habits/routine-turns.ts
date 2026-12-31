@@ -1,12 +1,12 @@
 import { and, eq } from "drizzle-orm";
-import { reanchoredOrder, turnFor, turnOrderOf, type TurnHabit } from "@cadence/domain/routine-turns";
+import { reanchoredOrder, type TurnHabit } from "@cadence/domain/routine-turns";
 import { type LocalDate, type Zone } from "@cadence/domain/time";
 import type { RoutineAccess } from "../../platform/list-access";
 import { habits } from "../../db/schema";
 import type { Tx } from "../../types/db";
 import { writeHabitTurnOrder } from "./habit-children";
 
-export { reanchoredOrder, turnFor, turnOrderOf, type TurnHabit };
+export { reanchoredOrder, type TurnHabit };
 
 export const turnHabitFrom = (access: RoutineAccess) => ({
     id: access.habitId,

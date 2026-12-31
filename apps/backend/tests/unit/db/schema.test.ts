@@ -187,7 +187,7 @@ function findUnscopedWrites() {
         for (const match of source.matchAll(writeOp)) {
             const [, verb, table] = match;
             const where = `src/${relative(SRC_DIR, file)}:${source.slice(0, match.index).split("\n").length}`;
-            const stmt = statementFrom(source, match.index!);
+            const stmt = statementFrom(source, match.index);
             writes.push(where);
             if (/userId/.test(stmt) || ALLOWED_WITHOUT_USERID.some((a) => stmt.includes(a.fragment))) continue;
             violations.push(`${where} ${verb}(${table}) has no userId predicate:\n${stmt.trim()}`);

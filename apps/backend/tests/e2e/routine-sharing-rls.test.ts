@@ -64,7 +64,7 @@ describe("a shared routine under row-level security", () => {
                     completedAt: new Date().toISOString(),
                 }),
             ),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
 
         const [ownLog] = await as(participant, (tx) =>
             tx
@@ -90,7 +90,7 @@ describe("a shared routine under row-level security", () => {
                     completedAt: new Date().toISOString(),
                 }),
             ),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("habit_logs_habit_user_date_unique") } });
     });
 
     it("blocks a supporter from inserting any log", async () => {
@@ -105,7 +105,7 @@ describe("a shared routine under row-level security", () => {
                     completedAt: new Date().toISOString(),
                 }),
             ),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
     });
 
     it("keeps habits.user_id intact via trigger and blocks direct routine_members insert", async () => {
@@ -118,7 +118,7 @@ describe("a shared routine under row-level security", () => {
 
         await expect(
             as(participant, (tx) => tx.insert(routineMembers).values({ habitId, userId: participant, role: "edit" })),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
     });
 
     it("restricts cheers to members, prevents impersonation, and shows cheers only to sender and recipient", async () => {
@@ -133,7 +133,7 @@ describe("a shared routine under row-level security", () => {
                     targetDate: "2026-11-24",
                 }),
             ),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
 
         await expect(
             as(supporter, (tx) =>
@@ -144,7 +144,7 @@ describe("a shared routine under row-level security", () => {
                     targetDate: "2026-11-24",
                 }),
             ),
-        ).rejects.toThrow();
+        ).rejects.toMatchObject({ cause: { message: expect.stringContaining("row-level security") } });
 
         await as(supporter, (tx) =>
             tx.insert(routineCheers).values({

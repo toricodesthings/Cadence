@@ -18,7 +18,7 @@ import {
     backgroundPrefix,
     deletePhotos,
     prepareWebpPhoto,
-    putAndPersistPhoto,
+    replacePhoto,
     readSettings,
     requireBucket,
     serveWebpPhoto,
@@ -55,7 +55,7 @@ export const backgroundRoutes = new Hono<AppEnv>()
             if (replayed) return c.json({ data: replayed }, 201);
 
             const id = crypto.randomUUID();
-            const settings = await putAndPersistPhoto(
+            const settings = await replacePhoto(
                 c,
                 {
                     bucket,

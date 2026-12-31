@@ -1,3 +1,4 @@
+import { extractText } from "../persistence/message-mapper";
 import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
 import removeMarkdown from "remove-markdown";
 import { todayIn } from "@cadence/domain/time";
@@ -30,16 +31,7 @@ export const SAME_FACT_DISTANCE = 0.08;
 
 export const agoIso = (now: Date, minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
 
-export const textOf = (parts: unknown): string =>
-    (Array.isArray(parts) ? parts : [])
-        .map((p) =>
-            p && typeof p === "object" && (p as { type?: unknown }).type === "text"
-                ? String((p as { text?: unknown }).text ?? "")
-                : "",
-        )
-        .filter(Boolean)
-        .join("\n")
-        .trim();
+export const textOf = (parts: unknown): string => extractText(Array.isArray(parts) ? parts : []);
 
 export const linesOf = (body: string) =>
     body
@@ -176,7 +168,7 @@ export async function learnFromReading(
         const near = await withRls(db, userId, (tx) =>
             Promise.all(
                 facts.map((c, i) =>
-                    vectors[i] ? nearestFacts(tx, userId, vectors[i]!, model, c.kind) : Promise.resolve<NearFact[]>([]),
+                    vectors[i] ? nearestFacts(tx, userId, vectors[i], model, c.kind) : Promise.resolve<NearFact[]>([]),
                 ),
             ),
         );
@@ -283,7 +275,7 @@ export async function learnFromConversation(
             await withRls(db, userId, (tx) => advance(tx));
             return NONE;
         }
-        return learnFromReading(
+        return await learnFromReading(
             env,
             userId,
             { messages, source: "chat", conversationId },

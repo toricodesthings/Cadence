@@ -88,7 +88,7 @@ export async function suggestSteps(
     if (!env.OPENROUTER_API_KEY) throw new AppError(503, "AI_UPSTREAM_UNAVAILABLE", "The assistant isn't available");
     const startedAt = Date.now();
     try {
-        const { output, usage, providerMetadata, response } = await generateText({
+        const { output, usage, finalStep } = await generateText({
             model: openrouter(env.OPENROUTER_API_KEY)(getModelId(env), { user: userHash }),
             instructions: INSTRUCTIONS,
             prompt: stepsPromptFor(input, smaller),
@@ -97,7 +97,7 @@ export async function suggestSteps(
             maxRetries: 0,
             abortSignal: AbortSignal.timeout(STEPS_TIMEOUT_MS),
         });
-        const spend = addStepSpend({}, { providerMetadata, response });
+        const spend = addStepSpend({}, finalStep);
         logger.info("ai", "ai_steps", {
             userHash,
             inputTokens: usage?.inputTokens,

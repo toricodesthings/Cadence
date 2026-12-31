@@ -250,7 +250,7 @@ export const proxyRoutes = new Hono<AppEnv>()
         const res = await upstreamFetch("nominatim", url, 86400);
         if (!res.ok) return upstreamError(c, "Geocoding service unavailable");
 
-        const payload = (await res.json()) as { address?: Record<string, string> };
+        const payload = await res.json<{ address?: Record<string, string> }>();
         const address = payload.address ?? {};
 
         return c.json({ data: toRegionInfo(address) }, 200, PRIVATE_NO_STORE);
@@ -386,7 +386,7 @@ export const proxyRoutes = new Hono<AppEnv>()
 
             const res = await upstreamFetch("open-holidays", url, HOLIDAY_CACHE_SECONDS);
             if (res.ok) {
-                const raw = (await res.json()) as OpenHoliday[];
+                const raw = await res.json<OpenHoliday[]>();
                 const holidays = raw.map((h) => fromOpenHoliday(h, language, cc, subCode)).filter((h) => h !== null);
 
                 if (holidays.length > 0) {
@@ -403,7 +403,7 @@ export const proxyRoutes = new Hono<AppEnv>()
         );
         if (!nagerRes.ok) return upstreamError(c, "Holiday service unavailable", true);
 
-        const nagerRaw = (await nagerRes.json()) as NagerHoliday[];
+        const nagerRaw = await nagerRes.json<NagerHoliday[]>();
         const holidays = nagerRaw
             .filter((h) => h.types.includes("Public"))
             .map((h) => fromNagerHoliday(h, subCode))

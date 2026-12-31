@@ -69,17 +69,17 @@ function probeRequest(
 }
 
 function recordRoute(row: Observation, result: ProbeResult) {
-    const body = result.response.body as ProbeBody;
-    row.generationId = result.response.id ?? null;
-    row.servedModel = result.response.modelId ?? null;
-    const metadataProvider = result.providerMetadata?.openrouter?.provider;
+    const body = result.finalStep.response.body as ProbeBody;
+    row.generationId = result.finalStep.response.id ?? null;
+    row.servedModel = result.finalStep.response.modelId ?? null;
+    const metadataProvider = result.finalStep.providerMetadata?.openrouter?.provider;
     row.provider =
         body?.provider ?? (typeof metadataProvider === "string" && metadataProvider ? metadataProvider : null);
     row.costUsd = numeric(addStepSpend({}, result).costUsd);
 }
 
 function recordUsage(row: Observation, result: ProbeResult) {
-    const body = result.response.body as ProbeBody;
+    const body = result.finalStep.response.body as ProbeBody;
     row.input = numeric(result.usage.inputTokens);
     row.cached = numeric(result.usage.inputTokenDetails?.cacheReadTokens);
     row.written = numeric(result.usage.inputTokenDetails?.cacheWriteTokens);
@@ -189,7 +189,7 @@ it.skipIf(!env.OPENROUTER_API_KEY)(
                 recordUsage(row, result);
                 expect(result.toolCalls).toHaveLength(0);
                 row.complete = true;
-                return result.response.messages;
+                return result.finalStep.response.messages;
             } finally {
                 row.elapsedMs = performance.now() - before;
                 if (!short) lastRequest.set(key, requestAt);

@@ -69,7 +69,7 @@ describe("background routes", () => {
         );
         expect(res.status).toBe(201);
 
-        const body = (await res.json()) as { data: any };
+        const body = await res.json<{ data: any }>();
         const image = body.data.appearance.backgroundImage;
         expect(body.data.appearance.backgroundMode).toBe("image");
         expect(image).toMatchObject({
@@ -95,7 +95,7 @@ describe("background routes", () => {
             { method: "POST", body: uploadForm() },
             { USER_ASSETS: bucket },
         );
-        const image = ((await res.json()) as { data: any }).data.appearance.backgroundImage;
+        const image = (await res.json<{ data: any }>()).data.appearance.backgroundImage;
 
         expect(bucket.objects.size).toBe(1);
         expect([...bucket.objects.keys()][0]).toContain(image.id);
@@ -132,7 +132,7 @@ describe("background routes", () => {
             { method: "POST", body: uploadForm() },
             { USER_ASSETS: bucket },
         );
-        const id = ((await upload.json()) as { data: any }).data.appearance.backgroundImage.id;
+        const id = (await upload.json<{ data: any }>()).data.appearance.backgroundImage.id;
 
         const own = await createApp().request(`/settings/background/${id}`, {}, { USER_ASSETS: bucket });
         expect(own.status).toBe(200);
@@ -152,7 +152,7 @@ describe("background routes", () => {
         await app.request("/settings/background", { method: "POST", body: uploadForm() }, { USER_ASSETS: bucket });
 
         const res = await app.request("/settings/background", { method: "DELETE" }, { USER_ASSETS: bucket });
-        const appearance = ((await res.json()) as { data: any }).data.appearance;
+        const appearance = (await res.json<{ data: any }>()).data.appearance;
 
         expect(res.status).toBe(200);
         expect(bucket.objects.size).toBe(0);

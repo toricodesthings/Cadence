@@ -717,7 +717,7 @@ describe("reminder clock", () => {
         expect(sockets[0].send.mock.calls).toEqual([['{"v":1}'], ['{"v":2}']]);
         expect(data.get("liveVersion")).toBe(2);
 
-        const bare = clockFor({ ...env, VAPID_PRIVATE_KEY: undefined } as never);
+        const bare = clockFor({ ...env, VAPID_PRIVATE_KEY: undefined });
         bare.sockets.push({ send: vi.fn(), close: vi.fn() });
         await bare.clock.replan(userId, NOW);
         await bare.clock.replan(userId, NOW);
@@ -787,7 +787,7 @@ describe("what rebuilds a clock", () => {
         const pending: Promise<unknown>[] = [];
         const app = new Hono()
             .use("*", async (c, next) => {
-                c.set("userId" as never, "someone" as never);
+                c.set("userId" as never, "someone");
                 await next();
             })
             .use("/api/v1/*", replanAfterWrites as never)
@@ -810,7 +810,7 @@ describe("what rebuilds a clock", () => {
                 `/api/v1${path}`,
                 { method, headers: { "X-Cadence-Origin": "tab-1" } },
                 { REMINDER_CLOCK: clockNamespace(replanned, live) },
-                ctx as never,
+                ctx,
             );
         await Promise.all(pending);
         expect(replanned).toEqual(["someone", "someone", "someone", "someone"]);
@@ -845,7 +845,7 @@ describe("what rebuilds a clock", () => {
         const pending: Promise<unknown>[] = [];
         const app = new Hono()
             .use("*", async (c, next) => {
-                c.set("userId" as never, "writer" as never);
+                c.set("userId" as never, "writer");
                 await next();
             })
             .use("/api/v1/*", replanAfterWrites as never)
@@ -859,7 +859,7 @@ describe("what rebuilds a clock", () => {
             "/api/v1/habits/1",
             { method: "PATCH", headers: { "X-Cadence-Origin": "tab-w" } },
             { REMINDER_CLOCK: clockNamespace(replanned, live) },
-            ctx as never,
+            ctx,
         );
         await Promise.all(pending);
         expect(replanned).toEqual(["writer", "partner"]);

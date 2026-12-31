@@ -31,7 +31,7 @@ import { syncHabitTimes } from "../../../src/domains/habits/habit-children";
 
 beforeAll(startTestDb);
 
-async function expectDbError(fn: () => Promise<unknown>, pattern?: RegExp) {
+async function expectDbError(fn: () => Promise<unknown>, pattern: RegExp) {
     let err: unknown;
     try {
         await fn();
@@ -39,10 +39,8 @@ async function expectDbError(fn: () => Promise<unknown>, pattern?: RegExp) {
         err = e;
     }
     expect(err, "expected database error").toBeDefined();
-    if (pattern) {
-        const text = `${(err as { message?: string })?.message ?? ""} ${(err as { cause?: { message?: string } })?.cause?.message ?? ""}`;
-        expect(text).toMatch(pattern);
-    }
+    const text = `${(err as { message?: string })?.message ?? ""} ${(err as { cause?: { message?: string } })?.cause?.message ?? ""}`;
+    expect(text).toMatch(pattern);
 }
 
 describe("0001_normalize_schema invariants", () => {
@@ -252,119 +250,139 @@ describe("0001_normalize_schema invariants", () => {
             tx.insert(habits).values({ userId: a, title: "H", recurrenceRule: "FREQ=DAILY" }).returning(),
         );
 
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(aiMemories).values({
-                    userId: a,
-                    kind: "life",
-                    content: "bad",
-                    saidOn: "2026-01-01",
-                    lastSeenOn: "2026-01-01",
-                    source: "chat",
-                    confidence: "stated",
-                    status: "forgotten",
-                    forgottenAt: null,
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(aiMemories).values({
+                        userId: a,
+                        kind: "life",
+                        content: "bad",
+                        saidOn: "2026-01-01",
+                        lastSeenOn: "2026-01-01",
+                        source: "chat",
+                        confidence: "stated",
+                        status: "forgotten",
+                        forgottenAt: null,
+                    }),
+                ),
+            /ai_memories_forgotten_check/,
         );
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(aiMemories).values({
-                    userId: a,
-                    kind: "life",
-                    content: "bad",
-                    saidOn: "2026-01-01",
-                    lastSeenOn: "2026-01-01",
-                    source: "chat",
-                    confidence: "stated",
-                    status: "active",
-                    scrubbedAt: new Date().toISOString(),
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(aiMemories).values({
+                        userId: a,
+                        kind: "life",
+                        content: "bad",
+                        saidOn: "2026-01-01",
+                        lastSeenOn: "2026-01-01",
+                        source: "chat",
+                        confidence: "stated",
+                        status: "active",
+                        scrubbedAt: new Date().toISOString(),
+                    }),
+                ),
+            /ai_memories_scrubbed_check/,
         );
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(tasks).values({
-                    userId: a,
-                    title: "Reversed",
-                    orderIndex: 1,
-                    scheduledStart: "2026-05-01T12:00:00.000Z",
-                    scheduledEnd: "2026-05-01T11:00:00.000Z",
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(tasks).values({
+                        userId: a,
+                        title: "Reversed",
+                        orderIndex: 1,
+                        scheduledStart: "2026-05-01T12:00:00.000Z",
+                        scheduledEnd: "2026-05-01T11:00:00.000Z",
+                    }),
+                ),
+            /tasks_scheduled_order_check/,
         );
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(habitLogs).values({
-                    userId: a,
-                    habitId: habit.id,
-                    targetDate: "2026-05-01",
-                    status: "COMPLETED",
-                    completedAt: null,
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(habitLogs).values({
+                        userId: a,
+                        habitId: habit.id,
+                        targetDate: "2026-05-01",
+                        status: "COMPLETED",
+                        completedAt: null,
+                    }),
+                ),
+            /habit_logs_completed_at_check/,
         );
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(devices).values({
-                    userId: a,
-                    installId: "i1",
-                    kind: "computer",
-                    label: "Browser",
-                    endpoint: "https://push.example/1",
-                    p256dh: null,
-                    auth: null,
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(devices).values({
+                        userId: a,
+                        installId: "i1",
+                        kind: "computer",
+                        label: "Browser",
+                        endpoint: "https://push.example/1",
+                        p256dh: null,
+                        auth: null,
+                    }),
+                ),
+            /devices_/,
         );
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(dataExports).values({
-                    userId: a,
-                    email: "a@example.test",
-                    status: "sent",
-                    completedAt: null,
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(dataExports).values({
+                        userId: a,
+                        email: "a@example.test",
+                        status: "sent",
+                        completedAt: null,
+                    }),
+                ),
+            /data_exports_completed_check/,
         );
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(notificationState).values({
-                    userId: a,
-                    taskId: task.id,
-                    habitId: habit.id,
-                    triggerId: "t1",
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(notificationState).values({
+                        userId: a,
+                        taskId: task.id,
+                        habitId: habit.id,
+                        triggerId: "t1",
+                    }),
+                ),
+            /notification_state_one_target_check/,
         );
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(routineCheers).values({
-                    habitId: habit.id,
-                    fromUserId: a,
-                    toUserId: a,
-                    targetDate: "2026-05-01",
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(routineCheers).values({
+                        habitId: habit.id,
+                        fromUserId: a,
+                        toUserId: a,
+                        targetDate: "2026-05-01",
+                    }),
+                ),
+            /routine_cheers_no_self_check/,
         );
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(routineCheers).values({
-                    habitId: habit.id,
-                    fromUserId: a,
-                    toUserId: stranger,
-                    targetDate: "2026-05-01",
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(routineCheers).values({
+                        habitId: habit.id,
+                        fromUserId: a,
+                        toUserId: stranger,
+                        targetDate: "2026-05-01",
+                    }),
+                ),
+            /cheer recipient/,
         );
-        await expectDbError(() =>
-            withRls(db, a, (tx) =>
-                tx.insert(habitTurnOrder).values({
-                    habitId: habit.id,
-                    userId: stranger,
-                    position: 0,
-                }),
-            ),
+        await expectDbError(
+            () =>
+                withRls(db, a, (tx) =>
+                    tx.insert(habitTurnOrder).values({
+                        habitId: habit.id,
+                        userId: stranger,
+                        position: 0,
+                    }),
+                ),
+            /turn_order/,
         );
     });
 

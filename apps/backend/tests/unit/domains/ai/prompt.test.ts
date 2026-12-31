@@ -51,8 +51,8 @@ async function send(
     return {
         body: bodies[0],
         usage: result.usage,
-        responseBody: result.response.body,
-        servedModel: result.response.modelId,
+        responseBody: result.finalStep.response.body,
+        servedModel: result.finalStep.response.modelId,
         spend: addStepSpend({}, result),
     };
 }

@@ -221,7 +221,7 @@ export async function decide(
             signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         if (!response.ok) return failAll("error");
-        const body = (await response.json()) as DecisionBody;
+        const body = await response.json<DecisionBody>();
         const meta = metaOf(body);
         await addDailySpend(env, meta.costUsd);
         for (const name of names) settleAnswer(name, body.answers?.[name], meta);

@@ -44,14 +44,14 @@ export const compositeFk = (
     onUpdate: UpdateDeleteAction = "no action",
 ) => foreignKey({ name, columns, foreignColumns }).onDelete(onDelete).onUpdate(onUpdate);
 
-export const ownerAccess = (name: string, cond: SQL = rlsUsing) => ({
-    rlsPolicy: pgPolicy(`${name}_owner_access`, {
+export const ownerAccess = (name: string, cond: SQL = rlsUsing) => [
+    pgPolicy(`${name}_owner_access`, {
         as: "permissive",
         for: "all",
         using: cond,
         withCheck: cond,
     }),
-});
+];
 
 export const linkedUrlCheck = (name: string) =>
     check(
@@ -72,37 +72,37 @@ export const memberTablePolicies = (name: string, fkCol: string, parentTable: st
     const fk = sql.raw(fkCol);
     const parent = sql.raw(parentTable);
     const ownsParent = sql`${fk} IN (SELECT id FROM ${parent} WHERE user_id = ${rlsUserId})`;
-    return {
-        readPolicy: pgPolicy(`${name}_read`, {
+    return [
+        pgPolicy(`${name}_read`, {
             as: "permissive",
             for: "select",
             using: sql`(user_id = ${rlsUserId} OR ${ownsParent} OR ${fk} IN ${viewFn})`,
         }),
-        ownerUpdate: pgPolicy(`${name}_owner_update`, {
+        pgPolicy(`${name}_owner_update`, {
             as: "permissive",
             for: "update",
             using: ownsParent,
             withCheck: ownsParent,
         }),
-        deletePolicy: pgPolicy(`${name}_delete`, {
+        pgPolicy(`${name}_delete`, {
             as: "permissive",
             for: "delete",
             using: sql`(user_id = ${rlsUserId} OR ${ownsParent})`,
         }),
-    };
+    ];
 };
 
-export const sharedRowPolicies = (name: string, viewFn: SQL, editFn: SQL) => ({
+export const sharedRowPolicies = (name: string, viewFn: SQL, editFn: SQL) => [
     ...ownerAccess(name),
-    memberRead: pgPolicy(`${name}_member_read`, {
+    pgPolicy(`${name}_member_read`, {
         as: "permissive",
         for: "select",
         using: sql`id IN ${viewFn}`,
     }),
-    memberUpdate: pgPolicy(`${name}_member_update`, {
+    pgPolicy(`${name}_member_update`, {
         as: "permissive",
         for: "update",
         using: sql`id IN ${editFn}`,
         withCheck: sql`id IN ${editFn}`,
     }),
-});
+];

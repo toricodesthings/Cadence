@@ -47,7 +47,7 @@ export async function callStructured<T>(
         await addDailySpend(env, spend.costUsd);
     };
     try {
-        const { output, usage, providerMetadata, response } = await generateText({
+        const { output, usage, finalStep } = await generateText({
             model: openrouter(env.OPENROUTER_API_KEY)(modelId, { user: opts.userHash }),
             instructions: opts.instructions,
             prompt: opts.prompt,
@@ -57,7 +57,7 @@ export async function callStructured<T>(
             maxRetries: 1,
             abortSignal: AbortSignal.timeout(opts.timeoutMs),
         });
-        await log(usage, { providerMetadata, response });
+        await log(usage, finalStep);
         return output;
     } catch (error) {
         if (!opts.tolerateNoObject || !NoObjectGeneratedError.isInstance(error)) throw error;

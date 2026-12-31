@@ -117,7 +117,7 @@ function liveAsWithMiddleware(userId: string, events: Event[]) {
                 body: body === undefined ? undefined : JSON.stringify(body),
             },
             { REMINDER_CLOCK: clocks },
-            ctx as never,
+            ctx,
         );
         await Promise.all(pending);
         return { status: res.status, body: (await res.json()) as any };

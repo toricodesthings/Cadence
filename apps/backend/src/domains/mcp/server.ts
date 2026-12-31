@@ -321,7 +321,7 @@ export function publishedTools(
         if (!(await withinBudget(write ? "write" : "read"))) return busy;
         const parsed = await tool.inputSchema.safeParseAsync(args ?? {});
         if (!parsed.success) return invalid(parsed.error);
-        const { operationKey, dryRun, confirm: _confirm, ...input } = parsed.data as Record<string, unknown>;
+        const { operationKey, dryRun, confirm: _confirm, ...input } = parsed.data;
         const toolCallId = await toolCallIdFor(write, connectionId, { dryRun, operationKey }, input);
         const result = (await tool.execute(input, { toolCallId, messages: [] })) as
             | ({ ok?: boolean; dryRun?: boolean; text?: string } & Record<string, unknown>)

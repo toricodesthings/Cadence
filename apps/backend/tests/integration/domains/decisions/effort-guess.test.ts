@@ -18,7 +18,7 @@ const make = (title: string, extra: object = {}) =>
     withRls(
         getTestDb(),
         userId,
-        async (tx) => (await createTask(tx, userId, { title, orderIndex: 0, ...extra } as never, [])).row.id,
+        async (tx) => (await createTask(tx, userId, { title, orderIndex: 0, ...extra }, [])).row.id,
     );
 const modelSays = (level: number, p = 0.98) =>
     vi.stubGlobal(
@@ -123,7 +123,7 @@ describe("capture batching", () => {
         ]);
 
         const { task } = await withRls(getTestDb(), userId, (tx) =>
-            processCapture(tx, userId, capture.id, { title: "Write up the lab" } as never),
+            processCapture(tx, userId, capture.id, { title: "Write up the lab" }),
         );
         expect(await row(task.id)).toMatchObject({ effort: null, effortGuess: 3, effortGuessSource: "model" });
     });

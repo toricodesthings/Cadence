@@ -34,7 +34,7 @@ export function apiAs(userId: string, mountPath: string, routes: HonoApp<any>, e
                 body: body === undefined ? undefined : JSON.stringify(body),
             },
             env,
-            ctx as unknown as ExecutionContext,
+            ctx,
         );
         await Promise.all(pending);
         const isJson = response.headers.get("content-type")?.includes("json");

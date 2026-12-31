@@ -111,7 +111,7 @@ function assistantContext(settings: UserSettings): {
 } {
     return {
         settings,
-        persona: { ...SETTINGS_DEFAULTS.assistant, ...settings.assistant } as AssistantPersona,
+        persona: { ...SETTINGS_DEFAULTS.assistant, ...settings.assistant },
         weekStart: settings.dateTime?.weekStart ?? "Sunday",
     };
 }
@@ -168,13 +168,23 @@ const MIN_RECALL_CHARS = 12;
 
 async function loadMemoryContext(
     env: Env,
-    userId: string,
-    userHash: string,
-    persona: AssistantPersona,
-    today: string,
-    queryText: string | undefined,
-    requestId: string | undefined,
-    diagnostics?: RunDiagnostics,
+    {
+        userId,
+        userHash,
+        persona,
+        today,
+        queryText,
+        requestId,
+        diagnostics,
+    }: {
+        userId: string;
+        userHash: string;
+        persona: AssistantPersona;
+        today: string;
+        queryText?: string;
+        requestId?: string;
+        diagnostics?: RunDiagnostics;
+    },
 ): Promise<ProfileLine[]> {
     if (!isLearning(persona.memoryMode)) return [];
     const db = getDbClient(env);
@@ -198,7 +208,7 @@ async function loadMemoryContext(
         const recalled = await measurePhase(diagnostics, "recall", () =>
             withRls(db, userId, (tx) =>
                 recallFacts(tx, userId, {
-                    text: queryText!,
+                    text: queryText,
                     embedding: embedded?.embedding ?? null,
                     model: embedded?.spend.model ?? getEmbeddingModelId(env),
                     today,
@@ -312,16 +322,15 @@ export async function getAgentInstance(
         userContext,
         reused
             ? []
-            : loadMemoryContext(
-                  env,
+            : loadMemoryContext(env, {
                   userId,
                   userHash,
                   persona,
-                  clock.today,
-                  opts.queryText,
-                  opts.requestId,
-                  opts.diagnostics,
-              ),
+                  today: clock.today,
+                  queryText: opts.queryText,
+                  requestId: opts.requestId,
+                  diagnostics: opts.diagnostics,
+              }),
         reused
             ? undefined
             : measurePhase(opts.diagnostics, "snapshot", () =>

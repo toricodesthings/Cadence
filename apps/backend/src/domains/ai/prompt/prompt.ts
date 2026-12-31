@@ -86,7 +86,7 @@ export const isWorkloadHigh = (burnoutIndex: number | null, adaptiveTone: boolea
 function interpolate(template: string, values: Record<string, string>): string {
     return template.replace(PLACEHOLDER, (_match, token: string) => {
         if (!(token in values)) throw new Error(`prompt_placeholder_unknown: {{${token}}}`);
-        return values[token]!;
+        return values[token];
     });
 }
 

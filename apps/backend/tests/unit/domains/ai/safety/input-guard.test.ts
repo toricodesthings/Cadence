@@ -12,16 +12,14 @@ import {
 } from "../../../../../src/domains/ai/safety/input-guard";
 
 function expectInvalidRequest(fn: () => void) {
+    let error: unknown;
     try {
         fn();
-    } catch (error) {
-        expect(error).toBeInstanceOf(AppError);
-        const appError = error as AppError;
-        expect(appError.code).toBe("INVALID_REQUEST");
-        expect(appError.statusCode).toBe(400);
-        return;
+    } catch (thrown) {
+        error = thrown;
     }
-    throw new Error("expected assertMessageWithinCaps to throw");
+    expect(error).toBeInstanceOf(AppError);
+    expect(error).toMatchObject({ code: "INVALID_REQUEST", statusCode: 400 });
 }
 
 describe("assertMessageWithinCaps", () => {

@@ -428,12 +428,12 @@ export async function prepareChatTurn(c: AiContext, turn: ChatTurn) {
         await assertNoLiveTurn(await lockActiveStream(tx, userId, body.conversationId!));
         const conversation = await getConversation(tx, userId, body.conversationId!);
         throwIfNotFound(conversation, "Conversation");
-        const rows = await loadConversationMessages(tx, userId, conversation!.id, { historyWindow: true });
+        const rows = await loadConversationMessages(tx, userId, conversation.id, { historyWindow: true });
         const last = rows.at(-1);
         const answered = last?.role === "assistant" ? applyApprovals(rowToUIMessage(last), body.approvals!) : null;
         if (!answered) throw new AppError(409, "CONFLICT", "Nothing here is waiting for approval.");
         return prepareHistory(tx, {
-            conversationId: conversation!.id,
+            conversationId: conversation.id,
             history: [...rows.slice(0, -1).map(rowToUIMessage), answered],
             continues: true,
             needsTitle: false,

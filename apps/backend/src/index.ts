@@ -186,9 +186,9 @@ export { CodemodeRuntime } from "@cloudflare/codemode";
 function fetchApi(request: Request, env: Env, ctx: ExecutionContext, url: URL) {
     if (url.pathname === LIVE_PATH) return connectLive(request, env);
     const presenceMatch = PRESENCE_PATH_RE.exec(url.pathname);
-    if (presenceMatch) return connectPresence(request, env, presenceMatch[1]!);
+    if (presenceMatch) return connectPresence(request, env, presenceMatch[1]);
     const collabMatch = NOTE_COLLAB_PATH_RE.exec(url.pathname);
-    if (collabMatch) return connectNoteCollab(request, env, collabMatch[1]!);
+    if (collabMatch) return connectNoteCollab(request, env, collabMatch[1]);
     return app.fetch(request, env, ctx);
 }
 
@@ -197,7 +197,7 @@ async function fetchMcp(request: Request, env: Env, ctx: ExecutionContext, url: 
     const doorLimiter =
         url.pathname === "/oauth/register" || url.pathname === "/authorize" ? env.RATE_LIMITER_ADMIN : undefined;
     const limits = [env.RATE_LIMITER?.limit({ key: ip }), doorLimiter?.limit({ key: `${url.pathname}:${ip}` })];
-    if ((await Promise.all(limits)).some((result) => result && !result.success)) {
+    if ((await Promise.all(limits.filter((limit) => limit !== undefined))).some((result) => !result.success)) {
         return new Response("Too many requests", { status: 429, headers: { "Retry-After": "60" } });
     }
     if (!env.OAUTH_KV) return new Response("Connecting assistants isn't available right now.", { status: 503 });

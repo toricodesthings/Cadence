@@ -207,7 +207,7 @@ describe("compactOldReads", () => {
         const messages = thread(COMPACT_EVERY_TURNS * 3);
         messages[1] = { role: "assistant", parts: [recall] as never };
 
-        expect(compactOldReads(messages)[1]!.parts[0]).toEqual(recall);
+        expect(compactOldReads(messages)[1].parts[0]).toEqual(recall);
     });
 
     it("shrinks older turns' read rows to ids and keeps recent turns whole", () => {

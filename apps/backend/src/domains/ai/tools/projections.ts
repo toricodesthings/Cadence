@@ -130,7 +130,7 @@ export type MinimalTag = Pick<TagRecord, "id" | "name" | "color">;
 
 export function toMinimalTag(row: MinimalTag): MinimalTag {
     const palette = TAG_PALETTE.indexOf(row.color as (typeof TAG_PALETTE)[number]);
-    return { id: row.id, name: row.name, color: palette >= 0 ? TAG_COLOR_NAMES[palette]! : row.color };
+    return { id: row.id, name: row.name, color: palette >= 0 ? TAG_COLOR_NAMES[palette] : row.color };
 }
 
 export type ProjectRow = Pick<ProjectRecord, "id" | "name" | "emoji" | "colorAccent">;

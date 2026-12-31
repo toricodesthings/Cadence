@@ -55,7 +55,7 @@ export async function effortGuesses(
             evidence,
             today ?? todayIn(zone),
         );
-        if (guess?.level) out.set(r.id, guess.level as 1 | 2 | 3);
+        if (guess?.level) out.set(r.id, guess.level);
     }
     return out;
 }

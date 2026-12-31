@@ -147,7 +147,7 @@ describe("exact preparation", () => {
         const synced = await withRls(getTestDb(), userId, (tx) => syncUserZoneWithSettings(tx, userId, "Europe/Paris"));
         expect(synced.timezone).toBe("America/Toronto");
         expect(synced.settings).toMatchObject(settings);
-        const result = await prepare(undefined, synced.settings as typeof settings);
+        const result = await prepare(undefined, synced.settings);
         expect(result.turnContext).toContain("Monday");
         expect(Object.keys(result.agent.tools)).toContain("get_events");
     });

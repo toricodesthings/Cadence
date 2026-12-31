@@ -58,7 +58,7 @@ export async function didYouMean(
         return { fuzzy, recent };
     });
     if (selection.fuzzy.length === 1) {
-        const { id, title } = selection.fuzzy[0]!;
+        const { id, title } = selection.fuzzy[0];
         return { id, title };
     }
     const recent = selection.recent;

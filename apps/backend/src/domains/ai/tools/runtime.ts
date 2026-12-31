@@ -115,9 +115,7 @@ export async function once<T>(
     write: () => Promise<{ result: T; id: string }>,
 ): Promise<T | { deduped: true }> {
     if (await checkIdempotency(tx, userId, toolCallId)) {
-        return { ...((await storedResult(tx, userId, toolCallId)) as object | undefined), deduped: true } as T & {
-            deduped: true;
-        };
+        return { ...((await storedResult(tx, userId, toolCallId)) as object | undefined), deduped: true };
     }
     const { result, id } = await write();
     if (toolCallId.startsWith(DRY_RUN_PREFIX)) throw new DryRun(result);

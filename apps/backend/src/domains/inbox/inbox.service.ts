@@ -311,7 +311,7 @@ async function inferPlacement(
     const envelope = body.nlp ?? {
         rawInput: item.rawText,
         sourceSurface: sourceSurfaceSchema.parse(item.sourceSurface ?? "inbox"),
-        dateStyle: (settings.dateTime?.dateStyle ?? "mdy") as "mdy" | "dmy" | "ymd",
+        dateStyle: settings.dateTime?.dateStyle ?? "mdy",
         dismissedEntityIds: Array.from(nlpRuntime.dismissedEntityIds),
         userOverrides: {},
     };

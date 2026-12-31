@@ -1,10 +1,10 @@
 import { storedSettings } from "../../../platform/user-settings";
 import { eq } from "drizzle-orm";
-import { isLearning, memoryStateOf, planningOn, resolveMode, type MemoryState } from "@cadence/contracts/memory-mode";
+import { isLearning, memoryStateOf, planningOn, type MemoryState } from "@cadence/contracts/memory-mode";
 import { users } from "../../../db/schema";
 import type { Tx } from "../../../types/db";
 
-export { isLearning, memoryStateOf, planningOn, resolveMode, type MemoryState };
+export { isLearning, memoryStateOf, planningOn, type MemoryState };
 
 export async function readMemoryState(tx: Tx, userId: string, share = false): Promise<MemoryState> {
     return memoryStateOf(await storedSettings(tx, userId, share ? "share" : "none"));
@@ -24,7 +24,7 @@ export async function updateAssistantSettings<T>(
         await tx
             .update(users)
             .set({
-                settings: { ...settings, assistant: { ...assistant, ...patch } } as typeof users.$inferSelect.settings,
+                settings: { ...settings, assistant: { ...assistant, ...patch } },
             })
             .where(eq(users.id, userId));
     }

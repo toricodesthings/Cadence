@@ -200,7 +200,7 @@ async function queryScheduleDensity(tx: Tx, userId: string, since: string, until
             ? expandSeries({
                   rule: row.recurrenceRule,
                   start: { instant: row.scheduledStart!, end: row.scheduledEnd! },
-                  zone: (row.zone as Zone | null) ?? zone,
+                  zone: row.zone ?? zone,
                   range: { from: dayOf(since, zone), to: dayOf(until, zone) },
               })
             : [{ start: row.scheduledStart, end: row.scheduledEnd }];

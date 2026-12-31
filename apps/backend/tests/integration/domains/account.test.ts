@@ -39,7 +39,7 @@ const count = async (table: string, userId: string) =>
         await asOwner((pg) =>
             pg.query<{ n: number }>(`SELECT count(*)::int AS n FROM ${table} WHERE user_id = $1`, [userId]),
         )
-    ).rows[0]!.n;
+    ).rows[0].n;
 
 const userExists = async (id: string) =>
     (await asOwner((pg) => pg.query("SELECT 1 FROM users WHERE id = $1", [id]))).rows.length === 1;

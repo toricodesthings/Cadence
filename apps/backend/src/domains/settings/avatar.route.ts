@@ -14,7 +14,7 @@ import {
     avatarUrl,
     deletePhotos,
     prepareWebpPhoto,
-    putAndPersistPhoto,
+    replacePhoto,
     readSettings,
     requireBucket,
     serveWebpPhoto,
@@ -47,7 +47,7 @@ export const avatarRoutes = new Hono<AppEnv>()
         const bucket = requireBucket(c.env, "Picture");
         const id = crypto.randomUUID();
         const url = avatarUrl(userId, id);
-        const settings = await putAndPersistPhoto(
+        const settings = await replacePhoto(
             c,
             {
                 bucket,
