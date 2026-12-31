@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.2.10] - 2026-12-31
+
 Past exams and classes clear themselves away, and the phone app moves more smoothly.
 
 - On phones, rapid swipes no longer leave the Workspace panel stuck with the screen frozen.
