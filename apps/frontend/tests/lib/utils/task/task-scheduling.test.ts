@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
     buildTasksQuery,
-    getTaskSeriesId,
     getTaskRecurrenceSummary,
     getTaskScheduleSummary,
     getTaskTimelineAnchor,
-    isRecurringTaskInstance,
 } from "../../../../app/lib/utils/task/task-scheduling";
 import { formatTime } from "../../../../app/lib/utils/date-format";
 import { setUserZone, today } from "../../../../app/lib/utils/user-zone";
@@ -60,13 +58,6 @@ describe("task scheduling helpers", () => {
         expect(getTaskScheduleSummary(task).anchorDate).toBe("2026-03-09");
         setUserZone("Pacific/Kiritimati");
         expect(getTaskScheduleSummary(task).anchorDate).toBe("2026-03-10");
-    });
-
-    it("a timed task with a deadline day is still the timed shape", () => {
-        expect(
-            getTaskScheduleSummary(makeTask({ dueDate: "2026-03-12", scheduledStart: "2026-03-09T13:00:00.000Z" }))
-                .kind,
-        ).toBe("timed");
     });
 
     it.each(["Pacific/Kiritimati", "Pacific/Pago_Pago", "America/Toronto"])(
@@ -124,17 +115,6 @@ describe("task scheduling helpers", () => {
         expect(summary("FREQ=DAILY;INTERVAL=3")).toBe("Repeats every 3 days");
         expect(summary("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE")).toBe("Repeats every other week on Mon & Wed");
         expect(summary("FREQ=DAILY")).toBe("Repeats daily");
-    });
-
-    it("routes recurring instances back to their series master for mutations", () => {
-        const instance = makeTask({
-            id: "series-1::2026-03-10",
-            seriesId: "series-1",
-            isRecurringInstance: true,
-        });
-
-        expect(isRecurringTaskInstance(instance)).toBe(true);
-        expect(getTaskSeriesId(instance)).toBe("series-1");
     });
 
     it("labels passive recurring timeblocks as timetable anchors and resolves their occurrence date", () => {

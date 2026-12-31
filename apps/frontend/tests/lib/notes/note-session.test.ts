@@ -274,19 +274,7 @@ describe("offline and failures", () => {
         expect(["sync-failed", "save-failed"]).toContain(s.status);
     });
 
-    it("can't open an unavailable note as an empty document", async () => {
-        const s = make({
-            fetchNote: async () => {
-                throw networkError();
-            },
-            cachedNote: () => undefined,
-        });
-        await s.load();
-        expect(s.getSnapshot().loadFailed).toBe(true);
-        expect(s.getSnapshot().loaded).toBe(false);
-    });
-
-    it("loads again on Retry after a failed load", async () => {
+    it("never opens an unavailable note as empty, and loads it on Retry", async () => {
         let fails = true;
         const s = make({
             fetchNote: async () => {
@@ -297,6 +285,7 @@ describe("offline and failures", () => {
         });
         await s.load();
         expect(s.getSnapshot().loadFailed).toBe(true);
+        expect(s.getSnapshot().loaded).toBe(false);
         fails = false;
         await s.load();
         expect(s.getSnapshot().loaded).toBe(true);

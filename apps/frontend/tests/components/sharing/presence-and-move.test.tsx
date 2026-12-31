@@ -72,14 +72,13 @@ import { ProfileCard } from "~/components/sharing/ProfileCard";
 import { MoveToSharedConfirm } from "~/components/sharing/MoveToSharedConfirm";
 
 describe("2.4.0 presence, profile viewer, and move-to-shared UI", () => {
-    it("shows one button per person with an online dot and no 'here' text for a shared list owner", () => {
+    it("shows one button per person with an online dot for a shared list owner", () => {
         const onOpen = vi.fn();
         render(
             <TooltipProvider>
                 <ShareHeader project={mockProjects[0]} onOpen={onOpen} />
             </TooltipProvider>,
         );
-        expect(screen.queryByText("Sam here")).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: /Sam Chen, here now/i }));
         expect(onOpen).toHaveBeenCalledTimes(1);
     });

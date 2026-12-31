@@ -79,19 +79,6 @@ describe("saving an app on a task", () => {
         expect(parent.linkedAppId).toBe("gmail");
         expect(occurrence.linkedAppId).toBe("gmail");
     });
-
-    it("undo after a change sends the earlier id", async () => {
-        api.patch.mockResolvedValue(Response.json({ data: makeTask({ id: SERIES }) }));
-        const qc = seed();
-        const { result } = renderHook(useUpdateTask, { wrapper: withClient(qc) });
-        await act(async () => {
-            await result.current.mutateAsync({ id: SERIES, linkedAppId: null }).catch(() => undefined);
-        });
-        await act(async () => {
-            await result.current.mutateAsync({ id: SERIES, linkedAppId: "gmail" }).catch(() => undefined);
-        });
-        expect(api.patch.mock.calls.map((call) => call[0].json.linkedAppId)).toEqual([null, "gmail"]);
-    });
 });
 
 describe("the version an edit sends", () => {

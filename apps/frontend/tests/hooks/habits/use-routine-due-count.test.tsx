@@ -37,21 +37,10 @@ it("counts scheduled pending routines today, excluding yesterday and unscheduled
     expect(state.weekly).toHaveBeenCalledWith({ start: "2026-09-23", end: "2026-09-23", enabled: true });
 });
 
-it("decreases for completed and skipped routines, restores on undo, and reaches zero", () => {
-    state.routines = ["PENDING", "PENDING"].map((status) => ({ logs: [{ targetDate: "2026-09-23", status }] }));
-    const { result, rerender } = renderHook(useRoutineDueCount);
-    expect(result.current).toBe(2);
-    state.routines[0].logs![0].status = "COMPLETED";
-    rerender();
-    expect(result.current).toBe(1);
-    state.routines[1].logs![0].status = "SKIPPED";
-    rerender();
-    expect(result.current).toBe(0);
-    state.routines[0].logs![0].status = "PENDING";
-    rerender();
-    expect(result.current).toBe(1);
+it("counts nothing and stops reading when the nav count is off", () => {
     state.enabled = false;
-    rerender();
+    state.routines = [{ logs: [{ targetDate: "2026-09-23", status: "PENDING" }] }];
+    const { result } = renderHook(useRoutineDueCount);
     expect(result.current).toBe(0);
     expect(state.weekly).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
 });

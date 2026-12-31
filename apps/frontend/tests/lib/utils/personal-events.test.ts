@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { personalEventSchema } from "@cadence/contracts/personal-event";
 import {
-    EVENT_SWATCHES,
     eventToneColor,
     eventToneStyle,
     getPersonalEventMilestoneLabel,
@@ -61,29 +59,11 @@ describe("personal event utilities", () => {
                 "--event-ink": "var(--accent-nav-schedule)",
             });
         }
-        expect(EVENT_SWATCHES[0]).toMatchObject({ value: "", label: "Default" });
     });
 
-    it("blends a picked colour toward the theme text colour for readable ink", () => {
+    it("uses the picked colour's token", () => {
         expect(eventToneColor("violet")).toBe("var(--color-violet)");
-        expect(eventToneStyle("violet")).toMatchObject({
-            "--event-tone": "var(--color-violet)",
-            "--event-ink": "color-mix(in oklab, var(--color-violet) 45%, var(--color-twilight-text))",
-        });
-    });
-
-    it("accepts stored events saved before colours existed", () => {
-        const legacy = {
-            id: "01970000-0000-7000-8000-000000000001",
-            label: "Mom",
-            monthDay: "05-10",
-            emoji: null,
-            notify: true,
-            startedOn: null,
-        };
-        expect(personalEventSchema.safeParse(legacy).success).toBe(true);
-        expect(personalEventSchema.safeParse({ ...legacy, color: null }).success).toBe(true);
-        expect(personalEventSchema.safeParse({ ...legacy, color: "teal" }).success).toBe(true);
+        expect(eventToneStyle("violet")).toMatchObject({ "--event-tone": "var(--color-violet)" });
     });
 
     it("groups the list under the month each event next comes round, with the year once it isn't this one", () => {

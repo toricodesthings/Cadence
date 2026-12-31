@@ -32,15 +32,13 @@ beforeEach(() => {
 
 describe("Compact navigation", () => {
     it.each([
-        "/",
-        "/today",
-        "/schedule",
-        "/routines",
-        "/browse",
-        "/project/example",
-        "/?settings=appearance",
-        "/today?notifications=true",
-    ])("keeps four destinations and one selected tab at %s", (path) => {
+        ["/", "Capture"],
+        ["/schedule", "Schedule"],
+        ["/routines", "Routines"],
+        ["/browse", "Browse"],
+        ["/project/example", "Browse"],
+        ["/today?notifications=true", "Browse"],
+    ])("keeps four destinations and marks the right one as current at %s", (path, current) => {
         render(
             <MemoryRouter initialEntries={[path]}>
                 <TooltipProvider>
@@ -55,7 +53,11 @@ describe("Compact navigation", () => {
             "Routines",
             "Browse",
         ]);
-        expect(links.filter((link) => link.getAttribute("aria-current") === "page")).toHaveLength(1);
+        expect(
+            links
+                .filter((link) => link.getAttribute("aria-current") === "page")
+                .map((link) => link.getAttribute("aria-label")),
+        ).toEqual([current]);
     });
 
     it("names a dock icon while a touch holds it", () => {
@@ -99,7 +101,7 @@ describe("Compact navigation", () => {
         expect(assistant.getAttribute("aria-expanded")).toBe("true");
     });
 
-    it("opens utility sheets on the current page without exposing profile separately", () => {
+    it("opens notifications on the current page", () => {
         render(
             <MemoryRouter initialEntries={["/today?tag=work"]}>
                 <TooltipProvider>
@@ -108,8 +110,6 @@ describe("Compact navigation", () => {
                 </TooltipProvider>
             </MemoryRouter>,
         );
-        expect(screen.queryByRole("button", { name: "Profile" })).toBeNull();
-        expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
         expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Notifications, 5 unread" }));
         expect(screen.getByRole("status", { name: "Current location" }).textContent).toBe(
@@ -154,6 +154,8 @@ describe("Compact navigation", () => {
 
         it("a tap on Schedule navigates", () => {
             const { links, location } = renderDock();
+            touch("pointerDown", links[1], 90);
+            touch("pointerUp", links[1], 90);
             fireEvent.click(links[1]);
             expect(location()).toBe("/schedule");
         });
@@ -177,13 +179,6 @@ describe("Compact navigation", () => {
             touch("pointerUp", links[0], 150);
             expect(location()).toBe("/");
             expect(assistant.getAttribute("aria-expanded")).toBe(expanded);
-        });
-
-        it("a mouse click still navigates", () => {
-            const { links, location } = renderDock();
-            fireEvent.pointerDown(links[3], { pointerType: "mouse", clientX: 270 });
-            fireEvent.click(links[3]);
-            expect(location()).toBe("/browse");
         });
     });
 

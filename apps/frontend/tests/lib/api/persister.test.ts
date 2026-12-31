@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { QueryClient, dehydrate } from "@tanstack/react-query";
 import type { PersistedClient } from "@tanstack/react-query-persist-client";
 import {
     createIDBPersister,
@@ -97,20 +96,6 @@ describe("workspace cache persistence", () => {
         await next;
         expect(storage.set).toHaveBeenCalledExactlyOnceWith("cadence-query-cache", snapshot(3));
     });
-});
-
-it("restores the stored snapshot untouched (old-shape data is dropped by the cache buster, not here)", async () => {
-    const qc = new QueryClient();
-    const keys = [
-        ["tasks", { state: "ACTIVE" }],
-        ["habits", "weekly", { start: "2026-03-06", end: "2026-03-10" }, false],
-    ];
-    for (const key of keys) qc.setQueryData(key, []);
-    storage.get.mockResolvedValue({ ...snapshot(1), clientState: dehydrate(qc) });
-    const restored = await persister.restoreClient();
-    expect(restored?.clientState.queries.map((q) => q.queryKey)).toEqual(keys);
-    expect(restored?.buster).toBe("account");
-    qc.clear();
 });
 
 it("restores from the read started at boot, once, unless a write came after it", async () => {

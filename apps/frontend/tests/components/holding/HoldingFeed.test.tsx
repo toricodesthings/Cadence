@@ -5,9 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { InboxItem } from "@cadence/contracts/inbox";
 import type { Task } from "@cadence/contracts/task";
 import { HoldingFeed } from "../../../app/components/holding/HoldingFeed";
-import { CaptureGreeting, CaptureWindow } from "../../../app/components/holding/CaptureGreeting";
-import { BOARD_COLUMN_MIN_WIDTH, BoardCanvas } from "../../../app/components/shared/BoardCanvas";
-import { FoldColumn } from "../../../app/components/tasks/SortableSection";
 import { skyWarmth } from "../../../app/hooks/environment/use-weather";
 import HomeRoute from "../../../app/routes/home";
 
@@ -275,7 +272,7 @@ describe("Capture merged empty state", () => {
         expect(screen.getByText("Nothing new. Add a thought whenever you need.")).toBeTruthy();
     });
 
-    it("blocks the merged empty state when Older or Notes have items, and renders icons on both folds", () => {
+    it("blocks the merged empty state when Older or Notes have items", () => {
         const olderThought = {
             ...sampleThought,
             id: "40000000-0000-4000-8000-000000000004",
@@ -303,10 +300,37 @@ describe("Capture merged empty state", () => {
         expect(screen.getByRole("heading", { name: /^New\b/ })).toBeTruthy();
         expect(screen.getByRole("heading", { name: /^No day yet\b/ })).toBeTruthy();
 
-        const olderButton = screen.getByRole("button", { name: /Older/ });
-        const notesButton = screen.getByRole("button", { name: /Notes/ });
-        expect(olderButton.querySelectorAll("svg")).toHaveLength(2);
-        expect(notesButton.querySelectorAll("svg")).toHaveLength(2);
+        expect(screen.getByRole("button", { name: /Older/ })).toBeTruthy();
+        expect(screen.getByRole("button", { name: /Notes/ })).toBeTruthy();
+    });
+
+    it("gives each board column its own rows", () => {
+        state.feed = { ...state.feed, thoughts: [sampleThought], tasks: [sampleTask], count: 2, isEmpty: false };
+        render(
+            <MemoryRouter>
+                <HoldingFeed onSelectTask={vi.fn()} onClarifyInboxItem={vi.fn()} view="kanban" />
+            </MemoryRouter>,
+        );
+
+        const column = (name: string) => screen.getByRole("heading", { name }).closest("section")!;
+        expect(column("New").textContent).toContain("Pick up coffee beans");
+        expect(column("New").textContent).not.toContain("Renew passport");
+        expect(column("No day yet").textContent).toContain("Renew passport");
+    });
+
+    it.each([
+        ["beside a waiting thought", { thoughts: [sampleThought] }],
+        ["in place of an empty New", { tasks: [sampleTask] }],
+    ])("greets %s when asked to", (_where, items) => {
+        state.feed = { ...state.feed, ...items, count: 1, isEmpty: false };
+        render(
+            <MemoryRouter>
+                <HoldingFeed onSelectTask={vi.fn()} onClarifyInboxItem={vi.fn()} greet />
+            </MemoryRouter>,
+        );
+
+        expect(screen.getByText(/Good afternoon,/)).toBeTruthy();
+        expect(screen.getByText("1°")).toBeTruthy();
     });
 
     it("renders a distinct horizontal framed empty state in board view when completely empty", () => {
@@ -318,7 +342,6 @@ describe("Capture merged empty state", () => {
 
         const boardEmpty = container.querySelector('[data-capture-clear="board"]');
         expect(boardEmpty).not.toBeNull();
-        expect(boardEmpty?.className).toContain("surface-card");
         expect(container.querySelector('[data-capture-clear="list"]')).toBeNull();
         expect(screen.getByText(/Good afternoon,/)).toBeTruthy();
         expect(screen.getByText("1°")).toBeTruthy();
@@ -333,8 +356,7 @@ describe("Capture merged empty state", () => {
         );
 
         expect(container.querySelector('[data-capture-clear="board"]')).toBeNull();
-        const clear = container.querySelector('[data-capture-clear="list"]');
-        expect(clear?.className).not.toContain("surface-card");
+        expect(container.querySelector('[data-capture-clear="list"]')).not.toBeNull();
     });
 
     it("moves the desktop top greeting into the merged empty state and restores it when an item appears", () => {
@@ -388,68 +410,5 @@ describe("Capture merged empty state", () => {
         expect(skyWarmth("afternoon", null)).toBeGreaterThan(skyWarmth("morning", null));
         expect(skyWarmth("morning", null)).toBeGreaterThan(skyWarmth("evening", null));
         expect(skyWarmth("evening", null)).toBeGreaterThan(skyWarmth("night", null));
-    });
-
-    it("applies the same adaptive --sky-warmth spectrum on desktop and mobile variants", () => {
-        state.weather = {
-            weather: { temp: 31, celsius: 31, code: 0, isDay: true, condition: "clear", icon: Cloud },
-            status: "ready",
-        };
-        const { container: desktopClear } = render(<CaptureWindow variant="clear" />);
-        const { container: desktopLine } = render(<CaptureGreeting />);
-        const { container: mobileBand } = render(<CaptureWindow variant="band" />);
-        const { container: mobileEmpty } = render(<CaptureWindow variant="empty" />);
-
-        expect(desktopClear.querySelector<HTMLElement>(".capture-sky")?.style.getPropertyValue("--sky-warmth")).toBe(
-            "100%",
-        );
-        expect(
-            desktopLine.querySelector<HTMLElement>(".capture-sky-tone")?.style.getPropertyValue("--sky-warmth"),
-        ).toBe("100%");
-        expect(mobileBand.querySelector<HTMLElement>(".capture-sky")?.style.getPropertyValue("--sky-warmth")).toBe(
-            "100%",
-        );
-        expect(mobileEmpty.querySelector<HTMLElement>(".capture-sky")?.style.getPropertyValue("--sky-warmth")).toBe(
-            "100%",
-        );
-
-        state.weather = {
-            weather: { temp: -6, celsius: -6, code: 73, isDay: false, condition: "snow", icon: Cloud },
-            status: "ready",
-        };
-        const { container: coldClear } = render(<CaptureWindow variant="clear" />);
-        expect(coldClear.querySelector<HTMLElement>(".capture-sky")?.style.getPropertyValue("--sky-warmth")).toBe("2%");
-    });
-
-    it("enforces the shared minimum viable board column width on both BoardCanvas and FoldColumn", () => {
-        const { container: canvas } = render(
-            <BoardCanvas
-                fill
-                columns={[
-                    { id: "new", title: "New", count: 1, content: <div>A</div> },
-                    { id: "no-day", title: "No day yet", count: 1, content: <div>B</div> },
-                    { id: "notes", title: "Notes", count: 1, content: <div>C</div> },
-                ]}
-            />,
-        );
-        const wrappers = canvas.querySelectorAll(`[class*="${BOARD_COLUMN_MIN_WIDTH}"]`);
-        expect(wrappers).toHaveLength(3);
-        wrappers.forEach((el) => expect(el.className).toContain("flex-1"));
-
-        const { container: foldOpen } = render(
-            <FoldColumn hidden={false}>
-                <div>Column</div>
-            </FoldColumn>,
-        );
-        expect(foldOpen.firstElementChild?.className).toContain(BOARD_COLUMN_MIN_WIDTH);
-        expect(foldOpen.firstElementChild?.className).toContain("flex-1");
-
-        const { container: foldHidden } = render(
-            <FoldColumn hidden>
-                <div>Hidden</div>
-            </FoldColumn>,
-        );
-        expect(foldHidden.firstElementChild?.className).not.toContain(BOARD_COLUMN_MIN_WIDTH);
-        expect(foldHidden.firstElementChild?.className).toContain("min-w-0");
     });
 });

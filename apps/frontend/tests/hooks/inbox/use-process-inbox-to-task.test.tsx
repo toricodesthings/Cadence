@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useProcessInboxToTask } from "../../../app/hooks/inbox/use-process-inbox-to-task";
 import { testQueryClient, withClient } from "../../support/helpers";
 import { queryKeys } from "../../../app/lib/api/query-keys";
+import type { InboxItem } from "@cadence/contracts/inbox";
 import type { Task } from "@cadence/contracts/task";
 
 const inboxProcessMock = vi.fn();
@@ -11,33 +12,14 @@ vi.mock("../../../app/hooks/auth/use-api-client", () => ({
     useApiClient: () => ({ api: { inbox: { ":id": { process: { $post: inboxProcessMock } } } } }),
 }));
 
-const { toastMessage } = vi.hoisted(() => ({ toastMessage: vi.fn() }));
+const { toastMessage, toastError } = vi.hoisted(() => ({ toastMessage: vi.fn(), toastError: vi.fn() }));
 vi.mock("sonner", () => ({
-    toast: { success: vi.fn(), error: vi.fn(), message: toastMessage },
+    toast: { success: vi.fn(), error: toastError, message: toastMessage },
 }));
 
 describe("useProcessInboxToTask", () => {
     beforeEach(() => {
         inboxProcessMock.mockReset();
-    });
-
-    it("processes the inbox item atomically by default", async () => {
-        inboxProcessMock.mockResolvedValue(
-            Response.json({ data: { id: "task-1", title: "Buy groceries" } }, { status: 201 }),
-        );
-
-        const { result } = renderHook(() => useProcessInboxToTask(), { wrapper: withClient() });
-
-        result.current.mutate({ inboxItemId: "10000000-0000-4000-8000-000000000001", rawText: "Buy groceries" });
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-        expect(inboxProcessMock).toHaveBeenCalledWith({
-            param: { id: "10000000-0000-4000-8000-000000000001" },
-            json: expect.objectContaining({
-                title: "Buy groceries",
-            }),
-        });
     });
 
     it("passes through scheduling metadata when placing an inbox item", async () => {
@@ -71,15 +53,25 @@ describe("useProcessInboxToTask", () => {
         });
     });
 
-    it("surfaces an error when the task creation fails", async () => {
-        inboxProcessMock.mockResolvedValue(Response.json({ error: { message: "Server error" } }, { status: 500 }));
+    it("puts the capture back, drops the task and says so when the server refuses", async () => {
+        const { promise, resolve } = Promise.withResolvers<Response>();
+        inboxProcessMock.mockReturnValue(promise);
+        const client = testQueryClient();
+        const capture = { id: "10000000-0000-4000-8000-000000000003", rawText: "Broken" } as InboxItem;
+        const tasksKey = [...queryKeys.tasks.all, { state: "ACTIVE", hasNoProject: true, hasNoDate: true }];
+        client.setQueryData(queryKeys.inbox.all, [capture]);
+        client.setQueryData<Task[]>(tasksKey, []);
 
-        const { result } = renderHook(() => useProcessInboxToTask(), { wrapper: withClient() });
+        const { result } = renderHook(() => useProcessInboxToTask(), { wrapper: withClient(client) });
+        result.current.mutate({ inboxItemId: capture.id, rawText: "Broken" });
+        await waitFor(() => expect(client.getQueryData<Task[]>(tasksKey)).toHaveLength(1));
+        expect(client.getQueryData(queryKeys.inbox.all)).toEqual([]);
 
-        result.current.mutate({ inboxItemId: "10000000-0000-4000-8000-000000000003", rawText: "Broken" });
-
+        resolve(Response.json({ error: { message: "Server error" } }, { status: 500 }));
         await waitFor(() => expect(result.current.isError).toBe(true));
-        expect(inboxProcessMock).toHaveBeenCalledOnce();
+        expect(client.getQueryData(queryKeys.inbox.all)).toEqual([capture]);
+        expect(client.getQueryData(tasksKey)).toEqual([]);
+        expect(toastError).toHaveBeenCalledWith("Couldn't process capture", expect.anything());
     });
     it("shows the task in its list at once, then names it in the toast with where it went", async () => {
         const { promise, resolve } = Promise.withResolvers<Response>();

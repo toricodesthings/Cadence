@@ -206,20 +206,6 @@ describe("api/client", () => {
         });
     });
 
-    it("throws a typed auth error when no token is available", async () => {
-        tokenFetchMock.mockResolvedValue(new Response(null, { status: 401 }));
-
-        const { authenticatedFetch } = await import("../../../app/lib/api/client");
-        const { ApiErrorResponse } = await import("../../../app/types/api");
-
-        await expect(authenticatedFetch("/api/tasks", { authenticated: true })).rejects.toBeInstanceOf(
-            ApiErrorResponse,
-        );
-        await expect(authenticatedFetch("/api/tasks", { authenticated: true })).rejects.toMatchObject({
-            code: "UNAUTHORIZED",
-            status: 401,
-        });
-    });
     it("cancels promptly during shared token acquisition without cancelling another caller", async () => {
         const pending = Promise.withResolvers<Response>();
         tokenFetchMock.mockReturnValueOnce(pending.promise);
@@ -298,7 +284,11 @@ describe("api/client", () => {
         const expired = vi.fn();
         const unsubscribe = subscribeSessionExpiry(expired);
         tokenFetchMock.mockResolvedValue(new Response(null, { status: 401 }));
-        await expect(authenticatedFetch("/api/tasks", { authenticated: true })).rejects.toMatchObject({ status: 401 });
+        await expect(authenticatedFetch("/api/tasks", { authenticated: true })).rejects.toMatchObject({
+            name: "ApiErrorResponse",
+            code: "UNAUTHORIZED",
+            status: 401,
+        });
         expect(platformFetchMock).not.toHaveBeenCalled();
         expect(tokenFetchMock).toHaveBeenCalledWith(
             "https://api.example.test/api/v1/session/token",

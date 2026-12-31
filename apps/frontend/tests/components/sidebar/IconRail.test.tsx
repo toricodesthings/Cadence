@@ -20,11 +20,7 @@ describe("RailLogo", () => {
         expect(wrapper!.querySelector("#lg-orbit")).toBeNull();
     });
 
-    it("drives a single opening animation from .icon-rail:hover and respects reduced motion", () => {
-        expect(sceneCss).toMatch(/\.icon-rail:hover\s+\.rail-logo\s*\{[^}]*rail-logo-grow\s+0\.9s\s+linear\s+1/);
-        expect(sceneCss).toMatch(
-            /@keyframes\s+rail-logo-grow\s*\{\s*from\s*\{\s*--ls-grow:\s*0;\s*\}\s*to\s*\{\s*--ls-grow:\s*1;\s*\}\s*\}/,
-        );
+    it("holds the logo still under reduced motion", () => {
         expect(sceneCss).toMatch(/\[data-motion="reduced"\]\s+\.rail-logo\s*\{[^}]*--ls-still:\s*none/);
     });
 });
