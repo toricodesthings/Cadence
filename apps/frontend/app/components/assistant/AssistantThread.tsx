@@ -247,7 +247,7 @@ const ThreadMessage = memo(
         if (!isUser && segments.length === 0) return null;
         const text = segments.flatMap((seg) => (seg.kind === "text" ? [seg.text] : [])).join("\n\n");
         const meta = failed ? (
-            <span className="text-[11px] text-twilight-text-muted">
+            <span className="text-[12px] text-twilight-text-muted">
                 Didn’t send ·{" "}
                 <button
                     type="button"

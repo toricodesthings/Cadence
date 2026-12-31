@@ -34,7 +34,7 @@ export function ChatAvatar({ userImage, userInitial }: { userImage?: string | nu
 
 export function AssistantText({ text }: { text: string }) {
     return (
-        <div className="w-fit max-w-full rounded-[20px] rounded-tl-md border border-wash/[0.06] bg-panel-raised/70 px-4 py-3 text-[14px] leading-relaxed text-twilight-text-soft shadow-[0_10px_30px_-18px_rgba(0,0,0,0.6)]">
+        <div className="w-fit max-w-full rounded-[20px] rounded-tl-md border border-wash/[0.06] bg-panel-raised/70 px-4 py-3 text-[14px] leading-relaxed text-twilight-text-soft pointer-coarse:text-[15px] shadow-[0_10px_30px_-18px_rgba(0,0,0,0.6)]">
             <Markdown>{text}</Markdown>
         </div>
     );
@@ -130,7 +130,7 @@ function BubbleBody({
         <div className="flex max-w-[85%] flex-col items-end gap-1.5">
             {images.length > 0 ? <ChatImages files={images} /> : null}
             {text ? (
-                <div className="max-w-full whitespace-pre-wrap break-words rounded-[20px] rounded-br-md border border-accent-primary/20 bg-accent-primary/18 px-4 py-2.5 text-[14px] leading-relaxed text-twilight-text shadow-[0_10px_30px_-18px_color-mix(in_srgb,var(--accent-primary)_60%,transparent)]">
+                <div className="max-w-full whitespace-pre-wrap break-words rounded-[20px] rounded-br-md border border-accent-primary/20 bg-accent-primary/18 px-4 py-2.5 text-[14px] leading-relaxed text-twilight-text pointer-coarse:text-[15px] shadow-[0_10px_30px_-18px_color-mix(in_srgb,var(--accent-primary)_60%,transparent)]">
                     {text}
                 </div>
             ) : null}
