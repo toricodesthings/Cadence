@@ -21,7 +21,9 @@ const CUES = {
 function quoted(field: keyof typeof CUES, quote: string | undefined, texts: string[], answered: boolean): boolean {
     const q = quote ? fold(quote) : "";
     if (!q) return false;
-    if (answered && texts.at(-1) === q) return true;
+    // A tapped answer is the whole reply, or one "question — answer" line of a grouped card's reply.
+    const last = texts.at(-1) ?? "";
+    if (answered && (last === q || new RegExp(`— ${escape(q)}(?: |$)`, "u").test(last))) return true;
     if (!CUES[field].test(q)) return false;
     const words = new RegExp(`(?:^|[^\\p{L}\\p{N}])${escape(q)}(?:$|[^\\p{L}\\p{N}])`, "u");
     return texts.some((t) => words.test(t));
