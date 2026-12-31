@@ -11,6 +11,7 @@ Small fixes to typing, saving and the weekly review.
 ### Changed
 
 - On Capture, the weather now sits in one line beside the greeting on touch screens, taking less height.
+- Touching and holding a bottom bar icon now shows its name.
 - Enlarged the Cadence logo, added a light-mode variant, and unified icon names across web, desktop, and installer.
 
 ### Fixed

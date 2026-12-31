@@ -3282,7 +3282,7 @@ body:has(.compact-navigation-shell) .mobile-floating-action {
     --edge-strength: 1;
     background: color-mix(in srgb, var(--accent-primary) 20%, transparent);
 }
-.dock-link {
+.mobile-dock {
     -webkit-touch-callout: none;
     user-select: none;
     -webkit-user-select: none;

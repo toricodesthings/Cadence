@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileHeaderActions, MobileTabBar } from "../../../app/components/layout/MobileNavigation";
@@ -56,6 +56,29 @@ describe("Compact navigation", () => {
             "Browse",
         ]);
         expect(links.filter((link) => link.getAttribute("aria-current") === "page")).toHaveLength(1);
+    });
+
+    it("names a dock icon while a touch holds it", () => {
+        vi.useFakeTimers();
+        render(
+            <MemoryRouter>
+                <TooltipProvider>
+                    <MobileTabBar />
+                </TooltipProvider>
+            </MemoryRouter>,
+        );
+        const capture = screen.getByRole("link", { name: "Capture" });
+        // jsdom has no layout: give the dock a width so a finger lands on a slot.
+        vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 500, 64));
+        const bubble = () => document.querySelector("[data-hold-tip]");
+        fireEvent.pointerDown(capture, { pointerType: "touch", pointerId: 1, isPrimary: true });
+        expect(bubble()).toBeNull();
+        act(() => void vi.advanceTimersByTime(400));
+        expect(bubble()?.textContent).toBe("Capture");
+        fireEvent.pointerUp(capture, { pointerType: "touch", pointerId: 1 });
+        expect(bubble()).toBeNull();
+        vi.restoreAllMocks();
+        vi.useRealTimers();
     });
 
     it("shows search only in Browse and opens the assistant from the center action", () => {
