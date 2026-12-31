@@ -3,13 +3,24 @@ import { useState, type ReactNode } from "react";
 import { useDrawerMotion } from "../../hooks/ui/use-drawer-motion";
 import { useOpenerFocus } from "../../hooks/ui/use-opener-focus";
 import { ToasterFocusBranch } from "./Dialog";
+import type { DrawerStore } from "../../stores/drawer-store";
 
 export const DrawerTitle = DialogPrimitive.Title;
 
-export function Drawer({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+export function Drawer({
+    open,
+    onClose,
+    children,
+    store,
+}: {
+    open: boolean;
+    onClose: () => void;
+    children: ReactNode;
+    store?: DrawerStore;
+}) {
     const [panel, setPanel] = useState<HTMLElement | null>(null);
     const [dim, setDim] = useState<HTMLElement | null>(null);
-    const { present, drag } = useDrawerMotion({ open, panel, dim, onDismiss: onClose });
+    const { present, drag } = useDrawerMotion({ open, panel, dim, onDismiss: onClose, store });
     const openerFocus = useOpenerFocus();
 
     return (

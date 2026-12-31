@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AssistantSidePanel } from "../../../app/components/assistant/AssistantSidePanel";
 import { Tooltip } from "../../../app/components/primitives";
-import { useAssistantStore } from "../../../app/stores/assistant-store";
+import { useAssistantStore, useAssistantDrawerStore } from "../../../app/stores/assistant-store";
 
 const mocks = vi.hoisted(() => {
     const memory: { mode: string | null } = { mode: "basic" };
@@ -64,7 +64,10 @@ vi.mock("../../../app/hooks/ui/use-utility-navigation", () => ({
     useUtilityNavigation: () => ({ openSettings: vi.fn() }),
 }));
 vi.mock("../../../app/components/assistant/MemoryPicker", () => ({ MemoryPicker: () => null }));
-vi.mock("../../../app/components/assistant/ConversationList", () => ({ ConversationList: () => null }));
+vi.mock("../../../app/components/assistant/ConversationList", () => ({
+    ConversationList: () => null,
+    ConversationDrawer: () => null,
+}));
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -130,17 +133,38 @@ describe("assistant panel composition", () => {
         expect(screen.getByText("Connection error")).toBeTruthy();
     });
 
-    it("opens Conversations from the header, has no memory button, and offers full screen only on the touch sheet", () => {
+    it("opens Conversations from the header; the touch sheet swaps New chat and close for a page, which opens the drawer", () => {
         const { unmount } = render(panel());
         expect(screen.queryByRole("button", { name: "What Cadence knows" })).toBeNull();
-        expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Open as page" })).toBeNull();
+        expect(screen.getByRole("button", { name: "New chat" })).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
         expect(useAssistantStore.getState().historyOpen).toBe(true);
         unmount();
+        useAssistantStore.setState({ historyOpen: false });
         mocks.shell = { isTouch: true, isCompact: true };
-        render(panel());
-        fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+        const sheet = render(panel());
+        expect(screen.queryByRole("button", { name: "New chat" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Close assistant" })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Open as page" }));
         expect(useAssistantStore.getState().assistantFullscreen).toBe(true);
-        expect(screen.getByRole("button", { name: "Exit full screen" })).toBeTruthy();
+        sheet.unmount();
+        render(panel());
+        expect(screen.getByRole("button", { name: "Close assistant" })).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
+        expect(useAssistantStore.getState().historyOpen).toBe(false);
+        expect(useAssistantDrawerStore.getState().open).toBe(true);
+    });
+
+    it("shows the assistant on an empty chat and the thread title once it has messages", () => {
+        const { unmount } = render(panel());
+        expect(screen.getByRole("heading", { name: "Emilie" })).toBeTruthy();
+        unmount();
+        mocks.conversation.messages = [{ id: "u1", role: "user", parts: [{ type: "text", text: "Hi" }] }] as never;
+        mocks.conversation.threadTitle = "Morning plan" as never;
+        render(panel());
+        expect(screen.getByRole("heading", { name: "Morning plan" })).toBeTruthy();
+        mocks.conversation.messages = [];
+        mocks.conversation.threadTitle = null;
     });
 });

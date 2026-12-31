@@ -1,5 +1,6 @@
 import { newRowId } from "../lib/api/optimistic-id";
 import { create } from "zustand";
+import { createDrawerStore } from "./drawer-store";
 import { persist } from "zustand/middleware";
 import type { ApprovalMode, ChatSurface } from "@cadence/contracts/ai";
 
@@ -75,3 +76,6 @@ export const useAssistantStore = create<AssistantState>()(
         },
     ),
 );
+
+// The phone page's conversation drawer; it slides the page aside as it opens.
+export const useAssistantDrawerStore = createDrawerStore("[data-assistant-panel]");

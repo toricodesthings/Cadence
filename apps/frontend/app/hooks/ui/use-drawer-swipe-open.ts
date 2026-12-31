@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useWorkspaceMenuStore } from "../../stores/workspace-menu-store";
 import { ownedElsewhere, settleDirection, trackVelocity } from "./use-column-swipe";
-import { drawerProgress, releaseSpeed } from "./use-drawer-motion";
+import { releaseSpeed } from "./use-drawer-motion";
+import type { DrawerStore } from "../../stores/drawer-store";
 
 const SLOP = 8;
 const DIRECTION_RATIO = 1.2;
@@ -9,13 +10,19 @@ const EDGE = 20;
 
 const drawerWidth = () => Math.min(window.innerWidth - 56, 352);
 
-function claimable(event: TouchEvent) {
+// A dialog or menu over the scope owns the touch; the dialog the scope sits in does not.
+function claimable(event: TouchEvent, scope: HTMLElement) {
     if (event.touches.length !== 1 || !(event.target instanceof Element)) return false;
-    if (document.querySelector("[role=dialog], [role=menu]")) return false;
-    return !ownedElsewhere(event.target, document.body);
+    if (!scope.contains(event.target)) return false;
+    const covers = [...document.querySelectorAll("[role=dialog], [role=menu]")].some((layer) => !layer.contains(scope));
+    return !covers && !ownedElsewhere(event.target, scope);
 }
 
-export function useDrawerSwipeOpen(enabled: boolean) {
+export function useDrawerSwipeOpen(
+    enabled: boolean,
+    store: DrawerStore = useWorkspaceMenuStore,
+    scope: HTMLElement | null = null,
+) {
     useEffect(() => {
         if (!enabled) return;
         const root = document.documentElement;
@@ -41,7 +48,7 @@ export function useDrawerSwipeOpen(enabled: boolean) {
             const width = drawerWidth();
             const open = settleDirection(ended.lastX - ended.x, ended.velocity, width) === -1;
             releaseSpeed(ended.velocity, idleMs, width);
-            useWorkspaceMenuStore.setState({ open, held: false });
+            store.setState({ open, held: false });
         };
         const onEnd = (event: Event) => {
             const { touches, timeStamp } = event as TouchEvent;
@@ -53,7 +60,7 @@ export function useDrawerSwipeOpen(enabled: boolean) {
             // A second finger leaves the drag alone; a lone new one means the old drag's end was lost.
             if (g && event.touches.length > 1) return;
             finish(0);
-            if (!touch || !claimable(event)) return;
+            if (!touch || !claimable(event, scope ?? document.body)) return;
             const target = event.target as Element;
             // iOS starts its own Back from the screen's edge unless the touch is claimed there.
             if (touch.clientX < EDGE && !target.closest("a, button")) event.preventDefault();
@@ -80,11 +87,11 @@ export function useDrawerSwipeOpen(enabled: boolean) {
                 if (Math.hypot(dx, dy) < SLOP) return;
                 g.lock = dx > Math.abs(dy) * DIRECTION_RATIO ? "x" : "y";
                 if (g.lock === "y") return;
-                useWorkspaceMenuStore.setState({ open: true, held: true });
+                store.setState({ open: true, held: true });
             }
             event.preventDefault();
             trackVelocity(g, touch.clientX, event.timeStamp);
-            drawerProgress.set(Math.min(1, Math.max(0, dx / drawerWidth())));
+            store.getState().progress.set(Math.min(1, Math.max(0, dx / drawerWidth())));
         };
 
         document.addEventListener("touchstart", onStart, { passive: false });
@@ -95,5 +102,5 @@ export function useDrawerSwipeOpen(enabled: boolean) {
             document.removeEventListener("touchmove", onMove);
             finish(0);
         };
-    }, [enabled]);
+    }, [enabled, store, scope]);
 }

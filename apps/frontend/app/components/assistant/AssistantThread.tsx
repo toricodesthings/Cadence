@@ -5,7 +5,6 @@ import { ArrowDown, Sunrise, AlarmClock, Inbox } from "lucide-react";
 import * as ScrollArea from "../primitives/ScrollArea";
 import { AssistantMessagesSkeleton } from "../shared/DetailPanelSkeleton";
 import { ChatMessage, ChatAvatar, AssistantText } from "./MessageBubble";
-import { AssistantSigil } from "./AssistantSigil";
 import { ReadReceipt } from "./ReadReceipt";
 import { ChatErrorBubble } from "./ChatErrorBubble";
 import { ToolActivityChip } from "./ToolActivityChip";
@@ -41,23 +40,17 @@ function imageErrorFix(code: string | null | undefined): "drop" | "share" | null
     return IMAGE_BLOCKED_CODES.has(code) ? "drop" : "share";
 }
 
-function EmptyThread({ assistantName }: { assistantName: string }) {
+// The header carries the assistant's face on an empty chat, so this only invites.
+function EmptyThread() {
     return (
-        <div className="flex flex-col items-center px-6 text-center">
-            <div className="relative mb-5">
-                <span
-                    aria-hidden
-                    className="pointer-events-none absolute -inset-10 rounded-full opacity-35 blur-2xl"
-                    style={{ background: "radial-gradient(circle, var(--accent-primary) 0%, transparent 65%)" }}
-                />
-                <div className="relative flex h-16 w-16 min-w-16 items-center justify-center rounded-full bg-accent-primary/12 text-accent-primary glow-accent">
-                    <AssistantSigil size={44} />
-                </div>
-            </div>
-            <p className="font-display text-xl font-semibold tracking-tight text-twilight-text">
-                Say hey to {assistantName}
-            </p>
-            <p className="mt-2 max-w-[260px] text-balance text-[13px] leading-relaxed text-twilight-text-muted">
+        <div className="relative flex flex-col items-center px-6 text-center">
+            <span
+                aria-hidden
+                className="pointer-events-none absolute -inset-x-6 -inset-y-12 rounded-full opacity-25 blur-3xl"
+                style={{ background: "radial-gradient(circle, var(--accent-primary) 0%, transparent 65%)" }}
+            />
+            <p className="relative font-display text-xl font-semibold text-twilight-text">What’s on your mind?</p>
+            <p className="relative mt-2 max-w-[260px] text-balance text-[13px] leading-relaxed text-twilight-text-muted">
                 Drop a messy thought or ask about your day.
             </p>
         </div>
@@ -372,7 +365,7 @@ export function AssistantThread({
 
             {!conversation.restoring && messages.length === 0 && !empty ? (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-                    <EmptyThread assistantName={assistantName} />
+                    <EmptyThread />
                 </div>
             ) : null}
 

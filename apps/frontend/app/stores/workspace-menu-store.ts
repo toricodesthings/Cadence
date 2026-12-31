@@ -1,9 +1,3 @@
-import { create } from "zustand";
+import { createDrawerStore } from "./drawer-store";
 
-export const useWorkspaceMenuStore = create<{ open: boolean; held: boolean; setOpen: (open: boolean) => void }>()(
-    (set) => ({
-        open: false,
-        held: false,
-        setOpen: (open) => set({ open, held: false }),
-    }),
-);
+export const useWorkspaceMenuStore = createDrawerStore(".compact-navigation-shell, .mobile-floating-action");

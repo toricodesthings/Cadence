@@ -6,12 +6,13 @@ import { ResizableSidePanel } from "../shared/ResizableSidePanel";
 import { AssistantHeader } from "./AssistantHeader";
 import { AssistantThread } from "./AssistantThread";
 import { AssistantComposer } from "./AssistantComposer";
-import { ConversationList } from "./ConversationList";
+import { ConversationList, ConversationDrawer } from "./ConversationList";
 import { UsageOverlay } from "./UsageOverlay";
 import { MemoryOverlay } from "./MemoryOverlay";
 import { MemoryCard } from "./MemoryCard";
 import { StarterPrompts } from "./AssistantThread";
-import { useAssistantStore } from "../../stores/assistant-store";
+import { useAssistantStore, useAssistantDrawerStore } from "../../stores/assistant-store";
+import { useDrawerSwipeOpen } from "../../hooks/ui/use-drawer-swipe-open";
 import { useAssistantChat } from "../../hooks/ai/use-assistant-chat";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { useStepOutOfAssistant } from "../../hooks/ai/use-step-out-of-assistant";
@@ -97,7 +98,13 @@ export function AssistantSidePanel({
         })),
     );
     const { isTouch, isCompact } = useShellMode();
-    const canFullscreen = isMobile && isCompact && isTouch;
+    const chrome = isMobile && isCompact && isTouch ? (assistantFullscreen ? "page" : "sheet") : "panel";
+    const [panelElement, setPanelElement] = useState<HTMLDivElement | null>(null);
+    useDrawerSwipeOpen(chrome === "page", useAssistantDrawerStore, panelElement);
+    useEffect(() => {
+        if (chrome !== "page") return;
+        return () => useAssistantDrawerStore.getState().setOpen(false);
+    }, [chrome]);
     const {
         activeConversationId,
         assistantName,
@@ -113,6 +120,8 @@ export function AssistantSidePanel({
     const link = describeAssistantLink(online, usageQuery);
     const [usageOpen, setUsageOpen] = useState(false);
     const { isStreaming, threadTitle, handleNewChat, handleSelectConversation } = conversation;
+    const hasThread = conversation.restoring || conversation.messages.length > 0;
+    const headerTitle = hasThread ? (threadTitle ?? "New chat") : null;
     const stepOutOfAssistant = useStepOutOfAssistant();
     const { openSettings } = useUtilityNavigation();
     const openAssistantSettings = () => {
@@ -191,6 +200,7 @@ export function AssistantSidePanel({
 
     const panelContent = (
         <div
+            ref={setPanelElement}
             data-assistant-panel
             className={`surface-shell flex h-full flex-col ${isMobile ? "" : "photo-shell-surface"}`}
             role="dialog"
@@ -198,16 +208,17 @@ export function AssistantSidePanel({
         >
             <AssistantHeader
                 assistantName={assistantName}
-                threadTitle={threadTitle}
+                threadTitle={headerTitle}
                 link={link}
-                fullscreen={assistantFullscreen}
+                chrome={chrome}
                 onNewChat={handleNewChat}
                 onClose={toggleAssistantPanel}
                 onHistory={() => {
                     setUsageOpen(false);
-                    setHistoryOpen(true);
+                    if (chrome === "page") useAssistantDrawerStore.getState().setOpen(true);
+                    else setHistoryOpen(true);
                 }}
-                onToggleFullscreen={canFullscreen ? () => setAssistantFullscreen(!assistantFullscreen) : undefined}
+                onOpenPage={() => setAssistantFullscreen(true)}
             />
             <div className="sr-only" role="status" aria-live="polite">
                 {isStreaming ? `${assistantName} is responding` : ""}
@@ -237,6 +248,13 @@ export function AssistantSidePanel({
                     submitText(text);
                 }}
             />
+            {chrome === "page" ? (
+                <ConversationDrawer
+                    activeConversationId={activeConversationId}
+                    onNewChat={handleNewChat}
+                    onSelect={handleSelectConversation}
+                />
+            ) : null}
         </div>
     );
 

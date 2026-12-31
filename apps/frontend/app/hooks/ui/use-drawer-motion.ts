@@ -1,16 +1,14 @@
-import { animateSingleValue, motionValue, useReducedMotionConfig } from "framer-motion";
+import { animateSingleValue, useReducedMotionConfig } from "framer-motion";
 import { useCallback, useLayoutEffect, useRef, useState, type TouchEvent } from "react";
 import { SHEET_IN, SHEET_OUT, SPRINGS } from "../../lib/constants/motion";
 import { useWorkspaceMenuStore } from "../../stores/workspace-menu-store";
+import type { DrawerStore } from "../../stores/drawer-store";
 import { settleDirection, trackVelocity } from "./use-column-swipe";
 
-export const drawerProgress = motionValue(0);
-
 const SLOP = 8;
-const PUSHED = ".compact-navigation-shell, .mobile-floating-action";
 
-const push = (translate: string) => {
-    for (const element of document.querySelectorAll<HTMLElement>(PUSHED)) element.style.translate = translate;
+const push = (selector: string, translate: string) => {
+    for (const element of document.querySelectorAll<HTMLElement>(selector)) element.style.translate = translate;
 };
 
 // Release speed in drawer widths per second, taken by the next settle.
@@ -43,14 +41,16 @@ export function useDrawerMotion({
     panel,
     dim,
     onDismiss,
+    store = useWorkspaceMenuStore,
 }: {
     open: boolean;
     panel: HTMLElement | null;
     dim: HTMLElement | null;
     onDismiss: () => void;
+    store?: DrawerStore;
 }) {
-    const progress = drawerProgress;
-    const held = useWorkspaceMenuStore((state) => state.held);
+    const { progress, pushed } = store.getState();
+    const held = store((state) => state.held);
     const reduced = Boolean(useReducedMotionConfig());
     const [present, setPresent] = useState(open);
     if (open && !present) setPresent(true);
@@ -72,10 +72,10 @@ export function useDrawerMotion({
         root.dataset.drawer = "";
         return () => {
             delete root.dataset.drawer;
-            push("");
-            drawerProgress.jump(0);
+            push(pushed, "");
+            progress.jump(0);
         };
-    }, [present]);
+    }, [present, progress, pushed]);
 
     useLayoutEffect(() => {
         if (!panel || !dim) return;
@@ -85,7 +85,7 @@ export function useDrawerMotion({
             panel.style.translate = `${(at - 1) * width}px 0`;
             dim.style.translate = `${at * width}px 0`;
             dim.style.opacity = String(at);
-            push(`${at * width}px 0`);
+            push(pushed, `${at * width}px 0`);
             // A thrown spring swings on past the edge; waiting it out would leave the unseen panel taking touches.
             if (!open && !held && !gesture.current && progress.get() <= 0) setPresent(false);
         };
@@ -102,7 +102,7 @@ export function useDrawerMotion({
             stale = true;
             unsubscribe();
         };
-    }, [open, held, panel, dim, progress, settle]);
+    }, [open, held, panel, dim, progress, pushed, settle]);
 
     const onTouchStart = (event: TouchEvent) => {
         const touch = event.touches[0];
@@ -141,7 +141,7 @@ export function useDrawerMotion({
         const next = dragged ? restsOpen(open, progress.get(), g.velocity, width) : open;
         if (dragged) releaseSpeed(g.velocity, event.timeStamp - g.lastT, width);
         if (next !== open) {
-            if (next) useWorkspaceMenuStore.getState().setOpen(true);
+            if (next) store.getState().setOpen(true);
             else onDismiss();
             return;
         }

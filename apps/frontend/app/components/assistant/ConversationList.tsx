@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Plus, CircleAlert, ChevronRight, ChevronDown } from "lucide-react";
+import { Drawer, DrawerTitle } from "../primitives/Drawer";
+import { useAssistantDrawerStore } from "../../stores/assistant-store";
+import { Plus, CircleAlert, ChevronRight, ChevronDown, SquarePen } from "lucide-react";
 import { AssistantSigil } from "./AssistantSigil";
 import { Reveal } from "../shared/Reveal";
 import * as ScrollArea from "../primitives/ScrollArea";
@@ -17,17 +19,18 @@ import { ConversationListItem } from "./ConversationListItem";
 import { useMemoryPage } from "../../hooks/ai/use-memory";
 import { ClearArchiveButton } from "./ClearArchiveButton";
 
-export function ConversationList({
-    activeConversationId,
-    onClose,
-    onNewChat,
-    onSelect,
-}: {
+type ListProps = {
     activeConversationId: string | null;
-    onClose: () => void;
     onNewChat: () => void;
     onSelect: (id: string) => void;
-}) {
+};
+
+function ConversationListBody({
+    activeConversationId,
+    onNewChat,
+    onSelect,
+    className,
+}: ListProps & { className: string }) {
     const { data: conversations, isLoading, isError, refetch } = useConversations();
     const rename = useRenameConversation();
     const archive = useArchiveConversation();
@@ -53,6 +56,74 @@ export function ConversationList({
     );
 
     return (
+        <ScrollArea.Pane className="min-h-0 flex-1" viewportClassName={className}>
+            {isLoading ? (
+                <div className="space-y-1.5 p-1" aria-busy="true" aria-label="Loading conversations">
+                    {[0, 1, 2].map((i) => (
+                        <div key={i} className="flex items-center justify-between rounded-xl px-3 py-2.5">
+                            <Skeleton className="h-4 w-40" />
+                            <Skeleton className="h-3 w-10" />
+                        </div>
+                    ))}
+                </div>
+            ) : isError ? (
+                <button
+                    type="button"
+                    onClick={() => void refetch()}
+                    className="flex w-full items-start gap-2 rounded-xl border border-twilight-border bg-twilight-surface px-3 py-3 text-left text-twilight-text-soft transition-colors hover:bg-twilight-surface-hover cursor-pointer"
+                >
+                    <CircleAlert size={14} className="mt-0.5 shrink-0 text-feedback-error" />
+                    <span className="text-sm">Couldn’t load your conversations. Tap to try again.</span>
+                </button>
+            ) : active.length === 0 && archived.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-14 text-center">
+                    <div className="mb-4 flex h-12 w-12 min-w-12 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary glow-accent">
+                        <AssistantSigil size={28} />
+                    </div>
+                    <p className="text-sm font-medium text-twilight-text">No conversations yet</p>
+                    <p className="mt-2 max-w-[240px] text-[13px] leading-relaxed text-twilight-text-muted">
+                        Every chat is saved here, so you can pick any thread back up right where you left it.
+                    </p>
+                    <Button
+                        variant="cardPrimary"
+                        size="none"
+                        onClick={onNewChat}
+                        className="mt-5 h-9 min-h-9 gap-1.5 rounded-xl px-4 text-xs font-semibold"
+                    >
+                        <Plus size={14} />
+                        Start a chat
+                    </Button>
+                </div>
+            ) : (
+                <div className="space-y-0.5 p-1">
+                    {active.map(conversationItem)}
+
+                    {archived.length > 0 ? (
+                        <div className="pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setShowArchived((v) => !v)}
+                                className="flex w-full items-center gap-1 rounded-lg px-3 py-2 text-[12px] text-twilight-text-muted transition-colors hover:text-twilight-text-soft cursor-pointer pointer-coarse:min-h-11 pointer-coarse:text-[13px]"
+                            >
+                                {showArchived ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                Show archived ({archived.length})
+                            </button>
+                            <Reveal open={showArchived} className="space-y-0.5">
+                                {archived.map(conversationItem)}
+                                <div className="flex justify-center px-2 pb-1 pt-3">
+                                    <ClearArchiveButton />
+                                </div>
+                            </Reveal>
+                        </div>
+                    ) : null}
+                </div>
+            )}
+        </ScrollArea.Pane>
+    );
+}
+
+export function ConversationList({ onClose, ...props }: ListProps & { onClose: () => void }) {
+    return (
         <OverlayPanel
             label="Saved conversations"
             title="Conversations"
@@ -62,7 +133,7 @@ export function ConversationList({
                 <Button
                     variant="cardPrimary"
                     size="none"
-                    onClick={onNewChat}
+                    onClick={props.onNewChat}
                     className="h-11 min-h-11 gap-1.5 rounded-full px-4 text-sm font-semibold"
                 >
                     <Plus size={16} aria-hidden />
@@ -70,69 +141,48 @@ export function ConversationList({
                 </Button>
             }
         >
-            <ScrollArea.Pane className="min-h-0 flex-1" viewportClassName="px-2 py-2">
-                {isLoading ? (
-                    <div className="space-y-1.5 p-1" aria-busy="true" aria-label="Loading conversations">
-                        {[0, 1, 2].map((i) => (
-                            <div key={i} className="flex items-center justify-between rounded-xl px-3 py-2.5">
-                                <Skeleton className="h-4 w-40" />
-                                <Skeleton className="h-3 w-10" />
-                            </div>
-                        ))}
-                    </div>
-                ) : isError ? (
-                    <button
-                        type="button"
-                        onClick={() => void refetch()}
-                        className="flex w-full items-start gap-2 rounded-xl border border-twilight-border bg-twilight-surface px-3 py-3 text-left text-twilight-text-soft transition-colors hover:bg-twilight-surface-hover cursor-pointer"
-                    >
-                        <CircleAlert size={14} className="mt-0.5 shrink-0 text-feedback-error" />
-                        <span className="text-sm">Couldn’t load your conversations. Tap to try again.</span>
-                    </button>
-                ) : active.length === 0 && archived.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-14 text-center">
-                        <div className="mb-4 flex h-12 w-12 min-w-12 items-center justify-center rounded-full bg-accent-primary/15 text-accent-primary glow-accent">
-                            <AssistantSigil size={28} />
-                        </div>
-                        <p className="text-sm font-medium text-twilight-text">No conversations yet</p>
-                        <p className="mt-2 max-w-[240px] text-[13px] leading-relaxed text-twilight-text-muted">
-                            Every chat is saved here, so you can pick any thread back up right where you left it.
-                        </p>
-                        <Button
-                            variant="cardPrimary"
-                            size="none"
-                            onClick={onNewChat}
-                            className="mt-5 h-9 min-h-9 gap-1.5 rounded-xl px-4 text-xs font-semibold"
-                        >
-                            <Plus size={14} />
-                            Start a chat
-                        </Button>
-                    </div>
-                ) : (
-                    <div className="space-y-0.5 p-1">
-                        {active.map(conversationItem)}
-
-                        {archived.length > 0 ? (
-                            <div className="pt-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowArchived((v) => !v)}
-                                    className="flex w-full items-center gap-1 rounded-lg px-3 py-2 text-[12px] text-twilight-text-muted transition-colors hover:text-twilight-text-soft cursor-pointer pointer-coarse:min-h-11 pointer-coarse:text-[13px]"
-                                >
-                                    {showArchived ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                    Show archived ({archived.length})
-                                </button>
-                                <Reveal open={showArchived} className="space-y-0.5">
-                                    {archived.map(conversationItem)}
-                                    <div className="flex justify-center px-2 pb-1 pt-3">
-                                        <ClearArchiveButton />
-                                    </div>
-                                </Reveal>
-                            </div>
-                        ) : null}
-                    </div>
-                )}
-            </ScrollArea.Pane>
+            <ConversationListBody {...props} className="px-2 py-2" />
         </OverlayPanel>
+    );
+}
+
+/** The phone page's side list, opened by its button or a swipe from the left edge. */
+export function ConversationDrawer(props: ListProps) {
+    const open = useAssistantDrawerStore((state) => state.open);
+    const setOpen = useAssistantDrawerStore((state) => state.setOpen);
+    const close = () => setOpen(false);
+    return (
+        <Drawer open={open} onClose={close} store={useAssistantDrawerStore}>
+            <header className="flex min-h-16 shrink-0 items-center px-5">
+                <DrawerTitle
+                    data-sheet-heading
+                    tabIndex={-1}
+                    className="min-w-0 flex-1 truncate font-display text-2xl font-semibold text-twilight-text"
+                >
+                    Conversations
+                </DrawerTitle>
+            </header>
+            <ConversationListBody
+                {...props}
+                onSelect={(id) => {
+                    close();
+                    props.onSelect(id);
+                }}
+                className="px-2 pt-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+            />
+            <div className="absolute inset-x-0 bottom-0 flex justify-end px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                <button
+                    type="button"
+                    onClick={() => {
+                        close();
+                        props.onNewChat();
+                    }}
+                    className="flex h-12 cursor-pointer items-center gap-2 rounded-full px-5 font-display text-[15px] font-medium accent-fill press"
+                >
+                    <SquarePen size={18} aria-hidden="true" />
+                    New chat
+                </button>
+            </div>
+        </Drawer>
     );
 }
