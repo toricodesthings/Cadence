@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.2.8] - 2026-12-31
+
 Smoother screens on phones, plus fixes to typing, saving and the weekly review.
 
 ### Changed
