@@ -3,7 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useEffect, useState, type ComponentProps } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ResizableSidePanel } from "../shared/ResizableSidePanel";
-import { AssistantHeader } from "./AssistantHeader";
+import { AssistantHeader, type AssistantChrome } from "./AssistantHeader";
 import { AssistantThread } from "./AssistantThread";
 import { AssistantComposer } from "./AssistantComposer";
 import { ConversationList, ConversationDrawer } from "./ConversationList";
@@ -67,6 +67,24 @@ function PanelOverlays({
     );
 }
 
+// The phone page swipes its conversation drawer open from the left edge; leaving the page closes it.
+function useAssistantChrome(isMobile: boolean, fullscreen: boolean) {
+    const { isTouch, isCompact } = useShellMode();
+    const phone = isMobile && isCompact && isTouch;
+    const chrome: AssistantChrome = phone ? (fullscreen ? "page" : "sheet") : "panel";
+    const [panelElement, setPanelElement] = useState<HTMLDivElement | null>(null);
+    useDrawerSwipeOpen(chrome === "page", useAssistantDrawerStore, panelElement);
+    useEffect(() => {
+        if (chrome !== "page") return;
+        return () => useAssistantDrawerStore.getState().setOpen(false);
+    }, [chrome]);
+    return { chrome, setPanelElement };
+}
+
+function titleFor({ restoring, messages, threadTitle }: ReturnType<typeof useAssistantChat>["conversation"]) {
+    return restoring || messages.length > 0 ? (threadTitle ?? "New chat") : null;
+}
+
 export function AssistantSidePanel({
     width,
     onWidthChange,
@@ -97,14 +115,7 @@ export function AssistantSidePanel({
             setAssistantFullscreen: state.setAssistantFullscreen,
         })),
     );
-    const { isTouch, isCompact } = useShellMode();
-    const chrome = isMobile && isCompact && isTouch ? (assistantFullscreen ? "page" : "sheet") : "panel";
-    const [panelElement, setPanelElement] = useState<HTMLDivElement | null>(null);
-    useDrawerSwipeOpen(chrome === "page", useAssistantDrawerStore, panelElement);
-    useEffect(() => {
-        if (chrome !== "page") return;
-        return () => useAssistantDrawerStore.getState().setOpen(false);
-    }, [chrome]);
+    const { chrome, setPanelElement } = useAssistantChrome(isMobile, assistantFullscreen);
     const {
         activeConversationId,
         assistantName,
@@ -119,9 +130,8 @@ export function AssistantSidePanel({
     } = useAssistantChat({ usageEnabled: assistantPanelOpen });
     const link = describeAssistantLink(online, usageQuery);
     const [usageOpen, setUsageOpen] = useState(false);
-    const { isStreaming, threadTitle, handleNewChat, handleSelectConversation } = conversation;
-    const hasThread = conversation.restoring || conversation.messages.length > 0;
-    const headerTitle = hasThread ? (threadTitle ?? "New chat") : null;
+    const { isStreaming, handleNewChat, handleSelectConversation } = conversation;
+    const headerTitle = titleFor(conversation);
     const stepOutOfAssistant = useStepOutOfAssistant();
     const { openSettings } = useUtilityNavigation();
     const openAssistantSettings = () => {

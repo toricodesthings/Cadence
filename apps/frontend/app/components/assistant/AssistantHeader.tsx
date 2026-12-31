@@ -13,7 +13,6 @@ const LINK: Record<AssistantLink, { label: string; dot: string; text: string }> 
     error: { label: "Connection error", dot: "bg-feedback-error", text: "text-feedback-error" },
 };
 
-/** Where the panel is shown, which decides how it is left. */
 export type AssistantChrome = "panel" | "sheet" | "page";
 
 const swap = (reduced: boolean | null, from: { x?: number; y?: number; scale?: number }) => ({
@@ -71,7 +70,6 @@ export function AssistantHeader({
     onClose,
 }: {
     assistantName: string;
-    /** Null on an empty chat, which shows the assistant instead. */
     threadTitle: string | null;
     link: AssistantLink;
     chrome: AssistantChrome;
@@ -139,7 +137,7 @@ function HeaderAction({ label, onClick, icon }: { label: string; onClick: () => 
                 type="button"
                 onClick={onClick}
                 aria-label={label}
-                className="glass-button relative z-1 flex size-11 shrink-0 items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-twilight-surface-hover hover:text-twilight-text cursor-pointer"
+                className="glass-button relative z-10 flex size-11 shrink-0 items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-twilight-surface-hover hover:text-twilight-text cursor-pointer"
             >
                 {icon}
             </button>

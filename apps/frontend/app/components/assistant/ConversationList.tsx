@@ -146,7 +146,6 @@ export function ConversationList({ onClose, ...props }: ListProps & { onClose: (
     );
 }
 
-/** The phone page's side list, opened by its button or a swipe from the left edge. */
 export function ConversationDrawer(props: ListProps) {
     const open = useAssistantDrawerStore((state) => state.open);
     const setOpen = useAssistantDrawerStore((state) => state.setOpen);
