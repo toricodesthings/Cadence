@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+A more natural phone app: a calendar that zooms and scrolls, a Workspace side panel and easier subtasks.
+
 ### Changed
 
 - On phones, the calendar now zooms between year and month from the month you tapped, with no stray slides.
