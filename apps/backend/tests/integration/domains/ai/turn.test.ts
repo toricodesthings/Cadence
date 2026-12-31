@@ -344,8 +344,13 @@ describe("the same fixtures land on the same day on every surface", () => {
             "Late",
         ]);
 
+        // Read before the first lecture ends: an ended Fixed block is left out of the assistant's reads.
         const window = (
-            await ai.run("get_schedule_window", { start: "2026-10-26", end: "2026-11-08", limit: 50 })
+            await assistant("2026-10-26T12:00:00Z").run("get_schedule_window", {
+                start: "2026-10-26",
+                end: "2026-11-08",
+                limit: 50,
+            })
         ).tasks.filter((t: any) => t.title === "COMP3005 lecture");
         expect(window.map((t: any) => [t.id, t.scheduledStart, t.scheduledEnd])).toEqual([
             [lecture.id, "2026-10-29T14:35:00-04:00", "2026-10-29T15:55:00-04:00"],

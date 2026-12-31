@@ -336,6 +336,23 @@ describe("create_tasks", () => {
         expect(note.body).toBe("Three sources.");
     });
 
+    it("leaves an ended Fixed block out of the assistant's reads", async () => {
+        const block = (title: string, day: string) => ({
+            title,
+            fixed: true,
+            scheduledStart: `${day}T09:00:00-04:00`,
+            scheduledEnd: `${day}T10:00:00-04:00`,
+        });
+        const { created } = await call("create_tasks", {
+            tasks: [block("Sat exam", "2026-09-22"), block("Next exam", "2026-09-24")],
+        });
+        const window = await call("get_schedule_window", { start: "2026-09-21", end: "2026-09-25" });
+
+        expect(window.tasks.map((t: any) => t.title)).toEqual(["Next exam"]);
+        expect(await call("get_task_detail", { taskId: created[0].taskId })).toMatchObject({ ok: false });
+        expect(await allTasks()).toHaveLength(2);
+    });
+
     it("runs once per tool call: a replayed call writes nothing new and returns the same ids", async () => {
         const input = { tasks: [{ title: "Once" }] };
         const first = await call("create_tasks", input, "call_same");

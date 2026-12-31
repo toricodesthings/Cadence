@@ -14,6 +14,7 @@ import { inDayWindow, readTasks } from "../../tasks/tasks.service";
 import { sharedTaskMeta } from "./shared-guard";
 import { expandScheduleScopedTasks, taskDay } from "@cadence/domain/task-recurrence";
 import { addDays, formatInZone, toZonedIso } from "@cadence/domain/time";
+import { hasPassed } from "@cadence/domain/task-temporal";
 import { canFindTime, dayHoursOf, planDay } from "@cadence/domain/find-time";
 import { preferredBuckets } from "@cadence/domain/slot-preference";
 import { taskMinutes } from "@cadence/domain/task-length";
@@ -49,7 +50,7 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
             description:
                 "Open tasks and the routines due on each day of a local day range (inclusive, up to ~2 months), " +
                 "for planning, sorted by day and time. Repeating tasks appear once per occurrence. fixedBlock:true = a class or shift: it " +
-                "takes that time, can't be checked off and is never overdue. Tasks page with offset: more:true and nextOffset when there's more.",
+                "takes that time, can't be checked off and is never overdue; once it has ended it is left out. Tasks page with offset: more:true and nextOffset when there's more.",
             inputSchema: z.object({
                 start: localDateSchema.describe("First local day, YYYY-MM-DD."),
                 end: localDateSchema.describe("Last local day."),
@@ -87,9 +88,9 @@ export const calendarTools = (env: Env, userId: string, ctx: AgentContext, readR
                     const expanded = expandScheduleScopedTasks(series, { from, to }, ctx.timezone);
                     const when = (row: (typeof dated)[number]) =>
                         `${taskDay(row, ctx.timezone)} ${row.scheduledStart ?? ""}`;
-                    const inRange = [...dated.slice(0, WINDOW_ROW_GUARD), ...expanded].sort((a, b) =>
-                        when(a).localeCompare(when(b)),
-                    );
+                    const inRange = [...dated.slice(0, WINDOW_ROW_GUARD), ...expanded]
+                        .filter((row) => !hasPassed(row, ctx.currentDate, ctx.timezone))
+                        .sort((a, b) => when(a).localeCompare(when(b)));
                     const { shown, peopleMap } = await showShared(ctx, tx, userId, inRange.slice(offset, offset + cap));
                     const idOf = (row: (typeof shown)[number]) => (row as { seriesId?: string }).seriesId ?? row.id;
                     const hints = await taskHints(

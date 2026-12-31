@@ -17,6 +17,7 @@ import { ShareHeader } from "../components/sharing/ShareHeader";
 import { ConfirmDanger } from "../components/shared/ConfirmDanger";
 import { useLeaveList } from "../hooks/sharing/use-share-list";
 import { useTasks } from "../hooks/tasks/use-tasks";
+import { useHasPassed } from "../hooks/tasks/use-has-passed";
 import { useTagFilter } from "../hooks/tags/use-tag-filter";
 import { ActiveFilterBar } from "../components/shared/ActiveFilterBar";
 import { useFocusViewStore } from "../stores/focus-view-store";
@@ -508,8 +509,10 @@ export default function ProjectView() {
         [linkedHabits, todayISO],
     );
 
+    const passed = useHasPassed();
     const { tasks, rationaleByTaskId } = useMemo(() => {
-        let filtered = activeTagId ? (rawTasks ?? []).filter((t) => t.tagIds.includes(activeTagId)) : (rawTasks ?? []);
+        let filtered = (rawTasks ?? []).filter((t) => !passed(t));
+        if (activeTagId) filtered = filtered.filter((t) => t.tagIds.includes(activeTagId));
         if (activeDefinition && intelligenceEnabled && focusViewsEnabled) {
             filtered = applyFocusView(filtered, activeDefinition, {
                 clock: { ...nlpClock(), today: todayISO },
@@ -518,7 +521,17 @@ export default function ProjectView() {
         }
         if (intelligenceEnabled && sortMode === "smart") return rankTasksForRoute(filtered, "project", guessOf);
         return { tasks: sortTasks(filtered, sortMode), rationaleByTaskId: {} };
-    }, [rawTasks, activeTagId, sortMode, activeDefinition, intelligenceEnabled, focusViewsEnabled, todayISO, guessOf]);
+    }, [
+        rawTasks,
+        passed,
+        activeTagId,
+        sortMode,
+        activeDefinition,
+        intelligenceEnabled,
+        focusViewsEnabled,
+        todayISO,
+        guessOf,
+    ]);
 
     const handleRenameOpen = () => setRenameOpen(true);
 

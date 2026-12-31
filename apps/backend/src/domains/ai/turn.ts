@@ -1,4 +1,5 @@
 import { addDays, formatInZone, isZone, todayIn, toZonedIso, wallTimeOf } from "@cadence/domain/time";
+import { hasPassed } from "@cadence/domain/task-temporal";
 import { weekRoom } from "@cadence/domain/fit-day";
 import { withLoadShares } from "../../platform/load-share";
 import { taskDay } from "@cadence/domain/task-recurrence";
@@ -68,7 +69,9 @@ export async function loadWeekAhead(
     const last = addDays(ctx.today, 6);
     return withRls(getDbClient(env), userId, async (tx) => {
         const [tasks, routines, hours] = await Promise.all([
-            readTasks(tx, userId, { from: ctx.today, to: last }, { shared: true }),
+            readTasks(tx, userId, { from: ctx.today, to: last }, { shared: true }).then((list) =>
+                list.filter((t) => !hasPassed(t, ctx.currentDate, zone)),
+            ),
             readSnapshotRoutines(tx, userId, zone),
             dayHours(tx, userId),
         ]);

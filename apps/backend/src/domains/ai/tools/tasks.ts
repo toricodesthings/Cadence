@@ -18,7 +18,7 @@ import {
     searchWords,
 } from "./drafts";
 import { taskDay } from "@cadence/domain/task-recurrence";
-import { hasTaskTemporalMutation } from "@cadence/domain/task-temporal";
+import { hasPassed, hasTaskTemporalMutation } from "@cadence/domain/task-temporal";
 import { addDays, type LocalDate } from "@cadence/domain/time";
 import { AppError, throwIfNotFound } from "../../../platform/errors";
 import { approvalFor } from "../safety/approval";
@@ -583,7 +583,7 @@ export const taskTools = (env: Env, userId: string, ctx: AgentContext) => {
                             ),
                         )
                         .limit(1);
-                    throwIfNotFound(raw, "Task");
+                    throwIfNotFound(raw && !hasPassed(raw, ctx.currentDate, ctx.timezone) ? raw : null, "Task");
                     const [row] = await overlayPersonalReminders(tx, userId, [raw]);
                     const peopleMap = await sharedListPeople(tx, [row.projectId]);
                     recordSeenSharedTasks(ctx, [row], peopleMap);

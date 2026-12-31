@@ -6,6 +6,7 @@ import {
     daysBetween,
     isLocalDate,
     isZone,
+    todayIn,
     wallTimeOf,
     type Instant,
     type LocalDate,
@@ -165,6 +166,18 @@ export function isPassiveTimetableTask(task: { interactionMode?: string | null }
 
 export function supportsManualTaskCompletion(task: { interactionMode?: string | null }): boolean {
     return !isPassiveTimetableTask(task);
+}
+
+export function hasPassed(
+    task: TaskTemporalFields & { interactionMode?: string | null; recurrenceRule?: string | null; seriesId?: string },
+    now: Instant,
+    zone: Zone,
+): boolean {
+    // A series row stands for its future occurrences too; only an expanded occurrence (seriesId) can pass.
+    if (!isPassiveTimetableTask(task) || (task.recurrenceRule && !task.seriesId)) return false;
+    if (task.scheduledStart) return Date.parse(task.scheduledEnd ?? task.scheduledStart) <= Date.parse(now);
+    const last = task.endDate ?? task.dueDate;
+    return !!last && last < todayIn(zone, new Date(now));
 }
 
 export type ScheduleKind = "fixed" | "routine" | "task";

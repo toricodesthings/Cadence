@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DomainError } from "@cadence/domain/errors";
 import {
     classifyTaskReadShape,
+    hasPassed,
     hasTaskTemporalMutation,
     isPassiveTimetableTask,
     isTimedFixedSeries,
@@ -236,5 +237,21 @@ describe("mergeTemporal and task predicates", () => {
         expect(scheduleKind({ isHabit: true, interactionMode: "task" })).toBe("routine");
         expect(scheduleKind({ isHabit: false, interactionMode: "timetable" })).toBe("fixed");
         expect(scheduleKind({ isHabit: false, interactionMode: "task" })).toBe("task");
+    });
+
+    it("passes a Fixed block once it has ended, never a task or a series", () => {
+        const fixed = { interactionMode: "timetable" };
+        const now = "2026-03-10T15:00:00.000Z";
+        const timed = { ...fixed, scheduledStart: "2026-03-10T14:00:00.000Z", scheduledEnd: now };
+        expect(hasPassed(timed, now, TORONTO)).toBe(true);
+        expect(hasPassed(timed, "2026-03-10T14:59:00.000Z", TORONTO)).toBe(false);
+        expect(hasPassed({ ...timed, interactionMode: "task" }, now, TORONTO)).toBe(false);
+        expect(hasPassed({ ...timed, recurrenceRule: "FREQ=WEEKLY" }, now, TORONTO)).toBe(false);
+        expect(hasPassed({ ...timed, recurrenceRule: "FREQ=WEEKLY", seriesId: "s" }, now, TORONTO)).toBe(true);
+        // All day: it lasts until its last local day is over.
+        const days = { ...fixed, dueDate: "2026-03-08", endDate: "2026-03-09" };
+        expect(hasPassed(days, "2026-03-10T03:00:00.000Z", TORONTO)).toBe(false);
+        expect(hasPassed(days, "2026-03-10T05:00:00.000Z", TORONTO)).toBe(true);
+        expect(hasPassed(fixed, now, TORONTO)).toBe(false);
     });
 });

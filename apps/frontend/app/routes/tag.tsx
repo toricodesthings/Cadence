@@ -20,6 +20,7 @@ import { useTags } from "../hooks/tags/use-tags";
 import { useUpdateTag } from "../hooks/tags/use-update-tag";
 import { useDeleteTag } from "../hooks/tags/use-delete-tag";
 import { useTasks } from "../hooks/tasks/use-tasks";
+import { useHasPassed } from "../hooks/tasks/use-has-passed";
 import { useShellMode } from "../hooks/ui/use-shell-mode";
 import { useTaskDetailSelection } from "../hooks/ui/use-task-detail-selection";
 import { useRouteFocus } from "../hooks/search/use-route-focus";
@@ -122,13 +123,14 @@ export default function TagView() {
 
     const tag = tags?.find((t) => t.id === tagId);
     const accent = resolveTagColor(tag?.color, "var(--color-twilight-text-soft)");
+    const passed = useHasPassed();
     const tasks = useMemo(
         () =>
             sortTasks(
-                (activeTasks ?? []).filter((t) => t.tagIds?.includes(tagId)),
+                (activeTasks ?? []).filter((t) => t.tagIds?.includes(tagId) && !passed(t)),
                 "smart",
             ),
-        [activeTasks, tagId],
+        [activeTasks, passed, tagId],
     );
 
     const openEdit = () => {

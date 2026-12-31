@@ -1,6 +1,7 @@
 import { TaskRouteControls, useTaskRouteControls } from "../components/shared/TaskRouteControls";
 import { EmptyState } from "../components/tasks/EmptyState";
 import { useTaskIntelligence } from "../hooks/core/use-task-intelligence";
+import { useHasPassed } from "../hooks/tasks/use-has-passed";
 import { useTaskDetailSelection } from "../hooks/ui/use-task-detail-selection";
 import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -200,6 +201,7 @@ export default function TodayRoute() {
         return result;
     }, [activeTagId, tasks, activeDefinition, intelligenceEnabled, focusViewsEnabled, todayISO]);
 
+    const passed = useHasPassed();
     const grouped = useMemo(() => {
         const stillOpen: Task[] = [];
         const today: Task[] = [];
@@ -209,7 +211,7 @@ export default function TodayRoute() {
             const anchor = getTaskTimelineAnchor(task);
             if (!anchor) continue;
             if (isPassiveTimetableTask(task)) {
-                if (anchor === todayISO) fixed.push(task);
+                if (anchor === todayISO && !passed(task)) fixed.push(task);
                 continue;
             }
             if (anchor < todayISO) stillOpen.push(task);
@@ -236,7 +238,7 @@ export default function TodayRoute() {
             routinesDone: routines.filter((routine) => routine.done),
             rationaleByTaskId,
         };
-    }, [activeTagId, filteredTasks, habits, todayISO, sortMode, intelligenceEnabled, guessOf]);
+    }, [activeTagId, filteredTasks, passed, habits, todayISO, sortMode, intelligenceEnabled, guessOf]);
 
     const spineItems = useMemo<SpineItem[]>(() => {
         const items: SpineItem[] = [];
