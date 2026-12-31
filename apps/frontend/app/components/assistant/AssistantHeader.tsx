@@ -97,7 +97,7 @@ export function AssistantHeader({
                 {threadTitle ? null : (
                     <m.div
                         key="identity"
-                        {...swap(reduceMotion, { y: -4, scale: 0.92 })}
+                        {...swap(reduceMotion, { y: -4, scale: 0.96 })}
                         className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2"
                     >
                         <Identity assistantName={assistantName} link={link} />
