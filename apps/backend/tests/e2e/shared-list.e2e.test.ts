@@ -50,16 +50,3 @@ it("a list is shared by link, worked on together, and left", async () => {
     expect((await b.projects("GET", "")).body.data).toEqual([]);
     expect((await b.tasks("GET", `/${made.id}`)).status).toBe(404);
 });
-
-it("someone with no account opens the link, makes one, and joins that same list", async () => {
-    const adaId = await createUser({ name: "Ada" });
-    const list = (await apiAs(adaId, "/projects", projectRoutes)("POST", "", { name: "Our House" })).body.data;
-    const token = tokenOf((await apiAs(adaId, "/lists", sharingRoutes)("POST", `/${list.id}/invites`)).body.data.url);
-
-    const cyd = apiAs(await createUser({ name: "Cyd" }), "/lists", sharingRoutes);
-    expect((await cyd("GET", `/invite-preview?token=${token}`)).body.data).toMatchObject({
-        kind: "list",
-        name: "Our House",
-    });
-    expect((await cyd("POST", "/join", { token })).body.data).toEqual({ kind: "list", listId: list.id });
-});

@@ -274,7 +274,7 @@ describe("assistant tools on shared lists", () => {
     });
 
     it("lists, saves, and guards deletes on shared personal events", async () => {
-        const { ownerId, editorId, viewerId, ownerTools, editorTools, viewerTools, pings, flush } = await setup();
+        const { ownerId, editorId, ownerTools, editorTools, viewerTools, pings, flush } = await setup();
         const ownerEvents = apiAs(ownerId, "/personal-events", personalEventRoutes);
         const ownerShare = apiAs(ownerId, "/personal-events", personalEventSharingRoutes);
         const editorLists = apiAs(editorId, "/lists", sharingRoutes);
@@ -312,7 +312,6 @@ describe("assistant tools on shared lists", () => {
 
         expect(await call(editorTools.delete_event, { eventId: event.id })).toMatchObject({ ok: false, status: 404 });
         expect(await call(viewerTools.delete_event, { eventId: event.id })).toMatchObject({ ok: false, status: 404 });
-        expect(viewerId).toBeTruthy();
     });
 
     it("enforces R14 shapes and refusals on shared routines", async () => {

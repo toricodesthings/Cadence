@@ -405,7 +405,6 @@ describe("grants after connecting", () => {
             const a = await approved(t, u);
             await t.callback(a.state, a.cookie, a.approval);
         }
-        const [mine] = await rows(alice);
         const [theirs] = await rows(bob);
 
         expect(await revokeConnection(t.env, alice, theirs.id)).toBe(false);
@@ -415,7 +414,6 @@ describe("grants after connecting", () => {
         await revokeAllGrants(t.env, alice);
         expect([...(await liveConnectionIds(t.env, alice))!]).toEqual([]);
         expect([...(await liveConnectionIds(t.env, bob))!]).toEqual([theirs.id]);
-        expect(mine.id).not.toBe(theirs.id);
     });
 
     it("a KV failure while listing is reported as unknown, and a failed revoke never throws", async () => {

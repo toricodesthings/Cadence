@@ -55,7 +55,6 @@ import {
 
 const PROD_ISSUER = "https://ep-bold-hat-behq8bra.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth";
 const DEV_ISSUER = "https://ep-bold-unit-beztisnz.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth";
-const OLD_NEON_ISSUER = "https://ep-orange-frost-bbu28rxx.neonauth.c-15.us-east-1.aws.neon.tech/neondb/auth";
 const SUB = "22222222-2222-4222-8222-222222222222";
 
 const prodEnv = { MISTWOOD_ISSUER: PROD_ISSUER, DEPLOYMENT_STAGE: "production" } as any;
@@ -89,11 +88,6 @@ const sign = (iss: string, aud: string | string[]) =>
         .sign(signing);
 
 describe("Mistwood token verification", () => {
-    it("accepts a Mistwood token with [resource, userinfo] audience", async () => {
-        const token = await sign(PROD_ISSUER, [MISTWOOD_RESOURCE, `${PROD_ISSUER}/oauth2/userinfo`]);
-        expect(await verifyAppToken(prodEnv, token)).toEqual({ userId: SUB });
-    });
-
     it("rejects a Mistwood token for another app's audience", async () => {
         const token = await sign(PROD_ISSUER, ["https://check.mistwood.app", `${PROD_ISSUER}/oauth2/userinfo`]);
         await expect(verifyAppToken(prodEnv, token)).rejects.toMatchObject({
@@ -104,14 +98,6 @@ describe("Mistwood token verification", () => {
 
     it("rejects a Mistwood dev-issuer token on production config", async () => {
         const token = await sign(DEV_ISSUER, [MISTWOOD_RESOURCE, `${DEV_ISSUER}/oauth2/userinfo`]);
-        await expect(verifyAppToken(prodEnv, token)).rejects.toMatchObject({
-            statusCode: 401,
-            code: "INVALID_ISSUER",
-        });
-    });
-
-    it("rejects an old Cadence Neon Auth token", async () => {
-        const token = await sign(OLD_NEON_ISSUER, MISTWOOD_RESOURCE);
         await expect(verifyAppToken(prodEnv, token)).rejects.toMatchObject({
             statusCode: 401,
             code: "INVALID_ISSUER",

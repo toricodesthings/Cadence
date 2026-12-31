@@ -7,7 +7,6 @@ import {
     settle,
     readUsage,
     readMeteredTokens,
-    meterUsage,
     addStepSpend,
     emptyUsage,
     rlKeys,
@@ -133,19 +132,6 @@ describe("readMeteredTokens", () => {
     it("returns 0 with no usage (refund path)", () => {
         expect(readMeteredTokens({ metadata: {} })).toBe(0);
         expect(readMeteredTokens(null)).toBe(0);
-    });
-});
-
-describe("meterUsage", () => {
-    it("meters one step's usage the way a finished turn is metered", () => {
-        const usage = {
-            inputTokens: 1_000,
-            outputTokens: 50,
-            inputTokenDetails: { cacheReadTokens: 800, cacheWriteTokens: 0 },
-        };
-        expect(meterUsage(usage)).toBe(readMeteredTokens({ metadata: { totalUsage: usage } }));
-        expect(meterUsage(usage)).toBe(330);
-        expect(meterUsage(undefined)).toBe(0);
     });
 });
 

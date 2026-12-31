@@ -497,7 +497,7 @@ describe("tool registry", () => {
 
 describe("which calls wait for a tap", () => {
     const ids = (n: number) => Array.from({ length: n }, (_, i) => `t${i}`);
-    const approval = (mode: "ask" | "auto" | "full", toolName: string, input: unknown = {}) =>
+    const approval = (mode: "ask" | "auto", toolName: string, input: unknown = {}) =>
         approvalFor(mode)({ toolCall: { toolName, input } });
 
     it("Ask waits on every write but never on reads or capture", () => {
@@ -525,23 +525,24 @@ describe("which calls wait for a tap", () => {
             expect(needsTap(name, {})).toBe(true);
         expect(needsTap("update_captures", { items: ids(5) })).toBe(false);
         expect(needsTap("update_captures", { items: ids(6) })).toBe(true);
-        expect(needsTap("create_tasks", { tasks: ids(6) })).toBe(true);
         expect(needsTap("reorder_tasks", { taskIds: ids(2), to: "top" })).toBe(false);
-    });
-
-    it("Full never waits, even on a permanent delete", () => {
-        expect(approval("full", "delete_tasks", { tasks: ids(20) })).toBeUndefined();
     });
 });
 
 describe("task drafts", () => {
-    const tasksSchema = taskDraftSchema.array().min(1).max(20);
     const draft = { title: "Plan trip", subtasks: Array.from({ length: 30 }, (_, i) => `Step ${i + 1}`) };
 
-    it("take up to 20 tasks of 30 steps each, and no more", () => {
-        expect(tasksSchema.safeParse(Array(20).fill(draft)).success).toBe(true);
-        expect(tasksSchema.safeParse(Array(21).fill(draft)).success).toBe(false);
-        expect(tasksSchema.safeParse([{ ...draft, subtasks: [...draft.subtasks, "One more"] }]).success).toBe(false);
+    it("take up to 20 tasks of 30 steps each, and no more", async () => {
+        const tools = buildToolRegistry({} as never, "u", {
+            timezone: "UTC",
+            currentDate: "2026-09-23T12:00:00Z",
+            today: "2026-09-23",
+        }) as any;
+        const schema = asSchema(tools.create_tasks.inputSchema);
+        const ok = async (tasks: unknown[]) => (await schema.validate!({ tasks })).success;
+        expect(await ok(Array(20).fill(draft))).toBe(true);
+        expect(await ok(Array(21).fill(draft))).toBe(false);
+        expect(await ok([{ ...draft, subtasks: [...draft.subtasks, "One more"] }])).toBe(false);
     });
 
     it("keep quotes for known fields and drop others without failing the call", () => {

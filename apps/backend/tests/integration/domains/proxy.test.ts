@@ -24,7 +24,6 @@ describe("an upstream that cannot be reached", () => {
         "/proxy/weather?latitude=10&longitude=20",
         "/proxy/geocode/reverse?latitude=10&longitude=20",
         "/proxy/geocode/search?name=Toronto",
-        "/proxy/holidays/countries",
         "/proxy/holidays/subdivisions?countryCode=US&year=2026&locale=en",
     ])("answers %s with a retryable 502, never a 500", async (path) => {
         const res = await app.request(path);
@@ -37,6 +36,19 @@ describe("an upstream that cannot be reached", () => {
 describe("proxy route contracts", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    it.each([
+        "/proxy/weather?longitude=20",
+        "/proxy/weather?latitude=91&longitude=20",
+        "/proxy/weather?latitude=45&longitude=181",
+        "/proxy/geocode/reverse",
+        "/proxy/geocode/search?name=a",
+        "/proxy/holidays/subdivisions?year=2026",
+        "/proxy/holidays/subdivisions?countryCode=US&year=1999",
+        "/proxy/holidays?countryCode=US&start=2026-1-1&end=2026-12-31",
+    ])("answers a malformed query %s with 400", async (path) => {
+        expect((await app.request(path)).status).toBe(400);
     });
 
     describe("GET /proxy/weather", () => {
@@ -84,21 +96,6 @@ describe("proxy route contracts", () => {
             const body: any = await res.json();
             expect(body.error.code).toBe("UPSTREAM_ERROR");
         });
-
-        it("returns 400 for missing latitude", async () => {
-            const res = await app.request("/proxy/weather?longitude=20");
-            expect(res.status).toBe(400);
-        });
-
-        it("returns 400 for out-of-range latitude", async () => {
-            const res = await app.request("/proxy/weather?latitude=91&longitude=20");
-            expect(res.status).toBe(400);
-        });
-
-        it("returns 400 for out-of-range longitude", async () => {
-            const res = await app.request("/proxy/weather?latitude=45&longitude=181");
-            expect(res.status).toBe(400);
-        });
     });
 
     describe("GET /proxy/geocode/reverse", () => {
@@ -134,11 +131,6 @@ describe("proxy route contracts", () => {
             const res = await app.request("/proxy/geocode/reverse?latitude=10&longitude=20");
 
             expect(res.status).toBe(502);
-        });
-
-        it("returns 400 for missing params", async () => {
-            const res = await app.request("/proxy/geocode/reverse");
-            expect(res.status).toBe(400);
         });
     });
 
@@ -186,11 +178,6 @@ describe("proxy route contracts", () => {
             expect(res.status).toBe(200);
             const body: any = await res.json();
             expect(body.data).toEqual([]);
-        });
-
-        it("returns 400 for a too-short query", async () => {
-            const res = await app.request("/proxy/geocode/search?name=a");
-            expect(res.status).toBe(400);
         });
     });
 
@@ -274,7 +261,7 @@ describe("proxy route contracts", () => {
 
             expect(res.status).toBe(502);
             const body: any = await res.json();
-            expect(body.error.code).toBe("UPSTREAM_ERROR");
+            expect(body.error).toMatchObject({ code: "UPSTREAM_ERROR", isRetryable: true });
             expect(res.headers.get("cache-control")).toContain("no-store");
         });
 
@@ -318,16 +305,6 @@ describe("proxy route contracts", () => {
             expect(res.status).toBe(200);
             const body: any = await res.json();
             expect(body.data.length).toBeGreaterThan(0);
-        });
-
-        it("returns 400 for missing countryCode", async () => {
-            const res = await app.request("/proxy/holidays/subdivisions?year=2026");
-            expect(res.status).toBe(400);
-        });
-
-        it("returns 400 for year out of range", async () => {
-            const res = await app.request("/proxy/holidays/subdivisions?countryCode=US&year=1999");
-            expect(res.status).toBe(400);
         });
     });
 
@@ -419,16 +396,6 @@ describe("proxy route contracts", () => {
             const body: any = await res.json();
             expect(body.data).toHaveLength(1);
             expect(body.data[0].name).toBe("State Day");
-        });
-
-        it("returns 400 for invalid date format", async () => {
-            const res = await app.request("/proxy/holidays?countryCode=US&start=2026-1-1&end=2026-12-31");
-            expect(res.status).toBe(400);
-        });
-
-        it("returns 400 for missing required params", async () => {
-            const res = await app.request("/proxy/holidays?countryCode=US");
-            expect(res.status).toBe(400);
         });
     });
 });

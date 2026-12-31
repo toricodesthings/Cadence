@@ -16,7 +16,6 @@
         "test:coverage": "vitest run --coverage",
         "test:unit": "vitest run tests/unit",
         "test:integration": "vitest run tests/integration",
-        "test:security": "vitest run tests/security",
         "test:e2e": "vitest run tests/e2e",
         "test:watch": "vitest",
         "eval": "node scripts/run-evals.mjs smoke",

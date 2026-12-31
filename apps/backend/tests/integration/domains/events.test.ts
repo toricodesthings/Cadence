@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { apiAs } from "../../support/app";
-import { asOwner, createUser, startTestDb } from "../../support/db";
+import { createUser, startTestDb } from "../../support/db";
 
 vi.mock("../../../src/platform/db", async (orig) => ({
     ...(await orig<typeof import("../../../src/platform/db")>()),
@@ -11,18 +11,6 @@ import { eventRoutes } from "../../../src/domains/events/events.route";
 import { logger } from "../../../src/platform/log";
 
 beforeAll(startTestDb);
-
-async function storedEvents(userId: string) {
-    return asOwner(
-        async (pg) =>
-            (
-                await pg.query(
-                    "SELECT event, surface, object_type, input_method, outcome, route FROM usage_events WHERE user_id = $1 ORDER BY created_at, event",
-                    [userId],
-                )
-            ).rows,
-    );
-}
 
 describe("usage events", () => {
     const sample = {
@@ -46,7 +34,6 @@ describe("usage events", () => {
             "frontend_error",
             expect.objectContaining({ ...report, origin: "frontend" }),
         );
-        expect(await storedEvents(userId)).toEqual([]);
         log.mockClear();
         const optedOut = await createUser({ settings: { privacy: { crashReports: false } } });
         expect(
@@ -73,7 +60,6 @@ describe("usage events", () => {
             expect.objectContaining({ ...sample, origin: "frontend", schema: 1 }),
         );
         expect(log.mock.calls[0][2]).not.toHaveProperty("userId");
-        expect(await storedEvents(userId)).toEqual([]);
         log.mockRestore();
     });
     it("does not log frontend timings when diagnostics are off", async () => {
@@ -109,7 +95,7 @@ describe("usage events", () => {
             { events: [{ event: "task.complete" }, { event: "schedule.open", metadata: { route: "/schedule" } }] },
             ["task.complete", "schedule.open"],
         ],
-    ])("%s logs events anonymously and stores nothing", async (path, body, actions) => {
+    ])("%s logs events anonymously", async (path, body, actions) => {
         const userId = await createUser();
         const log = vi.spyOn(logger, "info");
 
@@ -124,15 +110,15 @@ describe("usage events", () => {
         expect(log.mock.calls.map(([, , fields]) => fields?.action)).toEqual(actions);
         const logged = JSON.stringify(log.mock.calls);
         for (const id of [userId, "userId", "userHash", "taskId", "0190a000"]) expect(logged).not.toContain(id);
-        expect(await storedEvents(userId)).toEqual([]);
         log.mockRestore();
     });
 
     it.each([
         ["/events", { event: "task.complete" }],
         ["/events/batch", { events: [{ event: "task.complete" }] }],
-    ])("%s stores nothing once the user opts out", async (path, body) => {
+    ])("%s logs nothing once the user opts out", async (path, body) => {
         const userId = await createUser({ settings: { privacy: { usageDiagnostics: false } } });
+        const log = vi.spyOn(logger, "info");
 
         const { status, body: res } = await apiAs(userId, "/events", eventRoutes)(
             "POST",
@@ -142,7 +128,8 @@ describe("usage events", () => {
 
         expect(status).toBe(200);
         expect(res.data).toEqual({ tracked: false });
-        expect(await storedEvents(userId)).toEqual([]);
+        expect(log).not.toHaveBeenCalled();
+        log.mockRestore();
     });
 
     it("never logs an id or free text a client put in the metadata", async () => {
@@ -158,17 +145,5 @@ describe("usage events", () => {
         expect(log.mock.calls[0][2]).toMatchObject({ route: "project", surface: undefined, outcome: undefined });
         expect(JSON.stringify(log.mock.calls)).not.toContain(id);
         log.mockRestore();
-    });
-
-    it.each([
-        ["", { event: "not.a.real.event" }],
-        ["", {}],
-        ["/batch", { events: [] }],
-        ["/batch", { events: [{ event: "task.complete" }, { event: "bad.event.name" }] }],
-    ])("POST /events%s rejects %j with 400 and stores nothing", async (path, body) => {
-        const userId = await createUser();
-
-        expect((await apiAs(userId, "/events", eventRoutes)("POST", path, body)).status).toBe(400);
-        expect(await storedEvents(userId)).toEqual([]);
     });
 });

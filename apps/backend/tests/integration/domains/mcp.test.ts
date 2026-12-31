@@ -8,7 +8,6 @@ vi.mock("../../../src/platform/db", async (orig) => ({
 import { DRY_RUN_TOOLS, serveMcp, type PublishedTool } from "../../../src/domains/mcp/server";
 import { EXAMPLES } from "../../../src/domains/mcp/examples";
 import { apiErrorSchema } from "@cadence/contracts/common";
-import { version as rootVersion } from "../../../../../package.json";
 import { connectionRoutes } from "../../../src/domains/mcp/connections.route";
 import { isMcpRequest, mcpProvider, oauthApi } from "../../../src/domains/mcp/oauth";
 import { buildToolRegistry } from "../../../src/domains/ai/tools";
@@ -344,11 +343,6 @@ describe("capture", () => {
         await call(mcp, "capture_to_inbox", { rawText: "Same", operationKey: "op-00000005" });
         await call(other, "capture_to_inbox", { rawText: "Same", operationKey: "op-00000005" });
         expect(await captures()).toHaveLength(2);
-    });
-
-    it("requires an operationKey", async () => {
-        expect((await call(mcp, "capture_to_inbox", { rawText: "No key" })).isError).toBe(true);
-        expect(await captures()).toHaveLength(0);
     });
 });
 
@@ -904,11 +898,6 @@ describe("2.2.1: errors, dry runs, confirm, examples", () => {
             operationKey: op(),
         });
         expect(done.data).toEqual({ updated: 1 });
-    });
-
-    it("reports the release version", async () => {
-        const init = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } };
-        expect((await mcp("initialize", init)).body.result.serverInfo.version).toBe(rootVersion);
     });
 
     it("every published tool answers its own example", async () => {

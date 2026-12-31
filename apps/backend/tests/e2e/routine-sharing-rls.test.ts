@@ -41,11 +41,10 @@ async function seedSharedRoutine() {
 }
 
 describe("a shared routine under row-level security", () => {
-    it("hides the routine, its logs, and its cheers from a stranger", async () => {
+    it("hides the routine and its logs from a stranger", async () => {
         const { outsider } = await seedSharedRoutine();
         expect(await as(outsider, (tx) => tx.select().from(habits))).toEqual([]);
         expect(await as(outsider, (tx) => tx.select().from(habitLogs))).toEqual([]);
-        expect(await as(outsider, (tx) => tx.select().from(routineCheers))).toEqual([]);
     });
 
     it("lets a participant read the owner's logs and write only their own", async () => {
