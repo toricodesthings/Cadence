@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { instantSchema, zoneSchema } from "./common";
+import { instantSchema, wallTimeSchema, zoneSchema } from "./common";
 import { TASK_PRIORITY_NAMES } from "./constants";
 import { DATE_STYLES } from "@cadence/nlp/core";
 import type { FocusViewDefinition } from "@cadence/nlp/focus-views";
@@ -221,8 +221,8 @@ export const userSettingsSchema = z.object({
             habitReminders: z.boolean().optional(),
             dueDateAlerts: z.boolean().optional(),
             quietHoursEnabled: z.boolean().optional(),
-            quietHoursStart: z.string().nullable().optional(),
-            quietHoursEnd: z.string().nullable().optional(),
+            quietHoursStart: wallTimeSchema.nullable().optional(),
+            quietHoursEnd: wallTimeSchema.nullable().optional(),
             habitReminderLeadMinutes: z
                 .union([z.literal(0), z.literal(5), z.literal(10), z.literal(15), z.literal(30), z.literal(60)])
                 .optional(),
@@ -450,7 +450,15 @@ export type DeepPartial<T> =
 export type DeepRequired<T> =
     T extends Array<infer U> ? Array<DeepRequired<U>> : T extends object ? { [K in keyof T]-?: DeepRequired<T[K]> } : T;
 
-export type SettingsView = DeepRequired<Omit<UserSettings, "preferredView">>;
+type FullSettings = DeepRequired<Omit<UserSettings, "preferredView">>;
+type FullNotifications = {
+    [K in keyof FullSettings["notifications"]]: K extends "quietHoursStart" | "quietHoursEnd"
+        ? string
+        : FullSettings["notifications"][K];
+};
+export type SettingsView = {
+    [K in keyof FullSettings]: K extends "notifications" ? FullNotifications : FullSettings[K];
+};
 
 function deepPartial(schema: z.ZodType): z.ZodType {
     if (schema instanceof z.ZodObject) {
@@ -598,8 +606,8 @@ export const SETTINGS_DEFAULTS = {
         habitReminders: true,
         dueDateAlerts: true,
         quietHoursEnabled: false,
-        quietHoursStart: null as string | null,
-        quietHoursEnd: null as string | null,
+        quietHoursStart: "22:00",
+        quietHoursEnd: "07:00",
         habitReminderLeadMinutes: 15 as 0 | 5 | 10 | 15 | 30 | 60,
         followUps: true,
         scheduleAlerts: true,
@@ -797,8 +805,15 @@ export function migrateLegacySettings<T>(stored: T): T {
     };
 }
 
+const { quietHoursStart, quietHoursEnd } = SETTINGS_DEFAULTS.notifications;
+const quietHoursSchema = z.object({
+    quietHoursStart: wallTimeSchema.catch(quietHoursStart),
+    quietHoursEnd: wallTimeSchema.catch(quietHoursEnd),
+});
+
 export function normalizeSettings(stored: unknown): SettingsView {
     const merged = deepMerge<SettingsView>(SETTINGS_DEFAULTS, migrateLegacySettings(stored));
+    merged.notifications = { ...merged.notifications, ...quietHoursSchema.parse(merged.notifications) };
 
     if (isPlainObject(stored) && typeof stored.preferredView === "string") {
         const tasks = isPlainObject(stored.tasks) ? stored.tasks : undefined;

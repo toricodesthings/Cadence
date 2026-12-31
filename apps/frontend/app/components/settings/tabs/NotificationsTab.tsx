@@ -284,13 +284,13 @@ function QuietSections({
                 {notif.quietHoursEnabled && (
                     <SettingsRow title="From – to">
                         <div className="flex w-full items-center gap-2 sm:justify-end">
-                            {timeField("Quiet hours start", notif.quietHoursStart ?? "22:00", (quietHoursStart) =>
+                            {timeField("Quiet hours start", notif.quietHoursStart, (quietHoursStart) =>
                                 set({ quietHoursStart }),
                             )}
                             <span aria-hidden="true" className="text-twilight-text-soft">
                                 →
                             </span>
-                            {timeField("Quiet hours end", notif.quietHoursEnd ?? "07:00", (quietHoursEnd) =>
+                            {timeField("Quiet hours end", notif.quietHoursEnd, (quietHoursEnd) =>
                                 set({ quietHoursEnd }),
                             )}
                         </div>

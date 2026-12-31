@@ -123,14 +123,8 @@ export function isPaused(now: Date, pausedUntil: Instant | null | undefined): bo
     return !!pausedUntil && Date.parse(pausedUntil) > now.getTime();
 }
 
-export function isInQuietHours(
-    now: Date,
-    zone: Zone,
-    enabled: boolean,
-    start: WallTime | null,
-    end: WallTime | null,
-): boolean {
-    if (!enabled || !start || !end) return false;
+export function isInQuietHours(now: Date, zone: Zone, { enabled, start, end }: AlertGate["quietHours"]): boolean {
+    if (!enabled) return false;
     return inWindow(wallTimeMinutes(wallTimeOf(now, zone)), wallTimeMinutes(start), wallTimeMinutes(end));
 }
 
@@ -371,23 +365,23 @@ export function deriveReminders(
 export interface AlertGate {
     now: Date;
     zone: Zone;
-    quietHours: { enabled: boolean; start: WallTime | null; end: WallTime | null };
+    quietHours: { enabled: boolean; start: WallTime; end: WallTime };
     pausedUntil?: Instant | null;
     dismissed: boolean;
     deferredUntil?: Instant | null;
 }
 
 function releasedAt(at: Instant, gate: AlertGate): number {
-    const { enabled, start, end } = gate.quietHours;
+    const { end } = gate.quietHours;
     let ms = Date.parse(at);
     for (let step = 0; step < 3; step++) {
         const moment = new Date(ms);
         if (isPaused(moment, gate.pausedUntil)) {
             ms = Date.parse(gate.pausedUntil!);
-        } else if (isInQuietHours(moment, gate.zone, enabled, start, end)) {
+        } else if (isInQuietHours(moment, gate.zone, gate.quietHours)) {
             const day = dayOf(moment, gate.zone);
-            const endToday = Date.parse(atLocal(day, end!, gate.zone));
-            ms = endToday > ms ? endToday : Date.parse(atLocal(addDays(day, 1), end!, gate.zone));
+            const endToday = Date.parse(atLocal(day, end, gate.zone));
+            ms = endToday > ms ? endToday : Date.parse(atLocal(addDays(day, 1), end, gate.zone));
         } else {
             break;
         }
@@ -402,7 +396,7 @@ function deferralOf(alertAt: Instant, deferredUntil: Instant | null | undefined)
 function sendableNow(at: Instant, gate: AlertGate): boolean {
     if (gate.now.getTime() < Date.parse(at)) return false;
     if (isPaused(gate.now, gate.pausedUntil)) return false;
-    return !isInQuietHours(gate.now, gate.zone, gate.quietHours.enabled, gate.quietHours.start, gate.quietHours.end);
+    return !isInQuietHours(gate.now, gate.zone, gate.quietHours);
 }
 
 function isLate(reminder: Reminder, at: Instant, deferred: Instant | null, released: number, gate: AlertGate): boolean {

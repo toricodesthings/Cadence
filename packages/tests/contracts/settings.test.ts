@@ -196,6 +196,7 @@ describe("assistantSettingsPatchSchema", () => {
             { tasks: { showStreaks: false } },
             { tasks: { intelligence: { nlpEnabled: false } } },
             { notifications: { pausedUntil: "2026-11-26T08:00:00-05:00", quietHoursEnabled: true } },
+            { notifications: { quietHoursStart: "23:00", quietHoursEnd: null } },
             { assistant: { persona: "minimalist", assistantName: "Sol" } },
         ])
             expect(assistantSettingsPatchSchema.safeParse(patch).success, JSON.stringify(patch)).toBe(true);
@@ -206,6 +207,7 @@ describe("assistantSettingsPatchSchema", () => {
         { assistant: { memoryMode: "full" } },
         { notifications: { browser: true } },
         { notifications: { email: false } },
+        { notifications: { quietHoursStart: "10pm" } },
         { privacy: { usageDiagnostics: false } },
         { appearance: { theme: "daylight" } },
         { dateTime: { timezone: "UTC" } },
@@ -256,6 +258,16 @@ describe("normalizeSettings", () => {
 
         expect(normalized.appearance.backgroundImage).toEqual(image);
         expect(normalized.appearance.backgroundMode).toBe("image");
+    });
+
+    it.each([
+        [{ quietHoursEnabled: true }, "22:00", "07:00"],
+        [{ quietHoursEnabled: true, quietHoursStart: null, quietHoursEnd: null }, "22:00", "07:00"],
+        [{ quietHoursEnabled: true, quietHoursStart: "21:30", quietHoursEnd: null }, "21:30", "07:00"],
+        [{ quietHoursEnabled: true, quietHoursStart: "", quietHoursEnd: "06:15" }, "22:00", "06:15"],
+        [{ quietHoursEnabled: true, quietHoursStart: "10pm", quietHoursEnd: "7am" }, "22:00", "07:00"],
+    ])("gives quiet hours real times when stored as %j", (notifications, quietHoursStart, quietHoursEnd) => {
+        expect(normalizeSettings({ notifications }).notifications).toMatchObject({ quietHoursStart, quietHoursEnd });
     });
 
     it("migrates legacy preferredView into tasks.defaultView", () => {

@@ -485,6 +485,22 @@ describe("reminder clock", () => {
         expect(count(calls, endpoint)).toBe(1);
     });
 
+    it.each([
+        ["never set", {}],
+        ["stored empty", { quietHoursStart: null, quietHoursEnd: null }],
+    ])("holds alerts from 10 PM to 7 AM when quiet hours are on with times %s", async (_name, times) => {
+        const env = await vapidEnv();
+        const { userId, endpoint } = await subscriber(env, { quietHoursEnabled: true, ...times });
+        await remind(userId, "Late", "2026-10-08T03:00:00Z");
+        await remind(userId, "Early", "2026-10-08T10:30:00Z");
+        const calls = pushService();
+        const { clock, state } = await replanAndFire(env, userId, new Date("2026-10-08T03:00:30Z"));
+        expect(calls).toEqual([]);
+        expect(state.alarm).toBe(Date.parse("2026-10-08T11:00:00Z"));
+        await clock.fire(new Date(state.alarm!));
+        expect(count(calls, endpoint)).toBe(1);
+    });
+
     it("alerts before a timed block by its lead, and stays silent while paused", async () => {
         const env = await vapidEnv();
         const calls = pushService();

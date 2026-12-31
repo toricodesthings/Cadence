@@ -56,6 +56,16 @@ describe("reading and patching settings", () => {
         expect(body.data.dateTime).toMatchObject({ timezone: "America/Toronto", weekStart: "Sunday" });
     });
 
+    it("turns quiet hours on with times that apply, and a cleared time goes back to its default", async () => {
+        const quiet = async (patch: object) =>
+            (await settings("PATCH", "", { notifications: patch })).body.data.notifications;
+        const defaults = { quietHoursStart: "22:00", quietHoursEnd: "07:00" };
+
+        expect(await quiet({ quietHoursEnabled: true })).toMatchObject({ quietHoursEnabled: true, ...defaults });
+        expect(await quiet({ quietHoursStart: "23:30" })).toMatchObject({ ...defaults, quietHoursStart: "23:30" });
+        expect(await quiet({ quietHoursStart: null })).toMatchObject(defaults);
+    });
+
     it("rejects an invalid patch with field-level issues and saves nothing", async () => {
         vi.spyOn(console, "warn").mockImplementation(() => {});
 

@@ -17,7 +17,7 @@ import {
 
 const zone = "America/Toronto";
 const fmt = { time: (i: string) => i.slice(11, 16), date: (d: string) => d };
-const quiet = { enabled: false, start: null, end: null };
+const quiet = { enabled: false, start: "00:00", end: "23:59" };
 const task = (over: Partial<ReminderTask>): ReminderTask => ({
     id: "t1",
     title: "Pay rent",

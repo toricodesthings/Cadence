@@ -109,7 +109,8 @@ export function useUpdateSettings() {
     const applyLocal = useCallback(
         (patch: DeepPartial<UserSettings>) => {
             const previous = queryClient.getQueryData<UserSettings>(queryKey);
-            const next = deepMerge(previous || {}, patch);
+            const merged = deepMerge<Partial<UserSettings>>(previous || {}, patch);
+            const next = previous ? normalizeSettings(merged) : merged;
             queryClient.setQueryData(queryKey, next);
             writeLocalCache(storageKey, next);
             return previous;

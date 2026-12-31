@@ -49,6 +49,13 @@ it.each([
     expect(open.filter((title) => !left.includes(title))).toEqual(rows);
 });
 
+it("shows the quiet hours that apply when none were picked", () => {
+    m.notifications = { quietHoursEnabled: true };
+    render(<NotificationsTab />);
+    expect(screen.getByLabelText<HTMLInputElement>("Quiet hours start").value).toBe("10:00 PM");
+    expect(screen.getByLabelText<HTMLInputElement>("Quiet hours end").value).toBe("7:00 AM");
+});
+
 it("keeps Daily summary inert while nothing sends it", () => {
     render(<NotificationsTab />);
     expect(screen.getByRole<HTMLButtonElement>("switch", { name: "Daily summary (upcoming)" }).disabled).toBe(true);

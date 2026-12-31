@@ -3,6 +3,7 @@ import { dueAlert } from "@cadence/domain/reminders";
 import { useSettings } from "../core/use-settings";
 import { useAuthState } from "../auth/use-auth-state";
 import type { AppNotification } from "../../lib/notifications/notification-model";
+import { SETTINGS_DEFAULTS } from "../../types/settings";
 import { getUserZone } from "../../lib/utils/user-zone";
 import { sendPlatformNotification } from "../../platform/runtime";
 import { getDismissalState } from "./use-notification-center";
@@ -29,17 +30,6 @@ function saveFired(userId: string, fired: Set<string>) {
     } catch {}
 }
 
-function alertPreferences(
-    notifications: NonNullable<ReturnType<typeof useSettings>["data"]>["notifications"] | undefined,
-) {
-    return {
-        quietHoursEnabled: notifications?.quietHoursEnabled ?? false,
-        quietHoursStart: notifications?.quietHoursStart ?? null,
-        quietHoursEnd: notifications?.quietHoursEnd ?? null,
-        pausedUntil: notifications?.pausedUntil ?? null,
-    };
-}
-
 export function useBrowserNotifications(notifications: AppNotification[]) {
     useDeviceDeliverySync();
     const { status } = useDeviceDelivery();
@@ -47,9 +37,10 @@ export function useBrowserNotifications(notifications: AppNotification[]) {
     const userId = useAuthState().session?.user.id;
     const firedRef = useRef<{ userId: string; keys: Set<string> } | null>(null);
 
-    const { quietHoursEnabled, quietHoursStart, quietHoursEnd, pausedUntil } = alertPreferences(
-        settings?.notifications,
-    );
+    const { quietHoursEnabled, quietHoursStart, quietHoursEnd, pausedUntil } = {
+        ...SETTINGS_DEFAULTS.notifications,
+        ...settings?.notifications,
+    };
 
     useEffect(() => {
         if (status !== "local" || !userId) return;
