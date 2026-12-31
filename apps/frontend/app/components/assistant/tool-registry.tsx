@@ -276,14 +276,10 @@ function pushActivity(segments: MessageSegment[], item: ActivityItem, pending: b
     }
 }
 
-const hasWrite = (segment: MessageSegment | undefined) =>
-    segment?.kind === "activity" && segment.items.some((item) => item.kind === "write");
-
 function appendTool(segments: MessageSegment[], part: AssistantToolPart, stale: boolean): void {
     const name = safeToolName(part);
     const fold = foldable(part, name, stale);
-    // A running write joins a fold already making changes; a first one shows its card while it streams.
-    if (fold === "settled" || (fold === "running" && hasWrite(segments.at(-1)))) {
+    if (fold) {
         pushActivity(segments, { kind: "write", part }, fold === "running");
         return;
     }
@@ -311,6 +307,7 @@ function askParts(parts: UIMessage["parts"]): AssistantToolPart[] {
             isAssistantToolPart(part) &&
             safeToolName(part) === "ask_user" &&
             part.state !== "output-error" &&
+            (part.output as { asked?: boolean } | undefined)?.asked !== false &&
             !!askKey(part),
     );
     return asks.filter((part, i) => !asks.slice(i + 1).some((later) => askKey(later) === askKey(part)));

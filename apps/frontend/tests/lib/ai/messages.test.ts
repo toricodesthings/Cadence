@@ -51,6 +51,22 @@ describe("assistant message presentation", () => {
         expect(segments[0].items.map((item) => item.kind)).toEqual(["write", "read", "write", "write"]);
     });
 
+    it("folds parallel changes still running, but leaves a lone one as its own card", () => {
+        const running = (id: string) => ({
+            type: "tool-create_tasks",
+            toolCallId: id,
+            state: "input-available",
+            input: {},
+        });
+        const many = buildSegments([running("c1"), running("c2"), running("c3")] as UIMessage["parts"]);
+        expect(many).toMatchObject([{ kind: "activity", pending: true }]);
+        if (many[0]?.kind !== "activity") throw new Error("expected activity");
+        expect(many[0].items).toHaveLength(3);
+        expect(buildSegments([running("c1")] as UIMessage["parts"])).toMatchObject([
+            { kind: "activity", items: [{ kind: "write" }] },
+        ]);
+    });
+
     it("asks each question once, in one group, and skips questions the server refused", () => {
         const ask = (id: string, question: string, state = "output-available") => ({
             type: "tool-ask_user",
@@ -64,6 +80,7 @@ describe("assistant message presentation", () => {
             ask("a1", "Which list?"),
             ask("a2", "which  list?"),
             ask("a3", "When?"),
+            { ...ask("a4", "Which matters most today?"), output: { asked: false, reason: "skipped recently" } },
         ] as UIMessage["parts"]);
         expect(segments.map((s) => s.kind)).toEqual(["text", "ask"]);
         if (segments[1]?.kind !== "ask") throw new Error("expected ask");
