@@ -1,175 +1,228 @@
-import { useOnChange } from "../../hooks/core/use-on-change";
-import React, { useState, useCallback } from "react";
-import { Search, Clock, ArrowUpLeft } from "lucide-react";
+import React, { useCallback, useState, type ReactNode } from "react";
+import { Clock, LayoutGrid, ListFilter, X } from "lucide-react";
+import * as DropdownMenu from "../primitives/DropdownMenu";
+import { FullPanel } from "../primitives/FullPanel";
 import { SearchField } from "../primitives/SearchField";
-import { UtilitySheet } from "../shared/UtilitySheet";
-import type { SearchResult } from "../../hooks/search/use-universal-search";
-import { useSearchSession } from "../../hooks/search/use-search-session";
-import { DidYouMean } from "./DidYouMean";
-import { useSearchNavigation } from "../../hooks/search/use-search-navigation";
-import { SearchResultIcon } from "./search-groups";
-import { SharedMark } from "../sharing/SharedMark";
+import { useOnChange } from "../../hooks/core/use-on-change";
 import { useSettings } from "../../hooks/core/use-settings";
+import { useSearchNavigation } from "../../hooks/search/use-search-navigation";
+import { useSearchSession } from "../../hooks/search/use-search-session";
+import { STATIC_PAGES, type SearchResult } from "../../hooks/search/use-universal-search";
 import { pushRecentSearch, readRecentSearches } from "../../lib/utils/recent-searches";
+import { SharedMark } from "../sharing/SharedMark";
+import { DidYouMean } from "./DidYouMean";
+import { GROUP_ICONS, GROUP_LABELS, GROUP_ORDER, SearchResultIcon } from "./search-groups";
 
 interface MobileSearchSheetProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
-const EXAMPLE_CHIPS = ["Today", "Upcoming", "Routines", "Trash"] as const;
+type Filter = "all" | (typeof GROUP_ORDER)[number];
+
+const ROUND = "mobile-icon-button glass-button shrink-0 rounded-full bg-twilight-surface/70";
+
+// A second line only when it says something the heading above doesn't.
+function detailOf(item: SearchResult, group: string) {
+    if (item.kind === "page" || item.context === group || item.context === "List") return null;
+    return item.context?.replace(/^(Capture|Routines)( · Thought)?( · )?/, "") || null;
+}
+
+function Heading({ children }: { children: ReactNode }) {
+    return <h3 className="px-2 pb-1 pt-4 text-sm font-semibold text-twilight-text-muted">{children}</h3>;
+}
+
+function Row({
+    icon,
+    title,
+    detail,
+    trailing,
+    onClick,
+}: {
+    icon: ReactNode;
+    title: string;
+    detail?: string | null;
+    trailing?: ReactNode;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-2 py-2 text-left active:bg-wash/[0.06]"
+        >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-twilight-border-light text-twilight-text-soft [corner-shape:round]">
+                {icon}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-base text-twilight-text">{title}</span>
+                {detail ? <span className="truncate text-sm text-twilight-text-muted">{detail}</span> : null}
+            </span>
+            {trailing}
+        </button>
+    );
+}
+
+function FilterMenu({
+    filter,
+    onChange,
+    onDone,
+}: {
+    filter: Filter;
+    onChange: (filter: Filter) => void;
+    onDone: () => void;
+}) {
+    const choices = [
+        { key: "all" as const, label: "Everything", Icon: LayoutGrid },
+        ...GROUP_ORDER.map((key) => ({ key, label: GROUP_LABELS[key], Icon: GROUP_ICONS[key] })),
+    ];
+    return (
+        <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+                <button
+                    type="button"
+                    aria-label="Filter results"
+                    className={`${ROUND} ${filter === "all" ? "" : "text-accent-primary"}`}
+                >
+                    <ListFilter size={20} aria-hidden="true" />
+                </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content
+                side="top"
+                align="start"
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    onDone();
+                }}
+            >
+                {choices.map(({ key, label, Icon }) => (
+                    <DropdownMenu.CheckItem
+                        key={key}
+                        icon={Icon}
+                        label={label}
+                        checked={filter === key}
+                        onSelect={() => onChange(key)}
+                    />
+                ))}
+            </DropdownMenu.Content>
+        </DropdownMenu.Root>
+    );
+}
 
 export function MobileSearchSheet({ open, onOpenChange }: MobileSearchSheetProps) {
     const { rawQuery, setRawQuery, inputRef, query, groups } = useSearchSession(open, "touch");
     const [stored, setStored] = useState(readRecentSearches);
+    const [filter, setFilter] = useState<Filter>("all");
     const navigateToResult = useSearchNavigation();
     const keepRecent = useSettings().data?.privacy?.storeRecentSearches ?? true;
 
     const recent = keepRecent ? stored : [];
+    const shown = filter === "all" ? groups : groups.filter((group) => group.key === filter);
+    const close = () => onOpenChange(false);
+    const focusInput = () => requestAnimationFrame(() => inputRef.current?.focus());
 
     useOnChange(open, () => {
-        if (open) setStored(readRecentSearches());
+        if (!open) return;
+        setStored(readRecentSearches());
+        setFilter("all");
     });
-
-    const topResult = groups[0]?.items[0];
-    const hasQuery = query.length > 0;
-    const hasResults = groups.length > 0;
 
     const handleSelect = useCallback(
         (result: SearchResult) => {
-            if (hasQuery && keepRecent) setStored(pushRecentSearch(query));
+            if (query && keepRecent) setStored(pushRecentSearch(query));
             navigateToResult(result, () => onOpenChange(false));
         },
-        [hasQuery, keepRecent, query, navigateToResult, onOpenChange],
+        [keepRecent, query, navigateToResult, onOpenChange],
     );
 
     const handleSubmit = (e: React.SubmitEvent) => {
         e.preventDefault();
-        if (topResult) handleSelect(topResult);
+        const top = shown[0]?.items[0];
+        if (top) handleSelect(top);
     };
 
+    const results = shown.map(({ key, label, items }) => (
+        <div key={key} role="group" aria-label={label}>
+            <Heading>{label}</Heading>
+            {items.map((item) => (
+                <Row
+                    key={item.id}
+                    icon={<SearchResultIcon result={item} size={18} />}
+                    title={item.title}
+                    detail={detailOf(item, label)}
+                    trailing={item.task && <SharedMark task={item.task} interactive={false} size={16} />}
+                    onClick={() => handleSelect(item)}
+                />
+            ))}
+        </div>
+    ));
+
+    const start = recent.length ? (
+        <>
+            <Heading>Recent</Heading>
+            {recent.map((q) => (
+                <Row
+                    key={q}
+                    icon={<Clock size={18} aria-hidden="true" />}
+                    title={q}
+                    onClick={() => {
+                        setRawQuery(q);
+                        focusInput();
+                    }}
+                />
+            ))}
+        </>
+    ) : (
+        <>
+            <Heading>Go to</Heading>
+            {STATIC_PAGES.map((page) => (
+                <Row
+                    key={page.id}
+                    icon={<SearchResultIcon result={page} size={18} />}
+                    title={page.title}
+                    onClick={() => handleSelect(page)}
+                />
+            ))}
+        </>
+    );
+
+    const none = (
+        <div className="px-2 py-16 text-center">
+            <p className="text-sm text-twilight-text-soft">No matches for &ldquo;{query}&rdquo;</p>
+            <DidYouMean query={query} onOpen={close} />
+        </div>
+    );
+
     return (
-        <UtilitySheet
+        <FullPanel
             title="Search workspace"
             open={open}
-            onClose={() => onOpenChange(false)}
-            flush
-            header={
-                <form
-                    onSubmit={handleSubmit}
-                    data-focus-container
-                    className="flex min-w-0 flex-1 items-center gap-3 border-b border-transparent transition-colors focus-within:border-accent-primary/50"
-                >
-                    <SearchField
-                        ref={inputRef}
-                        variant="bare"
-                        size="lg"
-                        value={rawQuery}
-                        onValueChange={setRawQuery}
-                        placeholder="Search your workspace"
-                        aria-label="Search workspace"
-                        className="min-h-0 flex-1"
-                    />
-                </form>
+            onClose={close}
+            bar={
+                <>
+                    <FilterMenu filter={filter} onChange={setFilter} onDone={focusInput} />
+                    <form
+                        onSubmit={handleSubmit}
+                        data-focus-container
+                        className="glass glass-edge flex h-12 min-w-0 flex-1 items-center rounded-full px-4"
+                    >
+                        <SearchField
+                            ref={inputRef}
+                            variant="bare"
+                            value={rawQuery}
+                            onValueChange={setRawQuery}
+                            placeholder="Search"
+                            aria-label="Search workspace"
+                            className="min-h-0 flex-1 px-0"
+                        />
+                    </form>
+                    <button type="button" aria-label="Close search" onClick={close} className={ROUND}>
+                        <X size={20} aria-hidden="true" />
+                    </button>
+                </>
             }
         >
-            <div className="safe-bottom px-3 py-3">
-                {hasResults ? (
-                    groups.map(({ key, label, items }) => (
-                        <div key={key} role="group" aria-label={label} className="mb-1.5">
-                            <div className="px-3 pb-1.5 pt-3 text-[11px] font-display font-semibold uppercase tracking-[0.14em] text-twilight-text-muted/70">
-                                {label}
-                            </div>
-                            {items.map((item) => (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => handleSelect(item)}
-                                    className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-twilight-text transition-colors hover:bg-wash/[0.04] active:bg-wash/[0.06]"
-                                >
-                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-wash/[0.04] text-twilight-text-muted">
-                                        <SearchResultIcon result={item} size={18} />
-                                    </span>
-                                    <span className="flex min-w-0 flex-1 flex-col">
-                                        <span className="truncate text-[15px] font-medium">{item.title}</span>
-                                        {item.context && (
-                                            <span className="truncate text-[13px] text-twilight-text-muted/80">
-                                                {item.context}
-                                            </span>
-                                        )}
-                                    </span>
-                                    {item.task && <SharedMark task={item.task} interactive={false} size={16} />}
-                                </button>
-                            ))}
-                        </div>
-                    ))
-                ) : hasQuery ? (
-                    <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
-                        <Search size={28} className="text-twilight-text-muted/40" aria-hidden="true" />
-                        <p className="text-sm text-twilight-text-soft">No matches for &ldquo;{query}&rdquo;</p>
-                        <p className="text-xs text-twilight-text-muted/70">Try a task name, list, routine, or page.</p>
-                        <DidYouMean query={query} onOpen={() => onOpenChange(false)} />
-                    </div>
-                ) : (
-                    <div className="px-2 py-3">
-                        {recent.length > 0 && (
-                            <div className="mb-5">
-                                <div className="px-3 pb-1.5 text-[11px] font-display font-semibold uppercase tracking-[0.14em] text-twilight-text-muted/70">
-                                    Recent
-                                </div>
-                                {recent.map((q) => (
-                                    <button
-                                        key={q}
-                                        type="button"
-                                        onClick={() => {
-                                            setRawQuery(q);
-                                            requestAnimationFrame(() => inputRef.current?.focus());
-                                        }}
-                                        className="flex min-h-[48px] w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-twilight-text-soft transition-colors hover:bg-wash/[0.04] active:bg-wash/[0.06]"
-                                    >
-                                        <Clock
-                                            size={16}
-                                            className="shrink-0 text-twilight-text-muted/70"
-                                            aria-hidden="true"
-                                        />
-                                        <span className="min-w-0 flex-1 truncate text-[15px]">{q}</span>
-                                        <ArrowUpLeft
-                                            size={16}
-                                            className="shrink-0 text-twilight-text-muted/50"
-                                            aria-hidden="true"
-                                        />
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-
-                        <div className="px-3 py-6 text-center">
-                            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-primary/10 text-accent-primary">
-                                <Search size={22} aria-hidden="true" />
-                            </div>
-                            <p className="text-sm font-medium text-twilight-text">Search your workspace</p>
-                            <p className="mx-auto mt-1.5 max-w-[260px] text-[13px] leading-relaxed text-twilight-text-muted">
-                                Find tasks, lists, captures, routines, and pages — all in one place.
-                            </p>
-                            <div className="mt-4 flex flex-wrap justify-center gap-2">
-                                {EXAMPLE_CHIPS.map((chip) => (
-                                    <button
-                                        key={chip}
-                                        type="button"
-                                        onClick={() => {
-                                            setRawQuery(chip);
-                                            requestAnimationFrame(() => inputRef.current?.focus());
-                                        }}
-                                        className="rounded-full border border-twilight-border bg-wash/[0.03] px-3.5 py-1.5 text-[13px] text-twilight-text-soft transition-colors hover:border-twilight-border-interactive hover:bg-wash/[0.05]"
-                                    >
-                                        {chip}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
-        </UtilitySheet>
+            {!query ? start : results.length ? results : none}
+        </FullPanel>
     );
 }

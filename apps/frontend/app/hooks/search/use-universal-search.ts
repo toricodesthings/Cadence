@@ -59,7 +59,7 @@ const ALIAS_MAP: Record<string, string[]> = {
     trash: ["/trash"],
 };
 
-const STATIC_PAGES: SearchResult[] = [
+export const STATIC_PAGES: SearchResult[] = [
     {
         id: "page-capture",
         kind: "page",

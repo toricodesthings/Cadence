@@ -28,6 +28,15 @@ export const GROUP_LABELS: Record<string, string> = {
     focusViews: "Focus Views",
 };
 
+export const GROUP_ICONS: Record<(typeof GROUP_ORDER)[number], LucideIcon> = {
+    pages: KIND_ICON.page,
+    tasks: KIND_ICON.task,
+    habits: KIND_ICON.habit,
+    captures: KIND_ICON.inbox,
+    projects: KIND_ICON.project,
+    focusViews: KIND_ICON["focus-view"],
+};
+
 export const GROUP_ORDER = ["pages", "tasks", "habits", "captures", "projects", "focusViews"] as const;
 
 export function SearchResultIcon({ result, size }: { result: SearchResult; size: number }) {

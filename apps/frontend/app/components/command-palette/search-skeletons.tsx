@@ -1,6 +1,6 @@
 import { Dialog, DialogCloseButton, DialogContent, DialogTitle } from "../primitives/Dialog";
 import { Skeleton, SkeletonLines } from "../primitives/Skeleton";
-import { UtilitySheet } from "../shared/UtilitySheet";
+import { FullPanel } from "../primitives/FullPanel";
 
 type SearchProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -20,7 +20,7 @@ function ResultsSkeleton({ rowClass, iconClass }: { rowClass: string; iconClass:
             </div>
             {PAGES.map(([title, detail]) => (
                 <div key={detail} className={`flex items-center px-3 py-2.5 ${rowClass}`}>
-                    <Skeleton className={`shrink-0 rounded-xl ${iconClass}`} />
+                    <Skeleton className={`shrink-0 ${iconClass}`} />
                     <SkeletonLines primary={title} secondary={detail} />
                 </div>
             ))}
@@ -35,7 +35,7 @@ function FieldSkeleton() {
         <div
             ref={focusOnMount}
             tabIndex={-1}
-            className="rounded-xl flex min-h-14 min-w-0 flex-1 items-center gap-3 px-1"
+            className="rounded-xl flex min-h-11 min-w-0 flex-1 items-center gap-3 px-1"
         >
             <Skeleton className="size-5 shrink-0 rounded-full" />
             <Skeleton className="h-5 w-3/5 rounded-lg" />
@@ -58,7 +58,7 @@ export function CommandPaletteSkeleton({ open, onOpenChange }: SearchProps) {
                     <DialogCloseButton className="-mr-2" aria-label="Close search" />
                 </div>
                 <div className="px-3 pb-3 pt-1">
-                    <ResultsSkeleton rowClass="min-h-16 gap-3.5" iconClass="size-9" />
+                    <ResultsSkeleton rowClass="min-h-16 gap-3.5" iconClass="size-9 rounded-xl" />
                 </div>
                 <div className="flex gap-5 border-t border-twilight-border px-6 py-3.5">
                     <Skeleton className="h-5 w-20 rounded-md" />
@@ -72,16 +72,21 @@ export function CommandPaletteSkeleton({ open, onOpenChange }: SearchProps) {
 
 export function MobileSearchSkeleton({ open, onOpenChange }: SearchProps) {
     return (
-        <UtilitySheet
+        <FullPanel
             title="Search workspace"
             open={open}
             onClose={() => onOpenChange(false)}
-            flush
-            header={<FieldSkeleton />}
+            bar={
+                <>
+                    <Skeleton className="size-11 shrink-0 rounded-full" />
+                    <div className="glass glass-edge flex h-12 min-w-0 flex-1 items-center rounded-full px-4">
+                        <FieldSkeleton />
+                    </div>
+                    <Skeleton className="size-11 shrink-0 rounded-full" />
+                </>
+            }
         >
-            <div className="safe-bottom px-3 py-3">
-                <ResultsSkeleton rowClass="min-h-[60px] gap-3" iconClass="size-10" />
-            </div>
-        </UtilitySheet>
+            <ResultsSkeleton rowClass="min-h-14 gap-3" iconClass="size-10 rounded-full" />
+        </FullPanel>
     );
 }

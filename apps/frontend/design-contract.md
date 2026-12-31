@@ -54,6 +54,7 @@ ContextMenu: app/components/primitives/ContextMenu.tsx
 Dialog: app/components/primitives/Dialog.tsx
 Drawer: app/components/primitives/Drawer.tsx
 DropdownMenu: app/components/primitives/DropdownMenu.tsx
+FullPanel: app/components/primitives/FullPanel.tsx
 Input: app/components/primitives/Input.tsx
 Popover: app/components/primitives/Popover.tsx
 ScrollArea: app/components/primitives/ScrollArea.tsx
