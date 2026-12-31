@@ -27,7 +27,7 @@ describe("AskCard", () => {
     it("steps through several questions and sends every answer in one reply", () => {
         const reply = vi.fn();
         render(<AskCard questions={[which, when]} reply={reply} />);
-        expect(screen.getByRole("tab", { name: "Question 1 of 2" }).getAttribute("aria-selected")).toBe("true");
+        expect(screen.getByRole("button", { name: "Question 1 of 2" }).getAttribute("aria-current")).toBe("step");
 
         fireEvent.click(screen.getByRole("button", { name: /COMP3005/ }));
         expect(reply).not.toHaveBeenCalled();

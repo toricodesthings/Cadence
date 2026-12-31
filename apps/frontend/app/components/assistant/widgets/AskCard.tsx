@@ -67,23 +67,26 @@ function Steps({
     onPick: (i: number) => void;
 }) {
     return (
-        <div className="mb-2 flex items-center gap-1.5" role="tablist" aria-label="Questions">
+        <div className="-my-2 mb-0 -ml-2.5 flex items-center" aria-label="Questions">
             {Array.from({ length: count }, (_, i) => (
                 <button
                     key={i}
                     type="button"
-                    role="tab"
-                    aria-selected={i === step}
+                    aria-current={i === step ? "step" : undefined}
                     aria-label={`Question ${i + 1} of ${count}${answers[i] ? ", answered" : ""}`}
                     disabled={i > step && !answers[i - 1]}
                     onClick={() => onPick(i)}
-                    className={`hit-area flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full px-2 text-[12px] tabular-nums transition-colors disabled:cursor-default disabled:opacity-40 ${
-                        i === step
-                            ? "bg-accent-primary/15 text-accent-primary"
-                            : "text-twilight-text-muted hover:text-twilight-text"
-                    }`}
+                    className="group flex size-11 cursor-pointer items-center justify-center disabled:cursor-default disabled:opacity-40"
                 >
-                    {answers[i] && i !== step ? <Check size={12} aria-hidden="true" /> : i + 1}
+                    <span
+                        className={`flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[12px] tabular-nums transition-colors ${
+                            i === step
+                                ? "bg-accent-primary/15 text-accent-primary"
+                                : "text-twilight-text-muted group-enabled:group-hover:text-twilight-text"
+                        }`}
+                    >
+                        {answers[i] && i !== step ? <Check size={12} aria-hidden="true" /> : i + 1}
+                    </span>
                 </button>
             ))}
         </div>
