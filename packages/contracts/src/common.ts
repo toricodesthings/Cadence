@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { ERROR_CODES } from "./constants";
-import { isZone } from "./zone";
+import { isZone, WALL_TIME } from "./zone";
 
 export const instantSchema = z.iso.datetime({ offset: true });
 export const localDateSchema = z.iso.date();
-export const wallTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+export const wallTimeSchema = z.string().regex(WALL_TIME);
 export const zoneSchema = z.string().max(64).refine(isZone, "Must be an IANA time zone, e.g. America/Toronto");
 
 export const paginationSchema = z.object({

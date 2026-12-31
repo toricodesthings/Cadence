@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { instantSchema, wallTimeSchema, zoneSchema } from "./common";
 import { TASK_PRIORITY_NAMES } from "./constants";
+import { isWallTime } from "./zone";
 import { DATE_STYLES } from "@cadence/nlp/core";
 import type { FocusViewDefinition } from "@cadence/nlp/focus-views";
 
@@ -805,15 +806,19 @@ export function migrateLegacySettings<T>(stored: T): T {
     };
 }
 
-const { quietHoursStart, quietHoursEnd } = SETTINGS_DEFAULTS.notifications;
-const quietHoursSchema = z.object({
-    quietHoursStart: wallTimeSchema.catch(quietHoursStart),
-    quietHoursEnd: wallTimeSchema.catch(quietHoursEnd),
-});
+function withQuietHours(notifications: SettingsView["notifications"]): SettingsView["notifications"] {
+    const { quietHoursStart: start, quietHoursEnd: end } = notifications;
+    const defaults = SETTINGS_DEFAULTS.notifications;
+    return {
+        ...notifications,
+        quietHoursStart: isWallTime(start) ? start : defaults.quietHoursStart,
+        quietHoursEnd: isWallTime(end) ? end : defaults.quietHoursEnd,
+    };
+}
 
 export function normalizeSettings(stored: unknown): SettingsView {
     const merged = deepMerge<SettingsView>(SETTINGS_DEFAULTS, migrateLegacySettings(stored));
-    merged.notifications = { ...merged.notifications, ...quietHoursSchema.parse(merged.notifications) };
+    merged.notifications = withQuietHours(merged.notifications);
 
     if (isPlainObject(stored) && typeof stored.preferredView === "string") {
         const tasks = isPlainObject(stored.tasks) ? stored.tasks : undefined;
