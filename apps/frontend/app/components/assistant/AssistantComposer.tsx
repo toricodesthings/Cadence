@@ -26,33 +26,20 @@ import type { ChatAttachments } from "../../hooks/ai/use-chat-attachments";
 const APPROVAL_MODES: Record<ApprovalMode, { label: string; icon: React.ReactNode; hint: (name: string) => string }> = {
     ask: {
         label: "Ask first",
-        icon: <ShieldCheck size={13} aria-hidden />,
+        icon: <ShieldCheck size={14} aria-hidden />,
         hint: () => "Confirm every create, change or delete",
     },
     auto: {
         label: "Auto",
-        icon: <Zap size={13} aria-hidden />,
+        icon: <Zap size={14} aria-hidden />,
         hint: (name) => `${name} applies changes, but asks before deleting for good`,
     },
     full: {
         label: "Full",
-        icon: <ShieldOff size={13} aria-hidden />,
+        icon: <ShieldOff size={14} aria-hidden />,
         hint: (name) => `${name} applies every change, deletes included`,
     },
 };
-const PROMPT_IDEAS = [
-    "Capture: call the dentist tomorrow",
-    "What’s on Today?",
-    "Find a time for an hour of writing",
-    "Move my overdue tasks to Friday",
-    "Add a routine: stretch every morning",
-    "Sort my captures into lists",
-    "What’s due this week?",
-    "Fit today around my classes",
-    "Remember I work late on Tuesdays",
-    "Break “clean the garage” into steps",
-];
-const IDEA_MS = 4000;
 
 function useSlashMenu({
     input,
@@ -143,7 +130,7 @@ function ComposerNotice({ online, inputNotice }: { online: boolean; inputNotice:
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="mb-1.5 text-center text-[11px] text-twilight-text-muted"
+                    className="mb-1.5 text-center text-[12px] text-twilight-text-muted"
                 >
                     {!online ? "You’re offline — I’ll be here when you’re back." : inputNotice}
                 </m.p>
@@ -162,13 +149,13 @@ function CommandsButton({ expanded, onToggle }: { expanded: boolean; onToggle: (
                 aria-label="Commands"
                 aria-expanded={expanded}
                 aria-controls={expanded ? SLASH_MENU_ID : undefined}
-                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                className={`hit-area flex size-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
                     expanded
                         ? "bg-accent-primary/15 text-accent-primary"
                         : "text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
                 }`}
             >
-                <Slash size={15} aria-hidden />
+                <Slash size={16} aria-hidden />
             </button>
         </Tip>
     );
@@ -233,13 +220,6 @@ export function AssistantComposer({
         else onSend(input);
     };
 
-    const [idea, setIdea] = useState(0);
-    useEffect(() => {
-        if (input) return;
-        const t = window.setInterval(() => setIdea((i) => (i + 1) % PROMPT_IDEAS.length), IDEA_MS);
-        return () => clearInterval(t);
-    }, [input]);
-
     useEffect(() => {
         const el = textareaRef.current;
         if (el) fitHeight(el, 140);
@@ -301,13 +281,13 @@ export function AssistantComposer({
                         addImages(e.clipboardData.files);
                     }}
                     rows={1}
-                    placeholder={PROMPT_IDEAS[idea]}
+                    placeholder={`Message ${assistantName}`}
                     aria-label={`Message ${assistantName}`}
                     // ≥16px on touch prevents iOS Safari from zooming on focus.
-                    className={`block max-h-[140px] w-full resize-none bg-transparent px-4 pb-1 pt-3 leading-relaxed text-twilight-text placeholder:text-twilight-text-muted ${isTouch || isMobile ? "mb-2.5 text-base" : "text-[14px]"}`}
+                    className={`block max-h-[140px] w-full resize-none bg-transparent px-4 pt-3 pb-1 leading-normal text-twilight-text placeholder:text-twilight-text-muted ${isTouch || isMobile ? "text-base" : "text-[14px]"}`}
                 />
 
-                <div className="flex items-center gap-1 px-2 pb-2">
+                <div className="flex items-center gap-1.5 px-2.5 pt-1 pb-2.5">
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -328,9 +308,9 @@ export function AssistantComposer({
                                 attachments.length >= Math.min(perMessage, imageAllowance.left)
                             }
                             aria-label={imageAllowance.label}
-                            className="flex h-9 w-9 items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text disabled:opacity-40 cursor-pointer"
+                            className="hit-area flex size-8 items-center justify-center rounded-full text-twilight-text-muted transition-colors hover:bg-wash/[0.06] hover:text-twilight-text disabled:opacity-40 cursor-pointer"
                         >
-                            <ImagePlus size={17} aria-hidden />
+                            <ImagePlus size={18} aria-hidden />
                         </button>
                     </Tip>
                     <CommandsButton expanded={slashCommands.length > 0} onToggle={toggleSlashMenu} />
@@ -347,7 +327,7 @@ export function AssistantComposer({
                     />
                 </div>
             </div>
-            <p className="mt-1.5 truncate text-center text-[10px] text-twilight-text-muted">
+            <p className="mt-1.5 truncate text-center text-[12px] text-twilight-text-muted">
                 {usageNotice ?? `${assistantName} is AI and can make mistakes.`}
             </p>
         </form>
@@ -437,7 +417,7 @@ function ApprovalModeMenu({ assistantName }: { assistantName: string }) {
                 <button
                     type="button"
                     aria-label={`Approval mode: ${APPROVAL_MODES[approvalMode].label}`}
-                    className={`flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-colors cursor-pointer ${
+                    className={`hit-area flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors cursor-pointer ${
                         approvalMode !== "ask"
                             ? "bg-accent-primary/15 text-accent-primary hover:bg-accent-primary/22"
                             : "text-twilight-text-muted hover:bg-wash/[0.06] hover:text-twilight-text"
@@ -445,7 +425,7 @@ function ApprovalModeMenu({ assistantName }: { assistantName: string }) {
                 >
                     {APPROVAL_MODES[approvalMode].icon}
                     {APPROVAL_MODES[approvalMode].label}
-                    <ChevronDown size={12} className="opacity-60" aria-hidden />
+                    <ChevronDown size={14} className="opacity-60" aria-hidden />
                 </button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Content side="top" align="end" className="w-[16rem]">
@@ -483,7 +463,7 @@ function SendButton({
                 <button
                     type="button"
                     onClick={() => void onStop()}
-                    className="flex h-9 w-9 min-w-9 shrink-0 items-center justify-center rounded-full border border-feedback-error/30 bg-feedback-error/15 text-feedback-error press cursor-pointer"
+                    className="hit-area flex size-8 shrink-0 items-center justify-center rounded-full border border-feedback-error/30 bg-feedback-error/15 text-feedback-error press cursor-pointer"
                     aria-label="Stop generating"
                 >
                     <span className="h-2.5 w-2.5 rounded-sm bg-feedback-error" />
@@ -496,10 +476,10 @@ function SendButton({
             <button
                 type="submit"
                 disabled={disabled}
-                className="flex h-9 w-9 min-w-9 shrink-0 items-center justify-center rounded-full accent-fill press disabled:pointer-events-none disabled:border-transparent disabled:bg-none disabled:bg-wash/[0.06] disabled:text-twilight-text-muted disabled:shadow-none cursor-pointer"
+                className="hit-area flex size-8 shrink-0 items-center justify-center rounded-full accent-fill press disabled:pointer-events-none disabled:border-transparent disabled:bg-none disabled:bg-wash/[0.06] disabled:text-twilight-text-muted disabled:shadow-none cursor-pointer"
                 aria-label="Send message"
             >
-                <ArrowUp size={18} strokeWidth={2.4} aria-hidden />
+                <ArrowUp size={18} strokeWidth={2.2} aria-hidden />
             </button>
         </Tip>
     );
