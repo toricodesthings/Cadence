@@ -6,7 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
-Small fixes to typing, saving and the weekly review.
+Smoother screens on phones, plus fixes to typing, saving and the weekly review.
 
 ### Changed
 
