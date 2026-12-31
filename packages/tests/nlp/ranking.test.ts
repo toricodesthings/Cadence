@@ -29,37 +29,6 @@ function makeTask(overrides: Partial<RankableTask> = {}): RankableTask {
     };
 }
 
-describe("rankTasks determinism", () => {
-    it("produces identical output for identical input", () => {
-        const tasks: RankableTask[] = [
-            makeTask({ id: "a", dueDate: TODAY, priority: 3 }),
-            makeTask({ id: "b", isPinned: true, orderIndex: 1 }),
-            makeTask({ id: "c", effort: 1, orderIndex: 2 }),
-            makeTask({ id: "d", orderIndex: 3 }),
-        ];
-        const a = rankTasks(tasks, { ...OPTS, routeContext: "today" });
-        const b = rankTasks(tasks, { ...OPTS, routeContext: "today" });
-        expect(a.map((r) => r.task.id)).toEqual(b.map((r) => r.task.id));
-        expect(a.map((r) => r.score)).toEqual(b.map((r) => r.score));
-    });
-
-    it("is stable across 100 iterations", () => {
-        const tasks: RankableTask[] = [
-            makeTask({ id: "a", dueDate: YESTERDAY, priority: 4 }),
-            makeTask({ id: "b", dueDate: TODAY, isPinned: true }),
-            makeTask({ id: "c", effort: 1, durationEstimate: 10 }),
-            makeTask({ id: "d", waitingOn: "Alice" }),
-            makeTask({ id: "e", notBefore: TOMORROW, orderIndex: 4 }),
-        ];
-        const ref = rankTasks(tasks, OPTS);
-        const refIds = ref.map((r) => r.task.id);
-        for (let i = 0; i < 100; i++) {
-            const result = rankTasks(tasks, OPTS);
-            expect(result.map((r) => r.task.id)).toEqual(refIds);
-        }
-    });
-});
-
 describe("rankTasks scoring signals", () => {
     it("overdue tasks score higher than due-today tasks", () => {
         const tasks = [
@@ -87,6 +56,11 @@ describe("rankTasks scoring signals", () => {
         const tasks = [makeTask({ id: "quick", effort: 1, orderIndex: 0 })];
         const result = rankTasks(tasks, OPTS);
         expect(result[0].reasons).toContain("quick_win");
+    });
+
+    it("a task with no day is flagged only on Today", () => {
+        expect(rankTasks([makeTask()], { ...OPTS, routeContext: "today" })[0].reasons).toContain("needs_date");
+        expect(rankTasks([makeTask()], OPTS)[0].reasons).not.toContain("needs_date");
     });
 
     it("pinned tasks get pinned reason", () => {

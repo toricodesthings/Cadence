@@ -3,6 +3,7 @@ import {
     applyTimeMark,
     likelyOpenTime,
     nextOpenTime,
+    parseVirtualHabitId,
     routineTimesOn,
     timeDayStatus,
     timeMarksOn,
@@ -205,5 +206,17 @@ describe("habitOccurrences leap-day clamping", () => {
     it("clamps a Feb 29 routine to Feb 28 when stepping back to a non-leap year instead of throwing", () => {
         const days = habitOccurrences("FREQ=YEARLY", "2024-02-29T10:00:00Z", "2023-02-25", "2023-03-02", "UTC");
         expect(days).toEqual(["2023-02-28"]);
+    });
+});
+
+describe("parseVirtualHabitId", () => {
+    it("reads the day, and the time when there is one; null for a real task id", () => {
+        expect(parseVirtualHabitId("habit-abc--2026-10-14")).toEqual({ habitId: "abc", day: "2026-10-14", time: null });
+        expect(parseVirtualHabitId("habit-abc--2026-10-14--17:00")).toEqual({
+            habitId: "abc",
+            day: "2026-10-14",
+            time: "17:00",
+        });
+        expect(parseVirtualHabitId("3f1c2b4e-0000-4000-8000-000000000000")).toBeNull();
     });
 });

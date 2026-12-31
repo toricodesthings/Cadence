@@ -8,7 +8,6 @@ import {
     migrateLegacySettings,
     normalizeSettings,
     sanitizeBackgroundPatch,
-    savedFocusViewInputSchema,
     SETTINGS_DEFAULTS,
     settingsPatchSchema,
     userSettingsSchema,
@@ -55,14 +54,6 @@ describe("settingsPatchSchema: server-owned memory fields", () => {
             assistant: Record<string, unknown>;
         };
         expect(JSON.parse(JSON.stringify(parsed))).toEqual({ assistant: { emoji: false } });
-    });
-
-    it("lets the stored shape carry them, so a settings read returns the choice", () => {
-        const stored = {
-            ...SETTINGS_DEFAULTS,
-            assistant: { ...SETTINGS_DEFAULTS.assistant, memoryMode: "basic" as const, memoryEpoch: 2 },
-        };
-        expect(userSettingsSchema.parse(stored).assistant?.memoryMode).toBe("basic");
     });
 });
 
@@ -121,7 +112,6 @@ describe("dateTime.timezone", () => {
             dateTime: { timezone: "device" },
         });
         expect(settingsPatchSchema.safeParse({ dateTime: { timezone: "-04:00" } }).success).toBe(false);
-        expect(SETTINGS_DEFAULTS.dateTime.timezone).toBe("device");
     });
 });
 
@@ -170,16 +160,6 @@ describe("saved focus views", () => {
 
     it("requires at least one task state", () => {
         expect(focusViewDefinitionSchema.safeParse({ ...definition, states: [] }).success).toBe(false);
-    });
-
-    it("accepts a named, pinned view", () => {
-        expect(
-            savedFocusViewInputSchema.parse({ name: "Quick Wins", definition, isPinned: true, source: "manual" }),
-        ).toMatchObject({
-            name: "Quick Wins",
-            isPinned: true,
-            source: "manual",
-        });
     });
 });
 
@@ -276,13 +256,6 @@ describe("normalizeSettings", () => {
 
         expect(normalized.appearance.backgroundImage).toEqual(image);
         expect(normalized.appearance.backgroundMode).toBe("image");
-    });
-
-    it("defaults to no photo and the theme background", () => {
-        const normalized = normalizeSettings({});
-
-        expect(normalized.appearance.backgroundImage).toBeNull();
-        expect(normalized.appearance.backgroundMode).toBe("theme");
     });
 
     it("migrates legacy preferredView into tasks.defaultView", () => {

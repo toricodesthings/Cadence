@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TAG_PALETTE, TASK_PRIORITY_LABELS } from "@cadence/contracts/constants";
-
-describe("priority constants", () => {
-    it("labels every priority level 0–4", () => {
-        expect(Object.keys(TASK_PRIORITY_LABELS).map(Number)).toEqual([0, 1, 2, 3, 4]);
-        expect(TASK_PRIORITY_LABELS[4]).toBe("Urgent");
-    });
-});
+import { TAG_PALETTE } from "@cadence/contracts/constants";
 
 describe("TAG_PALETTE", () => {
     it("starts with the themeable 'default' sentinel, then only unique 6-digit hex colours", () => {

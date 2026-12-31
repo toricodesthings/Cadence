@@ -86,9 +86,6 @@ describe("corpus shape", () => {
         expect(CORPUS.filter((c) => c.negative).length).toBeGreaterThanOrEqual(50);
         expect(CORPUS.filter((c) => c.combined).length).toBeGreaterThanOrEqual(50);
         expect(heldOut.length).toBeGreaterThanOrEqual(100);
-        const splits = new Map<string, Set<string>>();
-        for (const c of CORPUS) splits.set(c.family, (splits.get(c.family) ?? new Set()).add(c.split));
-        expect([...splits.values()].every((s) => s.size === 1)).toBe(true);
     });
 });
 

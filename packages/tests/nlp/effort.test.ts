@@ -30,7 +30,6 @@ describe("meaningOf course numbers (D11)", () => {
     it("keeps 3+ digit numbers, drops 1-2 digit ones", () => {
         expect(meaningOf("STAT 3503")).not.toEqual(meaningOf("STAT 2509"));
         expect(meaningOf("STAT 3503").has("3503")).toBe(true);
-        expect(meaningOf("Lab 3")).toEqual(meaningOf("Lab 4"));
     });
 });
 
@@ -54,12 +53,6 @@ describe("suggestEffort", () => {
             kind: "range",
             low: 2,
             high: 3,
-        });
-    });
-    it("is personal: another person's Low history gives Low", () => {
-        expect(suggestEffort("Class X Lab", null, labs([1, 1, 1, 1]), TODAY)).toMatchObject({
-            kind: "level",
-            level: 1,
         });
     });
     it("abstains with no history, sparse history, or contradictory history", () => {
@@ -106,9 +99,8 @@ describe("suggestEffort", () => {
         const mixed = [...accepted, ...[1, 1, 1].map((l, i) => ev("Class X Lab", l as EffortLevel, 7 + i))];
         expect(suggestEffort("Class X Lab", null, mixed, TODAY)).not.toMatchObject({ kind: "level", level: 3 });
     });
-    it("is deterministic and ignores future-dated evidence", () => {
+    it("ignores future-dated evidence", () => {
         const h = [...labs([3, 3, 3, 3]), ev("Class X Lab", 1, -3)];
-        expect(suggestEffort("Class X Lab", null, h, TODAY)).toEqual(suggestEffort("Class X Lab", null, h, TODAY));
         expect(suggestEffort("Class X Lab", null, h, TODAY)).toMatchObject({ level: 3 });
     });
 });

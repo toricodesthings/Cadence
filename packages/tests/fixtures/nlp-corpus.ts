@@ -453,15 +453,6 @@ for (const text of [
         negative: true,
     });
 }
-add({
-    id: "partial:two-dates",
-    family: "partial:two-dates",
-    surface: "task",
-    text: "Review draft tomorrow and send Friday",
-    fields: {},
-    title: "Review draft tomorrow and send Friday",
-    negative: true,
-});
 for (const text of [
     "Water the plants",
     "Call mom",

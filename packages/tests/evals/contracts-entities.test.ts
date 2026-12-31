@@ -18,13 +18,14 @@ import {
     updateSubtaskSchema,
 } from "@cadence/contracts/subtask";
 import { insertTagSchema, updateTagSchema } from "@cadence/contracts/tag";
-import { updateTaskSchema } from "@cadence/contracts/task";
+import { insertTaskSchema, updateTaskSchema } from "@cadence/contracts/task";
 
 const UUID = "22222222-2222-4222-8222-222222222222";
 const ok = (schema: z.ZodType, value: unknown) => schema.safeParse(value).success;
 
 describe("text length limits", () => {
     it.each([
+        ["task title", insertTaskSchema, (v: string) => ({ title: v, orderIndex: 0 }), 500],
         ["tag name", insertTagSchema, (v: string) => ({ name: v }), 100],
         ["project name", insertProjectSchema, (v: string) => ({ name: v }), 200],
         ["section name", createSectionSchema, (v: string) => ({ name: v, orderIndex: 0 }), 200],
@@ -32,11 +33,13 @@ describe("text length limits", () => {
         ["inbox item text", insertInboxItemSchema, (v: string) => ({ rawText: v }), 5_000],
         ["inbox section name", insertInboxSectionSchema, (v: string) => ({ name: v }), 200],
         ["inbox process title", processInboxItemSchema, (v: string) => ({ title: v }), 2_000],
-    ] as const)("%s must be 1–%i characters", (_label, schema, build, max) => {
+    ] as const)("%s must be 1–%i characters once trimmed", (_label, schema, build, max) => {
         expect(ok(schema, build("x"))).toBe(true);
         expect(ok(schema, build("x".repeat(max)))).toBe(true);
         expect(ok(schema, build(""))).toBe(false);
+        expect(ok(schema, build("   \t "))).toBe(false);
         expect(ok(schema, build("x".repeat(max + 1)))).toBe(false);
+        expect(schema.parse(build("  Buy milk  "))).toMatchObject(build("Buy milk"));
     });
 
     it("caps a note body at 50k characters, allowing an empty note", () => {

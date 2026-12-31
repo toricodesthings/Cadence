@@ -251,8 +251,10 @@ describe("wall-time and calendar math helpers", () => {
         expect(getDaysInMonth(2024, 1)).toBe(29);
         expect(getDaysInMonth(2026, 1)).toBe(28);
         expect(getFirstDayOfWeek(2026, 9, 1)).toBe(3);
+        expect(getFirstDayOfWeek(2026, 8, 0)).toBe(2);
         expect(getYearDateRange(2026)).toEqual({ start: "2026-01-01", end: "2026-12-31" });
         expect(addMonthsToDay("2024-01-31", 1)).toBe("2024-02-29");
+        expect(addMonthsToDay("2026-01-15", -1)).toBe("2025-12-15");
         expect(addYearsToDay("2024-02-29", 1)).toBe("2025-02-28");
         expect(daysIn("2026-10-01", "2026-10-03")).toEqual(["2026-10-01", "2026-10-02", "2026-10-03"]);
     });

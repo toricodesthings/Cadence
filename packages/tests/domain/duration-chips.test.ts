@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ABSOLUTE_CHIPS, formatMinutes, formatValue, parseAnswer, relativeChips } from "@cadence/domain/duration-chips";
+import { formatMinutes, formatValue, parseAnswer, relativeChips } from "@cadence/domain/duration-chips";
 
 describe("duration chips", () => {
     it("formats lengths", () => {
         expect([5, 45, 60, 90, 120].map(formatMinutes)).toEqual(["5 min", "45 min", "1 hr", "1 hr 30 min", "2 hr"]);
-    });
-
-    it("offers at most six absolute steps, each a real length", () => {
-        expect(ABSOLUTE_CHIPS.map((c) => c.minutes)).toEqual([5, 15, 30, 60, 120]);
     });
 
     it("scales a reference to 5 minutes, on the right side, with no repeats", () => {

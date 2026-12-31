@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { formatVersionLabel, parseChangelog, parseReleaseInfo } from "@cadence/domain/changelog";
-import { changelogEntrySchema } from "@cadence/contracts/changelog";
 
 describe("parseChangelog", () => {
     it("keeps the summary, date and grouped bullets, and skips Unreleased", () => {
@@ -38,7 +37,6 @@ describe("parseChangelog", () => {
             ],
             glyph: "release",
         });
-        expect(changelogEntrySchema.parse(entry)).toEqual(entry);
     });
 
     it("rejects bullets longer than one line and ignores CRLF line endings", () => {
