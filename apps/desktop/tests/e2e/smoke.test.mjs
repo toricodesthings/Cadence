@@ -52,18 +52,10 @@ describe("Cadence desktop smoke suite", () => {
         );
 
         await navigateTo("/auth/sign-in?signed_out=1");
-        const signedOutHeading = await driver.wait(
-            until.elementLocated(By.xpath('//h1[contains(., "You\'re signed out")]')),
-            15000,
-        );
-        assert.match(await signedOutHeading.getAttribute("textContent"), /You're signed out/);
+        await driver.wait(until.elementLocated(By.xpath('//h1[contains(., "You\'re signed out")]')), 15000);
 
         await navigateTo("/auth/sign-in?auth_error=STATE");
-        const errorHeading = await driver.wait(
-            until.elementLocated(By.xpath('//h1[contains(., "Sign-in didn\'t finish")]')),
-            15000,
-        );
-        assert.match(await errorHeading.getAttribute("textContent"), /Sign-in didn't finish/);
+        await driver.wait(until.elementLocated(By.xpath('//h1[contains(., "Sign-in didn\'t finish")]')), 15000);
     });
 
     it("uses native HTTP transport for API health checks", async () => {
