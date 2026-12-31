@@ -26,7 +26,8 @@ export function useDrawerSwipeOpen(
     useEffect(() => {
         if (!enabled) return;
         const root = document.documentElement;
-        root.dataset.swipeOpens = "";
+        // Only the Workspace drawer takes a swipe over from the first board column.
+        if (!scope) root.dataset.swipeOpens = "";
         let g: {
             id: number;
             target: EventTarget;
@@ -99,7 +100,7 @@ export function useDrawerSwipeOpen(
         host.addEventListener("touchstart", onStart, { passive: false });
         host.addEventListener("touchmove", onMove, { passive: false });
         return () => {
-            delete root.dataset.swipeOpens;
+            if (!scope) delete root.dataset.swipeOpens;
             host.removeEventListener("touchstart", onStart);
             host.removeEventListener("touchmove", onMove);
             finish(0);

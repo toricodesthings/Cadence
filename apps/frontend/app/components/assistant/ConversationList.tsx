@@ -167,6 +167,10 @@ export function ConversationDrawer(props: ListProps) {
                     close();
                     props.onSelect(id);
                 }}
+                onNewChat={() => {
+                    close();
+                    props.onNewChat();
+                }}
                 className="px-2 pt-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
             />
             <div className="absolute inset-x-0 bottom-0 flex justify-end px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">

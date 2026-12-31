@@ -144,6 +144,12 @@ export function AssistantSidePanel({
         textareaRef.current?.focus();
     };
 
+    const openHistory = () => {
+        setUsageOpen(false);
+        if (chrome === "page") useAssistantDrawerStore.getState().setOpen(true);
+        else setHistoryOpen(true);
+    };
+
     const runSlashCommand = (command: SlashCommand) => {
         if (command.id === "usage") {
             setHistoryOpen(false);
@@ -156,8 +162,7 @@ export function AssistantSidePanel({
             setUsageOpen(false);
             handleNewChat();
         } else if (command.id === "history") {
-            setUsageOpen(false);
-            setHistoryOpen(true);
+            openHistory();
         } else {
             openAssistantSettings();
         }
@@ -223,11 +228,7 @@ export function AssistantSidePanel({
                 chrome={chrome}
                 onNewChat={handleNewChat}
                 onClose={toggleAssistantPanel}
-                onHistory={() => {
-                    setUsageOpen(false);
-                    if (chrome === "page") useAssistantDrawerStore.getState().setOpen(true);
-                    else setHistoryOpen(true);
-                }}
+                onHistory={openHistory}
                 onOpenPage={() => setAssistantFullscreen(true)}
             />
             <div className="sr-only" role="status" aria-live="polite">
