@@ -16,6 +16,7 @@ Small fixes to typing, saving and the weekly review.
 ### Fixed
 
 - The Capture board now fills the page on phones and tablets, so long columns scroll instead of being cut off.
+- Swiping back no longer flashes the page you just left.
 - On phones, months in the year view no longer sit lower than the month beside them.
 - Pressing Enter to accept a Japanese, Chinese or Korean word no longer sends or saves before you finish typing.
 - Clearing how long something took now says so if it couldn't be saved, instead of looking cleared.
