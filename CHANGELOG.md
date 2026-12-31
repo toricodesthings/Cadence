@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Changed
 
+- On phones, swiping right on Capture opens Workspace instead of going back.
+- On phones, Workspace is now a side panel with search and the add composer at the bottom; drag left to close.
 - Icons in the round buttons are bigger on touch screens.
 - On touch screens, subtasks drop the connecting line, line up with the task's name and have more room between them.
 

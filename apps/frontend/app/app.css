@@ -3252,6 +3252,12 @@ button.surface-control:not(:disabled):hover {
 body:has(.compact-navigation-shell) .mobile-floating-action {
     bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
+:root {
+    --drawer-width: min(100vw - 3.5rem, 22rem);
+}
+:root[data-drawer] :is(.compact-navigation-shell, .mobile-floating-action) {
+    translate: var(--drawer-width) 0;
+}
 .mobile-settings-content > div > h2:first-child {
     display: none;
 }

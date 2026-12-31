@@ -55,10 +55,15 @@ function CreateForm({
     );
 }
 
-function listsContent(projects: Project[] | undefined, loading: boolean, listRow: (project: Project) => ReactNode) {
+function listsContent(
+    projects: Project[] | undefined,
+    loading: boolean,
+    listRow: (project: Project) => ReactNode,
+    group: string,
+) {
     if (loading)
         return (
-            <div className={`${NAV_GROUP} flex flex-col gap-3 px-4 py-4`} aria-label="Loading lists">
+            <div className={`${group} flex flex-col gap-3 px-4 py-4`} aria-label="Loading lists">
                 <Skeleton className="h-4 w-3/4 rounded-xl" />
                 <Skeleton className="h-4 w-1/2 rounded-xl" />
             </div>
@@ -70,20 +75,20 @@ function listsContent(projects: Project[] | undefined, loading: boolean, listRow
             </p>
         );
     return (
-        <nav aria-label="Lists" className={NAV_GROUP}>
+        <nav aria-label="Lists" className={group}>
             {projects.filter((p) => !isSharedList(p)).map(listRow)}
         </nav>
     );
 }
 
-function sharedContent(projects: Project[] | undefined, listRow: (project: Project) => ReactNode) {
+function sharedContent(projects: Project[] | undefined, listRow: (project: Project) => ReactNode, group: string) {
     if (!projects?.some(isSharedList)) return null;
     return (
         <section className="space-y-1.5">
             <div className="flex min-h-11 items-center">
                 <h3 className={NAV_GROUP_LABEL}>Shared</h3>
             </div>
-            <nav aria-label="Shared" className={NAV_GROUP}>
+            <nav aria-label="Shared" className={group}>
                 {projects.filter(isSharedList).map(listRow)}
             </nav>
         </section>
@@ -109,18 +114,20 @@ function SectionHeading({ label, onAdd, addLabel }: { label: string; onAdd: () =
 
 function secondaryViews(
     tasks: NonNullable<ReturnType<typeof useSettings>["data"]>["tasks"] | undefined,
-    close: () => void,
+    rowClose: (() => void) | undefined,
+    plain: boolean,
+    group: string,
 ) {
     if (tasks?.hideCompleted && tasks.hideTrash) return null;
     return (
-        <nav aria-label="Secondary navigation" className={NAV_GROUP}>
+        <nav aria-label="Secondary navigation" className={group}>
             {!tasks?.hideCompleted && (
-                <NavigationRow to="/completed" icon={CheckCircle2} onClick={close}>
+                <NavigationRow to="/completed" icon={CheckCircle2} plain={plain} onClick={rowClose}>
                     Completed
                 </NavigationRow>
             )}
             {!tasks?.hideTrash && (
-                <NavigationRow to="/trash" icon={Trash2} onClick={close}>
+                <NavigationRow to="/trash" icon={Trash2} plain={plain} onClick={rowClose}>
                     Trash
                 </NavigationRow>
             )}
@@ -128,15 +135,7 @@ function secondaryViews(
     );
 }
 
-export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-    const navigate = useNavigate();
-    const { count: captureCount } = useCaptureFeed();
-    const { data: projects, isLoading: projectsLoading } = useProjects();
-    const { data: tags = [] } = useTags();
-    const { data: settings } = useSettings();
-    const activeTagId = useMatch("/tag/:tagId")?.params.tagId;
-    const [view, setView] = useState<View>("menu");
-    const reduceMotion = useReducedMotionConfig();
+function useCreateForms(setView: (view: View) => void) {
     const createProject = useCreateProject();
     const createTag = useCreateTag();
     const [name, setName] = useState("");
@@ -149,16 +148,6 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
         setColor(next === "project" ? "luminous-amber" : "default");
         setView(next);
     };
-    const close = () => {
-        setView("menu");
-        onClose();
-    };
-
-    const openTag = (tagId: string) => {
-        navigate(`/tag/${tagId}`);
-        close();
-    };
-
     const nameInput = (label: string) => (
         <input
             value={name}
@@ -205,11 +194,37 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
         ),
     };
 
+    return { openForm, forms };
+}
+
+function WorkspaceViews({
+    plain,
+    rowClose,
+    openForm,
+}: {
+    plain: boolean;
+    rowClose: (() => void) | undefined;
+    openForm: (next: Exclude<View, "menu">) => void;
+}) {
+    const navigate = useNavigate();
+    const { count: captureCount } = useCaptureFeed();
+    const { data: projects, isLoading: projectsLoading } = useProjects();
+    const { data: tags = [] } = useTags();
+    const { data: settings } = useSettings();
+    const activeTagId = useMatch("/tag/:tagId")?.params.tagId;
+    const group = plain ? "" : NAV_GROUP;
+
+    const openTag = (tagId: string) => {
+        navigate(`/tag/${tagId}`);
+        rowClose?.();
+    };
+
     const listRow = (project: Project) => (
         <NavigationRow
             key={project.id}
             to={`/project/${project.id}`}
-            onClick={close}
+            plain={plain}
+            onClick={rowClose}
             leading={
                 project.emoji ? (
                     <span className="text-[17px] leading-none">{project.emoji}</span>
@@ -228,83 +243,113 @@ export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: 
     );
 
     return (
+        <>
+            <nav aria-label="Task views" className={group}>
+                <NavigationRow
+                    to="/"
+                    icon={Inbox}
+                    tone="var(--accent-nav-capture, var(--accent-primary))"
+                    detail={<PlainNavCount count={captureCount} />}
+                    plain={plain}
+                    onClick={rowClose}
+                >
+                    Capture
+                </NavigationRow>
+                <NavigationRow
+                    to="/today"
+                    icon={Sun}
+                    tone="var(--accent-nav-today, var(--accent-primary))"
+                    plain={plain}
+                    onClick={rowClose}
+                >
+                    Today
+                </NavigationRow>
+                <NavigationRow
+                    to="/upcoming"
+                    icon={CalendarRange}
+                    tone="var(--accent-nav-upcoming, var(--accent-primary))"
+                    plain={plain}
+                    onClick={rowClose}
+                >
+                    Upcoming
+                </NavigationRow>
+            </nav>
+
+            <section className="space-y-1.5">
+                <SectionHeading label="Lists" onAdd={() => openForm("project")} addLabel="New list" />
+                {listsContent(projects, projectsLoading, listRow, group)}
+            </section>
+
+            {sharedContent(projects, listRow, group)}
+
+            <section aria-label="Tags" className="space-y-1.5">
+                <SectionHeading label="Tags" onAdd={() => openForm("tag")} addLabel="Create tag" />
+                {tags.length === 0 ? (
+                    <p className="px-4 text-[13px] leading-relaxed text-twilight-text-soft/90">
+                        No tags yet. Each tag gets a page of its tasks.
+                    </p>
+                ) : (
+                    <div className={`${group} flex min-w-0 flex-wrap gap-2 p-3`}>
+                        {tags.map((tag) => (
+                            <TagBubble
+                                key={tag.id}
+                                tag={tag}
+                                isActive={activeTagId === tag.id}
+                                onClick={() => openTag(tag.id)}
+                            />
+                        ))}
+                    </div>
+                )}
+            </section>
+
+            {secondaryViews(settings?.tasks, rowClose, plain, group)}
+        </>
+    );
+}
+
+export function useWorkspaceMenu(onClose: () => void, plain = false) {
+    const [view, setView] = useState<View>("menu");
+    const reduceMotion = useReducedMotionConfig();
+    const { openForm, forms } = useCreateForms(setView);
+    const close = () => {
+        setView("menu");
+        onClose();
+    };
+
+    const body = (
+        <m.div
+            key={view}
+            initial={{ opacity: 0, x: reduceMotion ? 0 : view === "menu" ? -40 : 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-5"
+        >
+            {view === "menu" ? (
+                <WorkspaceViews plain={plain} rowClose={plain ? undefined : close} openForm={openForm} />
+            ) : (
+                forms[view]
+            )}
+        </m.div>
+    );
+    return {
+        title: TITLES[view],
+        body,
+        close,
+        back: view === "menu" ? undefined : () => setView("menu"),
+    };
+}
+
+export function WorkspaceMenuSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+    const menu = useWorkspaceMenu(onClose);
+    return (
         <UtilitySheet
-            title={TITLES[view]}
+            title={menu.title}
             open={open}
-            onClose={close}
-            onBack={view === "menu" ? undefined : () => setView("menu")}
+            onClose={menu.close}
+            onBack={menu.back}
             backLabel="Back to workspace"
         >
-            <m.div
-                key={view}
-                initial={{ opacity: 0, x: reduceMotion ? 0 : view === "menu" ? -40 : 40 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
-                className="space-y-5"
-            >
-                {view !== "menu" ? (
-                    forms[view]
-                ) : (
-                    <>
-                        <nav aria-label="Task views" className={NAV_GROUP}>
-                            <NavigationRow
-                                to="/"
-                                icon={Inbox}
-                                tone="var(--accent-nav-capture, var(--accent-primary))"
-                                detail={<PlainNavCount count={captureCount} />}
-                                onClick={close}
-                            >
-                                Capture
-                            </NavigationRow>
-                            <NavigationRow
-                                to="/today"
-                                icon={Sun}
-                                tone="var(--accent-nav-today, var(--accent-primary))"
-                                onClick={close}
-                            >
-                                Today
-                            </NavigationRow>
-                            <NavigationRow
-                                to="/upcoming"
-                                icon={CalendarRange}
-                                tone="var(--accent-nav-upcoming, var(--accent-primary))"
-                                onClick={close}
-                            >
-                                Upcoming
-                            </NavigationRow>
-                        </nav>
-
-                        <section className="space-y-1.5">
-                            <SectionHeading label="Lists" onAdd={() => openForm("project")} addLabel="New list" />
-                            {listsContent(projects, projectsLoading, listRow)}
-                        </section>
-
-                        {sharedContent(projects, listRow)}
-
-                        <section aria-label="Tags" className="space-y-1.5">
-                            <SectionHeading label="Tags" onAdd={() => openForm("tag")} addLabel="Create tag" />
-                            {tags.length === 0 ? (
-                                <p className="px-4 text-[13px] leading-relaxed text-twilight-text-soft/90">
-                                    No tags yet. Each tag gets a page of its tasks.
-                                </p>
-                            ) : (
-                                <div className={`${NAV_GROUP} flex min-w-0 flex-wrap gap-2 p-3`}>
-                                    {tags.map((tag) => (
-                                        <TagBubble
-                                            key={tag.id}
-                                            tag={tag}
-                                            isActive={activeTagId === tag.id}
-                                            onClick={() => openTag(tag.id)}
-                                        />
-                                    ))}
-                                </div>
-                            )}
-                        </section>
-
-                        {secondaryViews(settings?.tasks, close)}
-                    </>
-                )}
-            </m.div>
+            {menu.body}
         </UtilitySheet>
     );
 }

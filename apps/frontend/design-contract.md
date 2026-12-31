@@ -52,6 +52,7 @@ AlertDialog: app/components/primitives/AlertDialog.tsx
 Button: app/components/primitives/Button.tsx
 ContextMenu: app/components/primitives/ContextMenu.tsx
 Dialog: app/components/primitives/Dialog.tsx
+Drawer: app/components/primitives/Drawer.tsx
 DropdownMenu: app/components/primitives/DropdownMenu.tsx
 Input: app/components/primitives/Input.tsx
 Popover: app/components/primitives/Popover.tsx

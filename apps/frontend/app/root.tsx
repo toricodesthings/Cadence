@@ -5,6 +5,7 @@ import { MotionFeatures } from "./components/layout/MotionFeatures";
 import { CardPage } from "./components/shared/CardPage";
 import { ErrorDetails } from "./components/shared/ErrorDetails";
 import { Button } from "./components/primitives/Button";
+import { WorkspaceDrawerHost } from "./components/layout/WorkspaceDrawerHost";
 import { Providers } from "./providers";
 import { RUNTIME_TARGET } from "./lib/env";
 import { LOADING_BOOT_SCRIPT } from "./lib/themes/season";
@@ -89,6 +90,7 @@ export default function App() {
     return (
         <Providers>
             <Outlet />
+            <WorkspaceDrawerHost />
         </Providers>
     );
 }

@@ -20,7 +20,7 @@ export function settleDirection(dx: number, velocity: number, width: number): -1
 export const rubberBand = (dx: number, width: number) =>
     Math.sign(dx) * (1 - 1 / ((Math.abs(dx) * 0.55) / width + 1)) * width;
 
-function ownedElsewhere(target: EventTarget | null, root: HTMLElement): boolean {
+export function ownedElsewhere(target: EventTarget | null, root: HTMLElement): boolean {
     if (document.querySelector('[aria-roledescription][aria-pressed="true"]')) return true;
     for (let el = target instanceof Element ? target : null; el && el !== root; el = el.parentElement) {
         if (el.matches("input, textarea, select, [contenteditable=''], [contenteditable='true'], [data-lens-item]"))
@@ -33,6 +33,11 @@ function ownedElsewhere(target: EventTarget | null, root: HTMLElement): boolean 
             return true;
     }
     return false;
+}
+
+function lockFor(dx: number, dy: number, index: number): "x" | "y" {
+    const toDrawer = dx > 0 && index === 0 && "swipeOpens" in document.documentElement.dataset;
+    return !toDrawer && Math.abs(dx) >= Math.abs(dy) * DIRECTION_RATIO ? "x" : "y";
 }
 
 type Gesture = {
@@ -49,7 +54,7 @@ type Gesture = {
 const pastEdge = (dx: number, index: number, count: number) =>
     (dx > 0 && index === 0) || (dx < 0 && index === count - 1);
 
-function trackVelocity(g: Gesture, clientX: number, time: number) {
+export function trackVelocity(g: Pick<Gesture, "lastX" | "lastT" | "velocity">, clientX: number, time: number) {
     const dt = time - g.lastT;
     if (dt > 0) g.velocity = (clientX - g.lastX) / dt;
     g.lastX = clientX;
@@ -111,7 +116,7 @@ export function useColumnSwipe({
                 const dy = t.clientY - g.y;
                 if (!g.lock) {
                     if (Math.hypot(dx, dy) < LOCK_SLOP) return;
-                    g.lock = Math.abs(dx) >= Math.abs(dy) * DIRECTION_RATIO ? "x" : "y";
+                    g.lock = lockFor(dx, dy, latest.current.index);
                     if (g.lock === "y") return;
                     setPeek(true);
                 }

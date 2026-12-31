@@ -48,6 +48,7 @@ import { useAvailableDesktopUpdate } from "../../platform/desktop-update-state";
 import { DESKTOP_LAYOUT_SCALE_DEFAULT, useDesktopLayoutScale } from "../../hooks/ui/use-desktop-layout-scale";
 import { HeaderMenuClaimProvider, HeaderScaleMenu } from "./LayoutScaleMenu";
 import { LegalConsentGate } from "../legal/LegalConsentGate";
+import { useWorkspaceMenuStore } from "../../stores/workspace-menu-store";
 import { useWorkspaceSync } from "../../hooks/core/use-workspace-sync";
 import type { Season } from "../../lib/themes/season";
 import { useDesktopCommandPreferences } from "../../hooks/ui/use-desktop-command-preferences";
@@ -114,7 +115,8 @@ type Shell = ReturnType<typeof useShellMode>;
 function useLayoutOverlays() {
     const [commandOpen, setCommandOpen] = useState(false);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-    const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
+    const workspaceMenuOpen = useWorkspaceMenuStore((state) => state.open);
+    const setWorkspaceMenuOpen = useWorkspaceMenuStore((state) => state.setOpen);
     const [shortcutsRefOpen, setShortcutsRefOpen] = useState(false);
     const [quickAddOpen, setQuickAddOpen] = useState(false);
     const [quickAddInitialTab, setQuickAddInitialTab] = useState<QuickAddTab>("task");
@@ -765,6 +767,7 @@ function shellDialogs({
     findTimeOpen,
     search,
     showOrb,
+    touch,
 }: {
     overlays: Overlays;
     railOnly: boolean;
@@ -773,6 +776,7 @@ function shellDialogs({
     findTimeOpen: boolean;
     search: string;
     showOrb: boolean;
+    touch: boolean;
 }) {
     const { commandOpen, setCommandOpen, workspaceMenuOpen, setWorkspaceMenuOpen } = overlays;
     const { mobileSearchOpen, setMobileSearchOpen, shortcutsRefOpen, setShortcutsRefOpen } = overlays;
@@ -792,8 +796,8 @@ function shellDialogs({
             <DeferredMount active={commandOpen}>
                 <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
             </DeferredMount>
-            <DeferredMount active={workspaceMenuOpen}>
-                <WorkspaceMenuSheet open={workspaceMenuOpen} onClose={() => setWorkspaceMenuOpen(false)} />
+            <DeferredMount active={workspaceMenuOpen && !touch}>
+                <WorkspaceMenuSheet open={workspaceMenuOpen && !touch} onClose={() => setWorkspaceMenuOpen(false)} />
             </DeferredMount>
             <DeferredMount active={mobileSearchOpen}>
                 <MobileSearchSheet open={mobileSearchOpen} onOpenChange={setMobileSearchOpen} />
@@ -1066,6 +1070,7 @@ export function MainLayout({
                 noteRoomOpen,
                 findTimeOpen,
                 search: location.search,
+                touch: useTouchSearch,
                 showOrb: showsAddOrb(shell.isPhone, railOnly, hideContextualOrb, location.pathname),
             })}
         </HeaderMenuClaimProvider>

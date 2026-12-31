@@ -1,0 +1,46 @@
+import { fireEvent, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useDrawerSwipeOpen } from "../../../app/hooks/ui/use-drawer-swipe-open";
+import { useWorkspaceMenuStore } from "../../../app/stores/workspace-menu-store";
+
+const at = (clientX: number, clientY = 300) => ({ touches: [{ clientX, clientY }] });
+
+function swipe(from: number, to: number, y = 300) {
+    fireEvent.touchStart(document.body, at(from));
+    fireEvent.touchMove(document.body, at(to, y));
+    fireEvent.touchEnd(document.body);
+}
+
+describe("useDrawerSwipeOpen", () => {
+    beforeEach(() => useWorkspaceMenuStore.setState({ open: false, held: false }));
+
+    it("opens on a long rightward swipe", () => {
+        renderHook(() => useDrawerSwipeOpen(true));
+        swipe(100, 320);
+        expect(useWorkspaceMenuStore.getState()).toMatchObject({ open: true, held: false });
+    });
+
+    it.each([
+        ["leftward", 300, 80, 300],
+        ["vertical", 100, 130, 500],
+    ])("ignores a %s swipe", (_, from, to, y) => {
+        renderHook(() => useDrawerSwipeOpen(true));
+        swipe(from, to, y);
+        expect(useWorkspaceMenuStore.getState().open).toBe(false);
+    });
+
+    it("yields to a swipe something under it already claimed", () => {
+        renderHook(() => useDrawerSwipeOpen(true));
+        const claim = (event: Event) => event.preventDefault();
+        document.body.addEventListener("touchmove", claim, { passive: false });
+        swipe(100, 320);
+        document.body.removeEventListener("touchmove", claim);
+        expect(useWorkspaceMenuStore.getState().open).toBe(false);
+    });
+
+    it("leaves other pages to the browser", () => {
+        renderHook(() => useDrawerSwipeOpen(false));
+        swipe(100, 320);
+        expect(useWorkspaceMenuStore.getState().open).toBe(false);
+    });
+});
