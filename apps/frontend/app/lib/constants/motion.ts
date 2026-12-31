@@ -7,6 +7,10 @@ export const SPRINGS = {
     GLIDE: { type: "spring", visualDuration: 0.32, bounce: 0.06 },
 } as const;
 
+// --sheet-in and --sheet-out, for a sheet-like surface that JS moves but no finger threw.
+export const SHEET_IN = { duration: 0.28, ease: [0.32, 0.72, 0, 1] } as const;
+export const SHEET_OUT = { duration: 0.2, ease: [0.32, 0.72, 0, 1] } as const;
+
 export const cssSpring = ({ visualDuration, bounce }: (typeof SPRINGS)[keyof typeof SPRINGS]) =>
     String(spring({ keyframes: [0, 1], visualDuration, bounce }));
 

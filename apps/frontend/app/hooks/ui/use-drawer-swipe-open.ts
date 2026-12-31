@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useWorkspaceMenuStore } from "../../stores/workspace-menu-store";
 import { ownedElsewhere, settleDirection, trackVelocity } from "./use-column-swipe";
-import { drawerProgress } from "./use-drawer-motion";
+import { drawerProgress, releaseSpeed } from "./use-drawer-motion";
 
 const SLOP = 8;
 const DIRECTION_RATIO = 1.2;
@@ -20,16 +20,46 @@ export function useDrawerSwipeOpen(enabled: boolean) {
         if (!enabled) return;
         const root = document.documentElement;
         root.dataset.swipeOpens = "";
-        let g: { x: number; y: number; lock: "x" | "y" | null; lastX: number; lastT: number; velocity: number } | null =
-            null;
+        let g: {
+            id: number;
+            target: EventTarget;
+            x: number;
+            y: number;
+            lock: "x" | "y" | null;
+            lastX: number;
+            lastT: number;
+            velocity: number;
+        } | null = null;
 
+        const finish = (idleMs: number) => {
+            const ended = g;
+            g = null;
+            if (!ended) return;
+            ended.target.removeEventListener("touchend", onEnd);
+            ended.target.removeEventListener("touchcancel", onEnd);
+            if (ended.lock !== "x") return;
+            const width = drawerWidth();
+            const open = settleDirection(ended.lastX - ended.x, ended.velocity, width) === -1;
+            releaseSpeed(ended.velocity, idleMs, width);
+            useWorkspaceMenuStore.setState({ open, held: false });
+        };
+        const onEnd = (event: Event) => {
+            const { touches, timeStamp } = event as TouchEvent;
+            if (!g || Array.from(touches).some((touch) => touch.identifier === g?.id)) return;
+            finish(timeStamp - g.lastT);
+        };
         const onStart = (event: TouchEvent) => {
             const touch = event.touches[0];
-            g = null;
+            // A second finger leaves the drag alone; a lone new one means the old drag's end was lost.
+            if (g && event.touches.length > 1) return;
+            finish(0);
             if (!touch || !claimable(event)) return;
+            const target = event.target as Element;
             // iOS starts its own Back from the screen's edge unless the touch is claimed there.
-            if (touch.clientX < EDGE && !(event.target as Element).closest("a, button")) event.preventDefault();
+            if (touch.clientX < EDGE && !target.closest("a, button")) event.preventDefault();
             g = {
+                id: touch.identifier,
+                target,
                 x: touch.clientX,
                 y: touch.clientY,
                 lock: null,
@@ -37,6 +67,9 @@ export function useDrawerSwipeOpen(enabled: boolean) {
                 lastT: event.timeStamp,
                 velocity: 0,
             };
+            // On the target too: a touch whose element leaves the page no longer reaches the document.
+            target.addEventListener("touchend", onEnd);
+            target.addEventListener("touchcancel", onEnd);
         };
         const onMove = (event: TouchEvent) => {
             const touch = event.touches[0];
@@ -53,24 +86,14 @@ export function useDrawerSwipeOpen(enabled: boolean) {
             trackVelocity(g, touch.clientX, event.timeStamp);
             drawerProgress.set(Math.min(1, Math.max(0, dx / drawerWidth())));
         };
-        const onEnd = () => {
-            const held = g?.lock === "x" ? g : null;
-            g = null;
-            if (!held) return;
-            const open = settleDirection(held.lastX - held.x, held.velocity, drawerWidth()) === -1;
-            useWorkspaceMenuStore.setState({ open, held: false });
-        };
 
         document.addEventListener("touchstart", onStart, { passive: false });
         document.addEventListener("touchmove", onMove, { passive: false });
-        document.addEventListener("touchend", onEnd);
-        document.addEventListener("touchcancel", onEnd);
         return () => {
             delete root.dataset.swipeOpens;
             document.removeEventListener("touchstart", onStart);
             document.removeEventListener("touchmove", onMove);
-            document.removeEventListener("touchend", onEnd);
-            document.removeEventListener("touchcancel", onEnd);
+            finish(0);
         };
     }, [enabled]);
 }

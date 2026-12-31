@@ -1,6 +1,6 @@
 import { animateSingleValue, motionValue, useReducedMotionConfig } from "framer-motion";
 import { useCallback, useLayoutEffect, useRef, useState, type TouchEvent } from "react";
-import { SPRINGS } from "../../lib/constants/motion";
+import { SHEET_IN, SHEET_OUT, SPRINGS } from "../../lib/constants/motion";
 import { useWorkspaceMenuStore } from "../../stores/workspace-menu-store";
 import { settleDirection, trackVelocity } from "./use-column-swipe";
 
@@ -12,6 +12,19 @@ const PUSHED = ".compact-navigation-shell, .mobile-floating-action";
 const push = (translate: string) => {
     for (const element of document.querySelectorAll<HTMLElement>(PUSHED)) element.style.translate = translate;
 };
+
+// Release speed in drawer widths per second, taken by the next settle.
+let thrown: number | undefined;
+
+export function releaseSpeed(pxPerMs: number, idleMs: number, width: number) {
+    thrown = idleMs > 100 ? 0 : (pxPerMs * 1000) / width;
+}
+
+// Where a released finger sends the drawer. A closing one only reopens for a push to the right.
+function restsOpen(open: boolean, at: number, velocity: number, width: number) {
+    if (open) return settleDirection((at - 1) * width, velocity, width) !== 1;
+    return velocity > 0 && settleDirection(at * width, velocity, width) === -1;
+}
 
 type Drag = {
     x: number;
@@ -44,7 +57,12 @@ export function useDrawerMotion({
     const gesture = useRef<Drag | null>(null);
 
     const settle = useCallback(
-        (to: 0 | 1) => animateSingleValue(progress, to, reduced ? { duration: 0 } : SPRINGS.GLIDE),
+        (to: 0 | 1) => {
+            const velocity = thrown;
+            thrown = undefined;
+            const curve = velocity === undefined ? (to ? SHEET_IN : SHEET_OUT) : { ...SPRINGS.GLIDE, velocity };
+            return animateSingleValue(progress, to, reduced ? { duration: 0 } : curve);
+        },
         [progress, reduced],
     );
 
@@ -68,6 +86,8 @@ export function useDrawerMotion({
             dim.style.translate = `${at * width}px 0`;
             dim.style.opacity = String(at);
             push(`${at * width}px 0`);
+            // A thrown spring swings on past the edge; waiting it out would leave the unseen panel taking touches.
+            if (!open && !held && !gesture.current && progress.get() <= 0) setPresent(false);
         };
         const unsubscribe = progress.on("change", paint);
         paint();
@@ -88,6 +108,7 @@ export function useDrawerMotion({
         const touch = event.touches[0];
         // React bubbles touches from sheets opened over the drawer through it.
         if (!touch || !event.currentTarget.contains(event.target as Node)) return;
+        if (gesture.current && event.touches.length > 1) return;
         progress.stop();
         gesture.current = {
             x: touch.clientX,
@@ -110,13 +131,23 @@ export function useDrawerMotion({
         trackVelocity(g, touch.clientX, event.timeStamp);
         progress.set(clamp(g.from + dx / panel.offsetWidth));
     };
-    const onTouchEnd = () => {
+    // Every release lands on a rest state: a caught animation never finishes by itself.
+    const onTouchEnd = (event: TouchEvent) => {
         const g = gesture.current;
+        if (!g || !panel || event.touches.length > 0) return;
         gesture.current = null;
-        if (!g || !panel || !open) return;
         const width = panel.offsetWidth;
-        if (g.lock === "x" && settleDirection((progress.get() - 1) * width, g.velocity, width) === 1) onDismiss();
-        else void settle(1);
+        const dragged = g.lock === "x";
+        const next = dragged ? restsOpen(open, progress.get(), g.velocity, width) : open;
+        if (dragged) releaseSpeed(g.velocity, event.timeStamp - g.lastT, width);
+        if (next !== open) {
+            if (next) useWorkspaceMenuStore.getState().setOpen(true);
+            else onDismiss();
+            return;
+        }
+        void settle(next ? 1 : 0).then(() => {
+            if (!next) setPresent(false);
+        });
     };
 
     return { present, drag: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd } };

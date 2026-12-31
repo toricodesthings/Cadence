@@ -38,6 +38,16 @@ describe("useDrawerSwipeOpen", () => {
         expect(useWorkspaceMenuStore.getState().open).toBe(false);
     });
 
+    it("settles a drag whose element left the page", () => {
+        renderHook(() => useDrawerSwipeOpen(true));
+        const row = document.body.appendChild(document.createElement("div"));
+        fireEvent.touchStart(row, at(100));
+        fireEvent.touchMove(row, at(320));
+        row.remove();
+        fireEvent.touchEnd(row);
+        expect(useWorkspaceMenuStore.getState()).toMatchObject({ open: true, held: false });
+    });
+
     it("leaves other pages to the browser", () => {
         renderHook(() => useDrawerSwipeOpen(false));
         swipe(100, 320);
