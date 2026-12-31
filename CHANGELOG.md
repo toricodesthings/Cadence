@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Past exams and classes clear themselves away, and the phone app moves more smoothly.
+
 - On phones, rapid swipes no longer leave the Workspace panel stuck with the screen frozen.
 - The Workspace panel keeps your finger's speed when you let go, and opens with a quick, soft curve.
 - The tab bar highlight now glides to the page you switch to.
