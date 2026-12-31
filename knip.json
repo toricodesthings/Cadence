@@ -1,0 +1,17 @@
+{
+    "$schema": "./node_modules/knip/schema.json",
+    "ignoreExportsUsedInFile": true,
+    "rules": { "duplicates": "off" },
+    "ignoreDependencies": ["@react-router/node"],
+    "ignoreBinaries": ["tauri-driver"],
+    "workspaces": {
+        ".": { "entry": ["tools/*.{mjs,js}", "tests/**/*.test.mjs"], "ignore": ["tests/fixtures/**"] },
+        "apps/backend": {
+            "entry": ["scripts/*.mjs", "tests/**/*.{test,eval}.ts", "vitest.evals.config.ts"]
+        },
+        "apps/frontend": {
+            "entry": ["app/components/primitives/index.ts", "public/*.js", "tests/**/*.{test,types}.{ts,tsx}"]
+        },
+        "apps/desktop": { "entry": ["scripts/*.mjs", "tests/**/*.mjs"] }
+    }
+}

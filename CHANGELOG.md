@@ -6,6 +6,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Small fixes to typing, saving and the weekly review.
+
+### Fixed
+
+- Pressing Enter to accept a Japanese, Chinese or Korean word no longer sends or saves before you finish typing.
+- Clearing how long something took now says so if it couldn't be saved, instead of looking cleared.
+- Due markers in the weekly review show their colour again.
+- Picking a date range keeps the start day you chose instead of dropping it.
+- Typing "not before Friday" now hides a task until Friday, not Thursday.
+- Times and dates no longer lag one step behind when you change their format in Settings.
+- Search keeps what you typed while your settings are still loading.
+- Opening an item from search or a link and leaving at once no longer scrolls the next page.
+- Undo, sign out and sync choices now tell you when they didn't go through, instead of failing silently.
+
 ## [3.2.7] - 2026-12-27
 
 A richer loading valley with a sky for every season, and a lighter, sturdier first load.

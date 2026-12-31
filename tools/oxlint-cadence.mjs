@@ -272,6 +272,33 @@ const deterministicGeometry = rule("Scene geometry uses @cadence/geometry, not M
     },
 }));
 
+const isKey = (n, key) =>
+    n?.type === "BinaryExpression" &&
+    /^[!=]==$/.test(n.operator) &&
+    n.left.property?.name === "key" &&
+    n.right.value === key;
+const enterComposing = {
+    meta: {
+        type: "problem",
+        messages: {
+            found: "Enter also accepts a Japanese, Chinese or Korean word: return early on e.nativeEvent.isComposing.",
+        },
+    },
+    create(context) {
+        const guarded = (node) => {
+            for (let n = node.parent; n; n = n.parent)
+                if (/Function/.test(n.type) && context.sourceCode.getText(n).includes("isComposing")) return true;
+            return false;
+        };
+        return {
+            BinaryExpression(n) {
+                if (!isKey(n, "Enter") || isKey(n.parent.right, " ") || guarded(n)) return;
+                context.report({ node: n, messageId: "found" });
+            },
+        };
+    },
+};
+
 const exportedFunctions = (node) => {
     const d = node.declaration;
     if (d?.type === "FunctionDeclaration") return [d];
@@ -353,5 +380,6 @@ export default {
         "no-bare-toast": noBareToast,
         "no-raw-inputs": noRawInputs,
         "deterministic-geometry": deterministicGeometry,
+        "enter-composing": enterComposing,
     },
 };

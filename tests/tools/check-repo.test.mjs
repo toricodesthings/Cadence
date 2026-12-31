@@ -43,6 +43,20 @@ test("lists only shrink, but a new rule may arrive with its offenders", () => {
     assert.equal(ratchetProblems(base, { jscpd: 0.5, oxlint: base.oxlint }).length, 0);
 });
 
+test("only a plugin or type-aware mode the base lacks brings its own exemptions", () => {
+    const base = { plugins: ["typescript"], rules: { "tw/a": "error" } };
+    const run = (rule, from = base, options) =>
+        ratchetProblems(
+            { jscpd: 0, oxlint: from },
+            { jscpd: 0, oxlint: { ...from, options, overrides: [{ files: ["a.ts"], rules: { [rule]: "off" } }] } },
+        ).length;
+    assert.equal(run("new-plugin/x"), 0);
+    assert.equal(run("tw/b"), 1);
+    assert.equal(run("typescript/x"), 1);
+    assert.equal(run("typescript/x", base, { typeAware: true }), 0);
+    assert.equal(run("typescript/x", { ...base, options: { typeAware: true } }, { typeAware: true }), 1);
+});
+
 test("ignore lists and the packages config only shrink", () => {
     const yaml = 'engines:\n    lizard:\n        exclude_paths:\n            # why\n            - "a/**"\n';
     assert.deepEqual(codacyIgnores(yaml), ["engines.lizard.exclude_paths: a/**"]);

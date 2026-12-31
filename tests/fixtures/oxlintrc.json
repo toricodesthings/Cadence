@@ -15,6 +15,7 @@
         "cadence/icon-button-label": "error",
         "cadence/no-bare-toast": "error",
         "cadence/no-raw-inputs": "error",
-        "cadence/deterministic-geometry": "error"
+        "cadence/deterministic-geometry": "error",
+        "cadence/enter-composing": "error"
     }
 }

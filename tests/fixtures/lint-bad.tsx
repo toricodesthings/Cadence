@@ -12,7 +12,7 @@ export function Bad({ error }) {
             <button type="button">
                 <Trash2 />
             </button>
-            <input type="date" />
+            <input type="date" onKeyDown={(e) => e.key === "Enter" && save(e)} />
             {Math.sin(1)}
             {db}
             {inline}

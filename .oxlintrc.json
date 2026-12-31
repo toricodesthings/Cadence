@@ -1,46 +1,32 @@
 {
     "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "options": { "typeAware": true },
     "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y", "import"],
-    "jsPlugins": ["./tools/oxlint-cadence.mjs"],
-    "categories": {
-        "correctness": "warn"
+    "jsPlugins": [
+        "./tools/oxlint-cadence.mjs",
+        "@tanstack/eslint-plugin-query",
+        "oxlint-tailwindcss",
+        "eslint-plugin-react-you-might-not-need-an-effect"
+    ],
+    "settings": {
+        "tailwindcss": {
+            "entryPoint": [
+                { "files": "apps/landing/**", "use": "apps/landing/app/app.css" },
+                { "files": "apps/frontend/**", "use": "apps/frontend/app/app.css" },
+                { "files": "**", "use": "app/app.css" }
+            ]
+        }
     },
+    "categories": { "correctness": "warn" },
     "rules": {
-        "eslint/complexity": [
-            "error",
-            {
-                "max": 10
-            }
-        ],
-        "eslint/max-depth": [
-            "error",
-            {
-                "max": 3
-            }
-        ],
-        "eslint/max-params": [
-            "error",
-            {
-                "max": 7
-            }
-        ],
-        "import/no-cycle": [
-            "error",
-            {
-                "ignoreTypes": true
-            }
-        ],
+        "eslint/complexity": ["error", { "max": 10 }],
+        "eslint/max-depth": ["error", { "max": 3 }],
+        "eslint/max-params": ["error", { "max": 7 }],
+        "import/no-cycle": ["error", { "ignoreTypes": true }],
         "oxc/no-barrel-file": "error",
         "eslint/no-restricted-imports": [
             "error",
-            {
-                "patterns": [
-                    {
-                        "regex": "^(@radix-ui/|radix-ui$)",
-                        "message": "Use app/components/primitives."
-                    }
-                ]
-            }
+            { "patterns": [{ "regex": "^(@radix-ui/|radix-ui$)", "message": "Use app/components/primitives." }] }
         ],
         "cadence/no-doc-comment": "error",
         "cadence/shortcut-format": "error",
@@ -52,18 +38,13 @@
         "cadence/focus-visible": "error",
         "cadence/surface-tokens": "error",
         "cadence/no-z-index": "error",
-        "jsx-a11y/no-noninteractive-tabindex": [
-            "warn",
-            {
-                "roles": ["tabpanel", "separator"]
-            }
-        ],
+        "jsx-a11y/no-noninteractive-tabindex": ["warn", { "roles": ["tabpanel", "separator"] }],
         "react-hooks/rules-of-hooks": "warn",
         "react-hooks/exhaustive-deps": "warn",
         "react/refs": "off",
         "react/set-state-in-effect": "off",
         "react/immutability": "off",
-        "react/purity": "off",
+        "react/purity": "error",
         "react/preserve-manual-memoization": "off",
         "jsx-a11y/prefer-tag-over-role": "off",
         "jsx-a11y/no-autofocus": "off",
@@ -72,22 +53,45 @@
         "cadence/no-lantern": "error",
         "react/static-components": "error",
         "react/use-memo": "error",
-        "react/globals": "error"
+        "react/globals": "error",
+        "typescript/no-floating-promises": [
+            "error",
+            {
+                "allowForKnownSafeCalls": [
+                    { "from": "package", "package": "react-router", "name": ["navigate", "NavigateFunction"] },
+                    { "from": "package", "package": "@testing-library/react", "name": "act" },
+                    { "from": "package", "package": "react", "name": "act" }
+                ]
+            }
+        ],
+        "typescript/no-misused-promises": ["error", { "checksVoidReturn": false }],
+        "typescript/return-await": ["error", "error-handling-correctness-only"],
+        "typescript/no-unnecessary-type-assertion": "off",
+        "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
+        "@tanstack/query/stable-query-client": "error",
+        "@tanstack/query/no-rest-destructuring": "error",
+        "@tanstack/query/no-unstable-deps": "error",
+        "@tanstack/query/infinite-query-property-order": "error",
+        "@tanstack/query/mutation-property-order": "error",
+        "typescript/await-thenable": "off",
+        "typescript/unbound-method": "off",
+        "typescript/no-base-to-string": "off",
+        "typescript/restrict-template-expressions": "off",
+        "typescript/no-duplicate-type-constituents": "off",
+        "typescript/no-redundant-type-constituents": "off",
+        "typescript/no-misused-spread": "off",
+        "typescript/require-array-sort-compare": "error",
+        "typescript/no-meaningless-void-operator": "error",
+        "typescript/no-implied-eval": "error",
+        "cadence/enter-composing": "error",
+        "typescript/no-deprecated": "error"
     },
     "overrides": [
         {
             "files": ["apps/backend/src/**", "apps/frontend/app/**", "apps/landing/app/**"],
-            "rules": {
-                "eslint/no-console": "error",
-                "eslint/no-alert": "error"
-            }
+            "rules": { "eslint/no-console": "error", "eslint/no-alert": "error" }
         },
-        {
-            "files": ["apps/backend/src/**"],
-            "rules": {
-                "typescript/no-explicit-any": "warn"
-            }
-        },
+        { "files": ["apps/backend/src/**"], "rules": { "typescript/no-explicit-any": "warn" } },
         {
             "files": ["apps/backend/src/**", "apps/frontend/app/**", "apps/landing/app/**"],
             "rules": {
@@ -109,12 +113,7 @@
                 ]
             }
         },
-        {
-            "files": ["apps/frontend/app/lib/log.ts"],
-            "rules": {
-                "eslint/no-console": "off"
-            }
-        },
+        { "files": ["apps/frontend/app/lib/log.ts"], "rules": { "eslint/no-console": "off" } },
         {
             "files": ["apps/backend/src/**"],
             "rules": {
@@ -152,23 +151,14 @@
                             }
                         ],
                         "patterns": [
-                            {
-                                "regex": "^(@radix-ui/|radix-ui$)",
-                                "message": "Use app/components/primitives."
-                            },
-                            {
-                                "regex": "^@tauri-apps/",
-                                "message": "Platform code lives behind app/platform/."
-                            }
+                            { "regex": "^(@radix-ui/|radix-ui$)", "message": "Use app/components/primitives." },
+                            { "regex": "^@tauri-apps/", "message": "Platform code lives behind app/platform/." }
                         ]
                     }
                 ],
                 "eslint/no-restricted-globals": [
                     "error",
-                    {
-                        "name": "fetch",
-                        "message": "Use the RPC client (useApiClient); only transports call fetch."
-                    }
+                    { "name": "fetch", "message": "Use the RPC client (useApiClient); only transports call fetch." }
                 ]
             }
         },
@@ -177,39 +167,16 @@
             "rules": {
                 "eslint/no-restricted-globals": [
                     "error",
-                    {
-                        "name": "fetch",
-                        "message": "Use the RPC client (useApiClient); only transports call fetch."
-                    },
-                    {
-                        "name": "matchMedia",
-                        "message": "Use useShellMode()."
-                    },
-                    {
-                        "name": "innerWidth",
-                        "message": "Use useShellMode()."
-                    },
-                    {
-                        "name": "localStorage",
-                        "message": "UI reads storage through a hook or lib module."
-                    },
-                    {
-                        "name": "sessionStorage",
-                        "message": "UI reads storage through a hook or lib module."
-                    }
+                    { "name": "fetch", "message": "Use the RPC client (useApiClient); only transports call fetch." },
+                    { "name": "matchMedia", "message": "Use useShellMode()." },
+                    { "name": "innerWidth", "message": "Use useShellMode()." },
+                    { "name": "localStorage", "message": "UI reads storage through a hook or lib module." },
+                    { "name": "sessionStorage", "message": "UI reads storage through a hook or lib module." }
                 ],
                 "eslint/no-restricted-properties": [
                     "error",
-                    {
-                        "object": "window",
-                        "property": "matchMedia",
-                        "message": "Use useShellMode()."
-                    },
-                    {
-                        "object": "window",
-                        "property": "innerWidth",
-                        "message": "Use useShellMode()."
-                    },
+                    { "object": "window", "property": "matchMedia", "message": "Use useShellMode()." },
+                    { "object": "window", "property": "innerWidth", "message": "Use useShellMode()." },
                     {
                         "property": "toLocaleDateString",
                         "message": "Format dates with formatInZone (@cadence/domain/time)."
@@ -254,10 +221,7 @@
                             }
                         ],
                         "patterns": [
-                            {
-                                "regex": "^@tauri-apps/",
-                                "message": "Platform code lives behind app/platform/."
-                            }
+                            { "regex": "^@tauri-apps/", "message": "Platform code lives behind app/platform/." }
                         ]
                     }
                 ]
@@ -280,10 +244,7 @@
                             }
                         ],
                         "patterns": [
-                            {
-                                "regex": "^(@radix-ui/|radix-ui$)",
-                                "message": "Use app/components/primitives."
-                            }
+                            { "regex": "^(@radix-ui/|radix-ui$)", "message": "Use app/components/primitives." }
                         ]
                     }
                 ]
@@ -303,10 +264,7 @@
                             }
                         ],
                         "patterns": [
-                            {
-                                "regex": "^(@radix-ui/|radix-ui$)",
-                                "message": "Use app/components/primitives."
-                            }
+                            { "regex": "^(@radix-ui/|radix-ui$)", "message": "Use app/components/primitives." }
                         ]
                     }
                 ],
@@ -319,9 +277,7 @@
                 "apps/frontend/app/lib/auth/**",
                 "apps/frontend/app/lib/ai/chat-transport.ts"
             ],
-            "rules": {
-                "eslint/no-restricted-globals": "off"
-            }
+            "rules": { "eslint/no-restricted-globals": "off" }
         },
         {
             "files": ["apps/landing/app/**"],
@@ -345,31 +301,11 @@
         },
         {
             "files": ["apps/frontend/app/**", "apps/landing/app/**"],
-            "rules": {
-                "jsx-a11y/control-has-associated-label": "error",
-                "typescript/no-explicit-any": "error"
-            }
+            "rules": { "jsx-a11y/control-has-associated-label": "error", "typescript/no-explicit-any": "error" }
         },
         {
-            "files": [
-                "apps/frontend/app/lib/utils/user-zone.ts",
-                "apps/frontend/app/lib/themes/season.ts",
-                "apps/frontend/app/hooks/environment/use-holiday-overlay.ts"
-            ],
-            "rules": {
-                "eslint/no-restricted-properties": "off"
-            }
-        },
-        {
-            "files": [
-                "apps/frontend/app/components/assistant/ToolActivityChip.tsx",
-                "apps/frontend/app/components/calendar/CalendarDayCell.tsx",
-                "apps/frontend/app/components/holding/CaptureRow.tsx",
-                "apps/frontend/app/components/tasks/note/NoteOutline.tsx"
-            ],
-            "rules": {
-                "cadence/no-dom-title": "off"
-            }
+            "files": ["apps/frontend/app/lib/utils/user-zone.ts", "apps/frontend/app/lib/themes/season.ts"],
+            "rules": { "eslint/no-restricted-properties": "off" }
         },
         {
             "files": [
@@ -378,32 +314,18 @@
                 "apps/frontend/app/components/calendar/CurrentTimeIndicator.tsx",
                 "apps/frontend/app/components/calendar/TimedCalendarColumn.tsx",
                 "apps/frontend/app/components/layout/RailViewToggle.tsx",
-                "apps/frontend/app/components/location/LocationNotice.tsx",
-                "apps/frontend/app/components/sidebar/IconRail.tsx",
                 "apps/frontend/app/components/sidebar/Sidebar.tsx",
                 "apps/frontend/app/components/tasks/note/NotePhoneChrome.tsx"
             ],
-            "rules": {
-                "cadence/no-z-index": "off"
-            }
-        },
-        {
-            "files": ["apps/backend/src/domains/ai/agent.ts"],
-            "rules": {
-                "eslint/max-params": "off"
-            }
+            "rules": { "cadence/no-z-index": "off" }
         },
         {
             "files": ["apps/backend/src/db/schema.ts", "apps/frontend/app/components/primitives/index.ts"],
-            "rules": {
-                "oxc/no-barrel-file": "off"
-            }
+            "rules": { "oxc/no-barrel-file": "off" }
         },
         {
             "files": ["apps/backend/src/**", "apps/frontend/app/**"],
-            "rules": {
-                "typescript/no-explicit-any": "error"
-            }
+            "rules": { "typescript/no-explicit-any": "error" }
         },
         {
             "files": ["apps/backend/src/**"],
@@ -421,42 +343,28 @@
                 "cadence/no-bare-toast": "error"
             }
         },
-        {
-            "files": ["apps/frontend/app/platform/**"],
-            "rules": {
-                "cadence/platform-only": "off"
-            }
-        },
+        { "files": ["apps/frontend/app/platform/**"], "rules": { "cadence/platform-only": "off" } },
         {
             "files": [
                 "apps/frontend/app/components/primitives/**",
                 "apps/frontend/app/components/shared/DatePicker.tsx"
             ],
-            "rules": {
-                "cadence/no-raw-inputs": "off"
-            }
+            "rules": { "cadence/no-raw-inputs": "off" }
         },
         {
             "files": ["apps/backend/src/db/schema/columns.ts", "apps/backend/src/db/schema/core.ts"],
-            "rules": {
-                "cadence/no-inline-rls": "off"
-            }
+            "rules": { "cadence/no-inline-rls": "off" }
         },
         {
             "files": ["apps/landing/app/**/*Scene.tsx", "apps/landing/app/lib/**"],
-            "rules": {
-                "cadence/deterministic-geometry": "error"
-            }
+            "rules": { "cadence/deterministic-geometry": "error" }
         },
         {
             "files": ["apps/landing/app/**"],
             "rules": {
                 "eslint/no-restricted-globals": [
                     "error",
-                    {
-                        "name": "IntersectionObserver",
-                        "message": "Offscreen state comes from lib/viewport.ts."
-                    }
+                    { "name": "IntersectionObserver", "message": "Offscreen state comes from lib/viewport.ts." }
                 ]
             }
         },
@@ -476,10 +384,7 @@
                 ],
                 "eslint/no-restricted-globals": [
                     "error",
-                    {
-                        "name": "setTimeout",
-                        "message": "No real waits: vi.useFakeTimers."
-                    }
+                    { "name": "setTimeout", "message": "No real waits: vi.useFakeTimers." }
                 ]
             }
         },
@@ -490,56 +395,97 @@
                 "apps/frontend/app/hooks/ai/use-assistant-conversation.ts",
                 "apps/frontend/app/hooks/ai/use-chat-attachments.ts",
                 "apps/frontend/app/components/assistant/ChatErrorBubble.tsx",
-                "apps/frontend/app/components/settings/SignOutButton.tsx",
-                "apps/frontend/app/components/sidebar/IconRail.tsx",
                 "apps/frontend/app/components/settings/appearance/PhotoCropDialog.tsx",
                 "apps/frontend/app/lib/api/helpers.ts"
             ],
-            "rules": {
-                "cadence/no-err-message": "off"
-            }
+            "rules": { "cadence/no-err-message": "off" }
         },
         {
             "files": [
                 "apps/frontend/app/hooks/ui/use-desktop-command-preferences.ts",
                 "apps/frontend/app/routes/desktop.quick-capture.tsx"
             ],
-            "rules": {
-                "cadence/platform-only": "off"
-            }
+            "rules": { "cadence/platform-only": "off" }
         },
-        {
-            "files": [
-                "apps/backend/src/domains/settings/user-photos.ts",
-                "apps/frontend/app/lib/api/mutation-executor.ts",
-                "tests/fixtures/lint-bad.tsx"
-            ],
-            "rules": {
-                "cadence/no-and-export": "off"
-            }
-        },
+        { "files": ["tests/fixtures/lint-bad.tsx"], "rules": { "cadence/no-and-export": "off" } },
         {
             "files": [
                 "apps/backend/src/domains/ai/safety/stream-error.ts",
                 "apps/backend/src/platform/redis.ts",
-                "apps/frontend/app/components/holding/PlaceSheet.tsx",
-                "apps/frontend/app/components/shared/loading/MistPuffs.tsx",
                 "apps/frontend/app/hooks/habits/use-convert-repeat.ts",
                 "apps/frontend/app/hooks/inbox/use-inbox.ts",
                 "apps/frontend/app/lib/api/offline-wal.ts",
                 "apps/frontend/app/lib/api/raw-fetch.ts",
                 "apps/frontend/app/lib/constants/motion.ts",
                 "apps/frontend/app/lib/notes/recurring-note-scope.ts",
-                "apps/frontend/app/lib/themes/background-tokens.ts",
                 "apps/frontend/app/lib/utils/date-format.ts",
                 "apps/frontend/app/lib/utils/index.ts",
                 "apps/frontend/app/platform/desktop-update-state.ts",
                 "tests/fixtures/lint-bad.tsx",
                 "tools/check-repo.mjs"
             ],
+            "rules": { "cadence/no-pass-through-export": "off" }
+        },
+        {
+            "files": ["apps/frontend/app/**", "apps/landing/app/**"],
             "rules": {
-                "cadence/no-pass-through-export": "off"
+                "tailwindcss/no-unknown-classes": [
+                    "error",
+                    {
+                        "ignorePrefixes": ["ls-", "legal-"],
+                        "allowlist": [
+                            "dark",
+                            "icon-rail",
+                            "legal",
+                            "loading-screen",
+                            "loading-stage",
+                            "note-room",
+                            "rail-logo"
+                        ]
+                    }
+                ],
+                "tailwindcss/no-conflicting-classes": "error",
+                "tailwindcss/no-contradicting-variants": "error",
+                "tailwindcss/no-duplicate-classes": "error",
+                "tailwindcss/no-dynamic-classes": "error",
+                "react-you-might-not-need-an-effect/no-derived-state": "error",
+                "react-you-might-not-need-an-effect/no-initialize-state": "error",
+                "react-you-might-not-need-an-effect/no-reset-all-state-on-prop-change": "error"
             }
+        },
+        {
+            "files": ["apps/*/tests/**", "packages/tests/**"],
+            "plugins": ["vitest"],
+            "rules": {
+                "vitest/require-mock-type-parameters": "off",
+                "vitest/require-to-throw-message": "error",
+                "vitest/prefer-snapshot-hint": "error",
+                "vitest/no-conditional-expect": "error",
+                "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+                "vitest/valid-title": ["error", { "ignoreTypeOfTestName": true }],
+                "vitest/expect-expect": [
+                    "error",
+                    { "assertFunctionNames": ["expect", "expect*", "refused", "morphs"] }
+                ],
+                "vitest/no-focused-tests": "error",
+                "vitest/no-duplicate-hooks": "error",
+                "typescript/require-array-sort-compare": "off"
+            }
+        },
+        {
+            "files": ["apps/landing/app/components/SiteHeader.tsx"],
+            "rules": { "tailwindcss/no-conflicting-classes": "off" }
+        },
+        {
+            "files": ["apps/frontend/app/hooks/ai/use-assistant-conversation.ts"],
+            "rules": { "react-you-might-not-need-an-effect/no-derived-state": "off" }
+        },
+        {
+            "files": [
+                "apps/frontend/tests/lib/resume-route.test.ts",
+                "apps/frontend/tests/lib/auth/session-prefetch.test.ts"
+            ],
+            "rules": { "typescript/no-implied-eval": "off" }
         }
     ]
 }

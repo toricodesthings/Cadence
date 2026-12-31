@@ -125,10 +125,23 @@ function weakened(name, base, now) {
     return [...ignored, ...categories, ...dropped];
 }
 
-function oxlintProblems(name, base, now) {
-    const [before, known] = [offLists(base), ruleNames(base)];
+const pluginOf = (rule) => rule.slice(0, rule.lastIndexOf("/"));
+// A rule arrives when base never ran it: a new cadence rule, a new plugin, or type-aware mode switched on.
+function arrives(rule, base, typed) {
+    const known = [...ruleNames(base)];
+    if (known.includes(rule)) return false;
+    if (rule.startsWith("cadence/")) return true;
+    if (rule.startsWith("typescript/") && typed) return true;
+    return ![...(base.plugins ?? []), ...known.map(pluginOf)].includes(pluginOf(rule));
+}
+
+// oxlint takes typeAware only in the root config, so that one speaks for packages too.
+const turnsTyped = (base, now) => Boolean(now.oxlint.options?.typeAware && !base.oxlint.options?.typeAware);
+
+function oxlintProblems(name, base, now, typed) {
+    const before = offLists(base);
     const added = Object.entries(offLists(now))
-        .filter(([rule]) => !rule.startsWith("cadence/") || known.has(rule))
+        .filter(([rule]) => !arrives(rule, base, typed))
         .flatMap(([rule, files]) =>
             [...files]
                 .filter((file) => !before[rule]?.has(file))
@@ -160,8 +173,10 @@ export function ratchetProblems(base, now) {
             // developer-docs holds drafts that never ship, the one ignore that may arrive.
             if (!base.ignores[file].includes(pattern) && !pattern.endsWith("developer-docs/**"))
                 problems.push(`${file} newly ignores ${pattern}: fix the file`);
-    problems.push(...oxlintProblems(".oxlintrc.json", base.oxlint, now.oxlint));
-    if (now.packages) problems.push(...oxlintProblems("packages/oxlint.config.mts", base.packages, now.packages));
+    const typed = turnsTyped(base, now);
+    problems.push(...oxlintProblems(".oxlintrc.json", base.oxlint, now.oxlint, typed));
+    if (now.packages)
+        problems.push(...oxlintProblems("packages/oxlint.config.mts", base.packages, now.packages, typed));
     return problems;
 }
 

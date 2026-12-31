@@ -39,7 +39,7 @@ Personal planning, tasks, routines, calendar, notes, and assistant app (React, C
   - `pnpm dev`: web app (8788) and API (8787). `pnpm preview`: the same on a production build.
   - `pnpm dev:desktop`: Tauri window, desktop frontend (8790), web app (8788, for the sign-in hand-off) and API. `pnpm test:desktop`: builds the debug app and runs its WebView smoke suite; no `ready` needed.
 - Never start the pieces one by one or call an app's own `dev` script, because nothing then waits for the API. Ports are strict, so a leftover server fails the run: stop the old task by id, because `pkill` misses wrangler's `workerd` children. Give `curl` a `--max-time`; a wedged Worker hangs it.
-- Gates: `pnpm format`, `pnpm typecheck`, `pnpm lint`, `pnpm test`; `pre-commit` runs lint, typecheck and test on every commit. On duplication failure, extract to the nearest shared home (`@cadence/geometry` for app/landing scene math).
+- Gates: `pnpm format`, `pnpm typecheck`, `pnpm lint`, `pnpm test`; `pre-commit` runs the last three. Delete, never ignore, `knip` hits. On duplication failure, extract to the nearest shared home (`@cadence/geometry` for app/landing scene math).
 
 ## Working rules
 
