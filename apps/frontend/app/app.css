@@ -3199,6 +3199,12 @@ button.surface-control:not(:disabled):hover {
     background: var(--color-twilight-surface);
 }
 @media (pointer: coarse) {
+    /* Touch: tabs are capsules, track, lens and items alike. */
+    :root :is([data-segmented], [data-segmented] > *) {
+        border-radius: 9999px;
+        corner-shape: round;
+    }
+
     :root :is(.header-glass button:not(.glass-inset, .glass-none, .accent-fill), .glass-button) {
         border: 1px solid color-mix(in srgb, var(--color-twilight-text) 14%, transparent);
         border-radius: 9999px;

@@ -52,6 +52,7 @@ export function SegmentedControl<T extends string>({
         <div
             ref={trackRef}
             {...handlers}
+            data-segmented
             role="radiogroup"
             aria-label={ariaLabel}
             className={cn(
