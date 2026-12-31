@@ -91,6 +91,19 @@ describe("sheet drag from anywhere", () => {
         expect(onClose).toHaveBeenCalledOnce();
     });
 
+    it("closing by a pull drops the focused field, so the keyboard goes with it", async () => {
+        render(
+            <Sheet onClose={vi.fn()}>
+                <textarea aria-label="Thought" />
+                <p>Body text</p>
+            </Sheet>,
+        );
+        const field = await screen.findByLabelText("Thought");
+        field.focus();
+        drag(screen.getByText("Body text"), DOWN);
+        expect(document.activeElement).not.toBe(field);
+    });
+
     it("the same pull inside a scrolled list scrolls instead", async () => {
         const onClose = vi.fn();
         render(

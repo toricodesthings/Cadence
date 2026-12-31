@@ -124,8 +124,12 @@ export function useSheetGesture({
                 const velocity = velocityOf(first, last);
                 const { onDismiss, onExpand } = latest.current;
                 // A grab that never moved only paused the settle, so it resumes.
-                if (first && shouldDismiss(y.get(), velocity, height.current)) onDismiss(velocity);
-                else {
+                if (first && shouldDismiss(y.get(), velocity, height.current)) {
+                    // iOS keeps the keyboard up for a field that leaves with the sheet.
+                    const focused = document.activeElement;
+                    if (focused instanceof HTMLElement && element.contains(focused)) focused.blur();
+                    onDismiss(velocity);
+                } else {
                     settle();
                     if (onExpand && shouldExpand(last?.y ?? 0, velocity)) onExpand();
                 }
