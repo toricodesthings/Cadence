@@ -20,11 +20,54 @@ describe("assistant message presentation", () => {
             write,
             { type: "tool-get_tasks", toolCallId: "r3", state: "output-error", input: {}, errorText: "Failed" },
         ]);
-        expect(segments.map((segment) => segment.kind)).toEqual(["reads", "text", "card", "reads"]);
-        expect(segments[0]).toMatchObject({ calls: [{ pending: false }, { pending: true }], pending: true });
+        expect(segments.map((segment) => segment.kind)).toEqual(["activity", "text", "card", "activity"]);
+        expect(segments[0]).toMatchObject({
+            items: [{ call: { pending: false } }, { call: { pending: true } }],
+            pending: true,
+        });
         expect(segments[1]).toEqual({ kind: "text", text: "First\n\nSecond" });
         expect(segments[2]).toEqual({ kind: "card", part: write });
-        expect(segments[3]).toMatchObject({ calls: [{ failed: true }], pending: false });
+        expect(segments[3]).toMatchObject({ items: [{ call: { failed: true } }], pending: false });
+    });
+
+    it("folds settled writes and the reads between them into one activity line", () => {
+        const deleted = (id: string) => ({
+            type: "tool-delete_tasks" as const,
+            toolCallId: id,
+            state: "output-available" as const,
+            input: {},
+            output: { ok: true },
+        });
+        const segments = buildSegments([
+            deleted("d1"),
+            { type: "tool-get_tasks", toolCallId: "r1", state: "output-available", input: {}, output: {} },
+            deleted("d2"),
+            { type: "tool-delete_tasks", toolCallId: "d3", state: "input-available", input: {} },
+            { type: "text", text: "Cleared." },
+        ] as UIMessage["parts"]);
+        expect(segments.map((s) => s.kind)).toEqual(["activity", "text"]);
+        expect(segments[0]).toMatchObject({ pending: true });
+        if (segments[0]?.kind !== "activity") throw new Error("expected activity");
+        expect(segments[0].items.map((item) => item.kind)).toEqual(["write", "read", "write", "write"]);
+    });
+
+    it("asks each question once, in one group, and skips questions the server refused", () => {
+        const ask = (id: string, question: string, state = "output-available") => ({
+            type: "tool-ask_user",
+            toolCallId: id,
+            state,
+            input: { question, options: [{ label: "A" }, { label: "B" }] },
+        });
+        const segments = buildSegments([
+            { type: "text", text: "Quick check." },
+            ask("a0", "A very long question the server refused", "output-error"),
+            ask("a1", "Which list?"),
+            ask("a2", "which  list?"),
+            ask("a3", "When?"),
+        ] as UIMessage["parts"]);
+        expect(segments.map((s) => s.kind)).toEqual(["text", "ask"]);
+        if (segments[1]?.kind !== "ask") throw new Error("expected ask");
+        expect(segments[1].parts.map((part) => part.toolCallId)).toEqual(["a2", "a3"]);
     });
 
     it("shows a proposed plan (fit_day, find_time) as its card once answered, and as a read chip while it runs", () => {
@@ -40,7 +83,7 @@ describe("assistant message presentation", () => {
             state: "output-available" as const,
             output: { ok: true, day: "2026-10-20", placed: [], didntFit: [], notSized: [], gaps: true },
         };
-        expect(buildSegments([running] as UIMessage["parts"]).map((s) => s.kind)).toEqual(["reads"]);
+        expect(buildSegments([running] as UIMessage["parts"]).map((s) => s.kind)).toEqual(["activity"]);
         expect(buildSegments([answered] as UIMessage["parts"])).toEqual([{ kind: "card", part: answered }]);
     });
 

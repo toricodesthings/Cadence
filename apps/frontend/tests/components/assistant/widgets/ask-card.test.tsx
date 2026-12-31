@@ -2,18 +2,16 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AskCard } from "../../../../app/components/assistant/widgets/AskCard";
 
-const part = {
-    state: "output-available",
-    input: {
-        question: "Which one?",
-        options: [{ label: "COMP2000", description: "Due today" }, { label: "COMP3005" }],
-    },
+const which = {
+    question: "Which one?",
+    options: [{ label: "COMP2000", description: "Due today" }, { label: "COMP3005" }],
 };
+const when = { question: "When?", options: [{ label: "Today" }, { label: "Tomorrow" }] };
 
 describe("AskCard", () => {
     it("answers with a tapped option or typed words, and rests as the question once the thread moved on", () => {
         const reply = vi.fn();
-        const { rerender } = render(<AskCard ctx={{ part, toolName: "ask_user", reply }} />);
+        const { rerender } = render(<AskCard questions={[which]} reply={reply} />);
         fireEvent.click(screen.getByRole("button", { name: /COMP2000/ }));
         expect(reply).toHaveBeenLastCalledWith("COMP2000");
 
@@ -21,8 +19,22 @@ describe("AskCard", () => {
         fireEvent.keyDown(screen.getByLabelText("Your own answer"), { key: "Enter" });
         expect(reply).toHaveBeenLastCalledWith("both of them");
 
-        rerender(<AskCard ctx={{ part, toolName: "ask_user" }} />);
+        rerender(<AskCard questions={[which]} />);
         expect(screen.getByText("Which one?")).toBeTruthy();
         expect(screen.queryByRole("button", { name: /COMP2000/ })).toBeNull();
+    });
+
+    it("steps through several questions and sends every answer in one reply", () => {
+        const reply = vi.fn();
+        render(<AskCard questions={[which, when]} reply={reply} />);
+        expect(screen.getByRole("tab", { name: "Question 1 of 2" }).getAttribute("aria-selected")).toBe("true");
+
+        fireEvent.click(screen.getByRole("button", { name: /COMP3005/ }));
+        expect(reply).not.toHaveBeenCalled();
+        expect(screen.getByText("When?")).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: "Tomorrow" }));
+        expect(reply).toHaveBeenCalledOnce();
+        expect(reply).toHaveBeenCalledWith("Which one? — COMP3005\nWhen? — Tomorrow");
     });
 });

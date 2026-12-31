@@ -39,7 +39,6 @@ import {
 } from "./widgets/OrganizeCards";
 import { outcomeOf, type ToolPartOf, type ToolRenderContext } from "./widgets/ApprovalCard";
 import { SettingsCard } from "./widgets/SettingsCard";
-import { AskCard } from "./widgets/AskCard";
 import { RememberReceipt } from "./widgets/RememberReceipt";
 import { FindTimeCard, FitDayCard } from "./widgets/PlanCards";
 import { Sparkles } from "lucide-react";
@@ -116,7 +115,7 @@ const TOOL_REGISTRY: { [N in ToolName]: { label: string; render?: (ctx: ToolRend
 
     capture_to_inbox: { label: "Saved to your inbox" },
 
-    ask_user: { label: "Asked you", render: card(AskCard) },
+    ask_user: { label: "Asked you" },
 };
 
 const RETIRED_CAPTURE_WRITES = new Set(["structure_inbox_item", "structure_captures"]);
@@ -233,10 +232,28 @@ export function isReadToolPart(part: { type?: string }): boolean {
     return !!name && isToolName(name) && TOOL_CATALOG[name].kind === "read";
 }
 
+export type ActivityItem = { kind: "read"; call: ToolCall } | { kind: "write"; part: AssistantToolPart };
+
 export type MessageSegment =
     | { kind: "text"; text: string }
-    | { kind: "reads"; calls: ToolCall[]; pending: boolean }
-    | { kind: "card"; part: AssistantToolPart };
+    | { kind: "activity"; items: ActivityItem[]; pending: boolean }
+    | { kind: "card"; part: AssistantToolPart }
+    | { kind: "ask"; parts: AssistantToolPart[] };
+
+// Cards with their own settled view (Undo, setting rows, estimate pills) stay out of the fold.
+const OWN_SETTLED_VIEW = new Set<string>(["update_settings", "remember"]);
+
+function hasEffortGuess(part: AssistantToolPart): boolean {
+    const created = (part.output as { created?: { effortGuess?: unknown }[] } | undefined)?.created;
+    return !!created?.some((c) => c.effortGuess);
+}
+
+function foldable(part: AssistantToolPart, name: string | undefined, stale: boolean): "settled" | "running" | null {
+    if (!name || !isToolName(name) || TOOL_CATALOG[name].kind !== "write" || OWN_SETTLED_VIEW.has(name)) return null;
+    if (hasEffortGuess(part)) return null;
+    if (outcomeOf(part, stale)) return "settled";
+    return isInFlight(part) && !part.approval ? "running" : null;
+}
 
 function appendText(segments: MessageSegment[], text: string): void {
     const last = segments.at(-1);
@@ -249,31 +266,68 @@ function isCardPart(part: AssistantToolPart, name: string | undefined): boolean 
     return !!(name && getToolDescriptor(name)?.render && part.state === "output-available");
 }
 
-function appendTool(segments: MessageSegment[], part: AssistantToolPart): void {
+function pushActivity(segments: MessageSegment[], item: ActivityItem, pending: boolean): void {
+    const last = segments.at(-1);
+    if (last?.kind === "activity") {
+        last.items.push(item);
+        last.pending ||= pending;
+    } else {
+        segments.push({ kind: "activity", items: [item], pending });
+    }
+}
+
+const hasWrite = (segment: MessageSegment | undefined) =>
+    segment?.kind === "activity" && segment.items.some((item) => item.kind === "write");
+
+function appendTool(segments: MessageSegment[], part: AssistantToolPart, stale: boolean): void {
     const name = safeToolName(part);
+    const fold = foldable(part, name, stale);
+    // A running write joins a fold already making changes; a first one shows its card while it streams.
+    if (fold === "settled" || (fold === "running" && hasWrite(segments.at(-1)))) {
+        pushActivity(segments, { kind: "write", part }, fold === "running");
+        return;
+    }
     if (isCardPart(part, name)) {
         segments.push({ kind: "card", part });
         return;
     }
     const label = (name && getToolDescriptor(name)?.label) || "Looked something up";
     const pending = isInFlight(part);
-    const call: ToolCall = { label, tool: name, input: part.input, pending, failed: isFailed(part) };
-    const last = segments.at(-1);
-    if (last?.kind === "reads") {
-        last.calls.push(call);
-        last.pending ||= pending;
-    } else {
-        segments.push({ kind: "reads", calls: [call], pending });
-    }
+    pushActivity(
+        segments,
+        { kind: "read", call: { label, tool: name, input: part.input, pending, failed: isFailed(part) } },
+        pending,
+    );
 }
 
-export function buildSegments(parts: UIMessage["parts"]): MessageSegment[] {
+type AskInput = { question?: string };
+const askKey = (part: AssistantToolPart) =>
+    ((part.input as AskInput | undefined)?.question ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+// A call the server refused never asked anything, and the same question twice is asked once.
+function askParts(parts: UIMessage["parts"]): AssistantToolPart[] {
+    const asks = parts.filter(
+        (part): part is AssistantToolPart =>
+            isAssistantToolPart(part) &&
+            safeToolName(part) === "ask_user" &&
+            part.state !== "output-error" &&
+            !!askKey(part),
+    );
+    return asks.filter((part, i) => !asks.slice(i + 1).some((later) => askKey(later) === askKey(part)));
+}
+
+export function buildSegments(parts: UIMessage["parts"], stale = false): MessageSegment[] {
     const segments: MessageSegment[] = [];
+    const asks = askParts(parts);
+    let askPlaced = false;
     for (const part of parts) {
         if (part.type === "text") {
             if (part.text) appendText(segments, part.text);
+        } else if (isAssistantToolPart(part) && safeToolName(part) === "ask_user") {
+            if (!askPlaced && asks.length > 0) segments.push({ kind: "ask", parts: asks });
+            askPlaced = true;
         } else if (isAssistantToolPart(part)) {
-            appendTool(segments, part);
+            appendTool(segments, part, stale);
         }
     }
     return segments;

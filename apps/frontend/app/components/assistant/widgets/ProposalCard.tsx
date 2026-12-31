@@ -41,11 +41,11 @@ function SkeletonCard() {
 
 function ResolvedFooter({ committed, text }: { committed: boolean; text: string }) {
     return (
-        <div className="mt-2 flex w-full items-center gap-1.5 rounded-xl border border-twilight-border bg-twilight-surface p-3 text-xs italic text-twilight-text-muted">
+        <div className="flex w-full items-start gap-2 py-1 text-[13px] leading-snug text-twilight-text-soft">
             {committed ? (
-                <Check size={12} className="shrink-0 text-feedback-success" />
+                <Check size={14} className="mt-0.5 shrink-0 text-feedback-success" aria-hidden="true" />
             ) : (
-                <X size={12} className="shrink-0 text-twilight-text-muted" />
+                <X size={14} className="mt-0.5 shrink-0 text-twilight-text-muted" aria-hidden="true" />
             )}
             <span>{text}</span>
         </div>

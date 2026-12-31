@@ -7,7 +7,8 @@ import { AssistantMessagesSkeleton } from "../shared/DetailPanelSkeleton";
 import { ChatMessage, ChatAvatar, AssistantText } from "./MessageBubble";
 import { ReadReceipt } from "./ReadReceipt";
 import { ChatErrorBubble } from "./ChatErrorBubble";
-import { ToolActivityChip } from "./ToolActivityChip";
+import { ActivityGroup } from "./ActivityGroup";
+import { AskCard, type AskQuestion } from "./widgets/AskCard";
 import { ToolPart, buildSegments } from "./tool-registry";
 import { fileRefsOf, messageStatus, describeThread } from "../../lib/ai/messages";
 import { EASE_OUT_EXPO } from "../../lib/constants/motion";
@@ -104,7 +105,11 @@ function MessageSegment({
     answerApproval: AssistantConversation["answerApproval"] | undefined;
 }) {
     if (seg.kind === "text") return <AssistantText text={seg.text} />;
-    if (seg.kind === "reads") return <ToolActivityChip calls={seg.calls} pending={seg.pending} />;
+    if (seg.kind === "activity") return <ActivityGroup items={seg.items} pending={seg.pending} stale={stale} />;
+    if (seg.kind === "ask") {
+        const questions = seg.parts.map((part) => (part.input ?? {}) as AskQuestion);
+        return <AskCard questions={questions} reply={reply} />;
+    }
     const approvalId = seg.part.approval?.id;
     return (
         <div className="w-full">
@@ -238,7 +243,7 @@ const ThreadMessage = memo(
         const { handleRetry, handleEdit, regenerateLocal, answerApproval, replyToQuestion } = actions;
         const { grouped, isLastAssistant, isLatestUser, latest, failed, live, answerable, canEdit } = position;
         const isUser = message.role === "user";
-        const segments = buildSegments(message.parts ?? []);
+        const segments = buildSegments(message.parts ?? [], !isLastAssistant);
         if (!isUser && segments.length === 0) return null;
         const text = segments.flatMap((seg) => (seg.kind === "text" ? [seg.text] : [])).join("\n\n");
         const meta = failed ? (

@@ -1,80 +1,157 @@
 import { useId, useState } from "react";
-import { ArrowUp, MessageCircleQuestion } from "lucide-react";
-import type { ToolRenderContext } from "./ApprovalCard";
+import { ArrowUp, Check, MessageCircleQuestion } from "lucide-react";
+import type { ToolIO } from "@cadence/backend";
 
-export function AskCard({ ctx }: { ctx: ToolRenderContext<"ask_user"> }) {
-    const input = ctx.part?.input ?? {};
-    const options = (input.options ?? []).filter((option) => option?.label);
+export type AskQuestion = Partial<ToolIO["ask_user"]["input"]>;
+
+// Several questions go back as one message, each answer on the line of its question.
+export function joinAnswers(questions: AskQuestion[], answers: string[]): string {
+    if (questions.length === 1) return answers[0] ?? "";
+    return questions.map((q, i) => `${q.question} — ${answers[i]}`).join("\n");
+}
+
+function OwnAnswer({ onSend, last }: { onSend: (text: string) => void; last: boolean }) {
     const [text, setText] = useState("");
     const boxId = useId();
-    const reply = ctx.reply;
-    const send = (answer: string) => {
-        if (answer.trim()) reply?.(answer.trim());
+    const send = () => {
+        if (!text.trim()) return;
+        onSend(text.trim());
+        setText("");
     };
+    return (
+        <form
+            className="mt-2 flex items-end gap-1.5"
+            onSubmit={(event) => {
+                event.preventDefault();
+                send();
+            }}
+        >
+            <label htmlFor={boxId} className="sr-only">
+                Your own answer
+            </label>
+            <textarea
+                id={boxId}
+                rows={1}
+                value={text}
+                placeholder="Or type your own answer"
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                        send();
+                    }
+                }}
+                className="min-h-11 flex-1 resize-none rounded-xl border border-twilight-border bg-twilight-surface px-3 py-2.5 text-[15px] text-twilight-text placeholder:text-twilight-text-muted pointer-coarse:text-base"
+            />
+            <button
+                type="submit"
+                aria-label={last ? "Send answer" : "Next question"}
+                disabled={!text.trim()}
+                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl accent-fill press disabled:cursor-default disabled:opacity-40"
+            >
+                <ArrowUp size={18} aria-hidden="true" />
+            </button>
+        </form>
+    );
+}
+
+function Steps({
+    count,
+    step,
+    answers,
+    onPick,
+}: {
+    count: number;
+    step: number;
+    answers: string[];
+    onPick: (i: number) => void;
+}) {
+    return (
+        <div className="mb-2 flex items-center gap-1.5" role="tablist" aria-label="Questions">
+            {Array.from({ length: count }, (_, i) => (
+                <button
+                    key={i}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === step}
+                    aria-label={`Question ${i + 1} of ${count}${answers[i] ? ", answered" : ""}`}
+                    disabled={i > step && !answers[i - 1]}
+                    onClick={() => onPick(i)}
+                    className={`hit-area flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full px-2 text-[12px] tabular-nums transition-colors disabled:cursor-default disabled:opacity-40 ${
+                        i === step
+                            ? "bg-accent-primary/15 text-accent-primary"
+                            : "text-twilight-text-muted hover:text-twilight-text"
+                    }`}
+                >
+                    {answers[i] && i !== step ? <Check size={12} aria-hidden="true" /> : i + 1}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+export function AskCard({ questions, reply }: { questions: AskQuestion[]; reply?: (text: string) => void }) {
+    const [step, setStep] = useState(0);
+    const [answers, setAnswers] = useState<string[]>([]);
+    const current = questions[Math.min(step, questions.length - 1)] ?? {};
+    const options = (current.options ?? []).filter((option) => option?.label);
+    const last = step >= questions.length - 1;
+    const answer = (text: string) => {
+        const next = [...answers];
+        next[step] = text;
+        setAnswers(next);
+        if (last) reply?.(joinAnswers(questions, next));
+        else setStep(step + 1);
+    };
+
+    if (!reply) {
+        return (
+            <div className="mt-1 w-full space-y-1.5 rounded-2xl border border-twilight-border bg-twilight-deep/40 px-3.5 py-3">
+                {questions.map((q, i) => (
+                    <p key={i} className="flex items-start gap-2 text-[15px] text-twilight-text-soft">
+                        <MessageCircleQuestion
+                            size={16}
+                            className="mt-0.5 shrink-0 text-twilight-text-muted"
+                            aria-hidden="true"
+                        />
+                        {q.question}
+                    </p>
+                ))}
+            </div>
+        );
+    }
 
     return (
         <div
             role="group"
-            aria-label={input.question ?? "Question"}
-            className="mt-2 w-full rounded-2xl border border-twilight-border bg-twilight-deep/50 p-3"
+            aria-label={current.question ?? "Question"}
+            className="mt-1 w-full rounded-2xl border border-twilight-border bg-twilight-deep/50 p-3.5"
         >
-            <p className="mb-2.5 flex items-center gap-1.5 font-display text-[11px] font-semibold uppercase tracking-wider text-twilight-text-muted">
-                <MessageCircleQuestion size={12} aria-hidden="true" />
-                Question
-            </p>
-            <p className="text-sm text-twilight-text">{input.question}</p>
-            {reply ? (
-                <>
-                    <div className="mt-2.5 flex flex-col gap-1.5">
-                        {options.map((option, index) => (
-                            <button
-                                key={index}
-                                type="button"
-                                onClick={() => send(option.label)}
-                                className="flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-xl border border-twilight-border bg-twilight-surface px-3 py-2 text-left transition-colors hover:bg-twilight-surface-hover"
-                            >
-                                <span className="text-sm text-twilight-text">{option.label}</span>
-                                {option.description ? (
-                                    <span className="text-xs text-twilight-text-muted">{option.description}</span>
-                                ) : null}
-                            </button>
-                        ))}
-                    </div>
-                    <form
-                        className="mt-2 flex items-end gap-1.5"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            send(text);
-                        }}
-                    >
-                        <label htmlFor={boxId} className="sr-only">
-                            Your own answer
-                        </label>
-                        <textarea
-                            id={boxId}
-                            rows={1}
-                            value={text}
-                            placeholder="Or type your own answer"
-                            onChange={(event) => setText(event.target.value)}
-                            onKeyDown={(event) => {
-                                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                                    event.preventDefault();
-                                    send(text);
-                                }
-                            }}
-                            className="min-h-11 flex-1 resize-none rounded-xl border border-twilight-border bg-twilight-surface px-3 py-2.5 text-sm text-twilight-text placeholder:text-twilight-text-muted"
-                        />
-                        <button
-                            type="submit"
-                            aria-label="Send answer"
-                            disabled={!text.trim()}
-                            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl accent-fill press disabled:cursor-default disabled:opacity-40"
-                        >
-                            <ArrowUp size={16} aria-hidden="true" />
-                        </button>
-                    </form>
-                </>
+            {questions.length > 1 ? (
+                <Steps count={questions.length} step={step} answers={answers} onPick={setStep} />
             ) : null}
+            <p className="text-[15px] leading-snug font-medium text-twilight-text">{current.question}</p>
+            <div className="mt-3 flex flex-col gap-1.5">
+                {options.map((option, index) => (
+                    <button
+                        key={`${step}-${index}`}
+                        type="button"
+                        onClick={() => answer(option.label)}
+                        aria-pressed={answers[step] === option.label}
+                        className={`flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors press ${
+                            answers[step] === option.label
+                                ? "border-accent-primary/40 bg-accent-primary/12"
+                                : "border-twilight-border bg-twilight-surface hover:bg-twilight-surface-hover"
+                        }`}
+                    >
+                        <span className="text-[15px] text-twilight-text">{option.label}</span>
+                        {option.description ? (
+                            <span className="text-[13px] text-twilight-text-muted">{option.description}</span>
+                        ) : null}
+                    </button>
+                ))}
+            </div>
+            <OwnAnswer key={step} onSend={answer} last={last} />
         </div>
     );
 }
