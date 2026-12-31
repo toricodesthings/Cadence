@@ -208,7 +208,7 @@ export async function fetchDesktopUserinfo(
             signal: AbortSignal.timeout(DESKTOP_AUX_TIMEOUT_MS),
         });
         if (!res.ok) return null;
-        const data = (await res.json()) as Record<string, unknown>;
+        const data = await res.json<Record<string, unknown>>();
         return {
             sub: typeof data.sub === "string" ? data.sub : undefined,
             email: typeof data.email === "string" ? data.email : null,

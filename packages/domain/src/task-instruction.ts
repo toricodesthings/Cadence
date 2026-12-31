@@ -147,5 +147,5 @@ export function undoPatch(
         if (key === "addTagIds") continue;
         if (now[key] === (patch[key] ?? null)) restore[key] = before[key] ?? null;
     }
-    return restore as InstructionPatch;
+    return restore;
 }

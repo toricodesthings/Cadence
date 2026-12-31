@@ -87,7 +87,7 @@ describe("api/client", () => {
         const token = jwt({ sub: "user", exp: liveExpiry });
         expect(seedAuthJwtCache(token, "user")).toBe(true);
         const response = await authenticatedFetch("/api/tasks", { authenticated: true });
-        expect(((await response.json()) as EchoedRequest).headers.authorization).toBe(`Bearer ${token}`);
+        expect((await response.json<EchoedRequest>()).headers.authorization).toBe(`Bearer ${token}`);
         expect(tokenFetchMock).not.toHaveBeenCalled();
     });
     it("retains a session seed when an earlier token request finishes", async () => {
@@ -98,7 +98,7 @@ describe("api/client", () => {
         const token = jwt({ sub: "user", exp: liveExpiry });
         seedAuthJwtCache(token, "user");
         pending.resolve(Response.json({ token: jwt({ sub: "stale", exp: liveExpiry }) }));
-        expect(((await (await request).json()) as EchoedRequest).headers.authorization).toBe(`Bearer ${token}`);
+        expect((await (await request).json<EchoedRequest>()).headers.authorization).toBe(`Bearer ${token}`);
     });
     it("composes a GET deadline with caller cancellation", async () => {
         const { authenticatedFetch, seedAuthJwtCache } = await import("../../../app/lib/api/client");
@@ -154,7 +154,7 @@ describe("api/client", () => {
 
         const { authenticatedFetch } = await import("../../../app/lib/api/client");
         const response = await authenticatedFetch("/api/tasks", { authenticated: true });
-        const body = (await response.json()) as EchoedRequest;
+        const body = await response.json<EchoedRequest>();
 
         expect(body.headers.authorization).toBe(`Bearer ${jwt({ sub: "user", exp: liveExpiry })}`);
         expect(body.cache).toBe("no-store");
@@ -172,7 +172,7 @@ describe("api/client", () => {
             method: "POST",
             body: JSON.stringify({ title: "Create" }),
         });
-        const body = (await response.json()) as EchoedRequest;
+        const body = await response.json<EchoedRequest>();
 
         expect(body.headers.authorization).toBe(`Bearer ${jwt({ sub: "user", exp: liveExpiry })}`);
         expect(body.cache).toBeNull();
@@ -368,7 +368,7 @@ describe("api/client", () => {
         const token = jwt({ sub: "user", exp: liveExpiry });
         seedAuthJwtCache(token, "user");
         releaseSessionHold();
-        const body = (await (await request).json()) as EchoedRequest;
+        const body = await (await request).json<EchoedRequest>();
         expect(body.headers.authorization).toBe(`Bearer ${token}`);
         expect(tokenFetchMock).not.toHaveBeenCalled();
         expect(isSessionHeld()).toBe(false);

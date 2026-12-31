@@ -181,7 +181,7 @@ async function reconcileQueuedNote(op: Extract<MutationOp, { type: "upsert_note"
     const noteUrl = api.tasks[":taskId"].note.$url({ param: { taskId: op.taskId } }).href;
     const res = await authenticatedFetch(noteUrl, { authenticated: true });
     if (!res.ok) throw await parseApiError(res);
-    const current = ((await res.json()) as { data: { body: string; version: number } | null }).data;
+    const current = (await res.json<{ data: { body: string; version: number } | null }>()).data;
     const { reconcileNote } = await import("../notes/note-merge");
     const outcome = reconcileNote(op.payload.baseBody, op.payload.body, current?.body ?? "");
     if (outcome.kind === "same") return "done";

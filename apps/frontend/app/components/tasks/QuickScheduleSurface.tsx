@@ -71,11 +71,12 @@ function draftOf({
     endDate: LocalDate | null;
     moment: boolean;
 }) {
+    const mode: PickerMode = endDate ? "duration" : "deadline";
     return {
         day: initialDay(dueDate, scheduledStart),
         showTime: moment || Boolean(scheduledStart),
         endTime: scheduledStart && scheduledEnd ? toTimeValue(scheduledEnd) : null,
-        mode: (endDate ? "duration" : "deadline") as PickerMode,
+        mode,
     };
 }
 

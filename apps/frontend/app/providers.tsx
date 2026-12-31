@@ -180,7 +180,7 @@ function AccountProviders({ children }: { children: ReactNode }) {
             if (shown || document.visibilityState !== "visible") return;
             try {
                 const response = await rawFetch("/version.json", { cache: "no-store" });
-                const { buildId } = (await response.json()) as { buildId?: string };
+                const { buildId } = await response.json<{ buildId?: string }>();
                 if (!buildId || buildId === CADENCE_BUILD_ID) return;
             } catch {
                 return;

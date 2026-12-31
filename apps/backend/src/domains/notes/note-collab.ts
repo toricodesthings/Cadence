@@ -126,7 +126,9 @@ export class NoteCollab extends YServer {
             const ownerId = this.ownerId;
             const taskId = this.taskId;
             this.pendingMarkdown = null;
-            const db = getDbClient(this.env as unknown as Env);
+            // The web app compiles this file against its own Cloudflare.Env.
+            const env: unknown = this.env;
+            const db = getDbClient(env as Env);
             try {
                 await withRls(db, actorId, (tx) => writeNote(tx, ownerId, taskId, markdown));
             } catch (err) {

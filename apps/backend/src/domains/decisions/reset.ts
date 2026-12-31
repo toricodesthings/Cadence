@@ -162,8 +162,8 @@ export async function resetSuggestions(
     });
     return Object.fromEntries(
         loaded.rows.flatMap((row, i) => {
-            const id = answers[`r${i + 1}`]?.id;
-            return id ? [[row.id, id as ResetDisposition]] : [];
+            const id = answers[`r${i + 1}`]?.id as ResetDisposition | undefined;
+            return id ? [[row.id, id]] : [];
         }),
     );
 }

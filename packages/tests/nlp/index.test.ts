@@ -320,7 +320,7 @@ describe("Parser test matrix", () => {
             const result = parse({ input: "waiting on John to review the PR", sourceSurface: "inbox", clock: CLOCK });
             const w = result.entities.find((e) => e.type === "waiting_on");
             expect(w).toBeDefined();
-            expect((w!.normalizedValue as { person: string }).person).toBe("John to review the PR");
+            expect(w!.normalizedValue.person).toBe("John to review the PR");
             expect(w!.confidence).toBe("high");
         });
 
@@ -328,14 +328,14 @@ describe("Parser test matrix", () => {
             const result = parse({ input: "waiting for Sarah", sourceSurface: "quick_add", clock: CLOCK });
             const w = result.entities.find((e) => e.type === "waiting_on");
             expect(w).toBeDefined();
-            expect((w!.normalizedValue as { person: string }).person).toBe("Sarah");
+            expect(w!.normalizedValue.person).toBe("Sarah");
         });
 
         it("parses waiting-on with date boundary", () => {
             const result = parse({ input: "waiting on Mike by tomorrow", sourceSurface: "inbox", clock: CLOCK });
             const w = result.entities.find((e) => e.type === "waiting_on");
             expect(w).toBeDefined();
-            expect((w!.normalizedValue as { person: string }).person).toBe("Mike");
+            expect(w!.normalizedValue.person).toBe("Mike");
         });
     });
 

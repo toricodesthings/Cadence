@@ -20,16 +20,25 @@ const chat = vi.hoisted(() => ({
     stop: vi.fn(),
     resumeStream: vi.fn(),
 }));
-const mocks = vi.hoisted(() => ({
-    history: { data: undefined as unknown, error: null as unknown, isFetching: false, isLoading: false },
-    settings: undefined as unknown,
-    readHistory: vi.fn(),
-    makeTransport: vi.fn(),
-    broadcast: vi.fn(),
-    remote: vi.fn(),
-    refresh: vi.fn(),
-    stopServer: vi.fn(),
-}));
+const mocks = vi.hoisted(() => {
+    const history: { data: unknown; error: unknown; isFetching: boolean; isLoading: boolean } = {
+        data: undefined,
+        error: null,
+        isFetching: false,
+        isLoading: false,
+    };
+    const settings: unknown = undefined;
+    return {
+        history,
+        settings,
+        readHistory: vi.fn(),
+        makeTransport: vi.fn(),
+        broadcast: vi.fn(),
+        remote: vi.fn(),
+        refresh: vi.fn(),
+        stopServer: vi.fn(),
+    };
+});
 vi.mock("@ai-sdk/react", () => ({
     useChat: () => chat,
     Chat: class {

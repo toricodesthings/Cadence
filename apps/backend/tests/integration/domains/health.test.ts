@@ -6,9 +6,9 @@ describe("health route contracts", () => {
         const response = await healthRoutes.request("http://localhost/");
 
         expect(response.status).toBe(200);
-        const body = (await response.json()) as {
+        const body = await response.json<{
             data: { status: string; timestamp: string; minDesktopVersion: string | null };
-        };
+        }>();
         expect(body.data.status).toBe("ok");
         expect(new Date(body.data.timestamp).toISOString()).toBe(body.data.timestamp);
         expect(body.data.minDesktopVersion).toBeNull();

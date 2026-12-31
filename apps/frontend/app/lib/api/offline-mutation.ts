@@ -26,12 +26,12 @@ function mustQueue(op: MutationOp): boolean {
 function registerBackgroundSync() {
     void navigator.serviceWorker
         ?.getRegistration()
-        .then((registration) =>
+        .then(
             (
-                registration as
+                registration:
                     | (ServiceWorkerRegistration & { sync?: { register(tag: string): Promise<void> } })
-                    | undefined
-            )?.sync?.register("cadence-wal"),
+                    | undefined,
+            ) => registration?.sync?.register("cadence-wal"),
         )
         .catch(() => {});
 }

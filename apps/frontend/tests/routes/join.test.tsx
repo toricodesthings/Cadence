@@ -3,15 +3,26 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Location } from "../support/helpers";
 
-const state = vi.hoisted(() => ({
-    auth: { authReady: true, isAuthenticated: true, session: { user: { id: "33333333-3333-4333-8333-333333333333" } } },
-    preview: { data: undefined as unknown, isPending: false, isError: false },
-    projects: [] as { id: string }[],
-    events: [] as { id: string }[],
-    habits: [] as { id: string }[],
-    join: vi.fn(),
-    toastError: vi.fn(),
-}));
+const state = vi.hoisted(() => {
+    const preview: { data: unknown; isPending: boolean; isError: boolean } = {
+        data: undefined,
+        isPending: false,
+        isError: false,
+    };
+    return {
+        auth: {
+            authReady: true,
+            isAuthenticated: true,
+            session: { user: { id: "33333333-3333-4333-8333-333333333333" } },
+        },
+        preview,
+        projects: [] as { id: string }[],
+        events: [] as { id: string }[],
+        habits: [] as { id: string }[],
+        join: vi.fn(),
+        toastError: vi.fn(),
+    };
+});
 
 vi.mock("../../app/hooks/auth/use-auth-state", () => ({ useAuthState: () => state.auth }));
 vi.mock("../../app/hooks/core/use-document-title", () => ({ useDocumentTitle: vi.fn() }));

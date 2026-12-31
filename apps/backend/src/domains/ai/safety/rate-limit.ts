@@ -244,7 +244,7 @@ export async function admit(
     imageCount = 0,
 ): Promise<AdmitResult> {
     const k = rlKeys(userKey);
-    const out = (await redis.eval(
+    const out = await redis.eval<string[], unknown[]>(
         ADMIT_SCRIPT,
         [k.req5h, k.req7d, k.tok5h, k.tok7d, k.inflight, k.img24h],
         [
@@ -261,7 +261,7 @@ export async function admit(
             String(limits.images24h),
             String(WINDOW_24H_S),
         ],
-    )) as unknown[];
+    );
 
     const admitted = num(out[0]) === 1;
     const dimension = String(out[1] ?? "") as Dimension | "concurrency" | "";
@@ -353,7 +353,7 @@ function resetEpoch(pttlMs: number): number | null {
 
 export async function readImageUsage(redis: Redis, userKey: string, limits: AiLimits): Promise<AiImageUsage> {
     const k = rlKeys(userKey);
-    const res = (await redis.pipeline().get(k.img24h).pttl(k.img24h).exec()) as unknown[];
+    const res = await redis.pipeline().get(k.img24h).pttl(k.img24h).exec<unknown[]>();
     return {
         used: num(res[0]),
         limit: limits.images24h,
@@ -364,7 +364,7 @@ export async function readImageUsage(redis: Redis, userKey: string, limits: AiLi
 
 export async function readUsage(redis: Redis, userKey: string, limits: AiLimits): Promise<AiUsage> {
     const k = rlKeys(userKey);
-    const res = (await redis
+    const res = await redis
         .pipeline()
         .get(k.req5h)
         .get(k.tok5h)
@@ -374,7 +374,7 @@ export async function readUsage(redis: Redis, userKey: string, limits: AiLimits)
         .pttl(k.req7d)
         .get(k.img24h)
         .pttl(k.img24h)
-        .exec()) as unknown[];
+        .exec<unknown[]>();
     return buildUsage(true, limits, {
         r5: num(res[0]),
         t5: num(res[1]),

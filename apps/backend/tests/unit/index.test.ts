@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { jwtVerifyMock, redisMock } = vi.hoisted(() => ({
-    jwtVerifyMock: vi.fn(),
-    redisMock: { current: null as unknown },
-}));
+const { jwtVerifyMock, redisMock } = vi.hoisted(() => {
+    const redisMock: { current: unknown } = { current: null };
+    return { jwtVerifyMock: vi.fn(), redisMock };
+});
 
 vi.mock("../../src/platform/redis", () => ({ getRedis: () => redisMock.current }));
 

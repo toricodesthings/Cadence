@@ -184,14 +184,14 @@ describe("Code Mode path", () => {
         const userId = await createUser();
         const { state, cookie, approval } = await approved(t, userId);
         const back = new URL((await t.callback(state, cookie, approval)).headers.get("location")!);
-        const issued = (await (
+        const issued = await (
             await t.token({
                 grant_type: "authorization_code",
                 code: back.searchParams.get("code")!,
                 redirect_uri: REDIRECT,
                 code_verifier: t.verifier,
             })
-        ).json()) as { access_token: string };
+        ).json<{ access_token: string }>();
         const authed = await provider.fetch(
             new Request(`${ORIGIN}/mcp/code`, {
                 method: "POST",

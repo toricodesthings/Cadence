@@ -123,15 +123,13 @@ export function useChatAttachments({
         const added = images.slice(0, room).map((file) => ({ file, id: crypto.randomUUID() }));
         setAttachments((prev) => [
             ...prev,
-            ...added.map(({ file, id }) => ({
+            ...added.map(({ file, id }): Attachment => ({
                 id,
                 url: URL.createObjectURL(file),
                 name: file.name || "Pasted photo",
                 bytes: file.size,
-                mediaType: (file.type === CHAT_PDF_MEDIA_TYPE
-                    ? CHAT_PDF_MEDIA_TYPE
-                    : CHAT_IMAGE_MEDIA_TYPE) as Attachment["mediaType"],
-                status: "uploading" as const,
+                mediaType: file.type === CHAT_PDF_MEDIA_TYPE ? CHAT_PDF_MEDIA_TYPE : CHAT_IMAGE_MEDIA_TYPE,
+                status: "uploading",
             })),
         ]);
         added.forEach(({ file, id }) => void uploadAttachment(id, file));

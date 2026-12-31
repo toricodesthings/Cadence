@@ -28,10 +28,12 @@ export function usePeriodSwipe({ enabled, onCommit }: UsePeriodSwipeOptions) {
         [onCommit],
     );
 
+    const drag: "x" | false = enabled ? "x" : false;
+
     return {
         reducedMotion,
         dragProps: {
-            drag: (enabled ? "x" : false) as "x" | false,
+            drag,
             dragDirectionLock: true,
             dragMomentum: false,
             dragSnapToOrigin: true,

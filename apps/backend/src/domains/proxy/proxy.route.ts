@@ -177,7 +177,7 @@ async function nagerSubdivisions(year: number | string, cc: string): Promise<Hol
             86400,
         );
         if (!res.ok) return null;
-        const holidays = (await res.json()) as Array<{ types: string[]; counties: string[] | null }>;
+        const holidays = await res.json<Array<{ types: string[]; counties: string[] | null }>>();
         const codes = holidays.filter((h) => h.types.includes("Public")).flatMap((h) => h.counties ?? []);
         return [...new Set(codes)].map((code) => ({ code, label: code }));
     } catch {
@@ -222,9 +222,9 @@ export const proxyRoutes = new Hono<AppEnv>()
         const res = await upstreamFetch("open-meteo", url, 900);
         if (!res.ok) return upstreamError(c, "Weather service unavailable");
 
-        const payload = (await res.json()) as {
+        const payload = await res.json<{
             current_weather?: { temperature?: unknown; weathercode?: unknown; is_day?: unknown };
-        };
+        }>();
         const current = payload.current_weather;
         if (typeof current?.temperature !== "number" || typeof current.weathercode !== "number") {
             return upstreamError(c, "Weather service returned no current conditions");
@@ -264,7 +264,7 @@ export const proxyRoutes = new Hono<AppEnv>()
         const res = await upstreamFetch("open-meteo-geocoding", url, 86400);
         if (!res.ok) return upstreamError(c, "Geocoding service unavailable");
 
-        const payload = (await res.json()) as {
+        const payload = await res.json<{
             results?: Array<{
                 name: string;
                 latitude: number;
@@ -273,7 +273,7 @@ export const proxyRoutes = new Hono<AppEnv>()
                 country_code?: string;
                 admin1?: string;
             }>;
-        };
+        }>();
 
         const results = (payload.results ?? []).map((result): CityResult => ({
             name: result.name,
@@ -313,17 +313,19 @@ export const proxyRoutes = new Hono<AppEnv>()
         if (!openOk && !nagerOk) return upstreamError(c, "Holiday service unavailable", true);
 
         if (nagerOk) {
-            const countries = (await nagerOk.json()) as Array<{ countryCode: string; name: string }>;
+            const countries = await nagerOk.json<Array<{ countryCode: string; name: string }>>();
             for (const c of countries) {
                 merged.set(c.countryCode, { code: c.countryCode, label: c.name });
             }
         }
 
         if (openOk) {
-            const countries = (await openOk.json()) as Array<{
-                isoCode: string;
-                name: Array<{ language: string; text: string }>;
-            }>;
+            const countries = await openOk.json<
+                Array<{
+                    isoCode: string;
+                    name: Array<{ language: string; text: string }>;
+                }>
+            >();
             for (const country of countries) {
                 merged.set(country.isoCode, { code: country.isoCode, label: localName(country.name, language) });
             }
@@ -348,11 +350,13 @@ export const proxyRoutes = new Hono<AppEnv>()
                 86400,
             );
             if (res.ok) {
-                const raw = (await res.json()) as Array<{
-                    code: string;
-                    isoCode?: string;
-                    name: Array<{ language: string; text: string }>;
-                }>;
+                const raw = await res.json<
+                    Array<{
+                        code: string;
+                        isoCode?: string;
+                        name: Array<{ language: string; text: string }>;
+                    }>
+                >();
                 subdivisions = raw
                     .map((s) => ({
                         code: s.code || s.isoCode || "",

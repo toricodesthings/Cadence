@@ -40,7 +40,7 @@ export async function fetchMinDesktopVersion(): Promise<string | null> {
     try {
         const response = await fetch(`${API_BASE_URL.replace(/\/$/, "")}/health`, { cache: "no-store" });
         if (!response.ok) return null;
-        const body = (await response.json()) as { data?: { minDesktopVersion?: unknown } };
+        const body = await response.json<{ data?: { minDesktopVersion?: unknown } }>();
         const value = body.data?.minDesktopVersion;
         return typeof value === "string" && value.trim() ? value.trim() : null;
     } catch {

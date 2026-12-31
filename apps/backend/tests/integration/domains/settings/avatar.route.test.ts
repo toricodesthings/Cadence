@@ -76,7 +76,7 @@ describe("avatar routes", () => {
 
     it("keeps one picture per person and serves it publicly by its id", async () => {
         await upload();
-        const second = ((await (await upload()).json()) as { data: any }).data.profile.picture as string;
+        const second = (await (await upload()).json<{ data: any }>()).data.profile.picture as string;
         expect(bucket.objects.size).toBe(1);
 
         const files = createTestApp("/api/v1/avatars", avatarFileRoutes);

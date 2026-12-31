@@ -391,10 +391,10 @@ export async function prepareChatTurn(c: AiContext, turn: ChatTurn) {
             : [...settleUnanswered(history.filter((m) => m.id !== incoming!.id)), incoming!];
         const replayed = startAtUser(ordered.filter((m) => m.role !== "system"));
         const recentFrom = recentStart(replayed);
-        const uiMessages = compactOldReads(
+        const uiMessages = compactOldReads<ChatMessage>(
             dropForeignReasoning(dropUnsignedReasoning(replayed), modelId),
             recentFrom,
-        ) as ChatMessage[];
+        );
         const imagesReady = diagnostics.measure("images", () =>
             hydrateImages(uiMessages, c.env.USER_ASSETS, userKey, recentFrom),
         );

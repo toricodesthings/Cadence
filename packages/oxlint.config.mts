@@ -46,7 +46,7 @@ export default {
         "typescript/ban-ts-comment": "error",
         "typescript/no-floating-promises": "error",
         "typescript/no-deprecated": "error",
-        "typescript/no-unnecessary-type-assertion": "off",
+        "typescript/no-unnecessary-type-assertion": "error",
         "typescript/no-duplicate-type-constituents": "off",
         "eslint/no-restricted-globals": ["error", ...globals.map((name) => ({ name, message: pure }))],
         "eslint/no-restricted-properties": [

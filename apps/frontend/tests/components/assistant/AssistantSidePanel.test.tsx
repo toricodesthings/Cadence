@@ -4,31 +4,39 @@ import { AssistantSidePanel } from "../../../app/components/assistant/AssistantS
 import { Tooltip } from "../../../app/components/primitives";
 import { useAssistantStore } from "../../../app/stores/assistant-store";
 
-const mocks = vi.hoisted(() => ({
-    memory: { mode: "basic" as string | null },
-    usage: { isSuccess: true, isError: false, error: null as unknown },
-    shell: { isTouch: false, isCompact: false },
-    conversation: {
-        messages: [],
-        status: "ready",
-        isStreaming: false,
-        threadTitle: null,
-        activeConversationId: "conv-1",
-        submitText: vi.fn(),
-        handleNewChat: vi.fn(),
-        handleSelectConversation: vi.fn(),
-        handleStop: vi.fn(),
-        handleEdit: vi.fn(),
-        handleRetry: vi.fn(),
-        regenerateLocal: vi.fn(),
-        answerApproval: vi.fn(),
-        replyToQuestion: vi.fn(),
-        streamError: null,
-        imageError: null,
-        sendWithoutImages: vi.fn(),
-        shareImages: vi.fn(),
-    },
-}));
+const mocks = vi.hoisted(() => {
+    const memory: { mode: string | null } = { mode: "basic" };
+    const usage: { isSuccess: boolean; isError: boolean; error: unknown } = {
+        isSuccess: true,
+        isError: false,
+        error: null,
+    };
+    return {
+        memory,
+        usage,
+        shell: { isTouch: false, isCompact: false },
+        conversation: {
+            messages: [],
+            status: "ready",
+            isStreaming: false,
+            threadTitle: null,
+            activeConversationId: "conv-1",
+            submitText: vi.fn(),
+            handleNewChat: vi.fn(),
+            handleSelectConversation: vi.fn(),
+            handleStop: vi.fn(),
+            handleEdit: vi.fn(),
+            handleRetry: vi.fn(),
+            regenerateLocal: vi.fn(),
+            answerApproval: vi.fn(),
+            replyToQuestion: vi.fn(),
+            streamError: null,
+            imageError: null,
+            sendWithoutImages: vi.fn(),
+            shareImages: vi.fn(),
+        },
+    };
+});
 vi.mock("../../../app/hooks/ai/use-assistant-conversation", () => ({
     useAssistantConversation: () => mocks.conversation,
 }));
@@ -61,7 +69,7 @@ vi.mock("../../../app/components/assistant/ConversationList", () => ({ Conversat
 beforeEach(() => {
     vi.clearAllMocks();
     mocks.memory.mode = "basic";
-    mocks.usage = { isSuccess: true, isError: false, error: null as unknown };
+    mocks.usage = { isSuccess: true, isError: false, error: null };
     mocks.shell = { isTouch: false, isCompact: false };
     mocks.conversation.submitText.mockReturnValue(true);
     useAssistantStore.setState({
