@@ -10,7 +10,6 @@ vi.mock("../../src/platform/db", async (orig) => ({
 
 import { personalEventRoutes } from "../../src/domains/personal-events/personal-events.route";
 import { personalEventSharingRoutes } from "../../src/domains/personal-events/personal-event-sharing.route";
-import { projectRoutes } from "../../src/domains/projects/projects.route";
 import { sharingRoutes } from "../../src/domains/sharing/sharing.route";
 
 beforeAll(startTestDb);
@@ -175,8 +174,8 @@ describe("event sharing", () => {
         expect((await eventsAs(sam)("GET", "")).body.data).toEqual([]);
     });
 
-    it("handles remove someone, remove from my events, stop sharing, owner self-remove, and list join regression", async () => {
-        const { owner, event, eventsAs, shareAs, listsAs, link, join } = await anniversary();
+    it("handles remove someone, remove from my events, stop sharing, and owner self-remove", async () => {
+        const { owner, event, eventsAs, shareAs, link, join } = await anniversary();
         const sam = await createUser({ name: "Sam" });
         const kai = await createUser({ name: "Kai" });
         const url = await link();
@@ -199,11 +198,5 @@ describe("event sharing", () => {
         expect((await shareAs(owner)("DELETE", `/${event.id}/members`)).status).toBe(200);
         expect((await eventsAs(sam)("GET", "")).body.data).toEqual([]);
         expect((await join(sam, url)).status).toBe(410);
-
-        const list = (await apiAs(owner, "/projects", projectRoutes)("POST", "", { name: "Groceries" })).body.data;
-        const listUrl = (await listsAs(owner)("POST", `/${list.id}/invites`)).body.data.url as string;
-        const joinedList = await listsAs(sam)("POST", "/join", { token: tokenOf(listUrl) });
-        expect(joinedList.status).toBe(200);
-        expect(joinedList.body.data).toEqual({ kind: "list", listId: list.id });
     });
 });

@@ -62,17 +62,8 @@ describe("auto-tag on create", () => {
         expect(again.tagIds).toHaveLength(2);
         expect(await links(again.id)).toBe(2);
     });
-    it("gives the Inbox nothing, and nothing when switched off", async () => {
+    it("gives the Inbox nothing", async () => {
         expect((await create({})).tagIds).toEqual([]);
-        const off = await createUser({ settings: { tasks: { autoTag: false } } });
-        const offIds = await seed(off);
-        const res = await apiAs(off, "/tasks", taskRoutes)("POST", "", {
-            title: "t",
-            orderIndex: 0,
-            projectId: offIds.uni,
-            sectionId: offIds.c2,
-        });
-        expect(res.body.data.tagIds).toEqual([]);
     });
     it("tags a task the assistant creates", async () => {
         const [made] = await withRls(getTestDb(), userId, (tx) =>

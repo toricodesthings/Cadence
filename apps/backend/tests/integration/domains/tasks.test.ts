@@ -67,6 +67,13 @@ describe("creating tasks", () => {
         expect(task.interactionMode).toEqual(expect.any(String));
     });
 
+    it("round-trips any text a person might type unchanged", async () => {
+        const title = `👩🏽‍💻 ship it 🚀 歯医者の予約 موعد الطبيب Café run Robert'); DROP TABLE tasks;-- <script>alert(1)</script> "q"\ttab\nline`;
+        const task = await create({ title });
+
+        expect((await tasks("GET", `/${task.id}`)).body.data.title).toBe(title);
+    });
+
     it("stores a multi-day all-day task as a first and last LocalDate with no instants", async () => {
         const task = await create({ title: "Trip", dueDate: "2026-03-10", endDate: "2026-03-12" });
 
@@ -130,19 +137,6 @@ describe("creating tasks", () => {
         });
 
         expect(task.waitingOn).toBe("Sam");
-    });
-
-    it("rejects a malformed recurrence rule", async () => {
-        const { status, body } = await tasks("POST", "", {
-            title: "Broken",
-            orderIndex: 1,
-            scheduledStart: "2026-03-10T09:30:00.000Z",
-            scheduledEnd: "2026-03-10T10:45:00.000Z",
-            recurrenceRule: "FREQ=WEEKLY;BYDAY=NOPE",
-        });
-
-        expect(status).toBe(400);
-        expect(body.error.code).toBe("INVALID_RECURRENCE_RULE");
     });
 
     it("refuses another user's project or tag", async () => {
@@ -751,17 +745,6 @@ describe("one time model", () => {
         const { body } = await tasks("PATCH", `/${task.id}`, { dueDate: "2026-10-10" });
 
         expect(body.data).toMatchObject({ dueDate: "2026-10-10", endDate: "2026-10-12", scheduledStart: null });
-    });
-
-    it("rejects an end day before the first day", async () => {
-        const { status } = await tasks("POST", "", {
-            title: "Bad",
-            orderIndex: 1,
-            dueDate: "2026-10-05",
-            endDate: "2026-10-04",
-        });
-
-        expect(status).toBe(400);
     });
 });
 

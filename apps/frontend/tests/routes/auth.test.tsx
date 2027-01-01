@@ -31,108 +31,41 @@ afterEach(() => {
     mocks.auth = { authReady: true, isAuthenticated: false };
 });
 
+const SIGN_IN = "https://api.cadenceapp.cloud/api/v1/session/sign-in?return=";
+
+function open(url: string) {
+    const assign = vi.fn();
+    Object.defineProperty(window, "location", { configurable: true, value: { ...window.location, assign } });
+    render(
+        <MemoryRouter initialEntries={[url]}>
+            <Routes>
+                <Route path="/auth/:pathname?" element={<AuthPage />} />
+            </Routes>
+        </MemoryRouter>,
+    );
+    return assign;
+}
+
 describe("AuthPage", () => {
     it("navigates /auth?return=/today to the backend session sign-in URL", () => {
-        const assign = vi.fn();
-        Object.defineProperty(window, "location", {
-            configurable: true,
-            value: { ...window.location, assign },
-        });
-
-        render(
-            <MemoryRouter initialEntries={["/auth?return=/today"]}>
-                <Routes>
-                    <Route path="/auth/:pathname?" element={<AuthPage />} />
-                </Routes>
-            </MemoryRouter>,
-        );
-
-        expect(assign).toHaveBeenCalledWith("https://api.cadenceapp.cloud/api/v1/session/sign-in?return=%2Ftoday");
+        expect(open("/auth?return=/today")).toHaveBeenCalledWith(`${SIGN_IN}%2Ftoday`);
     });
 
-    it("shows a retry card on auth_error without auto-redirecting", () => {
-        const assign = vi.fn();
-        Object.defineProperty(window, "location", {
-            configurable: true,
-            value: { ...window.location, assign },
-        });
-
-        render(
-            <MemoryRouter initialEntries={["/auth?auth_error=STATE"]}>
-                <Routes>
-                    <Route path="/auth/:pathname?" element={<AuthPage />} />
-                </Routes>
-            </MemoryRouter>,
-        );
-
+    it.each([
+        ["/auth?auth_error=STATE", "Sign-in didn't finish. Try again.", "Try again"],
+        ["/auth/sign-in?signed_out=1", "You're signed out", "Sign in"],
+        ["/auth/sign-in?revoked=disconnected", "Cadence was disconnected", "Sign in"],
+    ])("%s waits on its card and redirects only on the button", (url, title, button) => {
+        const assign = open(url);
         expect(assign).not.toHaveBeenCalled();
-        expect(screen.getByText("Sign-in didn't finish. Try again.")).toBeTruthy();
-
-        fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-        expect(assign).toHaveBeenCalledWith("https://api.cadenceapp.cloud/api/v1/session/sign-in?return=%2F");
-    });
-
-    it("stays on the signed-out screen after sign-out instead of auto-redirecting back in", () => {
-        const assign = vi.fn();
-        Object.defineProperty(window, "location", {
-            configurable: true,
-            value: { ...window.location, assign },
-        });
-
-        render(
-            <MemoryRouter initialEntries={["/auth/sign-in?signed_out=1"]}>
-                <Routes>
-                    <Route path="/auth/:pathname?" element={<AuthPage />} />
-                </Routes>
-            </MemoryRouter>,
-        );
-
-        expect(assign).not.toHaveBeenCalled();
-        expect(screen.getByText("You're signed out")).toBeTruthy();
-
-        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-        expect(assign).toHaveBeenCalledWith("https://api.cadenceapp.cloud/api/v1/session/sign-in?return=%2F");
-    });
-
-    it("shows the disconnect notice without auto-redirecting on ?revoked=disconnected", () => {
-        const assign = vi.fn();
-        Object.defineProperty(window, "location", {
-            configurable: true,
-            value: { ...window.location, assign },
-        });
-
-        render(
-            <MemoryRouter initialEntries={["/auth/sign-in?revoked=disconnected"]}>
-                <Routes>
-                    <Route path="/auth/:pathname?" element={<AuthPage />} />
-                </Routes>
-            </MemoryRouter>,
-        );
-
-        expect(assign).not.toHaveBeenCalled();
-        expect(screen.getByText("Cadence was disconnected")).toBeTruthy();
-
-        fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-        expect(assign).toHaveBeenCalledWith("https://api.cadenceapp.cloud/api/v1/session/sign-in?return=%2F");
+        expect(screen.getByText(title)).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: button }));
+        expect(assign).toHaveBeenCalledWith(`${SIGN_IN}%2F`);
     });
 
     it("shows the retry card instead of looping when a sign-in just came back without a session", () => {
-        const assign = vi.fn();
-        Object.defineProperty(window, "location", {
-            configurable: true,
-            value: { ...window.location, assign },
-        });
         sessionStorage.setItem("cadence-sign-in-at", String(Date.now()));
-
-        render(
-            <MemoryRouter initialEntries={["/auth/sign-in"]}>
-                <Routes>
-                    <Route path="/auth/:pathname?" element={<AuthPage />} />
-                </Routes>
-            </MemoryRouter>,
-        );
-
-        expect(assign).not.toHaveBeenCalled();
+        expect(open("/auth/sign-in")).not.toHaveBeenCalled();
         expect(screen.getByText("Sign-in didn't finish. Try again.")).toBeTruthy();
     });
 });

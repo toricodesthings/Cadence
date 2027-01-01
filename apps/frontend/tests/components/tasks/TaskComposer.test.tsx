@@ -91,6 +91,5 @@ describe("Effort suggestion in the task composer", () => {
         expect(await screen.findByText("Suggested effort: High")).toBeTruthy();
         type("Class Y Lab");
         await waitFor(() => expect(screen.queryByText(/Suggested effort/)).toBeNull());
-        expect(screen.queryByText(/Suggested effort/)).toBeNull();
     });
 });

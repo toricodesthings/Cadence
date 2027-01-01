@@ -18,7 +18,7 @@ export async function patchSettings(
     patch: DeepPartial<UserSettings>,
 ): Promise<{ before: SettingsView; after: SettingsView }> {
     const before = normalizeSettings((await storedSettings(tx, userId, "update")) ?? {});
-    const merged = deepMerge<SettingsView>(before, sanitizeBackgroundPatch(before, patch));
+    const merged = normalizeSettings(deepMerge(before, sanitizeBackgroundPatch(before, patch)));
     if (JSON.stringify(merged) === JSON.stringify(before)) return { before, after: before };
 
     const [updated] = await tx

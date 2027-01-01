@@ -25,6 +25,7 @@ describe("priority cues", () => {
         "Find out if it can wait",
         "Decide whether it can wait",
         "Call me whenever",
+        "Call me whenever you can",
         "nothing important",
         "Meeting with Ms. Important",
         "Important email to Sam",

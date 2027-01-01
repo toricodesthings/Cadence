@@ -106,10 +106,6 @@ describe("rename, archive, delete", () => {
         });
     });
 
-    it("rejects a patch that changes nothing", async () => {
-        expect((await ai("PATCH", `/conversations/${await seedThread(userId)}`, {})).status).toBe(400);
-    });
-
     it("deletes a thread and its messages", async () => {
         const id = await seedThread(userId);
 

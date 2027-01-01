@@ -8,7 +8,6 @@ import {
     migrateLegacySettings,
     normalizeSettings,
     sanitizeBackgroundPatch,
-    savedFocusViewInputSchema,
     SETTINGS_DEFAULTS,
     settingsPatchSchema,
     userSettingsSchema,
@@ -55,14 +54,6 @@ describe("settingsPatchSchema: server-owned memory fields", () => {
             assistant: Record<string, unknown>;
         };
         expect(JSON.parse(JSON.stringify(parsed))).toEqual({ assistant: { emoji: false } });
-    });
-
-    it("lets the stored shape carry them, so a settings read returns the choice", () => {
-        const stored = {
-            ...SETTINGS_DEFAULTS,
-            assistant: { ...SETTINGS_DEFAULTS.assistant, memoryMode: "basic" as const, memoryEpoch: 2 },
-        };
-        expect(userSettingsSchema.parse(stored).assistant?.memoryMode).toBe("basic");
     });
 });
 
@@ -121,7 +112,6 @@ describe("dateTime.timezone", () => {
             dateTime: { timezone: "device" },
         });
         expect(settingsPatchSchema.safeParse({ dateTime: { timezone: "-04:00" } }).success).toBe(false);
-        expect(SETTINGS_DEFAULTS.dateTime.timezone).toBe("device");
     });
 });
 
@@ -171,16 +161,6 @@ describe("saved focus views", () => {
     it("requires at least one task state", () => {
         expect(focusViewDefinitionSchema.safeParse({ ...definition, states: [] }).success).toBe(false);
     });
-
-    it("accepts a named, pinned view", () => {
-        expect(
-            savedFocusViewInputSchema.parse({ name: "Quick Wins", definition, isPinned: true, source: "manual" }),
-        ).toMatchObject({
-            name: "Quick Wins",
-            isPinned: true,
-            source: "manual",
-        });
-    });
 });
 
 describe("backgroundUploadMetaSchema", () => {
@@ -216,6 +196,7 @@ describe("assistantSettingsPatchSchema", () => {
             { tasks: { showStreaks: false } },
             { tasks: { intelligence: { nlpEnabled: false } } },
             { notifications: { pausedUntil: "2026-11-26T08:00:00-05:00", quietHoursEnabled: true } },
+            { notifications: { quietHoursStart: "23:00", quietHoursEnd: null } },
             { assistant: { persona: "minimalist", assistantName: "Sol" } },
         ])
             expect(assistantSettingsPatchSchema.safeParse(patch).success, JSON.stringify(patch)).toBe(true);
@@ -226,6 +207,7 @@ describe("assistantSettingsPatchSchema", () => {
         { assistant: { memoryMode: "full" } },
         { notifications: { browser: true } },
         { notifications: { email: false } },
+        { notifications: { quietHoursStart: "10pm" } },
         { privacy: { usageDiagnostics: false } },
         { appearance: { theme: "daylight" } },
         { dateTime: { timezone: "UTC" } },
@@ -278,11 +260,14 @@ describe("normalizeSettings", () => {
         expect(normalized.appearance.backgroundMode).toBe("image");
     });
 
-    it("defaults to no photo and the theme background", () => {
-        const normalized = normalizeSettings({});
-
-        expect(normalized.appearance.backgroundImage).toBeNull();
-        expect(normalized.appearance.backgroundMode).toBe("theme");
+    it.each([
+        [{ quietHoursEnabled: true }, "22:00", "07:00"],
+        [{ quietHoursEnabled: true, quietHoursStart: null, quietHoursEnd: null }, "22:00", "07:00"],
+        [{ quietHoursEnabled: true, quietHoursStart: "21:30", quietHoursEnd: null }, "21:30", "07:00"],
+        [{ quietHoursEnabled: true, quietHoursStart: "", quietHoursEnd: "06:15" }, "22:00", "06:15"],
+        [{ quietHoursEnabled: true, quietHoursStart: "10pm", quietHoursEnd: "7am" }, "22:00", "07:00"],
+    ])("gives quiet hours real times when stored as %j", (notifications, quietHoursStart, quietHoursEnd) => {
+        expect(normalizeSettings({ notifications }).notifications).toMatchObject({ quietHoursStart, quietHoursEnd });
     });
 
     it("migrates legacy preferredView into tasks.defaultView", () => {

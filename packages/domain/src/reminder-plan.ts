@@ -110,7 +110,7 @@ function alertInstants(
         if (deferred) instants.add(Date.parse(deferred));
     }
     if (prefs.pausedUntil) instants.add(Date.parse(prefs.pausedUntil));
-    if (prefs.quietHoursEnabled && prefs.quietHoursEnd) {
+    if (prefs.quietHoursEnabled) {
         const last = todayIn(zone, new Date(until));
         for (let day = addDays(todayIn(zone, new Date(now)), -1); day <= last; day = addDays(day, 1))
             instants.add(Date.parse(atLocal(day, prefs.quietHoursEnd, zone)));

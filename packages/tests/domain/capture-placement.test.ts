@@ -40,6 +40,19 @@ describe("capture placement", () => {
         ).toBeNull();
     });
 
+    it("follows the person's own picks, and a cue or passed-in suggestion where there is none", () => {
+        const suggestion = { projectId: p1, sectionId: s1, model: "m", probability: 0.9 };
+        const stored = (userOverrides?: InboxAnalysis["userOverrides"]) => ({
+            analysis: { suggestedPlacement: suggestion, userOverrides },
+        });
+        expect(placementFor(stored({ projectId: p2 }))).toEqual({ projectId: p2, sectionId: null });
+        expect(placementFor(stored({ projectId: null }))).toBeNull();
+        expect(placementFor(stored({ sectionId: null }))).toEqual({ projectId: p1, sectionId: null });
+        expect(placementFor(stored(), { cue: p1 })).toEqual({ projectId: p1, sectionId: s1 });
+        expect(placementFor({ analysis: null })).toBeNull();
+        expect(placementFor({ analysis: null }, { suggestion })).toEqual({ projectId: p1, sectionId: s1 });
+    });
+
     it("extracts priorityFromWords or defaults to 0", () => {
         expect(
             priorityFromWords({ analysis: { suggestedPriority: { priority: 2, model: "m", probability: 0.8 } } }),

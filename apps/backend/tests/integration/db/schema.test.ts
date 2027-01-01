@@ -532,10 +532,7 @@ describe("0001_normalize_schema invariants", () => {
             buildExport(tx, { userId: owner, email: "owner@example.test" }),
         );
         const exported = JSON.parse(exportedJson) as { data: Record<string, unknown[]> };
-        expect(exported.data.habit_times).toBeDefined();
-        expect(exported.data.ai_memory_when_buckets).toBeDefined();
-        expect(exported.data.task_tags).toBeDefined();
-        expect(exported.data.saved_focus_view_states).toBeDefined();
-        expect(exported.data.mcp_connection_scopes).toBeDefined();
+        expect(exported.data.habit_times).toHaveLength(2);
+        expect(exported.data.ai_memory_when_buckets).toHaveLength(1);
     });
 });

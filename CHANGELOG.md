@@ -24,6 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Escape closes the open conversation list first instead of the whole assistant.
 - On iPhone, closing a sheet puts focus back on the button that opened it.
 - Priority and effort answered on one question card are both kept.
+- Quiet hours now silence alerts as soon as you turn them on, at the times shown in Settings.
 
 ## [3.2.10] - 2026-12-31
 

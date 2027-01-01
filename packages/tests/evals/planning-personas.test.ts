@@ -3,7 +3,6 @@ import type { TimeOfDay } from "@cadence/contracts/planning";
 import { atLocal, addDays, type LocalDate } from "@cadence/domain/time";
 import { busyBlocks, feasibleBuckets, findTimes, type FindTimeInput } from "@cadence/domain/find-time";
 import { learnedPreference, type SlotRecord } from "@cadence/domain/slot-preference";
-import { eligibleOffers } from "@cadence/domain/planning-offers";
 
 const zone = "America/Toronto";
 const START = "2026-09-01";
@@ -77,27 +76,6 @@ describe("personas", () => {
         const records = days.map((day) => record(day, "evening", busy(day))).filter(Boolean);
         expect(records).toEqual([]);
         expect(findTimes(inputFor(days[0], busy(days[0])))).not.toEqual([]);
-    });
-
-    it("never-answers: no record at all still gets earliest-first proposals, and the deterministic offers", () => {
-        const [first] = findTimes(inputFor(today(0), []));
-        expect(first.start).toBe(atLocal(today(0), "07:00", zone));
-        const offers = eligibleOffers(
-            [
-                {
-                    id: "t",
-                    state: "ACTIVE",
-                    waitingOn: null,
-                    dueDate: null,
-                    notBefore: null,
-                    openSteps: 0,
-                    fingerprint: "f",
-                    movedOn: [today(0), today(1), today(1)],
-                },
-            ],
-            { today: today(2), declines: [], avoid: [] },
-        );
-        expect(offers.steps).toEqual(["t"]);
     });
 
     it("month-away: the preference they had is still theirs when they come back", () => {

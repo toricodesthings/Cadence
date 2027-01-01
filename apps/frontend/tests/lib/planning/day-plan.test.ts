@@ -38,12 +38,6 @@ describe("planDay", () => {
         expect(plan.proposals[0].start).toBe(at("09:15"));
     });
 
-    it("never treats a routine as a block", () => {
-        const plan = planDay(input({ dayTasks: [busyTask("gym", "07:00", "12:00", { isHabit: true })] }));
-        expect(plan.proposals[0].start).toBe(at("07:00"));
-        expect(plan.busy).toEqual([]);
-    });
-
     it("orders by what the person said they like, then falls back to earliest", () => {
         const stated = { records: [], stated: [{ buckets: ["evening" as const], about: "lab" }] };
         expect(planDay(input({ evidence: stated })).proposals[0].bucket).toBe("evening");

@@ -1,9 +1,10 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppNotification } from "../../../app/lib/notifications/notification-model";
+import { setUserZone } from "../../../app/lib/utils/user-zone";
 
 const send = vi.fn();
-const state = { status: "local", quiet: false, dismissed: new Set<string>() };
+const state = { status: "local", notifications: {}, dismissed: new Set<string>() };
 
 vi.mock("../../../app/platform/runtime", () => ({ sendPlatformNotification: (...args: unknown[]) => send(...args) }));
 vi.mock("../../../app/hooks/notifications/use-device-delivery", () => ({
@@ -11,9 +12,7 @@ vi.mock("../../../app/hooks/notifications/use-device-delivery", () => ({
     useDeviceDeliverySync: () => {},
 }));
 vi.mock("../../../app/hooks/core/use-settings", () => ({
-    useSettings: () => ({
-        data: { notifications: { quietHoursEnabled: state.quiet, quietHoursStart: "00:00", quietHoursEnd: "23:59" } },
-    }),
+    useSettings: () => ({ data: { notifications: state.notifications } }),
 }));
 vi.mock("../../../app/hooks/auth/use-auth-state", () => ({
     useAuthState: () => ({ session: { user: { id: "u1" } } }),
@@ -42,7 +41,7 @@ const due = (id: string, minutesAgo = 1): AppNotification => {
 
 beforeEach(() => {
     send.mockReset().mockResolvedValue(undefined);
-    Object.assign(state, { status: "local", quiet: false, dismissed: new Set() });
+    Object.assign(state, { status: "local", notifications: {}, dismissed: new Set() });
     window.localStorage.clear();
 });
 
@@ -65,9 +64,21 @@ describe("useBrowserNotifications (local alerts)", () => {
         state.dismissed = new Set(["gone"]);
         renderHook(() => useBrowserNotifications([due("gone")]));
         state.dismissed = new Set();
-        state.quiet = true;
+        state.notifications = { quietHoursEnabled: true, quietHoursStart: "00:00", quietHoursEnd: "23:59" };
         renderHook(() => useBrowserNotifications([due("quiet")]));
         expect(send).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["11:30 PM", "2026-10-07T23:30:00-04:00", 0],
+        ["7:30 AM", "2026-10-08T07:30:00-04:00", 1],
+    ])("quiet hours with no times picked apply at %s (%s: %i sent)", (_name, now, sent) => {
+        setUserZone("America/Toronto");
+        vi.useFakeTimers().setSystemTime(new Date(now));
+        state.notifications = { quietHoursEnabled: true };
+        renderHook(() => useBrowserNotifications([due("night")]));
+        expect(send).toHaveBeenCalledTimes(sent);
+        vi.useRealTimers();
     });
 
     it("gives the claim back when a send fails, so the next pass retries", async () => {

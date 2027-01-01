@@ -69,7 +69,7 @@ describe("MemoryCard", () => {
         expect(screen.getByText(/Settings → Assistant → Memory/)).toBeTruthy();
     });
 
-    it("Switch to Full, Keep Basic and Turn off each post their mode, with no toast (the card names Settings instead)", () => {
+    it("Switch to Full, Keep Basic and Turn off each post their mode", () => {
         render(<MemoryCard />);
         fireEvent.click(screen.getByRole("button", { name: "Switch to Full" }));
         expect(memory.setMode).toHaveBeenLastCalledWith("full");
@@ -77,17 +77,10 @@ describe("MemoryCard", () => {
         expect(memory.setMode).toHaveBeenLastCalledWith("basic");
         fireEvent.click(screen.getByRole("button", { name: "Turn off" }));
         expect(memory.setMode).toHaveBeenLastCalledWith("off");
-        expect(memory.toast).not.toHaveBeenCalled();
     });
 
-    it("stays out of the way once chosen", () => {
-        memory.page.mode = "basic";
-        const { container } = render(<MemoryCard />);
-        expect(container.innerHTML).toBe("");
-    });
-
-    it("says nothing to Full people", () => {
-        memory.page = { ...memory.page, mode: "full" };
+    it.each(["basic", "full"])("stays out of the way once %s is chosen", (mode) => {
+        memory.page = { ...memory.page, mode };
         expect(render(<MemoryCard />).container.innerHTML).toBe("");
     });
 });

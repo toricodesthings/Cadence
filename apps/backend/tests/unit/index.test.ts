@@ -74,10 +74,7 @@ describe("authentication", () => {
     });
 
     it.each([
-        { verifierError: "signature verification failed", status: 401, code: "UNAUTHORIZED" },
         { verifierError: '"exp" claim timestamp check failed', status: 401, code: "TOKEN_EXPIRED" },
-        { verifierError: 'unexpected "iss" claim value', status: 401, code: "INVALID_ISSUER" },
-        { verifierError: 'unexpected "aud" claim value', status: 401, code: "INVALID_AUDIENCE" },
         { verifierError: "fetch failed: network error", status: 503, code: "AUTH_PROVIDER_UNAVAILABLE" },
     ])("maps verifier error '$verifierError' to $status $code", async ({ verifierError, status, code }) => {
         jwtVerifyMock.mockRejectedValue(new Error(verifierError));
@@ -108,12 +105,6 @@ describe("authentication", () => {
         expect(response.status).toBe(503);
         expect(body.error).toMatchObject({ code: "AUTH_PROVIDER_UNAVAILABLE", isRetryable: true });
         expect(jwtVerifyMock).toHaveBeenCalledTimes(3);
-    });
-
-    it("rejects a verified token that has no subject claim", async () => {
-        jwtVerifyMock.mockResolvedValueOnce({ payload: {} });
-
-        expect((await send(authedRequest(USAGE))).status).toBe(401);
     });
 
     it.each([

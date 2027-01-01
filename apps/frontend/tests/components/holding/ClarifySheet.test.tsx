@@ -109,7 +109,6 @@ describe("Shared capture editor", () => {
         setup();
         await act(async () => fireEvent.click(screen.getByRole("button", { name: placementLabel("2026-09-17") })));
         expect(process).toHaveBeenCalledWith(expect.objectContaining({ scheduledDay: "2026-09-17" }));
-        expect(process.mock.calls[0][0]).not.toHaveProperty("scheduledDate");
     });
     it("keeps a dated thought with no day only through an explicit null schedule", async () => {
         setup();
@@ -117,7 +116,6 @@ describe("Shared capture editor", () => {
         expect(process).toHaveBeenCalledWith(
             expect.objectContaining({ dueDate: null, scheduledStart: null, scheduledEnd: null }),
         );
-        expect(process.mock.calls[0][0]).not.toHaveProperty("isAllDay");
         expect(close).toHaveBeenCalledOnce();
     });
     it("fills the suggested list and section in and sends both when placed", async () => {

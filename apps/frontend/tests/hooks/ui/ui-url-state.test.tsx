@@ -24,11 +24,14 @@ afterEach(() => {
 });
 
 describe("useUrlState through useSortMode", () => {
-    it("URL beats the device choice, which beats the default", () => {
+    it("URL beats this page's device choice, which beats the default; an unknown saved value is ignored", () => {
         expect(run("/today", () => useSortMode("today").sortMode).result.current.value).toBe("smart");
         localStorage.setItem("cadence:sort:today", "manual");
         expect(run("/today", () => useSortMode("today").sortMode).result.current.value).toBe("manual");
         expect(run("/today?sort=priority", () => useSortMode("today").sortMode).result.current.value).toBe("priority");
+        expect(run("/upcoming", () => useSortMode("upcoming").sortMode).result.current.value).toBe("smart");
+        localStorage.setItem("cadence:sort:today", "sideways");
+        expect(run("/today", () => useSortMode("today").sortMode).result.current.value).toBe("smart");
     });
 
     it("a shared link doesn't overwrite the device choice", () => {

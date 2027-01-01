@@ -9,7 +9,6 @@ import { stepProgress } from "../../app/components/habits/RoutineSteps";
 import { isRoutinePaused, routineTone } from "../../app/lib/utils/habits";
 import { addDays } from "@cadence/domain/time";
 import { setUserZone, today } from "../../app/lib/utils/user-zone";
-import { weekdayLabels } from "../../app/lib/utils/date-format";
 
 vi.mock("../../app/components/habits/RoutineShareMeta", () => ({
     RoutineShareMeta: () => null,
@@ -59,14 +58,6 @@ describe("monthStats", () => {
     });
 });
 
-describe("weekdayLabels", () => {
-    it("starts on the week start the user picked", () => {
-        expect(weekdayLabels(2, 0)[0]).toBe("Su");
-        expect(weekdayLabels(2, 1)[0]).toBe("Mo");
-        expect(weekdayLabels(2, 6)).toEqual(["Sa", "Su", "Mo", "Tu", "We", "Th", "Fr"]);
-    });
-});
-
 describe("stepProgress", () => {
     it("counts settled steps only while a day is partly done", () => {
         const habit = {
@@ -91,25 +82,12 @@ describe("stepProgress", () => {
 });
 
 describe("RoutineIdentity", () => {
-    it("exposes a stretched button that opens the routine without swallowing sibling controls", () => {
+    it("opens the routine from a button stretched over the row", () => {
         const onSelect = vi.fn();
         const habit = { id: "h", title: "Walk", currentStreak: 0, logs: [] } as unknown as Habit;
         render(
-            <section className="relative">
-                <RoutineIdentity
-                    habit={habit}
-                    today={day(0)}
-                    showStreaks={false}
-                    selected={false}
-                    onSelect={onSelect}
-                />
-                <button type="button" className="relative z-10">
-                    Mon
-                </button>
-            </section>,
+            <RoutineIdentity habit={habit} today={day(0)} showStreaks={false} selected={false} onSelect={onSelect} />,
         );
-        fireEvent.click(screen.getByRole("button", { name: "Mon" }));
-        expect(onSelect).not.toHaveBeenCalled();
         const open = screen.getByRole("button", { name: "Open Walk" });
         expect(open.className).toContain("after:absolute");
         expect(open.className).toContain("after:inset-0");

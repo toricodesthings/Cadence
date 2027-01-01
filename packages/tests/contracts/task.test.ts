@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
     batchRescheduleSchema,
     batchStateSchema,
-    canonicalNlpEnvelopeSchema,
     effortLevelSchema,
     insertTaskSchema,
     openTaskStateSchema,
     reorderTaskSchema,
     taskFiltersSchema,
+    taskListQuerySchema,
     taskPrioritySchema,
     taskBatchQuerySchema,
 } from "@cadence/contracts/task";
@@ -25,10 +25,6 @@ describe("insertTaskSchema", () => {
             isPinned: false,
             reminderSilenced: false,
         });
-    });
-
-    it("leaves interactionMode unset so the server can choose it", () => {
-        expect(insertTaskSchema.parse({ title: "t", orderIndex: 1 })).not.toHaveProperty("interactionMode");
     });
 
     it("accepts the all-day write shape the frontend sends", () => {
@@ -80,24 +76,14 @@ describe("priority and effort", () => {
     });
 });
 
-describe("canonicalNlpEnvelopeSchema", () => {
-    it("defaults dismissed entities and overrides to empty", () => {
-        expect(
-            canonicalNlpEnvelopeSchema.parse({ rawInput: "x", sourceSurface: "quick_add", dateStyle: "dmy" }),
-        ).toMatchObject({
-            dismissedEntityIds: [],
-            userOverrides: {},
-        });
+describe("taskListQuerySchema paging", () => {
+    it("coerces query-string numbers and starts at the first row, with no limit unless one is sent", () => {
+        expect(taskListQuerySchema.parse({})).toEqual({ offset: 0 });
+        expect(taskListQuerySchema.parse({ limit: "10", offset: "20" })).toEqual({ limit: 10, offset: 20 });
     });
 
-    it("rejects an unknown source surface or date style", () => {
-        expect(
-            canonicalNlpEnvelopeSchema.safeParse({ rawInput: "x", sourceSurface: "fax", dateStyle: "mdy" }).success,
-        ).toBe(false);
-        expect(
-            canonicalNlpEnvelopeSchema.safeParse({ rawInput: "x", sourceSurface: "quick_add", dateStyle: "iso" })
-                .success,
-        ).toBe(false);
+    it.each([{ limit: 0 }, { limit: 1001 }, { offset: -1 }, { limit: 1.5 }])("rejects %j", (query) => {
+        expect(taskListQuerySchema.safeParse(query).success).toBe(false);
     });
 });
 

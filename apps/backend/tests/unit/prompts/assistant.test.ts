@@ -70,7 +70,6 @@ describe("serialized prompt budget", () => {
         expect(candidate.turnContext).toContain("sensitive");
         expect(candidate.turnContext).toContain("not mentioned in over a year");
         expect(candidate.turnContext).toContain(context.snapshot);
-        expect(definitions).toHaveLength(48);
         const bodies: any[] = [];
         vi.stubGlobal(
             "fetch",

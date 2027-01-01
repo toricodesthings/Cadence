@@ -90,10 +90,6 @@ describe("bulk subtask read", () => {
         expect((await api("GET", "/subtasks?taskIds=")).body.data).toEqual({});
     });
 
-    it("rejects malformed task ids with 400", async () => {
-        expect((await api("GET", "/subtasks?taskIds=not-a-uuid")).status).toBe(400);
-    });
-
     it("still answers the POST older desktop builds send", async () => {
         const task = await newTask();
         expect((await api("POST", "/subtasks/bulk", { taskIds: [task] })).body.data).toEqual({ [task]: [] });

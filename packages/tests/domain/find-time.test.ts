@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { atLocal } from "@cadence/domain/time";
 import {
-    BUFFER_MINUTES,
     bucketOf,
     busyBlocks,
     canFindTime,
@@ -71,7 +70,6 @@ describe("busy and buffer", () => {
     it("keeps a 15-minute buffer on both sides", () => {
         const [first] = findTimes(base({ busy: [block("07:00", "08:00")] }));
         expect(first.start).toBe(at("08:15"));
-        expect(BUFFER_MINUTES).toBe(15);
     });
 
     it("doesn't offer a gap exactly the task's length", () => {

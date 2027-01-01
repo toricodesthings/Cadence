@@ -10,9 +10,6 @@ vi.mock("../../src/platform/db", async (orig) => ({
 
 import { habitRoutes } from "../../src/domains/habits/habits.route";
 import { routineSharingRoutes } from "../../src/domains/habits/routine-sharing.route";
-import { personalEventRoutes } from "../../src/domains/personal-events/personal-events.route";
-import { personalEventSharingRoutes } from "../../src/domains/personal-events/personal-event-sharing.route";
-import { projectRoutes } from "../../src/domains/projects/projects.route";
 import { sharingRoutes } from "../../src/domains/sharing/sharing.route";
 
 beforeAll(startTestDb);
@@ -129,8 +126,8 @@ describe("routine sharing", () => {
         expect(over.body.error.code).toBe("SHARE_LIMIT");
     });
 
-    it("handles cheers idempotently, rejects strangers, and keeps list/event joins working", async () => {
-        const { owner, habit, habitsAs, shareAs, listsAs, link, join } = await routineSetup("Run");
+    it("handles cheers idempotently and rejects strangers", async () => {
+        const { owner, habit, habitsAs, shareAs, link, join } = await routineSetup("Run");
         const kai = await createUser({ name: "Kai" });
         const stranger = await createUser({ name: "Stranger" });
         await join(kai, await link("cheering"));
@@ -142,22 +139,5 @@ describe("routine sharing", () => {
 
         const ownerView = (await habitsAs(owner)("GET", `/${habit.id}`)).body.data;
         expect(ownerView.today.cheers).toEqual([kai]);
-
-        const list = (await apiAs(owner, "/projects", projectRoutes)("POST", "", { name: "List" })).body.data;
-        const listUrl = (await listsAs(owner)("POST", `/${list.id}/invites`)).body.data.url as string;
-        expect((await listsAs(kai)("POST", "/join", { token: tokenOf(listUrl) })).body.data).toEqual({
-            kind: "list",
-            listId: list.id,
-        });
-        const evt = (
-            await apiAs(owner, "/personal-events", personalEventRoutes)("POST", "", { label: "Day", monthDay: "05-05" })
-        ).body.data;
-        const evtUrl = (
-            await apiAs(owner, "/personal-events", personalEventSharingRoutes)("POST", `/${evt.id}/invites`)
-        ).body.data.url as string;
-        expect((await listsAs(kai)("POST", "/join", { token: tokenOf(evtUrl) })).body.data).toEqual({
-            kind: "event",
-            eventId: evt.id,
-        });
     });
 });

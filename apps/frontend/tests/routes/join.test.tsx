@@ -176,6 +176,7 @@ describe("the join screen", () => {
         expect(screen.getByText("This link has expired or was reset.")).toBeTruthy();
         expect(screen.getByText("Ask for a new one.")).toBeTruthy();
         expect(screen.queryByRole("button", { name: "Join list" })).toBeNull();
+        expect(state.toastError).not.toHaveBeenCalled();
     });
 
     it("sends a signed-out visitor to make an account, and back to this link", async () => {
@@ -186,13 +187,6 @@ describe("the join screen", () => {
                 `/auth/sign-up?redirectTo=${encodeURIComponent(`/join/${TOKEN}`)}`,
             ),
         );
-    });
-
-    it("a link that died during sign-up lands the new account on the calm dead-link card, no error toast", () => {
-        state.preview = { data: undefined, isPending: false, isError: true };
-        renderJoin();
-        expect(screen.getByText("This link has expired or was reset.")).toBeTruthy();
-        expect(state.toastError).not.toHaveBeenCalled();
     });
 
     it("names an every-other-week routine as such", () => {

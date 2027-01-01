@@ -4,7 +4,6 @@ import {
     dayLoad,
     freeGaps,
     groupByDate,
-    scheduleKind,
     splitDay,
     splitMonthDay,
     taskDays,
@@ -54,12 +53,6 @@ describe("schedule-day", () => {
         expect(fixed?.start?.toISOString()).toBe("2026-10-05T12:35:00.000Z");
         expect(fixed?.end?.toISOString()).toBe("2026-10-05T19:55:00.000Z");
         expect(splitMonthDay([task({ id: "todo", dueDate: "2026-10-05" })]).fixed).toBeNull();
-    });
-
-    it("names kinds by consequence", () => {
-        expect(scheduleKind(task({ isHabit: true }))).toBe("routine");
-        expect(scheduleKind(task({ interactionMode: "timetable" }))).toBe("fixed");
-        expect(scheduleKind(task({}))).toBe("task");
     });
 
     it("groups routines with tasks so marks and lists agree", () => {

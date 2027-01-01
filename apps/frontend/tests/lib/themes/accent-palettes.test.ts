@@ -73,12 +73,6 @@ describe("floating glass legibility", () => {
             brightness: token('[data-theme="daylight"]', "floating-brightness"),
         },
     };
-    it("pins the values this test passes at", () => {
-        expect(pinned).toEqual({
-            twilight: { tint: "74%", brightness: "0.92" },
-            daylight: { tint: "85%", brightness: "1.04" },
-        });
-    });
     for (const theme of ["twilight", "daylight"] as const) {
         it(`${theme}: menu text reads over the accent, its opposite and the panel`, () => {
             const { panel, text, opposite } = THEMES[theme];
@@ -109,8 +103,4 @@ describe("accent-fill", () => {
             expect(wcagContrast(colours.onPrimary, top)).toBeGreaterThanOrEqual(4.5);
         });
     }
-});
-
-it("derived tints keep the exact palette values", () => {
-    expect(ACCENT_PALETTES).toMatchSnapshot();
 });

@@ -12,10 +12,10 @@ vi.mock("../../../../app/components/settings/ConnectedAssistants", () => ({
     ConnectedAssistants: () => <div>connected</div>,
 }));
 
-it("renders every row in order", () => {
-    const { container } = render(<IntegrationsTab />);
-    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toMatchSnapshot("headings");
-    expect(container.innerHTML).toMatchSnapshot("page");
+it("marks every integration that is not built yet as disabled", () => {
+    render(<IntegrationsTab />);
+    for (const control of screen.getAllByRole("switch"))
+        expect(control.closest('[aria-disabled="true"]')).not.toBeNull();
 });
 
 it("a switch writes its own integration key", () => {

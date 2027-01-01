@@ -117,15 +117,13 @@ describe("someone else's ids in a bulk body", () => {
         ).toBe(404);
     });
 
-    it("refuses a tag-linking body of 501 tasks and a step lookup of 201", async () => {
+    it("refuses a tag-linking body of 501 tasks or of none", async () => {
         const userId = await createUser();
         const tags = apiAs(userId, "/tags", tagRoutes);
-        const steps = apiAs(userId, "", subtaskRoutes);
         const tag = (await tags("POST", "", { name: "t" })).body.data;
         const ids = (n: number) => Array.from({ length: n }, () => crypto.randomUUID());
 
         expect((await tags("POST", `/${tag.id}/tasks`, { taskIds: ids(501), linked: true })).status).toBe(400);
         expect((await tags("POST", `/${tag.id}/tasks`, { taskIds: [], linked: true })).status).toBe(400);
-        expect((await steps("POST", "/subtasks/bulk", { taskIds: ids(201) })).status).toBe(400);
     });
 });

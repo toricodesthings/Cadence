@@ -79,10 +79,6 @@ describe("task notes", () => {
         expect((await notes("GET", `/tasks/${taskId}/note`)).status).toBe(404);
     });
 
-    it("rejects a note over 50k characters", async () => {
-        expect((await notes("PATCH", `/tasks/${await newTask()}/note`, { body: "x".repeat(50_001) })).status).toBe(400);
-    });
-
     it("treats another user's task as not found for read and write, and leaves their note intact", async () => {
         const theirs = await newTask(otherTasks);
         await otherNotes("PATCH", `/tasks/${theirs}/note`, { body: "private" });

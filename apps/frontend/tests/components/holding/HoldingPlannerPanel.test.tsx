@@ -140,15 +140,13 @@ describe("HoldingPlannerPanel", () => {
         expect(mocks.navigate).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: /^Schedule/ }));
         expect(mocks.navigate).toHaveBeenCalledWith("/schedule?date=2026-12-10");
-        expect(screen.queryByText(/Pick a date/)).toBeNull();
     });
 
     it("lets routines add nothing: two classes read Free after 4:00 PM with one Fixed mark", () => {
         renderPanel();
         expect(screen.getByText("Free after 4:00 PM")).toBeTruthy();
         expect(tile("2026-11-25").getAttribute("aria-label")).toContain("Free after 4:00 PM");
-        expect(tile("2026-11-25").querySelectorAll(".bg-moonlit\\/75")).toHaveLength(1);
-        expect(tile("2026-11-25").querySelectorAll(".bg-accent-primary\\/80")).toHaveLength(0);
+        expect(marks("2026-11-25")).toBe(1);
         expect(marks("2026-11-27")).toBe(0);
         expect(marks("2026-11-23")).toBe(0);
         expect(screen.queryByText(/busy|steady/i)).toBeNull();

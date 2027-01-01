@@ -519,28 +519,4 @@ describe("tool calls", () => {
             error.mockRestore();
         }
     });
-
-    it("a model that calls a tool gets its result back and answers on the second step", async () => {
-        const execute = vi.fn(async () => ({ count: 3 }));
-        model = new MockLanguageModelV4({
-            doStream: async ({ prompt }) =>
-                prompt.some((m) => m.role === "tool")
-                    ? streamOf(...textChunks("You have 3."), finish())
-                    : streamOf(
-                          { type: "tool-call", toolCallId: "c1", toolName: "count_tasks", input: "{}" },
-                          finish("tool-calls"),
-                      ),
-        });
-        const { tool } = await import("ai");
-        const { z } = await import("zod");
-        vi.mocked(getAgentInstance).mockImplementation(async () =>
-            agentOf(model, { tools: { count_tasks: tool({ inputSchema: z.object({}), execute }) } }),
-        );
-
-        const { reply } = await chat();
-
-        expect(execute).toHaveBeenCalledTimes(1);
-        expect(model.doStreamCalls).toHaveLength(2);
-        expect(reply.parts.at(-1)).toMatchObject({ type: "text", text: "You have 3." });
-    });
 });

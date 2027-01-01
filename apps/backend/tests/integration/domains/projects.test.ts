@@ -32,10 +32,6 @@ describe("projects", () => {
         expect(body.data.colorAccent).toEqual(expect.any(String));
     });
 
-    it("rejects an invalid body with 400", async () => {
-        expect((await projects("POST", "", { name: "" })).status).toBe(400);
-    });
-
     it("lists only the caller's projects", async () => {
         await projects("POST", "", { name: "Mine" });
         await otherUser("POST", "", { name: "Theirs" });

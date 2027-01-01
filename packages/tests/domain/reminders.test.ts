@@ -17,7 +17,7 @@ import {
 
 const zone = "America/Toronto";
 const fmt = { time: (i: string) => i.slice(11, 16), date: (d: string) => d };
-const quiet = { enabled: false, start: null, end: null };
+const quiet = { enabled: false, start: "00:00", end: "23:59" };
 const task = (over: Partial<ReminderTask>): ReminderTask => ({
     id: "t1",
     title: "Pay rent",
@@ -366,6 +366,8 @@ describe("deferral and deadline helpers", () => {
         expect(computeDeferUntil("10_minutes", now, zone)).toBe("2026-10-07T23:40:00.000Z");
         expect(computeDeferUntil("this_evening", now, zone, { eveningTime: "19:00" })).toBe("2026-10-08T23:00:00.000Z");
         expect(computeDeferUntil("tomorrow", now, zone, { morningTime: "08:30" })).toBe("2026-10-08T12:30:00.000Z");
+        expect(computeDeferUntil("this_evening", now, zone)).toBe("2026-10-08T23:00:00.000Z");
+        expect(computeDeferUntil("tomorrow", now, zone)).toBe("2026-10-08T13:00:00.000Z");
     });
 
     it("filters dismissed and actively deferred notifications", () => {
