@@ -53,7 +53,7 @@ export function SwitchSetting({
     onChange: (value: boolean) => void;
 }) {
     return (
-        <SettingsRow title={title} description={description}>
+        <SettingsRow inline title={title} description={description}>
             <Switch checked={checked} aria-label={label} onCheckedChange={onChange} />
         </SettingsRow>
     );

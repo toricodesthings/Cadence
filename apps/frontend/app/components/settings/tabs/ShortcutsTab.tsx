@@ -111,6 +111,7 @@ export function ShortcutsTab() {
         <SettingsPage title="Keyboard Shortcuts">
             <SettingsSection title="Shortcut behavior">
                 <SettingsRow
+                    inline
                     title="Enable keyboard shortcuts"
                     description="Turn all keyboard shortcuts on or off. Click a key below to change it; letter keys pause while you type in a field."
                 >
@@ -121,6 +122,7 @@ export function ShortcutsTab() {
                 </SettingsRow>
                 {IS_DESKTOP_RUNTIME ? (
                     <SettingsRow
+                        inline
                         title="Global quick capture"
                         description={`Register ${GLOBAL_QUICK_CAPTURE_SHORTCUT} as a system-wide shortcut for opening the quick capture window.`}
                     >

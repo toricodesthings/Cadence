@@ -171,14 +171,16 @@ export function AboutTab() {
 
     return (
         <SettingsPage>
-            <div className="flex flex-col items-center gap-4 text-center">
+            <div className="flex flex-col items-center gap-4 pt-8 text-center">
                 <img
                     src="/cadence-logo.svg"
                     alt="Cadence"
                     className="h-20 w-20 rounded-[1.6rem] object-cover shadow-[0_0_32px_color-mix(in_srgb,var(--accent-primary)_22%,transparent)]"
                 />
                 <div>
-                    <h2 className="text-2xl font-bold text-twilight-text">About Cadence</h2>
+                    <h2 className="text-2xl font-bold text-twilight-text [.mobile-settings-content_&]:hidden">
+                        About Cadence
+                    </h2>
                     <p className="mt-1 text-sm leading-relaxed text-twilight-text-soft">
                         Calm planning for tasks, routines, and weekly resets.
                     </p>

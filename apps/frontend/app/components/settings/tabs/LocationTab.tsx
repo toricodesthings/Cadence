@@ -416,7 +416,7 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
     const shownSearch = openCitySearch(search, location.savedCity, changing);
 
     return (
-        <div className="grid gap-4 p-4">
+        <div className="grid grid-cols-1 gap-4 p-4">
             <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                     <p className={FIELD_LABEL}>Country</p>
@@ -457,11 +457,11 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
                 <p className={FIELD_LABEL}>City, for weather</p>
                 {location.savedCity && !changing ? (
                     <div className="flex items-center justify-between gap-3 rounded-xl border border-wash/[0.06] bg-wash/[0.03] py-1 pl-3 pr-1 text-sm text-twilight-text">
-                        <span className="inline-flex items-center gap-2">
-                            <MapPin size={13} aria-hidden="true" />
-                            {location.savedCity.name}
+                        <span className="inline-flex min-w-0 items-center gap-2">
+                            <MapPin size={13} className="shrink-0" aria-hidden="true" />
+                            <span className="truncate">{location.savedCity.name}</span>
                         </span>
-                        <span className="flex gap-1">
+                        <span className="flex shrink-0 gap-1">
                             <Button type="button" variant="ghost" size="sm" onClick={() => setChanging(true)}>
                                 Change
                             </Button>
@@ -476,17 +476,18 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
                         </span>
                     </div>
                 ) : (
-                    <form onSubmit={submitSearch} className="flex gap-2">
+                    <form onSubmit={submitSearch} className="flex flex-wrap gap-2">
                         <SearchField
                             value={draft}
                             onValueChange={setDraft}
                             placeholder="Search for a city"
                             aria-label="Search for a city"
-                            className="flex-1"
+                            className="min-w-0 flex-1 max-sm:basis-full"
                         />
                         <Button
                             type="submit"
                             variant="secondary"
+                            className="max-sm:flex-1"
                             disabled={draft.trim().length < 2 || citiesQuery.isFetching}
                         >
                             <Search size={14} aria-hidden="true" />
@@ -496,6 +497,7 @@ function ManualLocationEditor({ location, locale, year }: { location: UserLocati
                             <Button
                                 type="button"
                                 variant="ghost"
+                                className="max-sm:flex-1"
                                 onClick={() => {
                                     setChanging(false);
                                     setSearch(null);

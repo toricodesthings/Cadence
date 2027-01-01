@@ -10,10 +10,13 @@ const SUBDIVISION_LABELS: Record<string, string> = {
     "CA-NB": "New Brunswick",
     "CA-NL": "Newfoundland and Labrador",
     "CA-NS": "Nova Scotia",
+    "CA-NT": "Northwest Territories",
+    "CA-NU": "Nunavut",
     "CA-ON": "Ontario",
     "CA-PE": "Prince Edward Island",
     "CA-QC": "Quebec",
     "CA-SK": "Saskatchewan",
+    "CA-YT": "Yukon",
     "US-AL": "Alabama",
     "US-AK": "Alaska",
     "US-AZ": "Arizona",
@@ -113,7 +116,11 @@ export async function fetchHolidaySubdivisions(
                 query: { countryCode: normalizedCountryCode, year: String(year), locale },
             }),
         );
-        return mergeSubdivisionOptions(staticSubdivisions, subdivisions);
+        // The upstream fallback names a region by its code ("CA-ON"), which must not replace a real name.
+        return mergeSubdivisionOptions(
+            staticSubdivisions,
+            subdivisions.filter(({ code, label }) => label !== code || !SUBDIVISION_LABELS[code]),
+        );
     } catch {
         return staticSubdivisions;
     }

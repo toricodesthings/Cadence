@@ -39,4 +39,12 @@ describe("holiday provider", () => {
             ]),
         );
     });
+
+    it("keeps a region's real name when the proxy only knows its code", async () => {
+        fetchMock.mockResolvedValueOnce(Response.json({ data: [{ code: "CA-ON", label: "CA-ON" }] }));
+
+        const subdivisions = await fetchHolidaySubdivisions("CA", 2026, "en-CA");
+
+        expect(subdivisions).toContainEqual({ code: "CA-ON", label: "Ontario" });
+    });
 });

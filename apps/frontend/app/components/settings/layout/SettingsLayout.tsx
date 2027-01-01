@@ -20,6 +20,10 @@ export function SettingsSection({
     );
 }
 
+// Phone segmented controls fill the row with equal segments, so they never wrap or scroll sideways.
+const PHONE_SEGMENTS =
+    "max-sm:[&_[data-segmented]]:flex max-sm:[&_[data-segmented]]:w-full max-sm:[&_[data-segmented]>button]:min-w-0 max-sm:[&_[data-segmented]>button]:flex-1 max-sm:[&_[data-segmented]>button]:px-1 max-sm:[&_[data-segmented]>button]:text-[13px]";
+
 export function SettingsRow({
     title,
     description,
@@ -48,6 +52,7 @@ export function SettingsRow({
             <div
                 className={cn(
                     "w-full sm:flex sm:w-auto sm:min-w-[12rem] sm:justify-end",
+                    PHONE_SEGMENTS,
                     inline && "flex w-auto min-w-0 shrink-0 justify-end",
                 )}
             >

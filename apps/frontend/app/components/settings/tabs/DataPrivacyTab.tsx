@@ -92,6 +92,7 @@ export function DataPrivacyTab() {
         <SettingsPage title="Data & Privacy">
             <SettingsSection title="Privacy preferences">
                 <SettingsRow
+                    inline
                     title="Usage diagnostics"
                     description="Share usage patterns and startup timings to help improve Cadence. No personal content is included."
                 >
@@ -101,6 +102,7 @@ export function DataPrivacyTab() {
                     />
                 </SettingsRow>
                 <SettingsRow
+                    inline
                     title="Crash reports"
                     description="Share error types and app version to help fix crashes and failed actions. No personal content is included."
                 >
@@ -113,6 +115,7 @@ export function DataPrivacyTab() {
 
             <SettingsSection title="Stored data">
                 <SettingsRow
+                    inline
                     title="Store recent searches"
                     description="Keep recent search queries for quick access. Turning this off clears the history."
                 >

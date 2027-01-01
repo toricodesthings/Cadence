@@ -84,7 +84,7 @@ const SelectSearch = ({
     onKeyDown,
     ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & { ref?: React.Ref<HTMLInputElement> }) => (
-    <div className="sticky top-0 z-10 -mx-1 -mt-1 mb-1 bg-[inherit] px-1 pb-1 pt-1">
+    <div className="sticky top-0 z-10 -mx-1 -mt-1 mb-1 bg-panel-raised px-1 pb-1 pt-1">
         <input
             type="search"
             onKeyDown={(event) => {

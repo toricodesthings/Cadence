@@ -37,7 +37,7 @@ function ChipRow<T extends number>({
     return (
         <SegmentedControl
             ariaLabel={label}
-            className="max-w-full flex-wrap"
+            className="max-w-full"
             value={String(value)}
             onChange={(next) => onChange(Number(next) as T)}
             options={options.map(([n, text]) => ({ value: String(n), label: text }))}
@@ -74,7 +74,7 @@ function MultiChips<T extends number>({
                             onChange(options.map(([o]) => o).filter((o) => (o === n ? !on : value.includes(o))))
                         }
                         className={cn(
-                            "min-h-11 cursor-pointer rounded-xl border px-3.5 text-sm font-medium transition-colors",
+                            "min-h-11 cursor-pointer rounded-xl border px-3.5 text-sm font-medium transition-colors whitespace-nowrap max-sm:flex-auto max-sm:px-1",
                             on ? SEGMENT_ACTIVE : SEGMENT_IDLE,
                         )}
                     >
@@ -336,6 +336,7 @@ export function NotificationsTab() {
 
                 {isWindowsDesktop() && (
                     <SettingsRow
+                        inline
                         title="Keep running in the background"
                         description={
                             loginLaunchFailed
@@ -354,6 +355,7 @@ export function NotificationsTab() {
                 )}
 
                 <SettingsRow
+                    inline
                     title="Daily summary"
                     description="Your day's tasks and routines, each morning."
                     className="opacity-60"

@@ -78,7 +78,7 @@ export function AssistantTab() {
     return (
         <SettingsPage>
             <div>
-                <h2 className="mb-2 flex items-center gap-2 text-2xl font-bold text-twilight-text">
+                <h2 className="mb-2 flex items-center gap-2 text-2xl font-bold text-twilight-text [.mobile-settings-content_&]:hidden">
                     <Sparkles className="h-6 w-6 text-accent-primary" aria-hidden="true" />
                     Cadence Assistant
                 </h2>
@@ -138,7 +138,7 @@ export function AssistantTab() {
 
             <SettingsSection title="Behavior">
                 {BEHAVIOR_SWITCHES.map(({ key, title, description }) => (
-                    <SettingsRow key={key} title={title} description={description}>
+                    <SettingsRow inline key={key} title={title} description={description}>
                         <Switch
                             aria-label={title}
                             checked={assistant[key]}
@@ -158,6 +158,7 @@ export function AssistantTab() {
 
             <SettingsSection title="Conversations">
                 <SettingsRow
+                    inline
                     title="Continue last conversation"
                     description="When you first open the assistant after starting Cadence, pick up where you left off. Off starts a new chat; past ones stay in history."
                 >

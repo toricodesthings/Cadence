@@ -158,6 +158,7 @@ function ComfortSections({ appearance, update, lowStimulation }: ComfortSections
                     />
                 </SettingsRow>
                 <SettingsRow
+                    inline
                     title="Low stimulation"
                     description="Calmer screens: no blooms on routines and no age labels on captures."
                 >
