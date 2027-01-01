@@ -1,7 +1,8 @@
 import { useThisYear } from "../../lib/utils/user-zone";
 import { useMemo, useCallback, useSyncExternalStore, useEffect, useContext } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { NotificationState, UpsertNotificationState } from "@cadence/contracts/notification";
+import { NOTIFICATION_BATCH_MAX } from "@cadence/contracts/constants";
+import type { NotificationState, UpdateNotificationState } from "@cadence/contracts/notification";
 import { useTasks } from "../tasks/use-tasks";
 import { useHabitsRange } from "../habits/use-habits";
 import { useToday } from "../../lib/utils/user-zone";
@@ -83,20 +84,9 @@ function writePersistedState() {
     } catch {}
 }
 
-function actedOn(
-    actionTaken: UpsertNotificationState["actionTaken"],
-    now: string,
-    extra: { dismissedAt?: string; deferredUntil?: string } = {},
-) {
-    return {
-        firstPresentedAt: null,
-        lastPresentedAt: now,
-        dismissedAt: null,
-        deferredUntil: null,
-        actionTaken,
-        ...extra,
-    };
-}
+type NotificationAction =
+    | { action: Exclude<UpdateNotificationState["action"], "deferred"> }
+    | { action: "deferred"; until: string };
 
 function toNotificationRecord(
     notification: AppNotification,
@@ -113,6 +103,17 @@ function toNotificationRecord(
         objectId: notification.entityId,
         triggerId: notification.id,
     };
+}
+
+const rowKey = (row: NotificationState) => `${row.objectId}:${row.triggerId}`;
+
+function withSavedRows(rows: NotificationState[], saved: NotificationState[]) {
+    const byKey = new Map(rows.map((row) => [rowKey(row), row]));
+    for (const row of saved) {
+        const existing = byKey.get(rowKey(row));
+        if (!existing || existing.updatedAt <= row.updatedAt) byKey.set(rowKey(row), row);
+    }
+    return [...byKey.values()];
 }
 
 const initialPersistedState = readPersistedState();
@@ -218,29 +219,23 @@ export function useNotificationCenter() {
         if (changed) emitChange();
     }, [persistedRows]);
 
-    const syncNotificationState = useCallback(
-        async (
-            notification: AppNotification,
-            payload: Omit<UpsertNotificationState, "triggerId" | "objectId" | "objectType">,
-        ) => {
-            const record = toNotificationRecord(notification);
-            if (!record || !authReady || !isAuthenticated || !userId) return;
+    const syncActions = useCallback(
+        async (selected: AppNotification[], action: NotificationAction) => {
+            if (!authReady || !isAuthenticated || !userId) return;
+            const at = new Date().toISOString();
+            const items = selected.map(toNotificationRecord).filter((record) => record !== null);
 
             try {
-                const response = await client.api.settings["notification-state"].$post({
-                    json: { ...record, ...payload },
-                });
-                const row = await unwrapResponse(response);
-                queryClient.setQueryData<NotificationState[]>(
-                    queryKeys.settings.notificationState(userId),
-                    (rows = []) => {
-                        const existing = rows.find(
-                            (item) => item.objectId === row.objectId && item.triggerId === row.triggerId,
-                        );
-                        if (existing && existing.updatedAt > row.updatedAt) return rows;
-                        return [...rows.filter((item) => item !== existing), row];
-                    },
-                );
+                for (let start = 0; start < items.length; start += NOTIFICATION_BATCH_MAX) {
+                    const response = await client.api.settings["notification-state"].$post({
+                        json: { ...action, at, items: items.slice(start, start + NOTIFICATION_BATCH_MAX) },
+                    });
+                    const saved = await unwrapResponse(response);
+                    queryClient.setQueryData<NotificationState[]>(
+                        queryKeys.settings.notificationState(userId),
+                        (rows = []) => withSavedRows(rows, saved),
+                    );
+                }
             } catch {
                 return;
             }
@@ -316,38 +311,34 @@ export function useNotificationCenter() {
             if (read) readIds.add(id);
             else readIds.delete(id);
             emitChange();
-            const notification = notifications.find((item) => item.id === id);
-            if (notification) {
-                void syncNotificationState(notification, actedOn(read ? "read" : "unread", new Date().toISOString()));
-            }
+            void syncActions(
+                notifications.filter((item) => item.id === id),
+                { action: read ? "read" : "unread" },
+            );
         },
-        [notifications, syncNotificationState],
+        [notifications, syncActions],
     );
 
     const markRead = useCallback((id: string) => setRead(id, true), [setRead]);
     const markUnread = useCallback((id: string) => setRead(id, false), [setRead]);
 
     const markAllRead = useCallback(() => {
-        for (const n of notifications) {
-            readIds.add(n.id);
-            void syncNotificationState(n, actedOn("read", new Date().toISOString()));
-        }
+        for (const n of notifications) readIds.add(n.id);
         emitChange();
-    }, [notifications, syncNotificationState]);
+        void syncActions(notifications, { action: "read" });
+    }, [notifications, syncActions]);
 
     const dismissMany = useCallback(
         (ids: string[]) => {
-            const selected = new Set(ids);
-            const nowIso = new Date().toISOString();
-            for (const notification of notifications) {
-                if (!selected.has(notification.id)) continue;
+            const selected = notifications.filter((notification) => ids.includes(notification.id));
+            for (const notification of selected) {
                 trackUsageEvent("reminder.dismissed");
                 dismissedIds.add(notification.id);
-                void syncNotificationState(notification, actedOn("dismissed", nowIso, { dismissedAt: nowIso }));
             }
             emitChange();
+            void syncActions(selected, { action: "dismissed" });
         },
-        [notifications, syncNotificationState],
+        [notifications, syncActions],
     );
 
     const dismiss = useCallback((id: string) => dismissMany([id]), [dismissMany]);
@@ -358,15 +349,12 @@ export function useNotificationCenter() {
             const until = computeDeferUntil(choice, new Date(), prefs);
             deferredUntil.set(id, until);
             emitChange();
-            const notification = notifications.find((item) => item.id === id);
-            if (notification) {
-                void syncNotificationState(
-                    notification,
-                    actedOn("deferred", new Date().toISOString(), { deferredUntil: until }),
-                );
-            }
+            void syncActions(
+                notifications.filter((item) => item.id === id),
+                { action: "deferred", until },
+            );
         },
-        [notifications, syncNotificationState, prefs],
+        [notifications, syncActions, prefs],
     );
 
     return {

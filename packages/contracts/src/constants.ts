@@ -179,3 +179,5 @@ export const CHAT_IMAGE_LIMITS = {
     serverMaxDimension: 2048,
     maxOriginalBytes: 25 * 1024 * 1024,
 } as const;
+
+export const NOTIFICATION_BATCH_MAX = 500;

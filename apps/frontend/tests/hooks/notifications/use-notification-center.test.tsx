@@ -19,29 +19,21 @@ const fixture = vi.hoisted(() => {
         read: false,
     };
     const auth = { authReady: true, isAuthenticated: true, session: { user: { id: "user-1" } } };
-    const post = vi.fn(async ({ json }: { json: Record<string, unknown> }) => ({
+    const post = vi.fn(async ({ json }: { json: { action: string; items: { triggerId: string }[] } }) => ({
         ok: true,
-        status: 201,
         json: async () => ({
-            data: {
-                id: "state-1",
-                userId: auth.session.user.id,
-                firstPresentedAt: null,
-                lastPresentedAt: null,
-                dismissedAt: null,
-                deferredUntil: null,
-                actionTaken: null,
-                presentationCount: 1,
-                createdAt: "2026-10-04T00:00:00Z",
+            data: json.items.map((item) => ({
+                ...item,
+                actionTaken: json.action,
                 updatedAt: new Date().toISOString(),
-                ...json,
-            },
+            })),
         }),
     }));
     return {
         notification,
         auth,
         empty: [],
+        copies: 1,
         post,
         client: {
             api: {
@@ -77,12 +69,18 @@ vi.mock("../../../app/hooks/auth/use-api-client", () => ({ useApiClient: () => f
 vi.mock("../../../app/lib/api/track-event", () => ({ trackUsageEvent: vi.fn() }));
 vi.mock("../../../app/lib/notifications/reminder-engine", async (importOriginal) => ({
     ...(await importOriginal<typeof import("../../../app/lib/notifications/reminder-engine")>()),
-    deriveCandidates: () => [{ ...fixture.notification }],
+    deriveCandidates: () =>
+        Array.from({ length: fixture.copies }, (_, index) => ({
+            ...fixture.notification,
+            id: index ? `${fixture.notification.id}-${index}` : fixture.notification.id,
+            entityId: `task${index + 1}`,
+        })),
 }));
 
 beforeEach(() => {
     vi.clearAllMocks();
     fixture.notification.id = "read-toggle";
+    fixture.copies = 1;
     fixture.auth.authReady = true;
     fixture.auth.isAuthenticated = true;
     fixture.auth.session.user.id = "user-1";
@@ -101,7 +99,12 @@ it("persists read/unread changes locally, syncs their explicit action, and hydra
     expect(result.current.notifications[0].read).toBe(false);
     expect(JSON.parse(localStorage.getItem("cadence_notification_state")!).readIds).not.toContain("read-toggle");
     expect(fixture.post).toHaveBeenCalledWith(
-        expect.objectContaining({ json: expect.objectContaining({ triggerId: "read-toggle", actionTaken: "unread" }) }),
+        expect.objectContaining({
+            json: expect.objectContaining({
+                action: "unread",
+                items: [expect.objectContaining({ triggerId: "read-toggle" })],
+            }),
+        }),
     );
     act(() => result.current.markRead("read-toggle"));
     expect(result.current.unreadCount).toBe(0);
@@ -179,5 +182,26 @@ it("keeps the bell's reads out of startup: nothing loads until the workspace rev
     expect(reads.tasks).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
     expect(reads.habits).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
     hook.unmount();
+    client.clear();
+});
+
+it.each([
+    ["read", "marking all read"],
+    ["dismissed", "clearing several"],
+])("sends one %s request for %s", async (action) => {
+    fixture.notification.id = `many-${action}`;
+    fixture.copies = 3;
+    const client = testQueryClient();
+    const { result, unmount } = renderHook(() => useNotificationCenter(), { wrapper: withClient(client) });
+    await waitFor(() => expect(client.getQueryState(stateKey)?.status).toBe("success"));
+    const ids = result.current.notifications.map((item) => item.id);
+    expect(ids).toHaveLength(3);
+    act(() => (action === "read" ? result.current.markAllRead() : result.current.dismissMany(ids)));
+    expect(result.current.unreadCount).toBe(0);
+    await waitFor(() => expect(client.getQueryData(stateKey)).toHaveLength(3));
+    expect(fixture.post).toHaveBeenCalledTimes(1);
+    expect(fixture.post.mock.calls[0][0].json.action).toBe(action);
+    expect(fixture.post.mock.calls[0][0].json.items.map((item) => item.triggerId).sort()).toEqual([...ids].sort());
+    unmount();
     client.clear();
 });

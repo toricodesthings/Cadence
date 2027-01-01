@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { instantSchema } from "./common";
+import { NOTIFICATION_BATCH_MAX } from "./constants";
 
 export const notificationObjectTypeSchema = z.enum(["task", "habit", "event"]);
 
@@ -29,15 +30,19 @@ export const notificationStateSchema = notificationStateRowSchema.extend({
 });
 export type NotificationState = z.infer<typeof notificationStateSchema>;
 
-export const upsertNotificationStateSchema = z.object({
-    objectType: notificationObjectTypeSchema,
-    objectId: z.uuid(),
-    triggerId: z.string().min(1).max(200),
-    firstPresentedAt: instantSchema.nullable().optional(),
-    lastPresentedAt: instantSchema.nullable().optional(),
-    dismissedAt: instantSchema.nullable().optional(),
-    deferredUntil: instantSchema.nullable().optional(),
-    actionTaken: z.string().max(64).nullable().optional(),
-    presentationCountIncrement: z.number().int().min(0).max(100).optional(),
-});
-export type UpsertNotificationState = z.infer<typeof upsertNotificationStateSchema>;
+const items = z
+    .array(
+        z.object({
+            objectType: notificationObjectTypeSchema,
+            objectId: z.uuid(),
+            triggerId: z.string().min(1).max(200),
+        }),
+    )
+    .min(1)
+    .max(NOTIFICATION_BATCH_MAX);
+
+export const updateNotificationStateSchema = z.discriminatedUnion("action", [
+    z.object({ action: z.enum(["read", "unread", "dismissed"]), at: instantSchema, items }),
+    z.object({ action: z.literal("deferred"), at: instantSchema, until: instantSchema, items }),
+]);
+export type UpdateNotificationState = z.infer<typeof updateNotificationStateSchema>;

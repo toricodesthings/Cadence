@@ -1,7 +1,7 @@
 import { visibleFocusViews } from "./focus-presets";
 import { Hono } from "hono";
 import type { AppEnv } from "../../platform/types";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { readSettings, writeSettings } from "./user-photos";
 import { createOnceIn, getIdempotencyKey } from "../../platform/idempotency";
 import { withCallerRls } from "../../platform/rls";
@@ -36,9 +36,10 @@ import {
     type SettingsView,
 } from "@cadence/contracts/settings";
 import {
-    upsertNotificationStateSchema,
+    updateNotificationStateSchema,
     type NotificationState,
     type NotificationStateRow,
+    type UpdateNotificationState,
 } from "@cadence/contracts/notification";
 
 const toNotificationState = (row: NotificationStateRow): NotificationState => ({
@@ -48,10 +49,22 @@ const toNotificationState = (row: NotificationStateRow): NotificationState => ({
 
 const NOTIFICATION_TARGETS = { task: tasks, habit: habits, event: personalEvents };
 
-async function assertVisibleTarget(tx: Tx, objectType: NotificationState["objectType"], objectId: string) {
-    const table = NOTIFICATION_TARGETS[objectType];
-    const [row] = await tx.select({ id: table.id }).from(table).where(eq(table.id, objectId));
-    throwIfNotFound(row, "Item");
+const targetColumns = (objectType: NotificationState["objectType"], objectId: string) => ({
+    taskId: objectType === "task" ? objectId : null,
+    habitId: objectType === "habit" ? objectId : null,
+    eventId: objectType === "event" ? objectId : null,
+});
+
+async function visibleItems(tx: Tx, items: UpdateNotificationState["items"]) {
+    const visible = new Set<string>();
+    for (const [type, table] of Object.entries(NOTIFICATION_TARGETS)) {
+        const ids = items.filter((item) => item.objectType === type).map((item) => item.objectId);
+        if (!ids.length) continue;
+        const rows = await tx.select({ id: table.id }).from(table).where(inArray(table.id, ids));
+        for (const row of rows) visible.add(`${type}:${row.id}`);
+    }
+    const unique = new Map(items.map((item) => [`${item.objectId}:${item.triggerId}`, item]));
+    return [...unique.values()].filter((item) => visible.has(`${item.objectType}:${item.objectId}`));
 }
 
 export const settingsRoutes = new Hono<AppEnv>()
@@ -93,65 +106,35 @@ export const settingsRoutes = new Hono<AppEnv>()
 
         return c.json({ data: view }, 201);
     })
-    .post("/notification-state", apiValidator("json", upsertNotificationStateSchema), async (c) => {
+    .post("/notification-state", apiValidator("json", updateNotificationStateSchema), async (c) => {
         const body = c.req.valid("json");
+        const state = {
+            dismissedAt: body.action === "dismissed" ? body.at : null,
+            deferredUntil: body.action === "deferred" ? body.until : null,
+            actionTaken: body.action,
+        };
 
-        const notificationPatch = (
-            body: typeof notificationState.$inferInsert & {
-                dismissedAt?: string | null;
-                deferredUntil?: string | null;
-                actionTaken?: string | null;
-            },
-            hasDismissed: boolean,
-            hasDeferred: boolean,
-            hasAction: boolean,
-            inc: number,
-        ) => ({
-            firstPresentedAt: sql`coalesce(${notificationState.firstPresentedAt}, ${body.firstPresentedAt ?? null})`,
-            lastPresentedAt: sql`coalesce(${body.lastPresentedAt ?? null}, ${notificationState.lastPresentedAt})`,
-            dismissedAt: hasDismissed ? body.dismissedAt : notificationState.dismissedAt,
-            deferredUntil: hasDeferred ? body.deferredUntil : notificationState.deferredUntil,
-            actionTaken: hasAction ? body.actionTaken : notificationState.actionTaken,
-            presentationCount: sql`${notificationState.presentationCount} + ${inc}`,
-            updatedAt: sql`NOW()`,
-        });
-
-        const row = await withCallerRls(c, async (tx, userId) => {
-            await assertVisibleTarget(tx, body.objectType, body.objectId);
-            const presentationCount = body.presentationCountIncrement ?? 0;
-            const values = {
-                userId,
-                taskId: body.objectType === "task" ? body.objectId : null,
-                habitId: body.objectType === "habit" ? body.objectId : null,
-                eventId: body.objectType === "event" ? body.objectId : null,
-                triggerId: body.triggerId,
-                firstPresentedAt: body.firstPresentedAt ?? null,
-                lastPresentedAt: body.lastPresentedAt ?? null,
-                dismissedAt: body.dismissedAt ?? null,
-                deferredUntil: body.deferredUntil ?? null,
-                actionTaken: body.actionTaken ?? null,
-                presentationCount,
-            };
-
-            const [updated] = await tx
+        const rows = await withCallerRls(c, async (tx, userId) => {
+            const visible = await visibleItems(tx, body.items);
+            if (!visible.length) return [];
+            return tx
                 .insert(notificationState)
-                .values(values)
+                .values(
+                    visible.map(({ objectType, objectId, triggerId }) => ({
+                        userId,
+                        ...targetColumns(objectType, objectId),
+                        triggerId,
+                        ...state,
+                    })),
+                )
                 .onConflictDoUpdate({
                     target: [notificationState.userId, notificationState.objectId, notificationState.triggerId],
-                    set: notificationPatch(
-                        values,
-                        body.dismissedAt !== undefined,
-                        body.deferredUntil !== undefined,
-                        body.actionTaken !== undefined,
-                        presentationCount,
-                    ),
+                    set: { ...state, updatedAt: sql`NOW()` },
                 })
                 .returning();
-
-            return updated;
         });
 
-        return c.json({ data: toNotificationState(row) }, 201);
+        return c.json({ data: rows.map(toNotificationState) });
     })
     .patch("/", apiValidator("json", settingsPatchSchema), async (c) => {
         const body = c.req.valid("json");

@@ -27,13 +27,15 @@ const FOCUS_DEFINITION = {
 
 let userId: string;
 let settings: ReturnType<typeof apiAs>;
+let otherId: string;
 let otherSettings: ReturnType<typeof apiAs>;
 
 beforeAll(startTestDb);
 beforeEach(async () => {
     userId = await createUser();
     settings = apiAs(userId, "/settings", settingsRoutes);
-    otherSettings = apiAs(await createUser(), "/settings", settingsRoutes);
+    otherId = await createUser();
+    otherSettings = apiAs(otherId, "/settings", settingsRoutes);
 });
 
 describe("reading and patching settings", () => {
@@ -179,47 +181,59 @@ describe("saved focus views", () => {
 });
 
 describe("notification state", () => {
-    it("upserts per object and trigger: counts presentations, keeps the first time, records the dismissal", async () => {
+    it("saves one action for many items at once and skips any the caller can't see", async () => {
         const tasks = apiAs(userId, "/tasks", taskRoutes);
-        const { body: createdTask } = await tasks("POST", "", { title: "Alerted", orderIndex: 1 });
-        const key = { objectType: "task", objectId: createdTask.data.id, triggerId: "due_date_reminder" };
-        await settings("POST", "/notification-state", {
-            ...key,
-            firstPresentedAt: "2026-03-09T09:00:00.000Z",
-            lastPresentedAt: "2026-03-09T09:00:00.000Z",
-            presentationCountIncrement: 1,
-        });
-        await settings("POST", "/notification-state", {
-            ...key,
-            firstPresentedAt: "2026-03-10T09:00:00.000Z",
-            lastPresentedAt: "2026-03-10T09:00:00.000Z",
-            presentationCountIncrement: 1,
-        });
-        await settings("POST", "/notification-state", { ...key, dismissedAt: "2026-03-10T09:05:00.000Z" });
+        const create = async (call: typeof tasks, title: string) =>
+            (await call("POST", "", { title, orderIndex: 1 })).body.data.id as string;
+        const [first, second] = [await create(tasks, "First"), await create(tasks, "Second")];
+        const theirs = await create(apiAs(otherId, "/tasks", taskRoutes), "Theirs");
+        const item = (objectId: string) => ({ objectType: "task", objectId, triggerId: "due" });
+        const save = (action: string, ids: string[], extra = {}) =>
+            settings("POST", "/notification-state", {
+                action,
+                at: "2026-03-10T09:00:00.000Z",
+                items: ids.map(item),
+                ...extra,
+            });
+        const until = "2026-03-11T09:00:00.000Z";
+        expect((await save("deferred", [first], { until })).body.data).toEqual([
+            expect.objectContaining({ actionTaken: "deferred", deferredUntil: until, dismissedAt: null }),
+        ]);
 
-        const { body } = await settings("GET", "/notification-state");
-
-        expect(body.data).toHaveLength(1);
-        expect(body.data[0]).toMatchObject({
-            presentationCount: 2,
-            triggerId: "due_date_reminder",
-            firstPresentedAt: "2026-03-09T09:00:00.000Z",
-            lastPresentedAt: "2026-03-10T09:00:00.000Z",
-            dismissedAt: "2026-03-10T09:05:00.000Z",
+        const read = await save("read", [first, first, second, theirs, crypto.randomUUID()]);
+        expect(read.status).toBe(200);
+        expect(read.body.data).toHaveLength(2);
+        const saved = (await settings("GET", "/notification-state")).body.data;
+        expect(saved).toHaveLength(2);
+        expect(saved.find((row: { objectId: string }) => row.objectId === first)).toMatchObject({
+            actionTaken: "read",
+            dismissedAt: null,
+            deferredUntil: null,
         });
         expect((await otherSettings("GET", "/notification-state")).body.data).toEqual([]);
+
+        const dismissed = await save("dismissed", [first, second]);
+        expect(dismissed.body.data).toEqual([
+            expect.objectContaining({ actionTaken: "dismissed", dismissedAt: "2026-03-10T09:00:00.000Z" }),
+            expect.objectContaining({ actionTaken: "dismissed", dismissedAt: "2026-03-10T09:00:00.000Z" }),
+        ]);
+        expect((await save("read", [theirs])).body.data).toEqual([]);
     });
 
-    it("answers 404 for an item that is not saved yet or belongs to someone else", async () => {
+    it("rejects an empty list and one over the limit", async () => {
         vi.spyOn(console, "warn").mockImplementation(() => {});
-        const tasks = apiAs(userId, "/tasks", taskRoutes);
-        const { body: mine } = await tasks("POST", "", { title: "Mine", orderIndex: 1 });
-        const post = (call: typeof settings, objectType: string, objectId: string) =>
-            call("POST", "/notification-state", { objectType, objectId, triggerId: "t" });
-
-        expect((await post(settings, "task", crypto.randomUUID())).status).toBe(404);
-        expect((await post(settings, "event", crypto.randomUUID())).status).toBe(404);
-        expect((await post(otherSettings, "task", mine.data.id)).status).toBe(404);
+        const send = (count: number) =>
+            settings("POST", "/notification-state", {
+                action: "read",
+                at: "2026-03-10T09:00:00.000Z",
+                items: Array.from({ length: count }, () => ({
+                    objectType: "task",
+                    objectId: crypto.randomUUID(),
+                    triggerId: "t",
+                })),
+            });
+        expect((await send(0)).status).toBe(400);
+        expect((await send(501)).status).toBe(400);
     });
 });
 
@@ -236,7 +250,11 @@ describe("clearing intelligence history", () => {
         const { body: item } = await inbox("POST", "", { rawText: "analyzed" });
         await inbox("PATCH", `/${item.data.id}`, { analysis: { dismissedEntityIds: ["project:1"] } });
         await settings("PATCH", "", { tasks: { intelligence: { dismissedEntityIds: ["project:1"] } } });
-        await settings("POST", "/notification-state", { objectType: "task", objectId: task.data.id, triggerId: "t" });
+        await settings("POST", "/notification-state", {
+            action: "read",
+            at: "2026-03-10T09:00:00.000Z",
+            items: [{ objectType: "task", objectId: task.data.id, triggerId: "t" }],
+        });
         await otherSettings("PATCH", "", { tasks: { intelligence: { dismissedEntityIds: ["project:2"] } } });
 
         expect((await settings("POST", "/intelligence-history/clear")).body.data).toEqual({ cleared: true });
