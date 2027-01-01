@@ -1,4 +1,5 @@
 import { useShallow } from "zustand/react/shallow";
+import { FirstRows } from "../shared/FirstRows";
 import { useShellMode } from "../../hooks/ui/use-shell-mode";
 import { CaptureWindow } from "./CaptureGreeting";
 import { Inbox, CalendarClock, ChevronRight, History, StickyNote, Trash2, X, type LucideIcon } from "lucide-react";
@@ -495,20 +496,23 @@ export function HoldingFeed({
     const newFold = useSectionFold("new");
     const dayFold = useSectionFold("no-day");
     const { data: subtasksByTaskId = {} } = useSubtasksByTaskIds(ordered.tasks.map((t) => t.id));
-    const rows = (items: InboxItem[]) =>
-        items.map((item) => (
-            <CaptureRow
-                key={item.id}
-                item={item}
-                lightest={lightest}
-                onOpen={() => onClarifyInboxItem(item.id)}
-                selected={selected.has(item.id)}
-                onToggleSelection={() => toggle(item.id)}
-                tabIndex={activeId === item.id ? 0 : -1}
-                onFocusRow={() => setFocusedId(item.id)}
-                stacked={board}
-            />
-        ));
+    const rows = (items: InboxItem[]) => (
+        <FirstRows>
+            {items.map((item) => (
+                <CaptureRow
+                    key={item.id}
+                    item={item}
+                    lightest={lightest}
+                    onOpen={() => onClarifyInboxItem(item.id)}
+                    selected={selected.has(item.id)}
+                    onToggleSelection={() => toggle(item.id)}
+                    tabIndex={activeId === item.id ? 0 : -1}
+                    onFocusRow={() => setFocusedId(item.id)}
+                    stacked={board}
+                />
+            ))}
+        </FirstRows>
+    );
     const toolbar = selectionToolbar({
         count: selected.size,
         lightest,
@@ -524,7 +528,7 @@ export function HoldingFeed({
         openAssistant,
     });
     const taskRows = (
-        <>
+        <FirstRows>
             {ordered.tasks.map((task) => (
                 <CaptureRow
                     key={task.id}
@@ -539,7 +543,7 @@ export function HoldingFeed({
                     stacked={board}
                 />
             ))}
-        </>
+        </FirstRows>
     );
     const empty = (icon: typeof Inbox, title: string) => (
         <EmptyState compact icon={icon} title={title} description={null} />

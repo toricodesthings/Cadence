@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 
 - Assistant headings are a little larger, its chat box hint smaller, and Capture's greeting sits closer to the list.
+- Cadence opens sooner, most noticeably on phones and on a first visit.
 
 ## [3.3.0] - 2026-12-31
 

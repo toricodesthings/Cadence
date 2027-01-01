@@ -1,6 +1,7 @@
 import { useOnChange } from "../../hooks/core/use-on-change";
 import type { Subtask } from "@cadence/contracts/subtask";
 import { useMemo, useState } from "react";
+import { FirstRows } from "../shared/FirstRows";
 import { useSortSensors } from "../../hooks/ui/use-sort-sensors";
 import {
     DndContext,
@@ -178,19 +179,21 @@ export function TaskList({
         >
             <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
                 <div className={`flex flex-col ${cardVariant === "board" ? "gap-2.5" : "gap-3"} ${className}`}>
-                    {tasks.map((task) => (
-                        <TaskContextMenuWrapper key={task.id} task={task} onOpen={() => onSelectTask?.(task.id)}>
-                            <SortableTaskCard
-                                task={task}
-                                {...cardData(task)}
-                                isSelected={selectedTaskId === task.id}
-                                isDropTarget={overTaskId === task.id && activeTaskId !== task.id}
-                                onSelect={onSelectTask}
-                                variant={cardVariant}
-                                reorderable={reorderable}
-                            />
-                        </TaskContextMenuWrapper>
-                    ))}
+                    <FirstRows>
+                        {tasks.map((task) => (
+                            <TaskContextMenuWrapper key={task.id} task={task} onOpen={() => onSelectTask?.(task.id)}>
+                                <SortableTaskCard
+                                    task={task}
+                                    {...cardData(task)}
+                                    isSelected={selectedTaskId === task.id}
+                                    isDropTarget={overTaskId === task.id && activeTaskId !== task.id}
+                                    onSelect={onSelectTask}
+                                    variant={cardVariant}
+                                    reorderable={reorderable}
+                                />
+                            </TaskContextMenuWrapper>
+                        ))}
+                    </FirstRows>
                 </div>
             </SortableContext>
             <DragOverlay dropAnimation={{ duration: 90, easing: "cubic-bezier(0.22, 0.86, 0.32, 1)" }}>
