@@ -49,7 +49,7 @@ function ThreadTitle({ title, link }: { title: string; link: AssistantLink }) {
     const status = LINK[link];
     return (
         <div className="flex min-w-0 flex-col justify-center">
-            <h2 className="truncate font-display text-[16px] leading-5 font-semibold text-twilight-text">{title}</h2>
+            <h2 className="truncate font-display text-[18px] leading-6 font-semibold text-twilight-text">{title}</h2>
             {link === "active" ? null : (
                 <span role="status" className={`text-[12px] leading-4 ${status.text}`}>
                     {status.label}

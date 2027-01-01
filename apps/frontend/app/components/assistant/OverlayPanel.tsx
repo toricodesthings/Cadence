@@ -12,6 +12,7 @@ interface OverlayPanelProps {
     backRef?: Ref<HTMLButtonElement>;
     autoFocusBack?: boolean;
     className?: string;
+    prominent?: boolean;
     children: ReactNode;
 }
 
@@ -23,6 +24,7 @@ export function OverlayPanel({
     backRef,
     autoFocusBack = true,
     className = "bg-panel",
+    prominent = false,
     children,
 }: OverlayPanelProps) {
     const reduceMotion = useReducedMotionConfig();
@@ -45,13 +47,17 @@ export function OverlayPanel({
                             ref={backRef}
                             onClick={onClose}
                             autoFocus={autoFocusBack}
-                            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-twilight-text-muted transition-colors hover:bg-twilight-surface-hover hover:text-twilight-text"
+                            className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-colors hover:bg-twilight-surface-hover hover:text-twilight-text ${prominent ? "glass-button surface-control border border-twilight-border/35 text-twilight-text" : "text-twilight-text-muted"}`}
                             aria-label="Back to conversation"
                         >
                             <ChevronLeft size={20} aria-hidden />
                         </button>
                     </Tip>
-                    <h2 className="font-display text-lg font-semibold tracking-tight text-twilight-text">{title}</h2>
+                    <h2
+                        className={`font-display font-semibold tracking-tight text-twilight-text ${prominent ? "text-[22px]" : "text-lg"}`}
+                    >
+                        {title}
+                    </h2>
                 </div>
                 {action}
             </header>

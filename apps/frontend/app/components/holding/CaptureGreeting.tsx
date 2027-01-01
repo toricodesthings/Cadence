@@ -179,7 +179,7 @@ export function CaptureWindow({ variant }: { variant: "band" | "empty" | "clear"
         );
     }
     return (
-        <div className="flex items-center gap-3 pb-1 pl-1">
+        <div className="flex items-center gap-3 pl-1">
             <p className="line-clamp-2 min-w-0 flex-1 font-display text-[22px] font-semibold leading-tight tracking-tight text-twilight-text">
                 {text}
             </p>

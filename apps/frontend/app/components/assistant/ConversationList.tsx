@@ -1,7 +1,18 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import type { ConversationListItem as Conversation } from "@cadence/contracts/ai";
 import { Drawer, DrawerTitle } from "../primitives/Drawer";
 import { useAssistantDrawerStore } from "../../stores/assistant-store";
-import { Plus, CircleAlert, ChevronRight, ChevronDown, SquarePen } from "lucide-react";
+import {
+    Plus,
+    CircleAlert,
+    ChevronRight,
+    ChevronDown,
+    SquarePen,
+    ArrowUpDown,
+    ArrowDownWideNarrow,
+    ArrowUpNarrowWide,
+    ArrowDownAZ,
+} from "lucide-react";
 import { AssistantSigil } from "./AssistantSigil";
 import { Reveal } from "../shared/Reveal";
 import * as ScrollArea from "../primitives/ScrollArea";
@@ -18,6 +29,24 @@ import {
 import { ConversationListItem } from "./ConversationListItem";
 import { useMemoryPage } from "../../hooks/ai/use-memory";
 import { ClearArchiveButton } from "./ClearArchiveButton";
+import * as DropdownMenu from "../primitives/DropdownMenu";
+import { Tip } from "../primitives";
+import { HEADER_ICON_BUTTON } from "../layout/PageHeader";
+import { NAV_GROUP_LABEL } from "../layout/NavigationRow";
+import { useDeviceValue } from "../../hooks/ui/use-device-flag";
+import { getUserZone } from "../../lib/utils/user-zone";
+import {
+    groupByMonth,
+    sortConversations,
+    toConversationSort,
+    type ConversationSort,
+} from "../../lib/ai/conversation-groups";
+
+const SORT_OPTIONS = [
+    { value: "newest", label: "Newest first", icon: ArrowDownWideNarrow },
+    { value: "oldest", label: "Oldest first", icon: ArrowUpNarrowWide },
+    { value: "title", label: "Title", icon: ArrowDownAZ },
+] as const;
 
 type ListProps = {
     activeConversationId: string | null;
@@ -25,12 +54,23 @@ type ListProps = {
     onSelect: (id: string) => void;
 };
 
+function activeRows(list: Conversation[], sort: ConversationSort, item: (conversation: Conversation) => ReactNode) {
+    if (sort === "title") return list.map(item);
+    return groupByMonth(list, getUserZone()).map((group) => (
+        <section key={group.label} aria-label={group.label} className="space-y-0.5">
+            <h3 className={`${NAV_GROUP_LABEL} pt-3 pb-1`}>{group.label}</h3>
+            {group.items.map(item)}
+        </section>
+    ));
+}
+
 function ConversationListBody({
     activeConversationId,
     onNewChat,
     onSelect,
     className,
-}: ListProps & { className: string }) {
+    sort = "newest",
+}: ListProps & { className: string; sort?: ConversationSort }) {
     const { data: conversations, isLoading, isError, refetch } = useConversations();
     const rename = useRenameConversation();
     const archive = useArchiveConversation();
@@ -40,8 +80,9 @@ function ConversationListBody({
     const learnSwitch = memoryPage && !memoryPage.inactive;
     const [showArchived, setShowArchived] = useState(false);
 
-    const active = (conversations ?? []).filter((c) => !c.archived);
-    const archived = (conversations ?? []).filter((c) => c.archived);
+    const sorted = sortConversations(conversations ?? [], sort);
+    const active = sorted.filter((c) => !c.archived);
+    const archived = sorted.filter((c) => c.archived);
     const conversationItem = (c: (typeof active)[number]) => (
         <ConversationListItem
             key={c.id}
@@ -96,7 +137,7 @@ function ConversationListBody({
                 </div>
             ) : (
                 <div className="space-y-0.5 p-1">
-                    {active.map(conversationItem)}
+                    {activeRows(active, sort, conversationItem)}
 
                     {archived.length > 0 ? (
                         <div className="pt-1">
@@ -129,6 +170,7 @@ export function ConversationList({ onClose, ...props }: ListProps & { onClose: (
             title="Conversations"
             onClose={onClose}
             autoFocusBack={false}
+            prominent
             action={
                 <Button
                     variant="cardPrimary"
@@ -150,6 +192,8 @@ export function ConversationDrawer(props: ListProps) {
     const open = useAssistantDrawerStore((state) => state.open);
     const setOpen = useAssistantDrawerStore((state) => state.setOpen);
     const close = () => setOpen(false);
+    const [savedSort, setSavedSort] = useDeviceValue("cadence:conversations:sort");
+    const sort = toConversationSort(savedSort);
     return (
         <Drawer open={open} onClose={close} store={useAssistantDrawerStore}>
             <header className="flex min-h-16 shrink-0 items-center px-5">
@@ -160,9 +204,37 @@ export function ConversationDrawer(props: ListProps) {
                 >
                     Conversations
                 </DrawerTitle>
+                <DropdownMenu.Root>
+                    <Tip label="Sort conversations" side="bottom">
+                        <DropdownMenu.Trigger asChild>
+                            <button
+                                type="button"
+                                aria-label="Sort conversations"
+                                className={`glass-button ${HEADER_ICON_BUTTON}`}
+                            >
+                                <ArrowUpDown size={18} aria-hidden="true" />
+                            </button>
+                        </DropdownMenu.Trigger>
+                    </Tip>
+                    <DropdownMenu.Content align="end">
+                        <DropdownMenu.Label>Sort by</DropdownMenu.Label>
+                        <DropdownMenu.RadioGroup
+                            value={sort}
+                            onValueChange={(next) => setSavedSort(toConversationSort(next))}
+                        >
+                            {SORT_OPTIONS.map(({ value, label, icon: Icon }) => (
+                                <DropdownMenu.RadioItem key={value} value={value}>
+                                    <Icon size={14} aria-hidden="true" />
+                                    {label}
+                                </DropdownMenu.RadioItem>
+                            ))}
+                        </DropdownMenu.RadioGroup>
+                    </DropdownMenu.Content>
+                </DropdownMenu.Root>
             </header>
             <ConversationListBody
                 {...props}
+                sort={sort}
                 onSelect={(id) => {
                     close();
                     props.onSelect(id);

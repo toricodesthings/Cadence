@@ -114,6 +114,10 @@ function captureFeedBody(loading: boolean, board: boolean, feed: React.Component
     return board ? <BoardSkeleton /> : <TaskListSkeleton />;
 }
 
+// A phone's band sits right on the board, which brings its own top padding.
+const boardLeadPadding = (isTouch: boolean) =>
+    isTouch ? ({ verticalPadding: "none", className: "pt-[var(--cadence-page-padding-y)]" } as const) : {};
+
 function captureBody({
     shell,
     board,
@@ -141,7 +145,7 @@ function captureBody({
 
     return board ? (
         <>
-            <PageContent width="default">
+            <PageContent width="default" {...boardLeadPadding(shell.isTouch)}>
                 {!shell.isCompact && <LocationNotice />}
                 <div className="group/capture">
                     {shell.isTouch ? (

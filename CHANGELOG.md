@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+
+- Past conversations are grouped by month, and the assistant's page has a button to sort them.
+
+### Changed
+
+- Assistant headings are a little larger, its chat box hint smaller, and Capture's greeting sits closer to the list.
+
 ## [3.3.0] - 2026-12-31
 
 A calmer assistant with its own page on phones, faster starts, and quiet hours that work right away.
