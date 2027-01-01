@@ -3,7 +3,7 @@ import { revealing } from "./Loading";
 import { flyMs } from "./loading/flight";
 
 const SHORTEST_ROW_PX = 48;
-const ROWS_PER_STEP = 6;
+const GROWTH = 1.5;
 
 let arrived = false;
 const arrival = revealing
@@ -24,7 +24,7 @@ export function FirstRows({ children: rows }: { children: ReactNode[] }) {
         let mounted = true;
         void arrival.then(() => {
             if (!mounted) return;
-            const next = limit + ROWS_PER_STEP;
+            const next = Math.ceil(limit * GROWTH);
             startTransition(() => setLimit(next < total ? next : Infinity));
         });
         return () => {
