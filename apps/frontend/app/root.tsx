@@ -13,6 +13,7 @@ import { DEV_SERVICE_WORKER_CLEANUP_SCRIPT } from "./lib/dev-service-worker-clea
 import { SESSION_PREFETCH_SCRIPT } from "./lib/auth/session-prefetch";
 import { RESUME_ROUTE_SCRIPT } from "./lib/resume-route";
 import { ROUTE_PRELOAD_SCRIPT } from "./lib/route-preload";
+import { IOS_NO_ZOOM_SCRIPT } from "./lib/ios-no-zoom";
 import appStylesHref from "./app.css?url";
 import outfitLatinHref from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
 import soraLatinHref from "@fontsource-variable/sora/files/sora-latin-wght-normal.woff2?url";
@@ -45,11 +46,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         <meta name="apple-mobile-web-app-capable" content="yes" />
                         <meta name="apple-mobile-web-app-status-bar-style" content="black" />
                         <meta name="apple-mobile-web-app-title" content="Cadence" />
-                        <script
-                            dangerouslySetInnerHTML={{
-                                __html: `(function(){if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent))){var v=document.querySelector('meta[name=viewport]');v&&v.setAttribute('content',v.content+', maximum-scale=1');}})()`,
-                            }}
-                        />
+                        <script dangerouslySetInnerHTML={{ __html: IOS_NO_ZOOM_SCRIPT }} />
                     </>
                 )}
                 {RUNTIME_TARGET !== "desktop" && <script dangerouslySetInnerHTML={{ __html: RESUME_ROUTE_SCRIPT }} />}

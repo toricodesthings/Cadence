@@ -204,7 +204,7 @@ export function MobileSearchSheet({ open, onOpenChange }: MobileSearchSheetProps
                     <form
                         onSubmit={handleSubmit}
                         data-focus-container
-                        className="glass glass-edge flex h-12 min-w-0 flex-1 items-center rounded-full px-4"
+                        className="glass glass-edge relative flex h-12 min-w-0 flex-1 items-center rounded-full px-4"
                     >
                         <SearchField
                             ref={inputRef}

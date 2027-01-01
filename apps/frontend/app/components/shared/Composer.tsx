@@ -296,14 +296,14 @@ export function ComposerTitle({
     return (
         <div
             data-focus-container
-            className="flex items-end gap-3 border-b border-wash/[0.06] transition-colors focus-within:border-accent-primary/50"
+            className="flex items-center gap-3 border-b border-wash/[0.06] transition-colors focus-within:border-accent-primary/50"
         >
-            {leading ? <div className="mb-2 shrink-0">{leading}</div> : null}
+            {leading ? <div className="shrink-0 py-2">{leading}</div> : null}
             <input
                 ref={inputRef}
                 data-initial-focus
                 {...input}
-                className="min-w-0 flex-1 rounded-lg bg-transparent pb-3 font-display text-xl text-twilight-text placeholder:text-twilight-text-muted/60"
+                className={`min-w-0 flex-1 rounded-lg bg-transparent font-display text-xl text-twilight-text placeholder:text-twilight-text-muted/60 ${leading ? "py-3" : "pb-3"}`}
             />
         </div>
     );
@@ -347,6 +347,8 @@ export function ComposerTabs<T extends string>({
                         role={itemRole}
                         aria-selected={itemRole === "tab" ? active : undefined}
                         aria-checked={itemRole === "radio" ? active : undefined}
+                        // Keeps the keyboard up: a blur would move the sheet from under the tap.
+                        onMouseDown={(event) => event.preventDefault()}
                         onClick={() => onChange(option.id)}
                         className={cn(
                             "flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl font-medium transition-colors",

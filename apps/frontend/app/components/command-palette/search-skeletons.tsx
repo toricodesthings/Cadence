@@ -79,7 +79,7 @@ export function MobileSearchSkeleton({ open, onOpenChange }: SearchProps) {
             bar={
                 <>
                     <Skeleton className="size-11 shrink-0 rounded-full" />
-                    <div className="glass glass-edge flex h-12 min-w-0 flex-1 items-center rounded-full px-4">
+                    <div className="glass glass-edge relative flex h-12 min-w-0 flex-1 items-center rounded-full px-4">
                         <FieldSkeleton />
                     </div>
                     <Skeleton className="size-11 shrink-0 rounded-full" />

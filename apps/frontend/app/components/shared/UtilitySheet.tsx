@@ -32,6 +32,9 @@ function SheetHeading({
     );
 }
 
+// A blur on press closes the keyboard and moves the sheet before the click lands.
+const keepFocus = (event: React.MouseEvent) => event.preventDefault();
+
 function SheetToolbar({
     title,
     subtitle,
@@ -61,7 +64,12 @@ function SheetToolbar({
                 type="button"
                 className="mobile-icon-button glass-button shrink-0 rounded-full bg-twilight-surface/70"
                 aria-label={`Close ${title}`}
-                onClick={onClose}
+                onMouseDown={keepFocus}
+                onClick={() => {
+                    // iOS keeps the keyboard up for a field that leaves with the sheet.
+                    (document.activeElement as HTMLElement | null)?.blur();
+                    onClose();
+                }}
             >
                 <X size={20} aria-hidden="true" />
             </button>
@@ -79,6 +87,7 @@ function SheetToolbar({
                             type="button"
                             className="mobile-icon-button glass-button"
                             aria-label={backLabel}
+                            onMouseDown={keepFocus}
                             onClick={onBack}
                         >
                             <ChevronLeft size={22} aria-hidden="true" />
@@ -97,7 +106,7 @@ function SheetToolbar({
                             className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full accent-fill disabled:cursor-not-allowed disabled:opacity-40"
                             aria-label={confirm.label}
                             disabled={confirm.disabled}
-                            onMouseDown={(e) => e.preventDefault()}
+                            onMouseDown={keepFocus}
                             onClick={confirm.onConfirm}
                         >
                             <Check size={24} aria-hidden="true" />

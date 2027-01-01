@@ -25,7 +25,7 @@ function DrawerBar() {
                 type="button"
                 onClick={() => setSearching(true)}
                 aria-haspopup="dialog"
-                className="glass glass-edge flex h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full px-4 text-base text-twilight-text-soft press"
+                className="glass glass-edge relative flex h-12 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full px-4 text-base text-twilight-text-soft press"
             >
                 <Search size={18} aria-hidden="true" />
                 Search

@@ -283,8 +283,7 @@ export function AssistantComposer({
                     rows={1}
                     placeholder={`Message ${assistantName}`}
                     aria-label={`Message ${assistantName}`}
-                    // ≥16px on touch prevents iOS Safari from zooming on focus.
-                    className={`block max-h-[140px] w-full resize-none bg-transparent px-4 pt-3 pb-1 leading-normal text-twilight-text placeholder:text-twilight-text-muted ${isTouch || isMobile ? "text-base placeholder:text-[15px]" : "text-[14px] placeholder:text-[13px]"}`}
+                    className={`block max-h-[140px] w-full resize-none bg-transparent px-4 pt-3 pb-1 leading-normal text-twilight-text placeholder:text-twilight-text-muted ${isTouch || isMobile ? "text-[15px]" : "text-[14px] placeholder:text-[13px]"}`}
                 />
 
                 <div className="flex items-center gap-1.5 px-2.5 pt-1 pb-2.5">
