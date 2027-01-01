@@ -8,7 +8,7 @@ import { jwtExpiry, jwtSubject, withAuthRefreshLock } from "./auth/session";
 import { API_BASE_URL, MISTWOOD_DESKTOP_CLIENT_ID, MISTWOOD_ISSUER, MISTWOOD_RESOURCE } from "./env";
 import { networkError } from "../types/api";
 import { log } from "./log";
-import { signOutStamp } from "./api/persister";
+import { markSignedOut, signOutStamp } from "./api/persister";
 
 const DESKTOP_AUTH_STORE_NAME = "cadence_auth";
 const DESKTOP_AUTH_STORAGE_KEY = "desktop_oauth_session";
@@ -184,6 +184,16 @@ async function persistDesktopAuthSession(session: StoredDesktopAuthSession): Pro
 }
 
 export async function clearDesktopAuthSession(): Promise<void> {
+    markSignedOut();
+    try {
+        await deleteStoredSession();
+    } finally {
+        markSignedOut();
+    }
+    emitDesktopAuthSessionChange(null);
+}
+
+async function deleteStoredSession(): Promise<void> {
     memoryCache = null;
 
     const adapter = await getDesktopStore(DESKTOP_AUTH_STORE_NAME);
@@ -191,13 +201,10 @@ export async function clearDesktopAuthSession(): Promise<void> {
         await adapter.del(DESKTOP_AUTH_STORAGE_KEY);
         await clearDesktopSecureSecret(DESKTOP_AUTH_JWT_SECRET_KEY);
         await clearDesktopSecureSecret(DESKTOP_AUTH_REFRESH_SECRET_KEY);
-        emitDesktopAuthSessionChange(null);
         return;
     }
 
     getWebStorage()?.removeItem(DESKTOP_AUTH_STORAGE_KEY);
-
-    emitDesktopAuthSessionChange(null);
 }
 
 export async function fetchDesktopUserinfo(

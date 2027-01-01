@@ -55,13 +55,16 @@ export function signOutStamp(): string {
         return String(signOuts);
     }
 }
-export function forgetSavedWorkspace(): Promise<void> {
+export function markSignedOut(): void {
     signOuts++;
     try {
         localStorage.setItem(SIGNED_OUT_KEY, crypto.randomUUID());
     } catch (error) {
         log.warn("cache", "Couldn't tell other tabs about the sign-out.", error);
     }
+}
+export function forgetSavedWorkspace(): Promise<void> {
+    markSignedOut();
     return serialize(deleteSaved);
 }
 

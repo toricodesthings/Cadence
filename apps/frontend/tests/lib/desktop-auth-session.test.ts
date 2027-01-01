@@ -171,7 +171,10 @@ it("refreshDesktopAuthSession without a refresh token keeps only an unexpired se
 
 const signOutInAnotherWindow = () => window.localStorage.setItem("cadence-signed-out", crypto.randomUUID());
 
-it("a sign-out in any window during a refresh wins: the new tokens are revoked and never saved", async () => {
+it.each([
+    ["in another window during a refresh", signOutInAnotherWindow, false],
+    ["already under way when a refresh starts", () => undefined, true],
+])("a sign-out %s wins: the new tokens are revoked and never saved", async (_, duringRefresh, clears) => {
     runtime.hasDesktopWindow.mockReturnValue(false);
     const mod = await import("../../app/lib/desktop-auth-session");
     await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60) });
@@ -187,8 +190,9 @@ it("a sign-out in any window during a refresh wins: the new tokens are revoked a
 
     const refresh = mod.refreshDesktopAuthSession();
     await vi.waitFor(() => expect(String(runtime.platformFetch.mock.lastCall?.[0])).toContain("/oauth2/token"));
-    signOutInAnotherWindow();
-    window.localStorage.removeItem("desktop_oauth_session");
+    duringRefresh();
+    if (clears) await mod.clearDesktopAuthSession();
+    else window.localStorage.removeItem("desktop_oauth_session");
     token.resolve(Response.json({ access_token: fakeJwt("u1", 3600), refresh_token: "rt-2" }));
 
     expect(await refresh).toBeNull();
