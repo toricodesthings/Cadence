@@ -6,8 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Cadence has a new home at plancadence.app.
+
 ### Changed
 
+- Older desktop apps now ask you to update to 3.4.1 before you carry on.
 - Cadence moved to plancadence.app. Sign in again, turn notifications back on, and reconnect connected assistants.
 
 ## [3.4.0] - 2027-01-01
