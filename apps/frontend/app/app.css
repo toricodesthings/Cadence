@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 @import "tw-animate-css";
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/sora";
+@import "./components/shared/loading/loading-tokens.css";
+@import "./components/shared/loading/loading-scene.css";
 
 @source "./**/*.{ts,tsx}";
 @source inline("{bg,text,border,ring}-feedback-{success,error}");

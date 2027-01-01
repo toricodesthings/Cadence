@@ -85,10 +85,12 @@ function useTitleFill(fillRef: RefObject<HTMLSpanElement | null>, progress: numb
 export function LoadingForeground({
     title,
     progress,
+    leaving,
     slotRef,
 }: {
     title?: string;
     progress?: number;
+    leaving?: boolean;
     slotRef?: Ref<HTMLDivElement>;
 }) {
     const fillRef = useRef<HTMLSpanElement>(null);
@@ -128,7 +130,11 @@ export function LoadingForeground({
     }, []);
 
     return (
-        <div ref={columnRef} className="ls-column relative z-10 flex flex-col items-center text-center">
+        <div
+            ref={columnRef}
+            inert={leaving || undefined}
+            className="ls-column relative z-10 flex flex-col items-center text-center"
+        >
             <div className="ls-enter ls-logo-block mb-6 relative flex items-center justify-center">
                 <div className="ls-grower contents">
                     <div className="ls-aura-core absolute top-1/2 left-1/2 w-64 h-64 pointer-events-none" />

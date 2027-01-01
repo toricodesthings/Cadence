@@ -64,7 +64,7 @@ describe("loading host", () => {
         await frame();
         expect(document.querySelector(".loading-screen")).toBe(scene);
         expect(scene!.hasAttribute("data-leaving")).toBe(true);
-        expect(scene!.hasAttribute("inert")).toBe(true);
+        expect(scene!.querySelector(".ls-column")!.hasAttribute("inert")).toBe(true);
         expect(flights(animate).length).toBeGreaterThan(0);
         expect((flights(animate).at(-1) as unknown as [Keyframe[]])[0].at(-1)).toMatchObject({ offset: 1, opacity: 0 });
         await wait(flyMs());

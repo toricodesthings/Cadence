@@ -15,8 +15,6 @@ import { RESUME_ROUTE_SCRIPT } from "./lib/resume-route";
 import appStylesHref from "./app.css?url";
 import outfitLatinHref from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
 import soraLatinHref from "@fontsource-variable/sora/files/sora-latin-wght-normal.woff2?url";
-import "@fontsource-variable/outfit";
-import "@fontsource-variable/sora";
 
 import type { LinksFunction } from "react-router";
 

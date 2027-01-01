@@ -2,8 +2,6 @@ import { LoadingForeground } from "./loading/LoadingForeground";
 import { LoadingBackdrop } from "./loading/LoadingBackdrop";
 import { startFlight } from "./loading/flight";
 import { releaseSceneTextures } from "./loading/release-textures";
-import "./loading/loading-tokens.css";
-import "./loading/loading-scene.css";
 import { lazyWarm, warmDeferred } from "./lazy-named";
 import { memo, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -145,12 +143,11 @@ function LoadingScene({ title, progress, leaving }: { title?: string; progress?:
         <div
             ref={ref}
             data-leaving={leaving || undefined}
-            inert={leaving || undefined}
             aria-hidden={leaving || undefined}
             className="loading-screen layer-loading-screen fixed inset-0 flex items-center justify-center overflow-hidden"
         >
             <Backdrop />
-            <LoadingForeground title={title} progress={progress} slotRef={setSlot} />
+            <LoadingForeground title={title} progress={progress} leaving={leaving} slotRef={setSlot} />
         </div>
     );
 }
