@@ -108,16 +108,15 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
     );
     const provisionalSession = useMemo<DesktopAuthSessionData | null>(
         () =>
-            !IS_DESKTOP_RUNTIME &&
             !sessionRejected &&
             !liveSession &&
             !offlineSession &&
             identity &&
-            webPending &&
+            (webPending || !desktopSessionLoaded) &&
             isWorkspacePath(location.pathname)
                 ? { user: { ...identity }, session: {} }
                 : null,
-        [identity, liveSession, location.pathname, offlineSession, sessionRejected, webPending],
+        [desktopSessionLoaded, identity, liveSession, location.pathname, offlineSession, sessionRejected, webPending],
     );
     const resolvedSession = liveSession ?? offlineSession ?? provisionalSession;
     const previousAccount = useRef<string | null>(null);
@@ -192,40 +191,6 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         setBackgroundCacheSessionActive(Boolean(resolvedSession?.user.id));
     }, [resolvedSession?.user.id]);
 
-    useEffect(() => {
-        if (!IS_DESKTOP_RUNTIME) {
-            return;
-        }
-
-        let active = true;
-        const apply = (stored: StoredDesktopAuthSession | null) => {
-            if (!active) return;
-            const valid =
-                stored && (jwtExpiry(stored.jwt) > Date.now() || Boolean(stored.refreshToken)) ? stored : null;
-            setDesktopSession(valid);
-            if (valid) setSessionRejected(false);
-            setDesktopSessionLoaded(true);
-        };
-
-        void readDesktopAuthSession()
-            .then(async (stored) => {
-                if (!active) return;
-                if (stored && jwtExpiry(stored.jwt) <= Date.now() && stored.refreshToken) {
-                    const refreshed = await refreshDesktopAuthSession().catch(() => stored);
-                    apply(refreshed);
-                    return;
-                }
-                apply(stored);
-            })
-            .catch(() => apply(null));
-        const unsubscribe = subscribeDesktopAuthSession(apply);
-
-        return () => {
-            active = false;
-            unsubscribe();
-        };
-    }, []);
-
     const clearLocalSession = useCallback(() => {
         setDiagnosticsEnabled(false);
         setCrashReportsEnabled(false);
@@ -241,6 +206,37 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
             ),
         ]);
     }, []);
+
+    useEffect(() => {
+        if (!IS_DESKTOP_RUNTIME) {
+            return;
+        }
+
+        let active = true;
+        const apply = (stored: StoredDesktopAuthSession | null) => {
+            if (!active) return;
+            const valid =
+                stored && (jwtExpiry(stored.jwt) > Date.now() || Boolean(stored.refreshToken)) ? stored : null;
+            setDesktopSession(valid);
+            if (valid) setSessionRejected(false);
+            setDesktopSessionLoaded(true);
+            return valid;
+        };
+
+        void readDesktopAuthSession()
+            .then(async (stored) => {
+                const expired = stored?.refreshToken && jwtExpiry(stored.jwt) <= Date.now();
+                const checked = active && expired ? await refreshDesktopAuthSession().catch(() => stored) : stored;
+                if (active && !apply(checked)) void clearLocalSession();
+            })
+            .catch(() => apply(null));
+        const unsubscribe = subscribeDesktopAuthSession(apply);
+
+        return () => {
+            active = false;
+            unsubscribe();
+        };
+    }, [clearLocalSession]);
 
     useEffect(
         () =>
