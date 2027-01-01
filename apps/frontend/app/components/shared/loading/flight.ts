@@ -2,7 +2,7 @@ const flyK = (screen: Element) => Number.parseFloat(getComputedStyle(screen).get
 
 export const flyMs = () => {
     const screen = document.querySelector(".loading-screen");
-    return screen && flyK(screen) === 0 ? 200 : 600;
+    return screen && flyK(screen) === 0 ? 200 : 400;
 };
 
 const FLY_EASE = (() => {
