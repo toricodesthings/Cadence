@@ -11,7 +11,6 @@ import type { DraftField } from "@cadence/domain/nlp-draft";
 import { DraftRow, useDraftChoices } from "../tasks/DraftRow";
 import { CadencePicker } from "./CadencePicker";
 import { DayTimes } from "./DayTimes";
-import { ColourDot } from "../shared/ColourDot";
 import { FieldBlock, FieldRow, ValueSelect } from "../shared/DetailPanelSections";
 import { TagField } from "../tasks/TagField";
 import { ROUTINE_DEFAULT_ACCENT, ROUTINE_SWATCHES, chosen, routineTone } from "../../lib/utils/habits";
@@ -429,12 +428,10 @@ function routineFields({
                     aria-label="Routine name"
                     leading={
                         <span className="flex items-center" style={{ color: routineTone(colorAccent) }}>
-                            <EmojiMarkButton emoji={emoji} onChange={setEmoji} />
-                            <ColourDot
-                                options={ROUTINE_SWATCHES}
-                                value={colorAccent}
-                                onChange={setColorAccent}
-                                label="Routine colour"
+                            <EmojiMarkButton
+                                emoji={emoji}
+                                onChange={setEmoji}
+                                colour={{ options: ROUTINE_SWATCHES, value: colorAccent, onChange: setColorAccent }}
                             />
                         </span>
                     }

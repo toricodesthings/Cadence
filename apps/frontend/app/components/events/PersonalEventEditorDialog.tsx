@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { CalendarHeart } from "lucide-react";
 import { Composer, ComposerTitle, type ComposerDraft } from "../shared/Composer";
 import { EmojiMarkButton } from "../shared/EmojiMarkButton";
-import { ColourDot } from "../shared/ColourDot";
 import { PersonalEventDetailsFields } from "./PersonalEventDetailsFields";
 import type { PersonalEvent } from "@cadence/contracts/personal-event";
 import { today } from "../../lib/utils/user-zone";
@@ -149,6 +148,7 @@ function EventTitleRow({ titleRef, label, setLabel, onEnter, emoji, setEmoji, co
                     <EmojiMarkButton
                         emoji={emoji || null}
                         onChange={(next) => setEmoji(next ?? "")}
+                        colour={{ options: EVENT_SWATCHES, value: color, onChange: setColor }}
                         fallback={
                             <CalendarHeart
                                 size={18}
@@ -157,7 +157,6 @@ function EventTitleRow({ titleRef, label, setLabel, onEnter, emoji, setEmoji, co
                             />
                         }
                     />
-                    <ColourDot options={EVENT_SWATCHES} value={color} onChange={setColor} label="Event colour" />
                 </span>
             }
         />

@@ -12,9 +12,19 @@ interface EmojiPickerPopoverProps {
     children?: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
     onClear?: () => void;
     tip?: string;
+    title?: string;
+    header?: React.ReactNode;
 }
 
-export function EmojiPickerPopover({ emoji, onSelect, children, onClear, tip }: EmojiPickerPopoverProps) {
+export function EmojiPickerPopover({
+    emoji,
+    onSelect,
+    children,
+    onClear,
+    tip,
+    title = "Emoji",
+    header,
+}: EmojiPickerPopoverProps) {
     const [open, setOpen] = useState(false);
     const { isTouch } = useShellMode();
     const trigger = children ?? (
@@ -29,13 +39,14 @@ export function EmojiPickerPopover({ emoji, onSelect, children, onClear, tip }: 
     return (
         <PickerSurface
             trigger={trigger}
-            title="Emoji"
+            title={title}
             open={open}
             onOpenChange={setOpen}
             tip={tip}
             flush
             contentProps={{ side: "bottom", align: "start", className: "overflow-hidden rounded-xl p-0" }}
         >
+            {header}
             {emoji && onClear ? (
                 <button
                     type="button"
