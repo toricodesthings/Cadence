@@ -17,9 +17,9 @@ describe("assistant links", () => {
     });
 
     it("adds nothing when the text already shows the host, or the link stays in the app", () => {
-        const { container } = show("See https://cadenceapp.cloud/help and [Today](/today)");
+        const { container } = show("See https://plancadence.app/help and [Today](/today)");
         expect(screen.getByRole("link", { name: "Today" })).toBeTruthy();
-        expect(container.textContent).not.toMatch(/\(cadenceapp\.cloud\)/);
+        expect(container.textContent).not.toMatch(/\(plancadence\.app\)/);
         expect(container.textContent).not.toMatch(/\(localhost\)/);
     });
 });

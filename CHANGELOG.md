@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- Cadence moved to plancadence.app. Sign in again, turn notifications back on, and reconnect connected assistants.
+
 ## [3.4.0] - 2027-01-01
 
 Cadence opens sooner on phones, and settings and sheets fit and respond better there.

@@ -91,7 +91,7 @@ describe("pushPayload", () => {
             const payload = pushPayload({} as Env, { title: "", body: "", route, tag: "k" });
             expect(payload.notification).toMatchObject({
                 title: "Cadence",
-                navigate: "https://dashboard.cadenceapp.cloud/",
+                navigate: "https://dashboard.plancadence.app/",
             });
             expect(payload.route).toBe("/");
         }

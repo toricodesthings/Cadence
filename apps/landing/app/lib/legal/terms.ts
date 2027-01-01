@@ -5,7 +5,7 @@ export const TERMS: LegalDoc = {
     description:
         "The plain-language rules for using Cadence: a free, pre-release planner run by one maintainer, with an honest list of what is still undecided.",
     lede: "The rules for using Cadence, written to be read. Cadence is free, pre-release and run by one person, so some things are simply not promised, and this page says which.",
-    updated: "2026-11-25",
+    updated: "2027-01-01",
     inShort: [
         "Cadence is free, in beta, and run by one person. It can change, break or go away, so keep your own copies of anything that matters.",
         "Your tasks, notes and other content stay yours. You give Cadence only the permission it needs to store, sync and show them.",
@@ -22,7 +22,7 @@ export const TERMS: LegalDoc = {
             blocks: [
                 {
                     kind: "p",
-                    text: "By creating an account or using Cadence (the web app at dashboard.cadenceapp.cloud, the desktop app, the assistant, the connected-assistant server and this website), you agree to these terms and to the [Privacy Policy](https://cadenceapp.cloud/privacy). If you do not agree, do not use Cadence.",
+                    text: "By creating an account or using Cadence (the web app at dashboard.plancadence.app, the desktop app, the assistant, the connected-assistant server and this website), you agree to these terms and to the [Privacy Policy](https://plancadence.app/privacy). If you do not agree, do not use Cadence.",
                 },
                 {
                     kind: "p",
@@ -160,7 +160,7 @@ export const TERMS: LegalDoc = {
             blocks: [
                 {
                     kind: "p",
-                    text: "Cadence's source code is public at [github.com/toricodesthings/Cadence](https://github.com/toricodesthings/Cadence), and the project describes itself as open source and self-hostable. The code is one thing and the hosted service at cadenceapp.cloud is another: these terms govern your use of the hosted service and the apps the maintainer distributes, not your rights in the code.",
+                    text: "Cadence's source code is public at [github.com/toricodesthings/Cadence](https://github.com/toricodesthings/Cadence), and the project describes itself as open source and self-hostable. The code is one thing and the hosted service at plancadence.app is another: these terms govern your use of the hosted service and the apps the maintainer distributes, not your rights in the code.",
                 },
                 {
                     kind: "p",

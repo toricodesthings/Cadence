@@ -33,7 +33,7 @@ async function upstreamFetch(upstream: string, url: string, cacheTtl: number): P
     let res: Response;
     try {
         res = await fetch(url, {
-            headers: { "User-Agent": "Cadence/1.0 (cadenceapp.cloud)" },
+            headers: { "User-Agent": "Cadence/1.0 (plancadence.app)" },
             signal: AbortSignal.timeout(5000),
             cf: { cacheTtlByStatus: { "200-299": cacheTtl, "300-599": 0 }, cacheEverything: true },
         });

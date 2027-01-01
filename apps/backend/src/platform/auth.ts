@@ -14,7 +14,7 @@ import { users } from "../db/schema";
 import { getRedis } from "./redis";
 import { tracing } from "cloudflare:workers";
 
-export const MISTWOOD_RESOURCE = "https://api.cadenceapp.cloud";
+export const MISTWOOD_RESOURCE = "https://api.plancadence.app";
 
 let jwksCache: ReturnType<typeof createRemoteJWKSet> | null = null;
 let cachedUrl = "";

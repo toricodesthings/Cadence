@@ -6,7 +6,7 @@ export const PRIVACY: LegalDoc = {
     description:
         "What Cadence stores, who else handles it, how the AI assistant uses your data, and what is still unfinished. Plain language, nothing hidden.",
     lede: "What Cadence holds about you, who else touches it, and where the honest gaps are. Where something is unfinished or could not be verified, it is written down instead of smoothed over.",
-    updated: "2026-12-23",
+    updated: "2027-01-01",
     inShort: [
         "Cadence is run by one person with no company behind it. The apps contain no advertising or third-party analytics code, and your data is not sold.",
         "Your workspace lives in a Neon Postgres database, separated per account by row-level security. Cloudflare runs the servers.",
@@ -28,7 +28,7 @@ export const PRIVACY: LegalDoc = {
                 },
                 {
                     kind: "p",
-                    text: "This policy covers the web app at dashboard.cadenceapp.cloud, the desktop app, the AI assistant (Emilie), the connected-assistant server at mcp.cadenceapp.cloud, and this website at cadenceapp.cloud. Cadence is pre-release software (version 0.x).",
+                    text: "This policy covers the web app at dashboard.plancadence.app, the desktop app, the AI assistant (Emilie), the connected-assistant server at mcp.plancadence.app, and this website at plancadence.app. Cadence is pre-release software (version 0.x).",
                 },
                 {
                     kind: "gap",
@@ -264,7 +264,7 @@ export const PRIVACY: LegalDoc = {
                 {
                     kind: "gap",
                     title: "Sign-in emails",
-                    text: "Sign-in emails (such as verification or reset messages) are handled by Mistwood ([accounts.mistwood.link/privacy](https://accounts.mistwood.link/privacy)), not by Cadence. Cadence's own servers send only one kind of email: the data export you ask for, described under Keeping, deleting and getting a copy, sent through Cloudflare's email service from mail.cadenceapp.cloud.",
+                    text: "Sign-in emails (such as verification or reset messages) are handled by Mistwood ([accounts.mistwood.link/privacy](https://accounts.mistwood.link/privacy)), not by Cadence. Cadence's own servers send only one kind of email: the data export you ask for, described under Keeping, deleting and getting a copy, sent through Cloudflare's email service from mail.plancadence.app.",
                 },
             ],
         },
@@ -376,7 +376,7 @@ export const PRIVACY: LegalDoc = {
             blocks: [
                 {
                     kind: "p",
-                    text: "The site at cadenceapp.cloud is separate from the app. It never calls Cadence's API, sets no cookies, and includes no analytics, tracking or advertising scripts. Its fonts are served from the site itself. It uses one session-storage flag in your tab to skip the intro animation when you come back.",
+                    text: "The site at plancadence.app is separate from the app. It never calls Cadence's API, sets no cookies, and includes no analytics, tracking or advertising scripts. Its fonts are served from the site itself. It uses one session-storage flag in your tab to skip the intro animation when you come back.",
                 },
                 {
                     kind: "p",

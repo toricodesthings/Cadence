@@ -14,7 +14,7 @@ vi.mock("../../app/hooks/core/use-document-title", () => ({
     useDocumentTitle: vi.fn(),
 }));
 vi.mock("../../app/lib/env", () => ({
-    API_BASE_URL: "https://api.cadenceapp.cloud",
+    API_BASE_URL: "https://api.plancadence.app",
     RUNTIME_TARGET: "web",
 }));
 vi.mock("../../app/platform/runtime", async (importOriginal) => ({
@@ -31,7 +31,7 @@ afterEach(() => {
     mocks.auth = { authReady: true, isAuthenticated: false };
 });
 
-const SIGN_IN = "https://api.cadenceapp.cloud/api/v1/session/sign-in?return=";
+const SIGN_IN = "https://api.plancadence.app/api/v1/session/sign-in?return=";
 
 function open(url: string) {
     const assign = vi.fn();

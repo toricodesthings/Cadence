@@ -33,7 +33,7 @@ export const rawUuidKeys = (text) => text.match(/uuid\("id"\)[^,]*?\.primaryKey\
 export const backdropOutOfOrder = (css) => /(?<!-webkit-)backdrop-filter:[^;]*;\s*-webkit-backdrop-filter:/.test(css);
 
 const DESKTOP_ONLY = /(^|\.)neonauth\..*neon\.tech$|^accounts\.mistwood\.link$/;
-const WEB_ONLY = /(^|\.)cloudflareinsights\.com$|^fonts\.(googleapis|gstatic)\.com$|^dashboard\.cadenceapp\.cloud$/;
+const WEB_ONLY = /(^|\.)cloudflareinsights\.com$|^fonts\.(googleapis|gstatic)\.com$|^dashboard\.plancadence\.app$/;
 const hosts = (csp) =>
     new Set(
         [...csp.matchAll(/(?:https?|wss?):\/\/([a-z0-9.-]+)/gi)]

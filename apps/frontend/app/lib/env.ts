@@ -3,7 +3,7 @@ import { log } from "./log";
 
 const DEV_API_BASE_URL = "http://localhost:8787";
 const DEV_WEB_APP_BASE_URL = "http://localhost:8788";
-const PROD_WEB_APP_BASE_URL = "https://dashboard.cadenceapp.cloud";
+const PROD_WEB_APP_BASE_URL = "https://dashboard.plancadence.app";
 const DEV_MISTWOOD_ACCOUNT_URL = "http://localhost:5173";
 const PROD_MISTWOOD_ACCOUNT_URL = "https://accounts.mistwood.link";
 const DEV_MISTWOOD_ISSUER = "https://ep-bold-unit-beztisnz.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth";
@@ -45,7 +45,7 @@ export const MISTWOOD_ISSUER =
 export const MISTWOOD_DESKTOP_CLIENT_ID =
     (import.meta.env.VITE_MISTWOOD_DESKTOP_CLIENT_ID as string | undefined) ??
     (import.meta.env.DEV ? DEV_MISTWOOD_DESKTOP_CLIENT_ID : "");
-export const MISTWOOD_RESOURCE = "https://api.cadenceapp.cloud";
+export const MISTWOOD_RESOURCE = "https://api.plancadence.app";
 
 if (import.meta.env.DEV && typeof window !== "undefined") {
     rawFetch(`${API_BASE_URL}/health`, { method: "GET" })

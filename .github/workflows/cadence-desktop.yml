@@ -29,7 +29,7 @@ concurrency:
 env:
     VITE_RUNTIME_TARGET: desktop
     VITE_DESKTOP_E2E: "true"
-    VITE_API_BASE_URL: https://api.cadenceapp.cloud
+    VITE_API_BASE_URL: https://api.plancadence.app
 
 jobs:
     desktop:

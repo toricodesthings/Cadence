@@ -2,7 +2,7 @@
 
 One Cloudflare Worker API (Hono + Drizzle + Neon via Hyperdrive), shared by web, desktop and future clients. It owns data, auth, the assistant and jobs, and never renders product UI, so every client gets the same rules.
 
-- Platform-neutral: API routes use Mistwood Bearer JWTs (`MISTWOOD_ISSUER`, audience `https://api.cadenceapp.cloud`); only `/api/v1/session/*` sets HttpOnly cookies for web sign-in.
+- Platform-neutral: API routes use Mistwood Bearer JWTs (`MISTWOOD_ISSUER`, audience `https://api.plancadence.app`); only `/api/v1/session/*` sets HttpOnly cookies for web sign-in.
 - Edge-safe: no Node-only APIs, no long-lived connections.
 - A broken route contract breaks every client. `AppType` in `src/index.ts` is what the frontend types against.
 - Shared shapes and rules: `packages/AGENTS.md`.

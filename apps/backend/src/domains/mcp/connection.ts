@@ -4,7 +4,7 @@ import type { Env } from "../../types/env";
 
 export type McpProps = { userId: string; connectionId: string };
 
-const DEFAULT_MCP_ORIGIN = "https://mcp.cadenceapp.cloud";
+const DEFAULT_MCP_ORIGIN = "https://mcp.plancadence.app";
 
 export const mcpOrigin = (env: Env) => (env.MCP_ORIGIN ?? DEFAULT_MCP_ORIGIN).replace(/\/$/, "");
 

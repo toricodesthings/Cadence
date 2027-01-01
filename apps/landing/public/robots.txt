@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://cadenceapp.cloud/sitemap.xml
+Sitemap: https://plancadence.app/sitemap.xml

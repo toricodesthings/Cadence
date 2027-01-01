@@ -76,7 +76,7 @@ export async function sendWebPush(
         };
         const [{ headers }, body] = await Promise.all([
             vapidHeaders(sub, {
-                subject: env.VAPID_SUBJECT || "mailto:support@cadenceapp.cloud",
+                subject: env.VAPID_SUBJECT || "mailto:support@plancadence.app",
                 publicKey: env.VAPID_PUBLIC_KEY,
                 privateKey: env.VAPID_PRIVATE_KEY,
             }),

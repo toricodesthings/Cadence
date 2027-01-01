@@ -11,8 +11,8 @@
 <p align="center">Plans that bend with you, through the bright days and the quiet ones.</p>
 
 <p align="center">
-  <a href="https://dashboard.cadenceapp.cloud">Open Cadence</a> ·
-  <a href="https://cadenceapp.cloud">Visit the website</a> ·
+  <a href="https://dashboard.plancadence.app">Open Cadence</a> ·
+  <a href="https://plancadence.app">Visit the website</a> ·
   <a href="./CHANGELOG.md">See what's new</a> ·
   <a href="https://github.com/toricodesthings/Cadence/releases">Desktop releases</a>
 </p>
@@ -24,7 +24,7 @@
 Cadence is a calm planning workspace for the days that go to plan and the days that don't. Capture a thought before it disappears, give it a place when you're ready, and see your tasks, time, and routines together. Depth is there when you want it; a single line is enough to begin.
 
 > [!NOTE]
-> Cadence is free and in beta. The [changelog](./CHANGELOG.md) is the source of truth for shipped changes; the [Terms](https://cadenceapp.cloud/terms) explain the limits of the hosted service.
+> Cadence is free and in beta. The [changelog](./CHANGELOG.md) is the source of truth for shipped changes; the [Terms](https://plancadence.app/terms) explain the limits of the hosted service.
 
 ## Find your way
 
@@ -55,7 +55,7 @@ You can also connect an outside assistant through MCP and choose what it may rea
 
 - **Keep going offline.** The web app and desktop app can open with a recent window of your workspace. Everyday edits wait to sync; a cloud mark and sync review show what is pending or needs attention. Some actions, including assistant requests and settings changes, need a connection.
 - **Make the space yours.** Pick a palette or a seasonal loading scene, use daylight mode, or crop your own photo for the background. Adjust blur, brightness, and accent colours in **Appearance**.
-- **Stay in control of your data.** In **Settings › Data & Privacy**, request a JSON copy by email, or manage and delete your account in **Settings › Profile & Security** (via Mistwood). **Data & Privacy** includes a switch for usage diagnostics. Read the [Privacy Policy](https://cadenceapp.cloud/privacy) for how storage, diagnostics, and AI providers work.
+- **Stay in control of your data.** In **Settings › Data & Privacy**, request a JSON copy by email, or manage and delete your account in **Settings › Profile & Security** (via Mistwood). **Data & Privacy** includes a switch for usage diagnostics. Read the [Privacy Policy](https://plancadence.app/privacy) for how storage, diagnostics, and AI providers work.
 - **Choose your surface.** Use Cadence in a browser, add the web app to your phone's Home Screen, or use the [Tauri desktop app](https://github.com/toricodesthings/Cadence/releases) for native shortcuts, a quick-capture window, and updates.
 
 <details>
@@ -107,7 +107,7 @@ flowchart LR
     API --> AI[AI providers via OpenRouter]
 ```
 
-The frontend and desktop app share the same UI and product logic. The API uses shared contracts, validates requests, and scopes workspace data to the signed-in account with Postgres row-level security. Assistant content is sent to AI providers when you use the assistant; details are in the [Privacy Policy](https://cadenceapp.cloud/privacy).
+The frontend and desktop app share the same UI and product logic. The API uses shared contracts, validates requests, and scopes workspace data to the signed-in account with Postgres row-level security. Assistant content is sent to AI providers when you use the assistant; details are in the [Privacy Policy](https://plancadence.app/privacy).
 
 | Workspace | Where to start |
 | --- | --- |
@@ -120,6 +120,6 @@ The frontend and desktop app share the same UI and product logic. The API uses s
 
 Issues and pull requests are welcome. Start with the README of the workspace you're changing (table above). Keep user-facing changes reflected in the [changelog](./CHANGELOG.md). You can [open an issue](https://github.com/toricodesthings/Cadence/issues) to discuss a bug or idea.
 
-Cadence is licensed under [AGPL-3.0-only](./LICENSE). The code license does not grant rights to the Cadence name or logo. The hosted app has its own [Terms](https://cadenceapp.cloud/terms) and [Privacy Policy](https://cadenceapp.cloud/privacy).
+Cadence is licensed under [AGPL-3.0-only](./LICENSE). The code license does not grant rights to the Cadence name or logo. The hosted app has its own [Terms](https://plancadence.app/terms) and [Privacy Policy](https://plancadence.app/privacy).
 
 <p align="center"><em>Built with care for the beautifully inconsistent.</em></p>

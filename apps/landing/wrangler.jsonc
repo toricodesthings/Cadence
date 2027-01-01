@@ -10,6 +10,7 @@
     "observability": {
         "enabled": true,
     },
+    "routes": [{ "pattern": "plancadence.app", "custom_domain": true }],
     "workers_dev": false,
     "preview_urls": false,
 }

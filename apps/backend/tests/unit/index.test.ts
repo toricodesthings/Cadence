@@ -15,11 +15,11 @@ vi.mock("jose", () => ({
 import worker from "../../src/index";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const DASHBOARD_ORIGIN = "https://dashboard.cadenceapp.cloud";
+const DASHBOARD_ORIGIN = "https://dashboard.plancadence.app";
 const USAGE = "/api/v1/ai/usage";
 const DEBUG = "/api/v1/debug/capabilities";
 
-const ADMIN = { sub: "admin-user", email: "admin@cadenceapp.cloud" };
+const ADMIN = { sub: "admin-user", email: "admin@plancadence.app" };
 const MEMBER = { sub: "member-user", email: "member@example.com" };
 
 function limiter(success = true) {
@@ -288,9 +288,9 @@ describe("CORS", () => {
         { stage: "production", origin: "https://evil.example.com", allowed: undefined, expected: DASHBOARD_ORIGIN },
         {
             stage: "staging",
-            origin: "https://staging.cadenceapp.cloud",
-            allowed: "https://staging.cadenceapp.cloud,https://preview.cadenceapp.cloud",
-            expected: "https://staging.cadenceapp.cloud",
+            origin: "https://staging.plancadence.app",
+            allowed: "https://staging.plancadence.app,https://preview.plancadence.app",
+            expected: "https://staging.plancadence.app",
         },
     ])("in $stage, origin $origin is answered with $expected", async ({ stage, origin, allowed, expected }) => {
         const response = await send(new Request("http://localhost/health", { headers: { Origin: origin } }), {

@@ -18,7 +18,7 @@ jobs:
         name: Checks
         runs-on: ubuntu-latest
         env:
-            VITE_API_BASE_URL: https://api.cadenceapp.cloud
+            VITE_API_BASE_URL: https://api.plancadence.app
         steps:
             - uses: actions/checkout@v7
             - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
@@ -74,7 +74,7 @@ jobs:
                     - { suite: backend, zone: UTC, shard: 5/6 }
                     - { suite: backend, zone: UTC, shard: 6/6 }
         env:
-            VITE_API_BASE_URL: https://api.cadenceapp.cloud
+            VITE_API_BASE_URL: https://api.plancadence.app
         steps:
             - uses: actions/checkout@v7
             - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6

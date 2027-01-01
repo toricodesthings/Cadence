@@ -40,7 +40,7 @@ describe("request logging", () => {
         });
         const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p) } as unknown as ExecutionContext;
 
-        const response = await app.fetch(new Request("https://api.cadenceapp.cloud/"), {}, ctx);
+        const response = await app.fetch(new Request("https://api.plancadence.app/"), {}, ctx);
         expect(response.headers.get("Server-Timing")).toBe("app;dur=132");
         expect(pending).toHaveLength(1);
         now += 1768;

@@ -20,4 +20,4 @@ export const MCP_SCOPE_COPY: Record<McpScope, { title: string; description: stri
     },
 };
 
-export const CADENCE_MCP_URL = "https://mcp.cadenceapp.cloud/mcp";
+export const CADENCE_MCP_URL = "https://mcp.plancadence.app/mcp";

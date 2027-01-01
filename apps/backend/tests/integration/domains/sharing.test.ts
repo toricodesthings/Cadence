@@ -44,7 +44,7 @@ describe("invite links", () => {
         const { owner, list, as } = await house();
         const { status, body } = await as(owner)("POST", `/${list.id}/invites`);
         expect(status).toBe(201);
-        expect(body.data.url).toMatch(/^https:\/\/dashboard\.cadenceapp\.cloud\/join\/[A-Za-z0-9_-]{43}$/);
+        expect(body.data.url).toMatch(/^https:\/\/dashboard\.plancadence\.app\/join\/[A-Za-z0-9_-]{43}$/);
         const days = (Date.parse(body.data.expiresAt) - Date.now()) / 86_400_000;
         expect(days).toBeGreaterThan(6.9);
         expect(days).toBeLessThanOrEqual(7);

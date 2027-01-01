@@ -117,11 +117,11 @@
     "workers_dev": false,
     "routes": [
         {
-            "pattern": "api.cadenceapp.cloud",
+            "pattern": "api.plancadence.app",
             "custom_domain": true,
         },
         {
-            "pattern": "mcp.cadenceapp.cloud",
+            "pattern": "mcp.plancadence.app",
             "custom_domain": true,
         },
     ],

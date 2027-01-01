@@ -17,7 +17,7 @@
     "workers_dev": false,
     "routes": [
         {
-            "pattern": "dashboard.cadenceapp.cloud",
+            "pattern": "dashboard.plancadence.app",
             "custom_domain": true,
         },
     ],

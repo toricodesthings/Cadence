@@ -33,7 +33,7 @@
           "url": "http://127.0.0.1:8787/*"
         },
         {
-          "url": "https://api.cadenceapp.cloud/*"
+          "url": "https://api.plancadence.app/*"
         },
         {
           "url": "https://ep-bold-unit-beztisnz.neonauth.c-9.us-east-2.aws.neon.tech/*"

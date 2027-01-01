@@ -80,7 +80,7 @@ export function getAllowedOrigins(env: Env): string[] {
         .filter(Boolean);
 }
 
-export const PRODUCTION_ORIGIN = "https://dashboard.cadenceapp.cloud";
+export const PRODUCTION_ORIGIN = "https://dashboard.plancadence.app";
 
 export function isAllowedOrigin(origin: string, env: Env): boolean {
     if (origin === PRODUCTION_ORIGIN) return true;
@@ -96,7 +96,7 @@ export function isAllowedOrigin(origin: string, env: Env): boolean {
     return false;
 }
 
-export const appOrigin = (env: Env) => (env.APP_ORIGIN ?? "https://dashboard.cadenceapp.cloud").replace(/\/$/, "");
+export const appOrigin = (env: Env) => (env.APP_ORIGIN ?? "https://dashboard.plancadence.app").replace(/\/$/, "");
 
 export function debugRoutesEnabled(env: Env): boolean {
     if (getDeploymentStage(env) === "production") return false;

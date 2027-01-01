@@ -30,7 +30,7 @@ concurrency:
 
 env:
     VITE_RUNTIME_TARGET: desktop
-    VITE_API_BASE_URL: https://api.cadenceapp.cloud
+    VITE_API_BASE_URL: https://api.plancadence.app
     VITE_MISTWOOD_DESKTOP_CLIENT_ID: xrtbTNZiUxWqaXdgwVQieepoKKkMEUNw
 
 jobs:

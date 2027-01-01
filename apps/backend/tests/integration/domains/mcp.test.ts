@@ -642,15 +642,15 @@ it("refuses to refresh a grant whose connection row is gone (disconnected, or ac
 });
 
 it("routes only MCP paths on the MCP host to the OAuth provider", () => {
-    const env = { MCP_ORIGIN: "https://mcp.cadenceapp.cloud" } as never;
+    const env = { MCP_ORIGIN: "https://mcp.plancadence.app" } as never;
     const is = (url: string) => isMcpRequest(new Request(url), env);
-    expect(is("https://mcp.cadenceapp.cloud/mcp")).toBe(true);
-    expect(is("https://mcp.cadenceapp.cloud/.well-known/oauth-protected-resource/mcp")).toBe(true);
-    expect(is("https://mcp.cadenceapp.cloud/oauth/token")).toBe(true);
-    expect(is("https://mcp.cadenceapp.cloud/authorize")).toBe(true);
-    expect(is("https://api.cadenceapp.cloud/mcp")).toBe(false);
-    expect(is("https://mcp.cadenceapp.cloud/api/v1/tasks")).toBe(false);
-    expect(is("https://mcp.cadenceapp.cloud/mcpx")).toBe(false);
+    expect(is("https://mcp.plancadence.app/mcp")).toBe(true);
+    expect(is("https://mcp.plancadence.app/.well-known/oauth-protected-resource/mcp")).toBe(true);
+    expect(is("https://mcp.plancadence.app/oauth/token")).toBe(true);
+    expect(is("https://mcp.plancadence.app/authorize")).toBe(true);
+    expect(is("https://api.plancadence.app/mcp")).toBe(false);
+    expect(is("https://mcp.plancadence.app/api/v1/tasks")).toBe(false);
+    expect(is("https://mcp.plancadence.app/mcpx")).toBe(false);
 });
 
 describe("2.2.1: errors, dry runs, confirm, examples", () => {

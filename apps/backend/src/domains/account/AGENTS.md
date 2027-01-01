@@ -11,6 +11,6 @@ A person's data leaving and being removed: export, erasure and revocation. It se
 
 - **Data export** (`domains/account/data-export.service.ts`): `POST /account/export` fetches the caller's email from Mistwood `/oauth2/userinfo`, inserts a `data_exports` row (the record: email sent to, status `pending`/`sent`/`failed`, bytes, times; erased with the account), answers 202, and builds + sends in `waitUntil`.
 - `buildExport` walks every table in `schema.ts` scoped to the user (`mutation_dedup` and embedding vectors skipped; `task_tags` through its task), so a new table is exported without edits.
-- The file goes out as a JSON attachment through the `EMAIL` (`send_email`) binding from `noreply@mail.cadenceapp.cloud`, to the userinfo email; over 20 MB it fails (25 MiB email cap).
+- The file goes out as a JSON attachment through the `EMAIL` (`send_email`) binding from `noreply@mail.plancadence.app`, to the userinfo email; over 20 MB it fails (25 MiB email cap).
 - Without `EMAIL` the route answers 503 `DATA_EXPORT_UNAVAILABLE`.
 - Photos in R2 aren't included.

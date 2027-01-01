@@ -20,7 +20,7 @@ import { userZone } from "../../platform/user-zone";
 import type { Tx } from "../../types/db";
 import type { Env } from "../../types/env";
 
-const FROM = { email: "noreply@mail.cadenceapp.cloud", name: "Cadence" };
+const FROM = { email: "noreply@mail.plancadence.app", name: "Cadence" };
 
 const TIME_NOTE =
     "Days (due_on, end_on, hidden_until, target_date…) are calendar days as YYYY-MM-DD with no time zone. Moments (scheduled_start, scheduled_end, created_at, …) are ISO 8601 in UTC (…Z); a timed task's zone column is the time zone it was planned in. users.time_zone is yours.";

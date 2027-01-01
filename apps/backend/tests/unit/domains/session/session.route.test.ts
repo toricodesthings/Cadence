@@ -8,7 +8,7 @@ import { sessionRoutes, signUserCookie } from "../../../../src/domains/session/s
 const ISSUER = "https://ep-bold-unit-beztisnz.neonauth.c-9.us-east-2.aws.neon.tech/accounts/auth";
 const CLIENT_ID = "client-123";
 const CLIENT_SECRET = "secret-456";
-const APP_ORIGIN = "https://dashboard.cadenceapp.cloud";
+const APP_ORIGIN = "https://dashboard.plancadence.app";
 
 const baseEnv = {
     MISTWOOD_ISSUER: ISSUER,
@@ -100,7 +100,7 @@ describe("session routes", () => {
                 path,
                 {
                     method: "POST",
-                    headers: { Origin: "https://evil.cadenceapp.cloud", Cookie: "__Host-cadence_rt=rt-1" },
+                    headers: { Origin: "https://evil.plancadence.app", Cookie: "__Host-cadence_rt=rt-1" },
                 },
                 baseEnv,
             );

@@ -1,5 +1,5 @@
-export const SITE_URL = "https://cadenceapp.cloud";
-export const APP_URL = "https://dashboard.cadenceapp.cloud";
+export const SITE_URL = "https://plancadence.app";
+export const APP_URL = "https://dashboard.plancadence.app";
 export const SIGN_IN_URL = `${APP_URL}/auth/sign-in`;
 export const SIGN_UP_URL = `${APP_URL}/auth/sign-up`;
 export const PRIVACY_PATH = "/privacy";
