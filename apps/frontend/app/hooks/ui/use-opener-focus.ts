@@ -8,14 +8,17 @@ let standIn: { opener: Opener; since: number } | null = null;
 
 // iOS Safari never focuses a tapped button, so the control just pressed stands in for focus.
 let pressed: { element: HTMLElement; at: number } | null = null;
-document.addEventListener(
-    "pointerdown",
-    (event) => {
-        const element = event.target instanceof Element ? event.target.closest("button, a[href], [role=button]") : null;
-        pressed = element instanceof HTMLElement ? { element, at: performance.now() } : null;
-    },
-    true,
-);
+if (typeof document !== "undefined") {
+    document.addEventListener(
+        "pointerdown",
+        (event) => {
+            const element =
+                event.target instanceof Element ? event.target.closest("button, a[href], [role=button]") : null;
+            pressed = element instanceof HTMLElement ? { element, at: performance.now() } : null;
+        },
+        true,
+    );
+}
 
 function currentOpener(): HTMLElement | null {
     const active = document.activeElement;
