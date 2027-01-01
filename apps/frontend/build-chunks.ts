@@ -1,7 +1,7 @@
 import type { Plugin, Rollup } from "vite";
 
 // The pages in the main navigation; what all of them share is fetched as one file.
-const PAGES = ["home", "today", "schedule", "upcoming", "routines", "project"];
+export const PAGES = ["home", "today", "schedule", "upcoming", "routines", "project"];
 // Reached by an import the build drops as unused, so grouping them would put them back in the first load.
 const DROPPED =
     /[\\/]node_modules[\\/]zod[\\/]|[\\/]contracts[\\/]src[\\/](?!constants|zone|website|memory-mode)|[\\/]LoadingBackdrop\.tsx/;

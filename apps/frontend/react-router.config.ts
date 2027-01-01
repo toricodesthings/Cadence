@@ -3,6 +3,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { hardenCsp } from "./build-csp";
 import { checkFirstLoad, staticClosure } from "./build-first-load";
+import { withRouteFiles } from "./build-route-files";
 
 export default {
     ssr: false,
@@ -17,8 +18,11 @@ export default {
         const js = new Map<string, string>();
         for (const name of assets.filter((name) => name.endsWith(".js")))
             js.set(name, await readFile(path.join(client, "assets", name), "utf8"));
-        const html = await readFile(path.join(client, "index.html"), "utf8");
-        checkFirstLoad(html, (name) => js.get(name));
+        const shell = path.join(client, "index.html");
+        const built = await readFile(shell, "utf8");
+        checkFirstLoad(built, (name) => js.get(name));
+        const html = withRouteFiles(built, [...js].find(([name]) => name.startsWith("manifest-"))?.[1] ?? "");
+        await writeFile(shell, html);
         const entries = assets.filter((name) => /^(entry\.client|root)-/.test(name));
         const priority = new Set([...entries, ...staticClosure(entries, (name) => js.get(name)).keys()]);
         const ordered = [...priority, ...assets.filter((name) => !priority.has(name))];

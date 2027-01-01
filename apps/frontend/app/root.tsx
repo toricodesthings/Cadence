@@ -12,6 +12,7 @@ import { LOADING_BOOT_SCRIPT } from "./lib/themes/season";
 import { DEV_SERVICE_WORKER_CLEANUP_SCRIPT } from "./lib/dev-service-worker-cleanup";
 import { SESSION_PREFETCH_SCRIPT } from "./lib/auth/session-prefetch";
 import { RESUME_ROUTE_SCRIPT } from "./lib/resume-route";
+import { ROUTE_PRELOAD_SCRIPT } from "./lib/route-preload";
 import appStylesHref from "./app.css?url";
 import outfitLatinHref from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?url";
 import soraLatinHref from "@fontsource-variable/sora/files/sora-latin-wght-normal.woff2?url";
@@ -53,7 +54,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 )}
                 {RUNTIME_TARGET !== "desktop" && <script dangerouslySetInnerHTML={{ __html: RESUME_ROUTE_SCRIPT }} />}
                 {RUNTIME_TARGET !== "desktop" && !import.meta.env.DEV && (
-                    <script dangerouslySetInnerHTML={{ __html: SESSION_PREFETCH_SCRIPT }} />
+                    <>
+                        <script dangerouslySetInnerHTML={{ __html: SESSION_PREFETCH_SCRIPT }} />
+                        <script dangerouslySetInnerHTML={{ __html: ROUTE_PRELOAD_SCRIPT }} />
+                    </>
                 )}
                 <title>Cadence</title>
                 <meta
