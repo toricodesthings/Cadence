@@ -44,6 +44,7 @@ describe("Cadence desktop smoke suite", () => {
     });
 
     it("renders the signed-out and auth-error states on /auth/sign-in", async () => {
+        const startedAt = performance.now();
         // A signed-out start redirects here by itself and cancels a navigation made before it.
         await driver.wait(
             async () => (await driver.executeScript("return location.pathname;")) === "/auth/sign-in",
@@ -64,6 +65,9 @@ describe("Cadence desktop smoke suite", () => {
             15000,
         );
         assert.match(await errorHeading.getAttribute("textContent"), /Sign-in didn't finish/);
+
+        const elapsed = Math.round(performance.now() - startedAt);
+        assert.ok(elapsed < 10000, `Sign-in screens took ${elapsed} ms to show.`);
     });
 
     it("uses native HTTP transport for API health checks", async () => {
