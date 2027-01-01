@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Several questions from the assistant arrive as one card you answer step by step.
 - The assistant's chat box has a shorter placeholder and evenly sized buttons.
 - On phones, Archive for a past conversation is in its ⋮ menu, leaving room for the title.
+- Cadence opens faster on computers and Android phones, most of all when you come back to it.
 
 ### Fixed
 
