@@ -86,11 +86,32 @@ it("keeps the account when the check can't reach the server", async () => {
 });
 
 it("keeps the account on the device when the keyring can't be read", async () => {
-    desktop.read.mockResolvedValue(null);
+    desktop.read.mockRejectedValue(new Error("locked"));
     const view = open();
     await waitFor(() => expect(view.current.path).toBe("/auth/sign-in"));
     expect(readIdentity()?.id).toBe("user-1");
     expect(desktop.forgetSavedWorkspace).not.toHaveBeenCalled();
+});
+
+it.each([
+    ["there is no stored session", null],
+    ["the stored session ran out and can't be renewed", { ...stored(-60), refreshToken: null }],
+])("forgets the account when %s", async (_, session) => {
+    desktop.read.mockResolvedValue(session);
+    const view = open();
+    await waitFor(() => expect(view.current.path).toBe("/auth/sign-in"));
+    expect(readIdentity()).toBeNull();
+    expect(desktop.forgetSavedWorkspace).toHaveBeenCalledTimes(1);
+});
+
+it("forgets the account when the server rejects it during recovery", async () => {
+    desktop.read.mockResolvedValue(stored(3600));
+    desktop.refresh.mockResolvedValue(null);
+    const view = open();
+    await waitFor(() => expect(view.current.auth.status).toBe("authenticated"));
+    await act(() => view.current.auth.beginAuthRecovery());
+    expect(readIdentity()).toBeNull();
+    expect(desktop.forgetSavedWorkspace).toHaveBeenCalledTimes(1);
 });
 
 it.each([

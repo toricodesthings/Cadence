@@ -226,9 +226,8 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         void readDesktopAuthSession()
             .then(async (stored) => {
                 const expired = stored?.refreshToken && jwtExpiry(stored.jwt) <= Date.now();
-                if (!active || !expired) return void apply(stored);
                 const revision = authRevision.current;
-                const checked = await refreshDesktopAuthSession().catch(() => stored);
+                const checked = active && expired ? await refreshDesktopAuthSession().catch(() => stored) : stored;
                 if (!active) return;
                 if (revision !== authRevision.current) setDesktopSessionLoaded(true);
                 else if (!apply(checked)) void clearLocalSession();
@@ -332,6 +331,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
                         setRecoveryState("idle");
                         return true;
                     }
+                    void clearLocalSession();
                 } else {
                     const fresh = await fetchWebSession();
                     if (revision !== authRevision.current) return false;
@@ -355,7 +355,7 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         })();
 
         return recoveryPromise.current;
-    }, []);
+    }, [clearLocalSession]);
 
     const completeSignOut = useCallback(async () => {
         authRevision.current++;

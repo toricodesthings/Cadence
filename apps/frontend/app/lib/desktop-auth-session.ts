@@ -8,6 +8,7 @@ import { jwtExpiry, jwtSubject, withAuthRefreshLock } from "./auth/session";
 import { API_BASE_URL, MISTWOOD_DESKTOP_CLIENT_ID, MISTWOOD_ISSUER, MISTWOOD_RESOURCE } from "./env";
 import { networkError } from "../types/api";
 import { log } from "./log";
+import { signOutStamp } from "./api/persister";
 
 const DESKTOP_AUTH_STORE_NAME = "cadence_auth";
 const DESKTOP_AUTH_STORAGE_KEY = "desktop_oauth_session";
@@ -41,7 +42,6 @@ export interface StoredDesktopAuthSession {
 }
 
 let memoryCache: StoredDesktopAuthSession | null | undefined;
-let signOuts = 0;
 
 function isDesktopAuthSessionData(value: unknown): value is DesktopAuthSessionData {
     if (!value || typeof value !== "object") {
@@ -106,10 +106,8 @@ async function readStoreSession(
         readDesktopSecureSecret(DESKTOP_AUTH_REFRESH_SECRET_KEY),
     ]);
     if (!jwt && !refreshToken) {
-        log.error("desktop-auth", "Your saved desktop sign-in was incomplete, so you were signed out.");
-        await adapter.del(DESKTOP_AUTH_STORAGE_KEY).catch(() => undefined);
-        memoryCache = null;
-        return memoryCache;
+        log.error("desktop-auth", "Couldn't read your saved desktop sign-in.");
+        throw networkError();
     }
 
     const data = (stored as { data?: DesktopAuthSessionData }).data;
@@ -130,6 +128,7 @@ export async function readDesktopAuthSession(): Promise<StoredDesktopAuthSession
 
     const adapter = await getDesktopStore(DESKTOP_AUTH_STORE_NAME);
     if (adapter) return readStoreSession(adapter);
+    if (hasDesktopWindow()) throw networkError();
 
     try {
         memoryCache = parseStoredSession(getWebStorage()?.getItem(DESKTOP_AUTH_STORAGE_KEY));
@@ -147,6 +146,11 @@ async function storeSecret(key: string, value: string | null | undefined): Promi
 }
 
 export async function writeDesktopAuthSession(session: StoredDesktopAuthSession): Promise<void> {
+    await persistDesktopAuthSession(session);
+    emitDesktopAuthSessionChange(session);
+}
+
+async function persistDesktopAuthSession(session: StoredDesktopAuthSession): Promise<void> {
     memoryCache = session;
 
     const adapter = await getDesktopStore(DESKTOP_AUTH_STORE_NAME);
@@ -159,7 +163,6 @@ export async function writeDesktopAuthSession(session: StoredDesktopAuthSession)
                 data: { ...session.data, session: { ...session.data.session, token: undefined } },
                 persistedAt: session.persistedAt,
             });
-            emitDesktopAuthSessionChange(session);
             return;
         } catch {
             await adapter.del(DESKTOP_AUTH_STORAGE_KEY).catch(() => undefined);
@@ -178,11 +181,9 @@ export async function writeDesktopAuthSession(session: StoredDesktopAuthSession)
     }
 
     getWebStorage()?.setItem(DESKTOP_AUTH_STORAGE_KEY, JSON.stringify(session));
-    emitDesktopAuthSessionChange(session);
 }
 
 export async function clearDesktopAuthSession(): Promise<void> {
-    signOuts++;
     memoryCache = null;
 
     const adapter = await getDesktopStore(DESKTOP_AUTH_STORE_NAME);
@@ -309,19 +310,23 @@ async function refreshedSession(
     };
 }
 
-async function saveUnlessSignedOut(next: StoredDesktopAuthSession, startedAt: number) {
-    if (signOuts === startedAt) {
-        await writeDesktopAuthSession(next);
-        if (signOuts === startedAt) return next;
+async function saveUnlessSignedOut(next: StoredDesktopAuthSession, startedAt: string) {
+    if (signOutStamp() === startedAt) {
+        await persistDesktopAuthSession(next);
+        if (signOutStamp() === startedAt) {
+            emitDesktopAuthSessionChange(next);
+            return next;
+        }
         await clearDesktopAuthSession().catch(() => undefined);
     }
+    memoryCache = undefined;
     if (next.refreshToken) await revokeRefreshTokenValue(next.refreshToken);
     return null;
 }
 
 export async function refreshDesktopAuthSession(): Promise<StoredDesktopAuthSession | null> {
     return withAuthRefreshLock(async () => {
-        const startedAt = signOuts;
+        const startedAt = signOutStamp();
         memoryCache = undefined;
         const stored = await readDesktopAuthSession();
         if (!stored) return null;
@@ -367,7 +372,6 @@ async function revokeRefreshTokenValue(refreshToken: string): Promise<void> {
 }
 
 export async function revokeDesktopRefreshToken(): Promise<void> {
-    signOuts++;
     const stored = await readDesktopAuthSession().catch(() => null);
     if (!stored?.refreshToken) return;
     await revokeRefreshTokenValue(stored.refreshToken);

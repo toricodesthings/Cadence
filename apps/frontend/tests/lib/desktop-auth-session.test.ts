@@ -169,7 +169,9 @@ it("refreshDesktopAuthSession without a refresh token keeps only an unexpired se
     expect(runtime.platformFetch).not.toHaveBeenCalled();
 });
 
-it("a sign-out during a refresh wins: the new tokens are revoked and never saved", async () => {
+const signOutInAnotherWindow = () => window.localStorage.setItem("cadence-signed-out", crypto.randomUUID());
+
+it("a sign-out in any window during a refresh wins: the new tokens are revoked and never saved", async () => {
     runtime.hasDesktopWindow.mockReturnValue(false);
     const mod = await import("../../app/lib/desktop-auth-session");
     await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60) });
@@ -185,11 +187,66 @@ it("a sign-out during a refresh wins: the new tokens are revoked and never saved
 
     const refresh = mod.refreshDesktopAuthSession();
     await vi.waitFor(() => expect(String(runtime.platformFetch.mock.lastCall?.[0])).toContain("/oauth2/token"));
-    await mod.revokeDesktopRefreshToken();
-    await mod.clearDesktopAuthSession();
+    signOutInAnotherWindow();
+    window.localStorage.removeItem("desktop_oauth_session");
     token.resolve(Response.json({ access_token: fakeJwt("u1", 3600), refresh_token: "rt-2" }));
 
     expect(await refresh).toBeNull();
     expect(await mod.readDesktopAuthSession()).toBeNull();
-    expect(revoked).toEqual(["refresh-token-123", "rt-2"]);
+    expect(window.localStorage.getItem("desktop_oauth_session")).toBeNull();
+    expect(revoked).toEqual(["rt-2"]);
+});
+
+const nativeStore = (data: Map<string, unknown>, onSet = () => {}) => ({
+    get: async (key: string) => data.get(key),
+    set: async (key: string, value: unknown) => {
+        data.set(key, value);
+        onSet();
+    },
+    del: async (key: string) => {
+        data.delete(key);
+    },
+});
+
+it("a sign-out while the renewed session is being saved never announces it", async () => {
+    runtime.hasDesktopWindow.mockReturnValue(true);
+    const data = new Map<string, unknown>();
+    runtime.getDesktopStore.mockResolvedValue(nativeStore(data));
+    const mod = await import("../../app/lib/desktop-auth-session");
+    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60) });
+    runtime.getDesktopStore.mockResolvedValue(nativeStore(data, signOutInAnotherWindow));
+    runtime.platformFetch.mockImplementation((url: string) =>
+        Promise.resolve(
+            url.includes("/session/check")
+                ? new Response(null, { status: 204 })
+                : Response.json({ access_token: fakeJwt("u1", 3600), refresh_token: "rt-2" }),
+        ),
+    );
+    const announced = vi.fn();
+    const stop = mod.subscribeDesktopAuthSession(announced);
+
+    expect(await mod.refreshDesktopAuthSession()).toBeNull();
+    stop();
+    expect(announced.mock.calls).toEqual([[null]]);
+    expect(data.size).toBe(0);
+    expect(keyring.store.size).toBe(0);
+});
+
+it("an unreadable keyring is an error, not a sign-out, and the session returns once it unlocks", async () => {
+    runtime.hasDesktopWindow.mockReturnValue(true);
+    runtime.getDesktopStore.mockResolvedValue(nativeStore(new Map()));
+    await (await import("../../app/lib/desktop-auth-session")).writeDesktopAuthSession(session);
+    vi.resetModules();
+    const mod = await import("../../app/lib/desktop-auth-session");
+    keyring.readDesktopSecureSecret.mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    await expect(mod.readDesktopAuthSession()).rejects.toThrow("Can't reach Cadence right now");
+    expect(await mod.readDesktopAuthSession()).toEqual(session);
+});
+
+it("inside the app, a store that can't open is an error, and an empty store means signed out", async () => {
+    runtime.hasDesktopWindow.mockReturnValue(true);
+    const mod = await import("../../app/lib/desktop-auth-session");
+    await expect(mod.readDesktopAuthSession()).rejects.toThrow("Can't reach Cadence right now");
+    runtime.getDesktopStore.mockResolvedValue(nativeStore(new Map()));
+    expect(await mod.readDesktopAuthSession()).toBeNull();
 });

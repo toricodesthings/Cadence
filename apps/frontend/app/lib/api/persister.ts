@@ -48,7 +48,7 @@ export async function repairWorkspaceCache(): Promise<void> {
 const SIGNED_OUT_KEY = "cadence-signed-out";
 let signOuts = 0;
 // Storage can be blocked or full; the count still covers this tab, and deletion must run either way.
-function signOutStamp(): string {
+export function signOutStamp(): string {
     try {
         return `${signOuts}:${localStorage.getItem(SIGNED_OUT_KEY)}`;
     } catch {
