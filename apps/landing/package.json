@@ -16,7 +16,7 @@
     "dependencies": {
         "@cadence/contracts": "workspace:*",
         "@cadence/geometry": "workspace:*",
-        "@fontsource-variable/outfit": "^5.3.1",
+        "@fontsource-variable/outfit": "^6.0.0",
         "@fontsource-variable/sora": "^5.3.1",
         "isbot": "^5.2.6",
         "lucide-react": "^1.94.0",
