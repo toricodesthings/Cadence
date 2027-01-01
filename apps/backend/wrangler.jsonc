@@ -138,7 +138,7 @@
         "AI_EMBEDDING_MODEL": "qwen/qwen3-embedding-8b",
         "AI_DECISION_MODEL": "microsoft/microsoft-decision-1-20261009",
         "AI_DAILY_SPEND_CAP_USD": "10",
-        "MIN_DESKTOP_VERSION": "3.0.0",
+        "MIN_DESKTOP_VERSION": "3.4.0",
     },
 
     "env": {
