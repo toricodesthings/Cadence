@@ -39,7 +39,6 @@ npm-debug.log*
 *Zone.Identifier
 
 output/
-/graphify-out/
 /.playwright-mcp/
 /.playwright-cli/
 /videos/

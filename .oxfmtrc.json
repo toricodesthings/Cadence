@@ -18,7 +18,6 @@
         "developer-docs/**",
         "admin/**",
         "output/**",
-        "graphify-out/**",
         ".agents/**",
         ".claude/**"
     ]
