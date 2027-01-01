@@ -16,8 +16,6 @@ export const subtasksByTaskQuerySchema = z.object({
         .pipe(subtaskTaskIdsSchema),
 });
 
-export const bulkSubtasksSchema = z.object({ taskIds: subtaskTaskIdsSchema });
-
 export const updateSubtaskSchema = z.object({
     title: z.string().trim().min(1).max(500).optional(),
     isComplete: z.boolean().optional(),

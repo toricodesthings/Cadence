@@ -89,11 +89,6 @@ describe("bulk subtask read", () => {
     it("answers an empty request with an empty map", async () => {
         expect((await api("GET", "/subtasks?taskIds=")).body.data).toEqual({});
     });
-
-    it("still answers the POST older desktop builds send", async () => {
-        const task = await newTask();
-        expect((await api("POST", "/subtasks/bulk", { taskIds: [task] })).body.data).toEqual({ [task]: [] });
-    });
 });
 
 describe("changing a subtask", () => {

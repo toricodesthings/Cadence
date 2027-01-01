@@ -8,7 +8,6 @@ import { getIdempotencyKey, createOnceIn } from "../../platform/idempotency";
 import { subtasks } from "../../db/schema";
 import {
     insertSubtaskSchema,
-    bulkSubtasksSchema,
     subtasksByTaskQuerySchema,
     updateSubtaskSchema,
     reorderSubtaskSchema,
@@ -18,25 +17,6 @@ import type { Input } from "hono";
 import type { AppContext, AppEnv } from "../../platform/types";
 import { throwIfNotFound } from "../../platform/errors";
 import { apiValidator, idParam } from "../../platform/validation";
-
-async function subtasksByTask<P extends string, I extends Input>(c: AppContext<P, I>, taskIds: string[]) {
-    const userId = c.get("userId");
-    const uniqueTaskIds = [...new Set(taskIds)];
-    c.header("Cache-Control", "private, no-store");
-    if (uniqueTaskIds.length === 0) return c.json({ data: {} });
-
-    const rows = await withRls(getDbClient(c.env), userId, (tx) =>
-        tx
-            .select()
-            .from(subtasks)
-            .where(inArray(subtasks.taskId, uniqueTaskIds))
-            .orderBy(asc(subtasks.taskId), asc(subtasks.orderIndex)),
-    );
-
-    const data: Record<string, typeof rows> = Object.fromEntries(uniqueTaskIds.map((taskId) => [taskId, []]));
-    for (const row of rows) data[row.taskId]?.push(row);
-    return c.json({ data });
-}
 
 async function writeSubtask<P extends string, I extends Input>(
     c: AppContext<P, I>,
@@ -143,12 +123,24 @@ export const subtaskRoutes = new Hono<AppEnv>()
         c.header("Cache-Control", "private, no-store");
         return c.json({ data: items });
     })
-    .get("/subtasks", apiValidator("query", subtasksByTaskQuerySchema), (c) =>
-        subtasksByTask(c, c.req.valid("query").taskIds),
-    )
-    .post("/subtasks/bulk", apiValidator("json", bulkSubtasksSchema), (c) =>
-        subtasksByTask(c, c.req.valid("json").taskIds),
-    )
+    .get("/subtasks", apiValidator("query", subtasksByTaskQuerySchema), async (c) => {
+        const userId = c.get("userId");
+        const uniqueTaskIds = [...new Set(c.req.valid("query").taskIds)];
+        c.header("Cache-Control", "private, no-store");
+        if (uniqueTaskIds.length === 0) return c.json({ data: {} });
+
+        const rows = await withRls(getDbClient(c.env), userId, (tx) =>
+            tx
+                .select()
+                .from(subtasks)
+                .where(inArray(subtasks.taskId, uniqueTaskIds))
+                .orderBy(asc(subtasks.taskId), asc(subtasks.orderIndex)),
+        );
+
+        const data: Record<string, typeof rows> = Object.fromEntries(uniqueTaskIds.map((taskId) => [taskId, []]));
+        for (const row of rows) data[row.taskId]?.push(row);
+        return c.json({ data });
+    })
     .delete("/subtasks/:id", idParam, (c) => {
         const { id } = c.req.valid("param");
         return writeSubtask(c, id, (tx, userId) =>

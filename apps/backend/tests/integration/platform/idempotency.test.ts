@@ -105,13 +105,10 @@ describe("someone else's ids in a bulk body", () => {
         const theirs = (await theirTasks("POST", "", { title: "Theirs", orderIndex: 1 })).body.data;
         await theirSteps("POST", `/tasks/${theirs.id}/subtasks`, { title: "secret step", orderIndex: 1 });
 
-        const bulk = await mineSteps("POST", "/subtasks/bulk", { taskIds: [theirs.id] });
-        const byQuery = await mineSteps("GET", `/subtasks?taskIds=${theirs.id}`);
+        const res = await mineSteps("GET", `/subtasks?taskIds=${theirs.id}`);
 
-        for (const res of [bulk, byQuery]) {
-            expect(res.status).toBe(200);
-            expect(JSON.stringify(res.body)).not.toContain("secret step");
-        }
+        expect(res.status).toBe(200);
+        expect(JSON.stringify(res.body)).not.toContain("secret step");
         expect(
             (await mineSteps("POST", `/tasks/${theirs.id}/subtasks`, { title: "mine now", orderIndex: 1 })).status,
         ).toBe(404);

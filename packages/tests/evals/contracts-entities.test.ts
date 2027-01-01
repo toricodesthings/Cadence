@@ -11,12 +11,7 @@ import {
 import { upsertNoteSchema } from "@cadence/contracts/note";
 import { insertProjectSchema, updateProjectSchema } from "@cadence/contracts/project";
 import { createSectionSchema, updateSectionSchema } from "@cadence/contracts/section";
-import {
-    bulkSubtasksSchema,
-    insertSubtaskSchema,
-    subtasksByTaskQuerySchema,
-    updateSubtaskSchema,
-} from "@cadence/contracts/subtask";
+import { insertSubtaskSchema, subtasksByTaskQuerySchema, updateSubtaskSchema } from "@cadence/contracts/subtask";
 import { insertTagSchema, updateTagSchema } from "@cadence/contracts/tag";
 import { insertTaskSchema, updateTaskSchema } from "@cadence/contracts/task";
 
@@ -101,15 +96,6 @@ describe("required fields and nullable clears", () => {
         expect(ok(createSectionSchema, { name: "a", orderIndex: 0, projectId: UUID })).toBe(true);
         expect(ok(createSectionSchema, { name: "a", orderIndex: 0, projectId: null })).toBe(true);
         expect(ok(createSectionSchema, { name: "a", orderIndex: 0, projectId: "nope" })).toBe(false);
-    });
-});
-
-describe("bulkSubtasksSchema", () => {
-    it("accepts up to 200 task ids and rejects more or malformed ones", () => {
-        expect(ok(bulkSubtasksSchema, { taskIds: [] })).toBe(true);
-        expect(ok(bulkSubtasksSchema, { taskIds: Array(200).fill(UUID) })).toBe(true);
-        expect(ok(bulkSubtasksSchema, { taskIds: Array(201).fill(UUID) })).toBe(false);
-        expect(ok(bulkSubtasksSchema, { taskIds: ["not-a-uuid"] })).toBe(false);
     });
 });
 
