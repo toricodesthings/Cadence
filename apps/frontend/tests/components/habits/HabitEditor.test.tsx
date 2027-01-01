@@ -16,6 +16,7 @@ const { update, remove, pause, resume, close, resolve } = vi.hoisted(() => ({
     resolve: vi.fn(),
 }));
 stubTouch(true);
+vi.hoisted(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-18T16:00:00.000Z") }));
 vi.mock("../../../app/hooks/habits/use-update-habit", () => ({ useUpdateHabit: () => ({ mutate: update }) }));
 vi.mock("../../../app/hooks/habits/use-delete-habit", () => ({ useDeleteHabit: () => ({ mutate: remove }) }));
 vi.mock("../../../app/hooks/habits/use-pause-habit", () => ({
