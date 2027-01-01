@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+Cadence opens sooner on phones, and settings and sheets fit and respond better there.
+
 ### Added
 
 - Past conversations are grouped by month, and the assistant's page has a button to sort them.
@@ -15,6 +17,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Assistant headings are a little larger, its chat box hint smaller, and Capture's greeting sits closer to the list.
 - Cadence opens sooner, most noticeably on phones and on a first visit.
 - Older desktop apps now ask you to update to 3.4.0 before you carry on.
+- A new routine or event picks its emoji and colour from one button beside the name.
+
+### Fixed
+
+- Switching tabs in the add sheet with the keyboard open now works on the first tap.
+- On iPhone and iPad, tapping a text box no longer zooms the whole page in.
+- A sheet's close and back buttons work on the first tap while the keyboard is open.
+- The large oval outline behind the phone search and workspace screens is gone.
+- Settings fit a phone: one-line switch rows, larger switches, and choices and buttons that stay on screen.
+- Search in a settings list no longer shows entries through it, and Canadian provinces show their names.
 
 ## [3.3.0] - 2026-12-31
 
