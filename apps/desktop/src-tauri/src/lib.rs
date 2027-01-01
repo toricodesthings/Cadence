@@ -501,22 +501,31 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-// WebKitGTK's DMABUF renderer drops to ~35fps on NVIDIA and WSLg GPUs (tauri-apps/tauri#9394).
-// It must be set before the webview or any thread starts; WebKit treats any value, even 0, as disabled.
+// On NVIDIA and WSLg GPUs, WebKitGTK stutters when it shares GPU buffers (tauri-apps/tauri#9394) and freezes the page
+// while it paints on the GPU. `WEBKIT_DISABLE_DMABUF_RENDERER` is no cure: it turns compositing off, so every moving
+// pixel repaints the window. WebKit reads these once, before the webview or any thread starts.
 #[cfg(target_os = "linux")]
-fn disable_dmabuf_on_affected_gpus() {
+fn paint_on_cpu_for_affected_gpus() {
     let affected = ["/proc/driver/nvidia", "/dev/dxg"]
         .iter()
         .any(|path| std::path::Path::new(path).exists());
-    if affected && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    if !affected {
+        return;
+    }
+    for name in [
+        "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
+        "WEBKIT_SKIA_ENABLE_CPU_RENDERING",
+    ] {
+        if std::env::var_os(name).is_none() {
+            std::env::set_var(name, "1");
+        }
     }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(target_os = "linux")]
-    disable_dmabuf_on_affected_gpus();
+    paint_on_cpu_for_affected_gpus();
 
     // Tauri exits via process::exit, so the profiler is dropped on RunEvent::Exit to write dhat-heap.json.
     #[cfg(feature = "dhat")]

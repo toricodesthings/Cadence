@@ -44,10 +44,10 @@ describe("Cadence desktop smoke suite", () => {
     });
 
     it("renders the signed-out and auth-error states on /auth/sign-in", async () => {
-        // A signed-out start redirects here by itself, seconds after boot, and cancels a navigation made before it.
+        // A signed-out start redirects here by itself and cancels a navigation made before it.
         await driver.wait(
             async () => (await driver.executeScript("return location.pathname;")) === "/auth/sign-in",
-            45000,
+            15000,
             "Cadence did not open sign-in when signed out.",
         );
 

@@ -21,7 +21,7 @@ Tauri v2 shell for Windows and Linux (Ubuntu). It embeds the built frontend SPA 
 - Memory trim (`trim_when_quiet`): Windows takes back resident pages, which lowers private working set, never commit.
   - 1.5 s after the last input: every process but the page's own (WebView2's renderer), once per pause. Emptying that one slows the next click. The shell then emits `draw-frame`, so the next click finds its graphics pages mapped.
   - After a minute without use in Cadence: every process, once a minute.
-- `#[cfg(target_os = "linux")]` code: `WEBKIT_DISABLE_DMABUF_RENDERER=1` on NVIDIA and WSLg GPUs, set first in `run()` (the DMABUF renderer drops dialogs to ~35fps there). WebKit treats any value, even `0`, as disabled, so there is no opt-out.
+- `#[cfg(target_os = "linux")]` code: `WEBKIT_DMABUF_RENDERER_FORCE_SHM` and `WEBKIT_SKIA_ENABLE_CPU_RENDERING` on NVIDIA and WSLg GPUs, set first in `run()`; a value the user set wins. Never set `WEBKIT_DISABLE_DMABUF_RENDERER`: it turns compositing off, so the loading scene repaints whole at ~3fps and blocks startup for 10 s.
 - Rust never changes app state. It calls `emit_desktop_command(app, "<command>", value)`, and the frontend handles the command.
 - A new menu item or shortcut needs both the Rust emit and the frontend handler. One without the other is a dead button.
 - Keep app commands (`store_*`, `take_launch_command`, `save_text_as`) narrow: validated names, never a path from the webview.
