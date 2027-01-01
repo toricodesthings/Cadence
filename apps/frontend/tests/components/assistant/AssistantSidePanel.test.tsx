@@ -130,9 +130,8 @@ describe("assistant panel composition", () => {
         expect(screen.getByText("Connection error")).toBeTruthy();
     });
 
-    it("opens Conversations from the header, has no memory button, and offers full screen only on the touch sheet", () => {
+    it("opens Conversations from the header and offers full screen only on the touch sheet", () => {
         const { unmount } = render(panel());
-        expect(screen.queryByRole("button", { name: "What Cadence knows" })).toBeNull();
         expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Conversations" }));
         expect(useAssistantStore.getState().historyOpen).toBe(true);

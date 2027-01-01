@@ -127,32 +127,4 @@ describe("useNlpParse", () => {
             }),
         );
     });
-
-    it("keeps a bare day as the all-day / deadline day", async () => {
-        parseMock.mockReturnValue({
-            rawInput: "by friday",
-            cleanedTitle: "",
-            parserVersion: "2.0.0",
-            sourceSurface: "inline_add",
-            entities: [
-                {
-                    id: "due_date:friday",
-                    type: "due_date",
-                    sourceText: "by friday",
-                    start: 0,
-                    end: 9,
-                    confidence: "high",
-                    normalizedValue: { date: "2026-03-27", time: null, hasTime: false, humanLabel: "Fri, Mar 27" },
-                },
-            ],
-            warnings: [],
-            summary: "",
-        });
-        const { result } = renderHook(
-            () => useNlpParse({ input: "by friday", projects: [], tags: [], enabled: true }),
-            { wrapper: withClient() },
-        );
-        await waitFor(() => expect(result.current.dueDate).toBe("2026-03-27"));
-        expect(result.current.scheduledStart).toBeNull();
-    });
 });

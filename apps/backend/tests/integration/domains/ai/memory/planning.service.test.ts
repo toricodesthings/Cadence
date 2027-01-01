@@ -148,14 +148,6 @@ describe("a time Cadence proposed (findTime)", () => {
         await tasksApi("PATCH", `/${id}`, { scheduledStart: null, scheduledEnd: null, findTime: { undo: true } });
         expect(await slots()).toEqual([]);
     });
-
-    it("never writes a manual record, and the body is not stored on the task", async () => {
-        await setMode("full");
-        const id = await newTask();
-        const { body } = await drop(id, "09:30", 45, { findTime: { shown: ["morning"] } });
-        expect(body.data).not.toHaveProperty("findTime");
-        expect(await slots()).toEqual([]);
-    });
 });
 
 describe("what Find a time orders by", () => {

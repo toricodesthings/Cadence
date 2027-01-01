@@ -115,15 +115,13 @@ describe("fit_day", () => {
         const huge = (
             await tasks("POST", "", { title: "Thesis", orderIndex: 4, dueDate: "2026-10-19", durationEstimate: 900 })
         ).body.data;
-        const timed = (
-            await tasks("POST", "", {
-                title: "Class",
-                orderIndex: 5,
-                scheduledStart: "2026-10-19T15:00:00.000Z",
-                scheduledEnd: "2026-10-19T16:00:00.000Z",
-                zone: ZONE,
-            })
-        ).body.data;
+        await tasks("POST", "", {
+            title: "Class",
+            orderIndex: 5,
+            scheduledStart: "2026-10-19T15:00:00.000Z",
+            scheduledEnd: "2026-10-19T16:00:00.000Z",
+            zone: ZONE,
+        });
 
         const fit = await run("fit_day", { day: "2026-10-19" });
         expect(fit.ok).toBe(true);
@@ -131,7 +129,6 @@ describe("fit_day", () => {
         expect(fit.placed[0].start).toBe("2026-10-19T12:15:00-04:00");
         expect(fit.didntFit).toEqual([{ id: huge.id, title: "Thesis", minutes: 900 }]);
         expect(fit.notSized).toEqual([{ id: vague.id, title: "Sort the garage" }]);
-        expect(fit.placed.some((p: any) => p.id === timed.id)).toBe(false);
         expect((await tasks("GET", `/${essay.id}`)).body.data.scheduledStart).toBeNull();
     });
 

@@ -55,7 +55,10 @@ describe("GET /ai/chat/:id/stream (resume)", () => {
         expect(res.status).toBe(404);
     });
 
-    it("replays the buffered frames for a live stream", async () => {
+    it.each([
+        ["a live stream", { activeStreamId: SID }],
+        ["a just-finished stream, via lastStreamId", { activeStreamId: null, lastStreamId: SID }],
+    ])("replays the buffered frames for %s", async (_label, ids) => {
         const redis = new FakeRedis();
         const userKey = await hashIdentifier(TEST_USER_ID);
         await openStream(redis as any, userKey, SID, {
@@ -69,28 +72,7 @@ describe("GET /ai/chat/:id/stream (resume)", () => {
         await closeStream(redis as any, userKey, SID, "done");
 
         getRedisMock.mockReturnValue(redis);
-        getConversationMock.mockResolvedValue({ id: CONV_ID, activeStreamId: SID });
-
-        const res = await app.request(`/ai/chat/${CONV_ID}/stream`);
-        expect(res.status).toBe(200);
-        expect(await res.text()).toBe("data: hello\n\ndata: world\n\n");
-    });
-
-    it("grace-replays a just-finished stream via lastStreamId (no live stream)", async () => {
-        const redis = new FakeRedis();
-        const userKey = await hashIdentifier(TEST_USER_ID);
-        await openStream(redis as any, userKey, SID, {
-            conversationId: CONV_ID,
-            userId: TEST_USER_ID,
-            messageId: "msg-1",
-            model: "m",
-        });
-        await flushChunks(redis as any, userKey, SID, "data: hello\n\n");
-        await flushChunks(redis as any, userKey, SID, "data: world\n\n");
-        await closeStream(redis as any, userKey, SID, "done");
-
-        getRedisMock.mockReturnValue(redis);
-        getConversationMock.mockResolvedValue({ id: CONV_ID, activeStreamId: null, lastStreamId: SID });
+        getConversationMock.mockResolvedValue({ id: CONV_ID, ...ids });
 
         const res = await app.request(`/ai/chat/${CONV_ID}/stream`);
         expect(res.status).toBe(200);

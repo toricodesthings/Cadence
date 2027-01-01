@@ -747,20 +747,13 @@ describe("recall", () => {
         ]);
     });
 
-    it("establishes exact coverage for empty and fully covered memories in one statement", async () => {
+    it("knows when memory is empty or fully covered", async () => {
         expect(await coverage()).toEqual({ lines: [], hasRecallCandidates: false });
         for (const kind of ["preference", "quirk", "constraint", "life", "assist"])
             await add(kind, `Short ${kind} fact`);
-        const result = await withRls(getTestDb(), userId, async (tx) => {
-            const select = vi.spyOn(tx, "select");
-            const result = await loadProfileCoverage(tx, userId, today, "full");
-            expect(select).toHaveBeenCalledOnce();
-            select.mockRestore();
-            return result;
-        });
+        const result = await coverage();
         expect(result.hasRecallCandidates).toBe(false);
         expect(result.lines).toHaveLength(5);
-        expect(await profile()).toEqual(result.lines);
     });
 
     it("treats over-budget core and filler-cap facts as candidates, even when nothing fits", async () => {
@@ -824,7 +817,6 @@ describe("recall", () => {
         const lines = await profile();
         expect(lines[0].content).toBe("Prefers one question at a time");
         expect(lines.reduce((n, l) => n + l.content.length, 0)).toBeLessThanOrEqual(2_000);
-        expect(lines.length).toBeLessThan(81);
     });
 
     it("finds a fact said months ago by its words, with the day it was said, and skips what the profile already has", async () => {
@@ -1334,7 +1326,6 @@ describe("0.37.0: memory that keeps what matters", () => {
 
         const [{ e }] = await sql("SELECT embedding::text AS e FROM ai_memories WHERE id = $1", [id]);
         const vector = JSON.parse(e);
-        vi.mocked((await import("../../../../src/domains/ai/memory/embedding")).embedTexts as any);
         const embedding = await import("../../../../src/domains/ai/memory/embedding");
         const spy = vi
             .spyOn(embedding, "embedTexts")

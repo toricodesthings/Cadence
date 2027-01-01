@@ -84,7 +84,6 @@ const ALLOWED_WITHOUT_USERID: Array<{ fragment: string; reason: string }> = [
         fragment: "eq(habitLogs.id, otherResolved.id",
         reason: "turns clear by the owner only; RLS habit_logs_owner_delete limits it to logs of routines they own",
     },
-    { fragment: "eq(habits.id, habit.id", reason: "`habit` was fetched via a userId-scoped select in the same tx" },
     {
         fragment: "eq(habitTags.habitId, id",
         reason: "`id` is verified as an owned habit (update + throwIfNotFound) before tag sync",
@@ -104,10 +103,6 @@ const ALLOWED_WITHOUT_USERID: Array<{ fragment: string; reason: string }> = [
     {
         fragment: "eq(routineMembers.habitId, access.habitId",
         reason: "stopSharing runs after requireOwner on the same routine, and RLS lets only the owner delete other people's rows",
-    },
-    {
-        fragment: "eq(taskMetrics.id, existing[0].id",
-        reason: "`existing` was fetched via a userId-scoped select in the same tx",
     },
     {
         fragment: "eq(habitSteps.habitId",
@@ -138,10 +133,6 @@ const ALLOWED_WITHOUT_USERID: Array<{ fragment: string; reason: string }> = [
         reason: "inbox_item_dismissed_entities has no userId column; parent inbox item ownership is verified and RLS restricts access",
     },
     {
-        fragment: "eq(aiMemoryWhenBuckets.memoryId",
-        reason: "ai_memory_when_buckets has no userId column; parent memory ownership is verified and RLS restricts access",
-    },
-    {
         fragment: "aiMemoryWhenBuckets.memoryId",
         reason: "ai_memory_when_buckets has no userId column; ids were returned by a userId-scoped UPDATE or verified owned in the same tx",
     },
@@ -152,14 +143,6 @@ const ALLOWED_WITHOUT_USERID: Array<{ fragment: string; reason: string }> = [
     {
         fragment: "eq(savedFocusViewStates.focusViewId",
         reason: "saved_focus_view_states has no userId column; parent focus view ownership is verified and RLS restricts access",
-    },
-    {
-        fragment: "eq(planningRecordFeasibleBuckets.planningRecordId",
-        reason: "planning_record_feasible_buckets has no userId column; parent planning record ownership is verified and RLS restricts access",
-    },
-    {
-        fragment: "eq(mcpConnectionScopes.connectionId",
-        reason: "mcp_connection_scopes has no userId column; parent connection ownership is verified and RLS restricts access",
     },
 ];
 

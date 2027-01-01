@@ -43,13 +43,17 @@ describe("Habit cache isolation", () => {
         await waitFor(() => expect(result.current.second.isSuccess).toBe(true));
         expect(patch).toHaveBeenCalledTimes(2);
     });
-    it("can edit and restore a habit", async () => {
+    it("moves a restored routine from the archived range to the active one before the server answers", async () => {
         const { result, client } = setup(useUpdateHabit);
-        patch.mockResolvedValue(response({ ...habit, title: "Edited" }));
-        await act(async () => {
-            await result.current.mutateAsync({ id: habit.id, title: "Edited", archived: false });
-        });
-        expect(client.getQueryData<Habit[]>(weeklyKey)?.[0].title).toBe("Edited");
+        const archivedKey = [...weeklyKey.slice(0, -1), true];
+        client.setQueryData(queryKeys.habits.all, []);
+        client.setQueryData(weeklyKey, []);
+        client.setQueryData(archivedKey, [{ ...habit, archived: true }]);
+        patch.mockReturnValue(new Promise(() => {}));
+        act(() => result.current.mutate({ id: habit.id, archived: false }));
+        await waitFor(() => expect(client.getQueryData(weeklyKey)).toEqual([habit]));
+        expect(client.getQueryData(archivedKey)).toEqual([]);
+        expect(client.getQueryData(queryKeys.habits.all)).toEqual([habit]);
     });
     it("keeps a later check-in in place while an earlier one lands", async () => {
         const days = ["2026-09-14", "2026-09-15"];

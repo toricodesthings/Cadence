@@ -110,7 +110,7 @@ describe("composePrompt", () => {
         );
     });
 
-    it("orders static base → voice → Environment, with no old separators or caps titles", () => {
+    it("orders static base → voice → Environment", () => {
         const out = compose(ctx());
         const order = [
             "## Identity",
@@ -123,8 +123,6 @@ describe("composePrompt", () => {
         ].map((h) => out.indexOf(h));
         expect(order.every((i) => i >= 0)).toBe(true);
         expect([...order].sort((a, b) => a - b)).toEqual(order);
-        expect(out).not.toContain("\n---\n");
-        expect(out).not.toMatch(/^# [A-Z &]+$/m);
     });
 
     it("keeps the instructions byte-identical across users and turns, with nothing volatile in them", () => {

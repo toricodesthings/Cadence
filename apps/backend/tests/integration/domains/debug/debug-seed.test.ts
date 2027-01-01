@@ -35,20 +35,15 @@ it("seeds days as days and timed blocks as instants planned in the user's zone",
     const userId = await createUser();
     await withRls(getTestDb(), userId, (tx: any) => seed(tx, userId));
     const { rows } = await asOwner((pg) =>
-        pg.query<{
-            due_on: string | null;
-            scheduled_start: string | null;
-            zone: string | null;
-            hidden_until: string | null;
-        }>("SELECT due_on::text, scheduled_start::text, zone, hidden_until::text FROM tasks WHERE user_id = $1", [
-            userId,
-        ]),
+        pg.query<{ due_on: string | null; scheduled_start: string | null; zone: string | null }>(
+            "SELECT due_on::text, scheduled_start::text, zone FROM tasks WHERE user_id = $1",
+            [userId],
+        ),
     );
     const timed = rows.filter((r) => r.scheduled_start);
     expect(rows.some((r) => r.due_on)).toBe(true);
     expect(timed.length).toBeGreaterThan(0);
     expect(timed.every((r) => r.zone === "UTC")).toBe(true);
-    expect(rows.filter((r) => r.hidden_until).every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.hidden_until!))).toBe(true);
     expect((await asOwner((pg) => pg.query("SELECT time_zone FROM users WHERE id = $1", [userId]))).rows[0]).toEqual({
         time_zone: "UTC",
     });

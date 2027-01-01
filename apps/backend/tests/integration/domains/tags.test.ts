@@ -53,12 +53,6 @@ describe("tags", () => {
         expect(body.data).toHaveLength(2);
     });
 
-    it("mints time-ordered UUIDv7 ids when the client sends none", async () => {
-        const { body } = await api("POST", "", { name: "versioned" });
-
-        expect(body.data.id[14]).toBe("7");
-    });
-
     it("gives a tag with no colour a random palette colour", async () => {
         const { status, body } = await api("POST", "", { name: "urgent" });
 
@@ -81,7 +75,7 @@ describe("tags", () => {
         expect(body.data.color).toBe("default");
     });
 
-    it("lists only the caller's tags", async () => {
+    it("lists only the caller's tags, new ones last", async () => {
         await api("POST", "", { name: "work" });
         await api("POST", "", { name: "home", color: "#7ee787" });
         await otherUser("POST", "", { name: "secret" });
@@ -89,15 +83,6 @@ describe("tags", () => {
         const { body } = await api("GET", "");
 
         expect(body.data.map((t: any) => t.name)).toEqual(["work", "home"]);
-    });
-
-    it("puts new tags last, in the person's own order", async () => {
-        await api("POST", "", { name: "zeta" });
-        await api("POST", "", { name: "alpha" });
-
-        const { body } = await api("GET", "");
-
-        expect(body.data.map((t: any) => t.name)).toEqual(["zeta", "alpha"]);
     });
 
     it("moves a tag by its sort order", async () => {

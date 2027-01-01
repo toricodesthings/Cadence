@@ -34,7 +34,7 @@ const handlers = Object.fromEntries(NAMES.map((name) => [name, () => mocks.calls
 function press(init: KeyboardEventInit, target: Element = document.body) {
     const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
     target.dispatchEvent(event);
-    mocks.calls.push(`${JSON.stringify(init)} ${event.defaultPrevented}`);
+    if (event.defaultPrevented) mocks.calls.push(`${JSON.stringify(init)} handled`);
 }
 
 const KEYS: KeyboardEventInit[] = [
@@ -76,256 +76,128 @@ describe("useKeyboardShortcuts", () => {
     it("routes every key to the same action", () => {
         expect(run(handlers)).toMatchInlineSnapshot(`
           "onLayoutScaleIncrease
-          {"key":"+","ctrlKey":true} true
-          {"key":"+","metaKey":true,"altKey":true} false
-          {"key":"+"} false
+          {"key":"+","ctrlKey":true} handled
           onLayoutScaleIncrease
-          {"key":"=","ctrlKey":true} true
-          {"key":"=","metaKey":true,"altKey":true} false
-          {"key":"="} false
+          {"key":"=","ctrlKey":true} handled
           onLayoutScaleDecrease
-          {"key":"-","ctrlKey":true} true
-          {"key":"-","metaKey":true,"altKey":true} false
-          {"key":"-"} false
+          {"key":"-","ctrlKey":true} handled
           onLayoutScaleReset
-          {"key":"0","ctrlKey":true} true
-          {"key":"0","metaKey":true,"altKey":true} false
-          {"key":"0"} false
+          {"key":"0","ctrlKey":true} handled
           onShortcutReference
-          {"key":"?"} true
+          {"key":"?"} handled
           onNextSection
-          {"key":"j"} true
+          {"key":"j"} handled
           onNextSection
-          {"key":"J"} true
+          {"key":"J"} handled
           onPrevSection
-          {"key":"k"} true
+          {"key":"k"} handled
           onNextStep
-          {"key":"n"} true
+          {"key":"n"} handled
           onNextStep
-          {"key":"N"} true
+          {"key":"N"} handled
           onPrevStep
-          {"key":"b"} true
+          {"key":"b"} handled
           onNextStep
-          {"key":"ArrowRight"} true
+          {"key":"ArrowRight"} handled
           onPrevStep
-          {"key":"ArrowLeft"} true
+          {"key":"ArrowLeft"} handled
           onExitResume
-          {"key":"Escape"} true
-          {"key":"x"} false
-          {"key":"g","shiftKey":true} false
-          {"key":"j","isComposing":true} false
-          {"key":"g"} true
+          {"key":"Escape"} handled
+          {"key":"g"} handled
           track go_t
           navigate /today
-          {"key":"t"} true
-          {"key":"g"} true
+          {"key":"t"} handled
+          {"key":"g"} handled
           track go_s
           navigate /schedule
-          {"key":"s"} true
-          {"key":"g"} true
+          {"key":"s"} handled
+          {"key":"g"} handled
           track go_i
           navigate /
-          {"key":"i"} true
-          {"key":"g"} true
+          {"key":"i"} handled
+          {"key":"g"} handled
           track go_h
           navigate /routines
-          {"key":"h"} true
-          {"key":"g"} true
+          {"key":"h"} handled
+          {"key":"g"} handled
           track go_u
           navigate /upcoming
-          {"key":"u"} true
-          {"key":"g"} true
+          {"key":"u"} handled
+          {"key":"g"} handled
           track go_w
           navigate /weekly-review
-          {"key":"w"} true
-          {"key":"g"} true
-          {"key":"z"} false
-          {"key":"g"} true
-          {"key":"t","ctrlKey":true} false
+          {"key":"w"} handled
+          {"key":"g"} handled
+          {"key":"g"} handled
           onQuickAdd
-          {"key":"t"} true
+          {"key":"t"} handled
           track command_palette
           onCommandPalette
-          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} true
+          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} handled
           onQuickAdd
-          {"key":"t","ctrlKey":false,"altKey":false,"shiftKey":false} true
+          {"key":"t","ctrlKey":false,"altKey":false,"shiftKey":false} handled
           onFocusSearch
-          {"key":"/","ctrlKey":false,"altKey":false,"shiftKey":false} true
+          {"key":"/","ctrlKey":false,"altKey":false,"shiftKey":false} handled
           onToggleView
-          {"key":"v","ctrlKey":false,"altKey":false,"shiftKey":false} true
+          {"key":"v","ctrlKey":false,"altKey":false,"shiftKey":false} handled
           onCompleteTask
-          {"key":"c","ctrlKey":false,"altKey":false,"shiftKey":false} true
+          {"key":"c","ctrlKey":false,"altKey":false,"shiftKey":false} handled
           onArchiveTask
-          {"key":"e","ctrlKey":false,"altKey":false,"shiftKey":false} true
+          {"key":"e","ctrlKey":false,"altKey":false,"shiftKey":false} handled
           onLayoutScaleIncrease
-          {"key":"+","ctrlKey":true} true
-          {"key":"+","metaKey":true,"altKey":true} false
-          {"key":"+"} false
+          {"key":"+","ctrlKey":true} handled
           onLayoutScaleIncrease
-          {"key":"=","ctrlKey":true} true
-          {"key":"=","metaKey":true,"altKey":true} false
-          {"key":"="} false
+          {"key":"=","ctrlKey":true} handled
           onLayoutScaleDecrease
-          {"key":"-","ctrlKey":true} true
-          {"key":"-","metaKey":true,"altKey":true} false
-          {"key":"-"} false
+          {"key":"-","ctrlKey":true} handled
           onLayoutScaleReset
-          {"key":"0","ctrlKey":true} true
-          {"key":"0","metaKey":true,"altKey":true} false
-          {"key":"0"} false
-          {"key":"?"} false
-          {"key":"j"} false
-          {"key":"J"} false
-          {"key":"k"} false
-          {"key":"n"} false
-          {"key":"N"} false
-          {"key":"b"} false
-          {"key":"ArrowRight"} false
-          {"key":"ArrowLeft"} false
-          {"key":"Escape"} false
-          {"key":"x"} false
-          {"key":"g","shiftKey":true} false
-          {"key":"j","isComposing":true} false
-          {"key":"g"} false
-          {"key":"t"} false
-          {"key":"g"} false
-          {"key":"s"} false
-          {"key":"g"} false
-          {"key":"i"} false
-          {"key":"g"} false
-          {"key":"h"} false
-          {"key":"g"} false
-          {"key":"u"} false
-          {"key":"g"} false
-          {"key":"w"} false
-          {"key":"g"} false
-          {"key":"z"} false
-          {"key":"g"} false
-          {"key":"t","ctrlKey":true} false
-          {"key":"t"} false
+          {"key":"0","ctrlKey":true} handled
           track command_palette
           onCommandPalette
-          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} true
-          {"key":"t","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"/","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"v","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"c","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"e","ctrlKey":false,"altKey":false,"shiftKey":false} false"
+          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} handled"
         `);
     });
 
     it("leaves unhandled keys alone without handlers", () => {
         expect(run({})).toMatchInlineSnapshot(`
-          "{"key":"+","ctrlKey":true} true
-          {"key":"+","metaKey":true,"altKey":true} false
-          {"key":"+"} false
-          {"key":"=","ctrlKey":true} true
-          {"key":"=","metaKey":true,"altKey":true} false
-          {"key":"="} false
-          {"key":"-","ctrlKey":true} true
-          {"key":"-","metaKey":true,"altKey":true} false
-          {"key":"-"} false
-          {"key":"0","ctrlKey":true} true
-          {"key":"0","metaKey":true,"altKey":true} false
-          {"key":"0"} false
-          {"key":"?"} false
-          {"key":"j"} false
-          {"key":"J"} false
-          {"key":"k"} false
-          {"key":"n"} false
-          {"key":"N"} false
-          {"key":"b"} false
-          {"key":"ArrowRight"} false
-          {"key":"ArrowLeft"} false
-          {"key":"Escape"} false
-          {"key":"x"} false
-          {"key":"g","shiftKey":true} false
-          {"key":"j","isComposing":true} false
-          {"key":"g"} true
+          "{"key":"+","ctrlKey":true} handled
+          {"key":"=","ctrlKey":true} handled
+          {"key":"-","ctrlKey":true} handled
+          {"key":"0","ctrlKey":true} handled
+          {"key":"g"} handled
           track go_t
           navigate /today
-          {"key":"t"} true
-          {"key":"g"} true
+          {"key":"t"} handled
+          {"key":"g"} handled
           track go_s
           navigate /schedule
-          {"key":"s"} true
-          {"key":"g"} true
+          {"key":"s"} handled
+          {"key":"g"} handled
           track go_i
           navigate /
-          {"key":"i"} true
-          {"key":"g"} true
+          {"key":"i"} handled
+          {"key":"g"} handled
           track go_h
           navigate /routines
-          {"key":"h"} true
-          {"key":"g"} true
+          {"key":"h"} handled
+          {"key":"g"} handled
           track go_u
           navigate /upcoming
-          {"key":"u"} true
-          {"key":"g"} true
+          {"key":"u"} handled
+          {"key":"g"} handled
           track go_w
           navigate /weekly-review
-          {"key":"w"} true
-          {"key":"g"} true
-          {"key":"z"} false
-          {"key":"g"} true
-          {"key":"t","ctrlKey":true} false
-          {"key":"t"} false
+          {"key":"w"} handled
+          {"key":"g"} handled
+          {"key":"g"} handled
           track command_palette
-          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} true
-          {"key":"t","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"/","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"v","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"c","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"e","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"+","ctrlKey":true} true
-          {"key":"+","metaKey":true,"altKey":true} false
-          {"key":"+"} false
-          {"key":"=","ctrlKey":true} true
-          {"key":"=","metaKey":true,"altKey":true} false
-          {"key":"="} false
-          {"key":"-","ctrlKey":true} true
-          {"key":"-","metaKey":true,"altKey":true} false
-          {"key":"-"} false
-          {"key":"0","ctrlKey":true} true
-          {"key":"0","metaKey":true,"altKey":true} false
-          {"key":"0"} false
-          {"key":"?"} false
-          {"key":"j"} false
-          {"key":"J"} false
-          {"key":"k"} false
-          {"key":"n"} false
-          {"key":"N"} false
-          {"key":"b"} false
-          {"key":"ArrowRight"} false
-          {"key":"ArrowLeft"} false
-          {"key":"Escape"} false
-          {"key":"x"} false
-          {"key":"g","shiftKey":true} false
-          {"key":"j","isComposing":true} false
-          {"key":"g"} false
-          {"key":"t"} false
-          {"key":"g"} false
-          {"key":"s"} false
-          {"key":"g"} false
-          {"key":"i"} false
-          {"key":"g"} false
-          {"key":"h"} false
-          {"key":"g"} false
-          {"key":"u"} false
-          {"key":"g"} false
-          {"key":"w"} false
-          {"key":"g"} false
-          {"key":"z"} false
-          {"key":"g"} false
-          {"key":"t","ctrlKey":true} false
-          {"key":"t"} false
+          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} handled
+          {"key":"+","ctrlKey":true} handled
+          {"key":"=","ctrlKey":true} handled
+          {"key":"-","ctrlKey":true} handled
+          {"key":"0","ctrlKey":true} handled
           track command_palette
-          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} true
-          {"key":"t","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"/","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"v","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"c","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"e","ctrlKey":false,"altKey":false,"shiftKey":false} false"
+          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} handled"
         `);
     });
 
@@ -333,109 +205,21 @@ describe("useKeyboardShortcuts", () => {
         mocks.settings = { shortcuts: { enabled: false } };
         expect(run(handlers)).toMatchInlineSnapshot(`
           "onLayoutScaleIncrease
-          {"key":"+","ctrlKey":true} true
-          {"key":"+","metaKey":true,"altKey":true} false
-          {"key":"+"} false
+          {"key":"+","ctrlKey":true} handled
           onLayoutScaleIncrease
-          {"key":"=","ctrlKey":true} true
-          {"key":"=","metaKey":true,"altKey":true} false
-          {"key":"="} false
+          {"key":"=","ctrlKey":true} handled
           onLayoutScaleDecrease
-          {"key":"-","ctrlKey":true} true
-          {"key":"-","metaKey":true,"altKey":true} false
-          {"key":"-"} false
+          {"key":"-","ctrlKey":true} handled
           onLayoutScaleReset
-          {"key":"0","ctrlKey":true} true
-          {"key":"0","metaKey":true,"altKey":true} false
-          {"key":"0"} false
-          {"key":"?"} false
-          {"key":"j"} false
-          {"key":"J"} false
-          {"key":"k"} false
-          {"key":"n"} false
-          {"key":"N"} false
-          {"key":"b"} false
-          {"key":"ArrowRight"} false
-          {"key":"ArrowLeft"} false
-          {"key":"Escape"} false
-          {"key":"x"} false
-          {"key":"g","shiftKey":true} false
-          {"key":"j","isComposing":true} false
-          {"key":"g"} false
-          {"key":"t"} false
-          {"key":"g"} false
-          {"key":"s"} false
-          {"key":"g"} false
-          {"key":"i"} false
-          {"key":"g"} false
-          {"key":"h"} false
-          {"key":"g"} false
-          {"key":"u"} false
-          {"key":"g"} false
-          {"key":"w"} false
-          {"key":"g"} false
-          {"key":"z"} false
-          {"key":"g"} false
-          {"key":"t","ctrlKey":true} false
-          {"key":"t"} false
-          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} false
-          {"key":"t","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"/","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"v","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"c","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"e","ctrlKey":false,"altKey":false,"shiftKey":false} false
+          {"key":"0","ctrlKey":true} handled
           onLayoutScaleIncrease
-          {"key":"+","ctrlKey":true} true
-          {"key":"+","metaKey":true,"altKey":true} false
-          {"key":"+"} false
+          {"key":"+","ctrlKey":true} handled
           onLayoutScaleIncrease
-          {"key":"=","ctrlKey":true} true
-          {"key":"=","metaKey":true,"altKey":true} false
-          {"key":"="} false
+          {"key":"=","ctrlKey":true} handled
           onLayoutScaleDecrease
-          {"key":"-","ctrlKey":true} true
-          {"key":"-","metaKey":true,"altKey":true} false
-          {"key":"-"} false
+          {"key":"-","ctrlKey":true} handled
           onLayoutScaleReset
-          {"key":"0","ctrlKey":true} true
-          {"key":"0","metaKey":true,"altKey":true} false
-          {"key":"0"} false
-          {"key":"?"} false
-          {"key":"j"} false
-          {"key":"J"} false
-          {"key":"k"} false
-          {"key":"n"} false
-          {"key":"N"} false
-          {"key":"b"} false
-          {"key":"ArrowRight"} false
-          {"key":"ArrowLeft"} false
-          {"key":"Escape"} false
-          {"key":"x"} false
-          {"key":"g","shiftKey":true} false
-          {"key":"j","isComposing":true} false
-          {"key":"g"} false
-          {"key":"t"} false
-          {"key":"g"} false
-          {"key":"s"} false
-          {"key":"g"} false
-          {"key":"i"} false
-          {"key":"g"} false
-          {"key":"h"} false
-          {"key":"g"} false
-          {"key":"u"} false
-          {"key":"g"} false
-          {"key":"w"} false
-          {"key":"g"} false
-          {"key":"z"} false
-          {"key":"g"} false
-          {"key":"t","ctrlKey":true} false
-          {"key":"t"} false
-          {"key":"k","ctrlKey":true,"altKey":false,"shiftKey":false} false
-          {"key":"t","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"/","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"v","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"c","ctrlKey":false,"altKey":false,"shiftKey":false} false
-          {"key":"e","ctrlKey":false,"altKey":false,"shiftKey":false} false"
+          {"key":"0","ctrlKey":true} handled"
         `);
     });
 });

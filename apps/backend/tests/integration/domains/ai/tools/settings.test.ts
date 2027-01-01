@@ -35,6 +35,15 @@ describe("update_settings", () => {
         expect((await call("get_settings", {})).settings.tasks.showStreaks).toBe(true);
     });
 
+    it("reads real quiet hours after turning them on", async () => {
+        await call("update_settings", { patch: { notifications: { quietHoursEnabled: true } } });
+        expect((await call("get_settings", {})).settings.notifications).toMatchObject({
+            quietHoursEnabled: true,
+            quietHoursStart: "22:00",
+            quietHoursEnd: "07:00",
+        });
+    });
+
     it("pauses reminders with an instant, and reports nothing when nothing differs", async () => {
         const pause = { notifications: { pausedUntil: "2026-11-26T08:00:00.000Z" } };
         expect((await call("update_settings", { patch: pause })).changed).toHaveLength(1);

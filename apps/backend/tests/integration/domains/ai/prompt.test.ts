@@ -245,6 +245,7 @@ describe("routines", () => {
             colorAccent: "rose",
             tagIds: [tagId],
         });
+        await call("create_habit", { title: "Walk", recurrenceRule: "FREQ=DAILY" });
         const read = await call("create_habit", { title: "Read", recurrenceRule: "FREQ=DAILY" });
         const [first] = (await call("get_habits", {})).habits;
         expect(first).toMatchObject({
@@ -255,7 +256,7 @@ describe("routines", () => {
         });
 
         await call("update_habit", { habitId: read.habitId, patch: { position: 1, dayTimes: null } });
-        expect((await call("get_habits", {})).habits.map((h: any) => h.title)).toEqual(["Read", "Gym"]);
+        expect((await call("get_habits", {})).habits.map((h: any) => h.title)).toEqual(["Read", "Gym", "Walk"]);
         const page = await call("get_habits", { limit: 1 });
         expect(page).toMatchObject({ more: true, nextOffset: 1 });
 

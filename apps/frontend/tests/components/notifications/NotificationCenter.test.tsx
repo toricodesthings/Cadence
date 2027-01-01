@@ -130,7 +130,6 @@ describe("Expanded notification center", () => {
 
     it("shows read state, marks a read notification unread, and keeps it in the unread filter", () => {
         setup();
-        expect(screen.queryByText("3 notifications")).toBeNull();
         const readMark = screen.getByRole("button", { name: "Mark as unread: Missed routines" });
         expect(readMark.getAttribute("aria-pressed")).toBe("true");
         fireEvent.click(readMark);

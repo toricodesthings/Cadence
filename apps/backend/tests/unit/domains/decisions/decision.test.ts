@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { decide, decideChoice } from "../../../../src/domains/decisions/decision";
+import { decide } from "../../../../src/domains/decisions/decision";
 
 const env = { OPENROUTER_API_KEY: "k", AI_DECISION_MODEL: "vendor/model-1" } as never;
 afterEach(() => vi.unstubAllGlobals());
@@ -53,17 +53,5 @@ describe("decide", () => {
         expect((await decide(env, { kinds: { effort: "effort" }, state: "s", questions: q })).effort?.outcome).toBe(
             "error",
         );
-    });
-
-    it("decideChoice stays a one-question wrapper", async () => {
-        answers({ answers: { pick: { choice: "o1", probabilities: { o1: 0.95 } } } });
-        expect(
-            await decideChoice(env, {
-                kind: "search",
-                state: "x",
-                instructions: "i",
-                candidates: [{ id: "a", label: "A" }],
-            }),
-        ).toMatchObject({ id: "a" });
     });
 });

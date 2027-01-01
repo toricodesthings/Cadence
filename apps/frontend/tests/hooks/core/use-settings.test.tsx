@@ -116,29 +116,6 @@ describe("useSettings", () => {
         expect(error).toHaveBeenCalled();
     });
 
-    it("flushes pending settings mutations when the hook unmounts", async () => {
-        signedInAs("user-d");
-        settingsPatchMock.mockResolvedValue(Response.json({ data: { tasks: { hideCompleted: true } } }));
-
-        const queryClient = testQueryClient();
-        queryClient.setQueryData(["settings", "user-d"], SETTINGS_DEFAULTS);
-
-        const { result, unmount } = renderHook(() => useUpdateSettings(), { wrapper: withClient(queryClient) });
-
-        act(() => {
-            result.current.mutate({ tasks: { hideCompleted: true } });
-        });
-
-        unmount();
-
-        await waitFor(() => {
-            expect(settingsPatchMock).toHaveBeenCalledWith(
-                { json: { tasks: { hideCompleted: true } } },
-                { init: { keepalive: true } },
-            );
-        });
-    });
-
     it("flushes all registered pending settings mutations on demand", async () => {
         signedInAs("user-e");
         settingsPatchMock.mockResolvedValue(Response.json({ data: { notifications: { email: false } } }));

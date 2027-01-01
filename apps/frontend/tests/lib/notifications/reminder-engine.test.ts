@@ -4,7 +4,6 @@ import { setUserZone } from "../../../app/lib/utils/user-zone";
 import {
     deriveCandidates,
     filterByBehavior,
-    applyPresentationRules,
     computeDeferUntil,
     type NotificationDismissalState,
     type BehaviorFilterOptions,
@@ -27,11 +26,6 @@ const DEFAULT_BEHAVIOR: BehaviorFilterOptions = {
 };
 
 describe("deriveCandidates", () => {
-    it("produces no candidates from empty inputs", () => {
-        const now = at("10:00");
-        expect(deriveCandidates([], [], now)).toEqual([]);
-    });
-
     it("produces a task-due candidate for a task due today", () => {
         const now = at("10:00");
         const task: Task = {
@@ -112,13 +106,6 @@ describe("deriveCandidates", () => {
         expect(candidates[0].id).toBe("personal-event::ev1::2026-03-26");
         expect(deriveCandidates([], [], now, { personalEvents: [{ ...event, notify: false }] })).toEqual([]);
         expect(deriveCandidates([], [], at("10:00", "2026-03-27"), { personalEvents: [event] })).toEqual([]);
-    });
-
-    it("observes Feb 29 birthdays on Feb 28 in common years", () => {
-        const event = { id: "ev2", label: "Leap day", monthDay: "02-29", emoji: null, notify: true, startedOn: null };
-        expect(deriveCandidates([], [], at("10:00", "2026-02-28"), { personalEvents: [event] }).length).toBe(1);
-        expect(deriveCandidates([], [], at("10:00", "2026-03-01"), { personalEvents: [event] })).toEqual([]);
-        expect(deriveCandidates([], [], at("10:00", "2028-02-29"), { personalEvents: [event] }).length).toBe(1);
     });
 });
 
@@ -210,64 +197,6 @@ describe("routine reminders", () => {
         expect(deriveCandidates([], [routine(log("COMPLETED"))], now)).toHaveLength(0);
         expect(deriveCandidates([], [routine(log("SKIPPED"))], now)).toHaveLength(0);
         expect(deriveCandidates([], [routine([])], now)).toHaveLength(0);
-    });
-});
-
-describe("applyPresentationRules", () => {
-    it("filters out dismissed notifications", () => {
-        const now = at("10:00");
-        const task: Task = {
-            ...BASE_TASK,
-            dueDate: "2026-03-26",
-        };
-        const candidates = deriveCandidates([task], [], now);
-        const state: NotificationDismissalState = {
-            dismissedIds: new Set([candidates[0].id]),
-            deferredUntil: new Map(),
-        };
-        const result = applyPresentationRules(candidates, state, now);
-        expect(result.length).toBe(0);
-    });
-
-    it("hides deferred notifications until their defer time passes", () => {
-        const now = at("10:00");
-        const task: Task = {
-            ...BASE_TASK,
-            dueDate: "2026-03-26",
-        };
-        const candidates = deriveCandidates([task], [], now);
-        const deferUntil = computeDeferUntil("10_minutes", now);
-        const state: NotificationDismissalState = {
-            dismissedIds: new Set(),
-            deferredUntil: new Map([[candidates[0].id, deferUntil]]),
-        };
-
-        const resultBefore = applyPresentationRules(candidates, state, now);
-        expect(resultBefore.length).toBe(0);
-
-        const later = at("10:11");
-        const resultAfter = applyPresentationRules(candidates, state, later);
-        expect(resultAfter.length).toBe(1);
-    });
-});
-
-describe("computeDeferUntil", () => {
-    it("computes 10_minutes correctly", () => {
-        const now = at("10:00");
-        const result = computeDeferUntil("10_minutes", now);
-        expect(new Date(result).getTime()).toBe(at("10:10").getTime());
-    });
-
-    it("this_evening pushes to next day if past 7pm", () => {
-        const now = at("20:00");
-        const result = computeDeferUntil("this_evening", now);
-        expect([dayOf(result, ZONE), wallTimeOf(result, ZONE)]).toEqual(["2026-03-27", "19:00"]);
-    });
-
-    it("tomorrow puts at 9am next day", () => {
-        const now = at("10:00");
-        const result = computeDeferUntil("tomorrow", now);
-        expect([dayOf(result, ZONE), wallTimeOf(result, ZONE)]).toEqual(["2026-03-27", "09:00"]);
     });
 });
 

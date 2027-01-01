@@ -1,28 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
     insertPersonalEventSchema,
-    sharedEventSchema,
+    personalEventSchema,
     updatePersonalEventSchema,
 } from "@cadence/contracts/personal-event";
 
-const UUID1 = "00000000-0000-4000-8000-000000000001";
-const UUID2 = "00000000-0000-4000-8000-000000000002";
+const LEGACY = {
+    id: "00000000-0000-4000-8000-000000000001",
+    label: "Mom",
+    monthDay: "05-10",
+    emoji: null,
+    notify: true,
+    startedOn: null,
+};
 
-describe("sharedEventSchema", () => {
-    it("parses a shared event with access and members", () => {
-        const event = {
-            id: UUID1,
-            label: "Our anniversary",
-            monthDay: "06-14",
-            emoji: "💍",
-            notify: true,
-            startedOn: "2019-06-14",
-            color: "rose",
-            access: "owner" as const,
-            members: [{ userId: UUID2, role: "edit" as const, invitedBy: UUID1 }],
-        };
-        expect(sharedEventSchema.parse(event)).toEqual(event);
-    });
+it("accepts a stored event saved before colours existed", () => {
+    expect(personalEventSchema.safeParse(LEGACY).success).toBe(true);
 });
 
 describe("insertPersonalEventSchema", () => {

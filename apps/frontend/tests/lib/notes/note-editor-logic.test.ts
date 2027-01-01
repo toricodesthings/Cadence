@@ -4,12 +4,7 @@ import { noteExtensions, markdownToDoc, docToMarkdown } from "../../../app/lib/n
 import { NoteFind, getFind, replaceAll, setFind } from "../../../app/lib/notes/note-find";
 import { extractNoteOutline, findHeading, currentHeadingId } from "../../../app/lib/notes/note-outline";
 import { applyRemoteDoc } from "../../../app/components/tasks/note/note-selection";
-import {
-    filterSlashCommands,
-    markState,
-    runNoteCommand,
-    SLASH_COMMANDS,
-} from "../../../app/components/tasks/note/note-commands";
+import { filterSlashCommands, markState, runNoteCommand } from "../../../app/components/tasks/note/note-commands";
 
 let editor: Editor | null = null;
 const make = (md: string) =>
@@ -60,15 +55,7 @@ describe("commands", () => {
         expect(markState(e, "bold")).toBe("mixed");
     });
 
-    it("keeps the six slash block ids and finds templates by the word template", () => {
-        expect(SLASH_COMMANDS.slice(0, 6).map((c) => c.id)).toEqual([
-            "heading",
-            "bullet-list",
-            "numbered-list",
-            "checklist",
-            "quote",
-            "divider",
-        ]);
+    it("finds templates by the word template", () => {
         expect(filterSlashCommands("template").map((c) => c.id)).toEqual(
             ["checklist", "bullets", "meeting", "brainstorm", "decision", "next-steps"].map((t) => `template:${t}`),
         );

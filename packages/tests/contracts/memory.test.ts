@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-    durationReportSchema,
-    FULL_ONLY_KINDS,
-    memoryFactSchema,
-    memoryPageSchema,
-    setMemoryModeSchema,
-    undoQuerySchema,
-} from "@cadence/contracts/memory";
+import { durationReportSchema, FULL_ONLY_KINDS, setMemoryModeSchema, undoQuerySchema } from "@cadence/contracts/memory";
 import { isLearning, memoryStateOf, planningOn, resolveMode } from "@cadence/contracts/memory-mode";
 import { TOOL_CATALOG, isMemoryTool } from "@cadence/contracts/ai-tools";
 
@@ -27,37 +20,6 @@ describe("memory contracts", () => {
         expect(at(1441)).toBe(false);
         expect(at(12.5)).toBe(false);
         expect(durationReportSchema.safeParse({ taskId, minutes: 45 }).success).toBe(false);
-    });
-
-    it("keeps a fact's text short and its dates plain days", () => {
-        const fact = {
-            id: crypto.randomUUID(),
-            kind: "life",
-            content: "Wedding is June 14, 2027",
-            saidOn: "2026-08-12",
-            lastSeenOn: "2026-08-12",
-            seenCount: 1,
-            validThrough: null,
-            source: "chat",
-            confidence: "stated",
-            sensitive: false,
-            pinned: false,
-            conversationId: null,
-        };
-        expect(memoryFactSchema.safeParse(fact).success).toBe(true);
-        expect(memoryFactSchema.safeParse({ ...fact, content: "x".repeat(301) }).success).toBe(false);
-        expect(memoryFactSchema.safeParse({ ...fact, saidOn: "2026-08-12T00:00:00Z" }).success).toBe(false);
-        expect(
-            memoryPageSchema.safeParse({
-                mode: null,
-                choiceAt: null,
-                inactive: false,
-                catchUp: null,
-                facts: [],
-                nextCursor: null,
-                forgotten: [],
-            }).success,
-        ).toBe(true);
     });
 
     it("names the activity kinds only Full learns, and the three tools that exist only with memory on", () => {

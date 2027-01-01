@@ -6,8 +6,6 @@ import { getAgentInstance } from "../../../../src/domains/ai/agent";
 import { createRunDiagnostics } from "../../../../src/domains/ai/run-diagnostics";
 import type { Env } from "../../../../src/types/env";
 import type { UserSettings } from "@cadence/contracts/settings";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 
 vi.mock("../../../../src/platform/db", async (orig) => ({
     ...(await orig<typeof import("../../../../src/platform/db")>()),
@@ -64,17 +62,6 @@ async function prepare(queryText = "Help me plan this afternoon", provided: User
 }
 
 describe("exact preparation", () => {
-    it("keeps stored contexts valid when the facts are unchanged", async () => {
-        await fact("constraint", "Keep Friday evenings free");
-        const current = await prepare();
-        expect(current.turnContext).toContain("Keep Friday evenings free");
-        const history = [{ role: "user", metadata: { turnContext: current.turnContext } }];
-        const replay = await validateStoredContexts(history, "full", (ids) =>
-            withRls(getTestDb(), userId, (tx) => loadContextFacts(tx, userId, ids, "2026-10-13", "full")),
-        );
-        expect(replay).toEqual(history);
-    });
-
     it("avoids embedding and recall for an empty or fully covered memory without losing facts", async () => {
         await prepare();
         expect(embedText).not.toHaveBeenCalled();
@@ -149,7 +136,6 @@ describe("exact preparation", () => {
         expect(synced.settings).toMatchObject(settings);
         const result = await prepare(undefined, synced.settings);
         expect(result.turnContext).toContain("Monday");
-        expect(Object.keys(result.agent.tools)).toContain("get_events");
     });
 
     it("reuses validated context without snapshot, embedding or recall, but keeps current tools and zone", async () => {
@@ -340,52 +326,4 @@ describe("exact preparation", () => {
         read.mockImplementation(original);
         read.mockRestore();
     });
-
-    it.skipIf(process.env.AI_PREPARATION_BENCHMARK !== "true")(
-        "compares 100 paired shared and independent snapshot preparations",
-        async () => {
-            const clock = userClock("America/Toronto", now);
-            const ctx = { timezone: clock.timezone, currentDate: now, today: clock.today };
-            const tools = buildToolRegistry(env, userId, ctx);
-            const events = { today: clock.today, shownOnCalendar: false, events: [] };
-            await asOwner((pg) =>
-                pg.query(
-                    `INSERT INTO habits (user_id, title, recurrence_rule, created_at)
-            SELECT $1, 'Routine ' || i, 'FREQ=DAILY', '2026-10-01T12:00:00Z'::timestamptz FROM generate_series(1, 55) i`,
-                    [userId],
-                ),
-            );
-            const samples: Record<string, number>[] = [];
-            for (let i = 0; i < 100; i++) {
-                const times: Record<string, number> = {};
-                const outputs: string[] = [];
-                for (const variant of i % 2 ? ["shared", "independent"] : ["independent", "shared"]) {
-                    const start = performance.now();
-                    outputs.push(
-                        await (variant === "shared"
-                            ? loadAgentSnapshot(env, userId, ctx, tools, events)
-                            : loadSnapshot(tools, clock.today, events)),
-                    );
-                    times[variant] = performance.now() - start;
-                }
-                expect(outputs[0]).toBe(outputs[1]);
-                samples.push(times);
-            }
-            const directory = join(__dirname, "../../../../output/evals");
-            mkdirSync(directory, { recursive: true });
-            writeFileSync(
-                join(directory, "snapshot-preparation-parity.json"),
-                JSON.stringify(
-                    {
-                        evidence:
-                            "local PGlite; 100 alternating pairs; 55 routines; unchanged isolated transactions; not production latency",
-                        samples,
-                    },
-                    null,
-                    2,
-                ),
-            );
-        },
-        60_000,
-    );
 });

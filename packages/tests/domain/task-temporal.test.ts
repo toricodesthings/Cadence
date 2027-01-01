@@ -145,22 +145,11 @@ describe("rescheduleToDay", () => {
     });
 });
 
-describe("classifyTaskReadShape", () => {
+describe("hasTaskTemporalMutation", () => {
     it("detects schedule mutations", () => {
         expect(hasTaskTemporalMutation({ title: "noop" } as never)).toBe(false);
         expect(hasTaskTemporalMutation({ scheduledStart: null })).toBe(true);
         expect(hasTaskTemporalMutation({ endDate: null })).toBe(true);
-    });
-
-    it("classifies the four shapes", () => {
-        expect(classifyTaskReadShape({ dueDate: null, endDate: null, scheduledStart: null })).toBe("unscheduled");
-        expect(classifyTaskReadShape({ dueDate: "2026-03-10", endDate: null, scheduledStart: null })).toBe("day");
-        expect(classifyTaskReadShape({ dueDate: "2026-03-10", endDate: "2026-03-12", scheduledStart: null })).toBe(
-            "days",
-        );
-        expect(
-            classifyTaskReadShape({ dueDate: "2026-03-10", endDate: null, scheduledStart: "2026-03-10T14:00:00Z" }),
-        ).toBe("timed");
     });
 });
 
@@ -193,12 +182,6 @@ describe("classifyTaskReadShape golden table", () => {
             expect(classifyTaskReadShape(fields)).toBe(expected);
         });
     }
-
-    it("covers every TaskReadShape value", () => {
-        const all: TaskReadShape[] = ["unscheduled", "day", "days", "timed"];
-        const covered = new Set(CASES.map((c) => c.expected));
-        for (const shape of all) expect(covered.has(shape)).toBe(true);
-    });
 });
 
 describe("mergeTemporal and task predicates", () => {

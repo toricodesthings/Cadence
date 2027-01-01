@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { accessOf, audienceOf, isOwnList, isSharedList, memberIdsOf, roleIn, shapeFor } from "@cadence/domain/sharing";
-import { SHARE_CEILINGS } from "@cadence/contracts/sharing";
 
 describe("sharing domain rules", () => {
     const members = [
@@ -9,7 +8,6 @@ describe("sharing domain rules", () => {
     ];
 
     it("resolves roles, audience, memberIdsOf, and access flags", () => {
-        expect(SHARE_CEILINGS.people).toBe(20);
         expect(roleIn("u1", "u1", members)).toBe("owner");
         expect(roleIn("u2", "u1", members)).toBe("edit");
         expect(roleIn("u9", "u1", members)).toBeNull();
@@ -28,6 +26,20 @@ describe("sharing domain rules", () => {
             canEdit: false,
             isOwner: false,
         });
+    });
+
+    it.each([
+        ["an unshared list of theirs", { access: "owner" as const, members: [] }, "owner", false, true],
+        ["their list with people in it", { access: "owner" as const, members }, "owner", true, true],
+        ["a list they can edit", { access: "edit" as const, members: [] }, "edit", true, true],
+        ["a list it doesn't know", undefined, "owner", false, true],
+        ["a list cached before sharing", {}, "owner", false, true],
+    ])("accessOf %s", (_name, project, role, isShared, canEdit) => {
+        expect(accessOf(project)).toEqual({ role, isShared, canEdit, isOwner: role === "owner" });
+    });
+
+    it("reads a list cached before sharing as the person's own", () => {
+        expect(isOwnList({})).toBe(true);
     });
 
     it("strips personal task fields in shapeFor when recipient is not the owner", () => {

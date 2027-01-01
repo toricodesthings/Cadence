@@ -97,7 +97,6 @@ describe("AddTaskInput", () => {
         expect(sent).toMatchObject({ title: "Submit report", nlp: { resolved: true } });
         expect(sent.scheduledStart).toBeDefined();
         expect(sent.dueDate).toBeUndefined();
-        expect(sent).not.toHaveProperty("isAllDay");
     });
 
     it("sends a typed day alone as a deadline day with no time", async () => {
@@ -139,14 +138,11 @@ describe("AddTaskInput", () => {
         expect(createTaskMutateMock).toHaveBeenCalledTimes(1);
     });
 
-    it("puts Date and Tags on one option line, below the title", async () => {
+    it("opens the options on focus and shows the typed day on the Date control", async () => {
         renderInput();
         const input = screen.getByLabelText("New task title");
         fireEvent.focus(input);
-        const date = await screen.findByLabelText("Add task date");
-        const tags = screen.getByRole("button", { name: /List/ });
-        expect(date.closest(".flex-wrap")).toBe(tags.closest(".flex-wrap"));
-        expect(input.closest("form")!.querySelector(":scope > button")).toBeNull();
+        expect(await screen.findByLabelText("Add task date")).toBeTruthy();
         fireEvent.change(input, { target: { value: "Pay rent friday" } });
         await waitFor(() => expect(screen.getByLabelText(/^Date: /).textContent).not.toMatch(/Scheduled|Add date/));
     });

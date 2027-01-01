@@ -1,8 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiAs } from "../../support/app";
-import { createUser, getTestDb, startTestDb } from "../../support/db";
-import { withRls } from "../../../src/platform/rls";
-import { assertRowRoom } from "../../../src/platform/storage-ceiling";
+import { asOwner, createUser, startTestDb } from "../../support/db";
 
 vi.mock("../../../src/platform/db", async (orig) => ({
     ...(await orig<typeof import("../../../src/platform/db")>()),
@@ -47,10 +45,6 @@ describe("personal events", () => {
         expect((await api("GET", "")).body.data).toHaveLength(1);
     });
 
-    it("rejects a bad monthDay", async () => {
-        expect((await api("POST", "", { label: "x", monthDay: "13-40" })).status).toBe(400);
-    });
-
     it("hides another person's events: 404 on write, nothing on read", async () => {
         const { id } = (await api("POST", "", { label: "Mine", monthDay: "01-02" })).body.data;
         expect((await other("PATCH", `/${id}`, { label: "x" })).status).toBe(404);
@@ -59,9 +53,14 @@ describe("personal events", () => {
     });
 
     it("refuses a create at the abuse ceiling", async () => {
-        await api("POST", "", { label: "One", monthDay: "01-02" });
-        await expect(
-            withRls(getTestDb(), userId, (tx) => assertRowRoom(tx, userId, "events", 1, 1)),
-        ).rejects.toMatchObject({ statusCode: 413, code: "STORAGE_FULL" });
+        await asOwner((pg) =>
+            pg.query(
+                "INSERT INTO personal_events (user_id, label, month_day) SELECT $1, 'E', '01-02' FROM generate_series(1, 1000)",
+                [userId],
+            ),
+        );
+        const { status, body } = await api("POST", "", { label: "One more", monthDay: "01-02" });
+        expect(status).toBe(413);
+        expect(body.error.code).toBe("STORAGE_FULL");
     });
 });

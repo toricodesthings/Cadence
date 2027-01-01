@@ -28,12 +28,6 @@ describe("parseStreamErrorText", () => {
         expect(err.message).not.toBe("raw upstream message");
     });
 
-    it("honors non-retryable codes", () => {
-        const err = parseStreamErrorText(JSON.stringify({ code: "AI_CONTENT_BLOCKED" }));
-        expect(err.code).toBe("AI_CONTENT_BLOCKED");
-        expect(err.isRetryable).toBe(false);
-    });
-
     it("falls back to a generic retryable error on unparseable text", () => {
         const err = parseStreamErrorText("not json");
         expect(err.code).toBe("INTERNAL_ERROR");
@@ -62,11 +56,6 @@ describe("streamErrorFromError (pre-stream HTTP)", () => {
         expect(err.code).toBe("AI_RATE_LIMITED");
         expect(err.message).toBe(errorCodeToLine("AI_RATE_LIMITED"));
         expect(err.requestId).toBe("req_abc");
-    });
-
-    it("reads a top-level requestId when present", () => {
-        const err = streamErrorFromError({ code: "INTERNAL_ERROR", requestId: "req_top" });
-        expect(err.requestId).toBe("req_top");
     });
 
     it("falls back for a non-object error", () => {

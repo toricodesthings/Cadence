@@ -25,7 +25,6 @@ const ALL_ON = {
     habitReminders: true,
     quietHoursEnabled: true,
 };
-const ALL_OFF = { taskReminders: false, dueDateAlerts: false, scheduleAlerts: false, habitReminders: false };
 const titles = () => screen.getAllByRole("heading").map((h) => h.textContent);
 
 beforeEach(() => {
@@ -33,18 +32,33 @@ beforeEach(() => {
     m.notifications = {};
 });
 
-it("renders every row in order with all sections open", () => {
+it.each([
+    ["taskReminders", ["Waiting follow-ups"]],
+    ["dueDateAlerts", ["Heads-up before", "Keep overdue for"]],
+    ["scheduleAlerts", ["Before a block", "Before Fixed blocks"]],
+    ["habitReminders", ["Before target time", "Group several at once"]],
+    ["quietHoursEnabled", ["From – to"]],
+])("turning %s off hides its own rows and no others", (key, rows) => {
     m.notifications = ALL_ON;
-    const { container } = render(<NotificationsTab />);
-    expect(titles()).toMatchSnapshot("headings");
-    expect(container.innerHTML).toMatchSnapshot("page");
+    const { unmount } = render(<NotificationsTab />);
+    const open = titles();
+    unmount();
+    m.notifications = { ...ALL_ON, [key]: false };
+    render(<NotificationsTab />);
+    const left = titles();
+    expect(open.filter((title) => !left.includes(title))).toEqual(rows);
 });
 
-it("hides dependent rows when their switch is off", () => {
-    m.notifications = ALL_OFF;
-    const { container } = render(<NotificationsTab />);
-    expect(titles()).toMatchSnapshot("headings");
-    expect(container.innerHTML).toMatchSnapshot("page");
+it("shows the quiet hours that apply when none were picked", () => {
+    m.notifications = { quietHoursEnabled: true };
+    render(<NotificationsTab />);
+    expect(screen.getByLabelText<HTMLInputElement>("Quiet hours start").value).toBe("10:00 PM");
+    expect(screen.getByLabelText<HTMLInputElement>("Quiet hours end").value).toBe("7:00 AM");
+});
+
+it("keeps Daily summary inert while nothing sends it", () => {
+    render(<NotificationsTab />);
+    expect(screen.getByRole<HTMLButtonElement>("switch", { name: "Daily summary (upcoming)" }).disabled).toBe(true);
 });
 
 it("switches, chips, multi chips and times write their own key", () => {

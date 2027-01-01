@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Fixed
+
+- Quiet hours now silence alerts as soon as you turn them on, at the times shown in Settings.
+
 ## [3.2.10] - 2026-12-31
 
 Past exams and classes clear themselves away, and the phone app moves more smoothly.

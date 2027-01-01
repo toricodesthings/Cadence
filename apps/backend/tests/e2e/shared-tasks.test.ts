@@ -122,6 +122,8 @@ describe("an editor", () => {
         const { owner, ownerId, list, task, editor } = await house();
         const tag = (await owner.tags("POST", "", { name: "home" })).body.data;
         const other = (await owner.projects("POST", "", { name: "Private" })).body.data;
+        const section = (await owner.sections("POST", "", { name: "Rooms", orderIndex: 1, projectId: list.id })).body
+            .data;
         for (const res of [
             await editor.tasks("POST", `/${task.id}/tags`, { tagId: tag.id }),
             await editor.tasks("DELETE", `/${task.id}/tags/${tag.id}`),
@@ -129,7 +131,7 @@ describe("an editor", () => {
             await editor.tasks("PATCH", `/${task.id}`, { projectId: other.id }),
             await editor.tasks("DELETE", `/${task.id}`),
             await editor.tasks("POST", "/batch/delete", { taskIds: [task.id] }),
-            await editor.sections("DELETE", `/${crypto.randomUUID()}`),
+            await editor.sections("DELETE", `/${section.id}`),
         ])
             expect([403, 404], JSON.stringify(res.body)).toContain(res.status);
         expect((await editor.tasks("DELETE", `/${task.id}`)).body.error.code).toBe("OWNER_ONLY");
@@ -296,7 +298,7 @@ describe("a non-member", () => {
 
 describe("batches across lists", () => {
     it("moves an editor's own task and a shared one in one state change, and skips what isn't theirs", async () => {
-        const { editorId, list, task, editor, owner } = await house();
+        const { task, editor, owner } = await house();
         const mine = (await editor.tasks("POST", "", { title: "Mine", orderIndex: 1 })).body.data;
         const stranger = (await owner.tasks("POST", "", { title: "Private", orderIndex: 5 })).body.data;
         const done = (
@@ -305,23 +307,25 @@ describe("batches across lists", () => {
         expect(done.map((t: any) => t.id).sort((a: string, b: string) => a.localeCompare(b))).toEqual(
             [mine.id, task.id].sort((a, b) => a.localeCompare(b)),
         );
-        expect(mine.userId).toBe(editorId);
-        expect(list.id).toBeTruthy();
     });
 
-    it("reschedules shared tasks in the caller's own day", async () => {
-        const { editorId, task, editor } = await house();
+    it("reschedules a shared timed task in the caller's own day", async () => {
+        const { editorId, task, editor, owner } = await house();
         await asOwner((pg) => pg.query("UPDATE users SET time_zone = 'Pacific/Auckland' WHERE id = $1", [editorId]));
+        await owner.tasks("PATCH", `/${task.id}`, {
+            scheduledStart: "2030-03-01T20:00:00.000Z",
+            scheduledEnd: "2030-03-01T21:00:00.000Z",
+        });
         const rescheduled = (
             await editor.tasks("POST", "/batch/reschedule", { taskIds: [task.id], date: "2030-03-04" })
         ).body.data;
-        expect(rescheduled[0].dueDate).toBe("2030-03-04");
+        expect(rescheduled[0].scheduledStart).toBe("2030-03-03T20:00:00.000Z");
     });
 });
 
 describe("Today, Upcoming and Schedule", () => {
-    it("shows a shared list's dated tasks to both people, and keeps Trash each person's own", async () => {
-        const { ownerId, editorId, list, editor, owner } = await house();
+    it("shows a shared list's dated tasks to both people", async () => {
+        const { list, editor, owner } = await house();
         const dated = (
             await editor.tasks("POST", "", {
                 title: "Buy milk",
@@ -339,10 +343,5 @@ describe("Today, Upcoming and Schedule", () => {
             `/batch?queries=${encodeURIComponent(JSON.stringify([{ state: "ACTIVE", from: "2030-03-04", to: "2030-03-04" }]))}`,
         );
         expect(batch.body.data.tasks.map((t: any) => t.id)).toContain(dated.id);
-
-        await editor.tasks("PATCH", "/batch/state", { taskIds: [dated.id], state: "ARCHIVED" });
-        expect((await editor.tasks("GET", "?state=ARCHIVED")).body.data).toEqual([]);
-        expect((await owner.tasks("GET", "?state=ARCHIVED")).body.data.map((t: any) => t.id)).toEqual([dated.id]);
-        expect(ownerId).not.toBe(editorId);
     });
 });

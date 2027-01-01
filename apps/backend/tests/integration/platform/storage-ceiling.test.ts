@@ -1,13 +1,7 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { asOwner, createUser, getTestDb, startTestDb } from "../../support/db";
-vi.mock("../../../src/platform/db", async (orig) => ({
-    ...(await orig<typeof import("../../../src/platform/db")>()),
-    getDbClient: (await import("../../support/db")).getTestDb,
-}));
 import { withRls } from "../../../src/platform/rls";
 import { assertRowRoom, assertStorageRoom, LARGE_TEXT_CHARS } from "../../../src/platform/storage-ceiling";
-import { apiAs } from "../../support/app";
-import { taskRoutes } from "../../../src/domains/tasks/tasks.route";
 
 beforeAll(startTestDb);
 
@@ -51,13 +45,5 @@ describe("storage ceilings", () => {
             code: "STORAGE_FULL",
         });
         await expect(asUser(userId, (tx) => assertStorageRoom(tx, userId, [big]))).resolves.toBeUndefined();
-    });
-
-    it("leaves everyday creates alone", async () => {
-        const userId = await createUser();
-        const api = apiAs(userId, "/tasks", taskRoutes);
-        const created = await api("POST", "", { title: "Buy milk", orderIndex: 1 });
-        expect(created.status).toBe(201);
-        expect(created.body.data.title).toBe("Buy milk");
     });
 });

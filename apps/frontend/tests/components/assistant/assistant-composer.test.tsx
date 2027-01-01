@@ -7,8 +7,8 @@ import { useAssistantStore } from "../../../app/stores/assistant-store";
 
 beforeEach(() => useAssistantStore.setState({ pendingMessage: null, approvalMode: "ask" }));
 
-function setup(isTouch = false, accepted = true) {
-    const onSend = vi.fn((_text: string) => accepted);
+function setup(isTouch = false) {
+    const onSend = vi.fn((_text: string) => true);
     const onCommand = vi.fn();
     function ControlledComposer() {
         const [input, setInput] = useState("");
@@ -37,11 +37,7 @@ function setup(isTouch = false, accepted = true) {
                         clearAttachments: vi.fn(),
                     }}
                     textareaRef={textareaRef}
-                    onSend={(text) => {
-                        const accepted = onSend(text);
-                        if (accepted) setInput("");
-                        return accepted;
-                    }}
+                    onSend={onSend}
                     onStop={vi.fn()}
                     onCommand={onCommand}
                 />
@@ -54,15 +50,12 @@ function setup(isTouch = false, accepted = true) {
 }
 
 describe("assistant composer draft and commands", () => {
-    it("keeps rejected drafts and clears accepted submissions", () => {
-        const { input, onSend } = setup(false, false);
+    it("never clears the draft itself; its owner does once the send is accepted", () => {
+        const { input, onSend } = setup();
         fireEvent.change(input, { target: { value: "Keep this draft" } });
         fireEvent.click(screen.getByRole("button", { name: "Send message" }));
         expect(onSend).toHaveBeenCalledWith("Keep this draft");
         expect(input.value).toBe("Keep this draft");
-        onSend.mockReturnValue(true);
-        fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-        expect(input.value).toBe("");
     });
 
     it("lets Enter accept an input-method word instead of sending it", () => {

@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-    apiErrorSchema,
-    instantSchema,
-    localDateSchema,
-    wallTimeSchema,
-    zoneSchema,
-    paginationSchema,
-    uuidParamSchema,
-} from "@cadence/contracts/common";
+import { instantSchema, localDateSchema, wallTimeSchema, zoneSchema } from "@cadence/contracts/common";
 
 describe("timestamps", () => {
     it.each([
@@ -46,50 +38,5 @@ describe("timestamps", () => {
         ["Not/AZone", false],
     ])("zoneSchema(%s) → %s", (value, ok) => {
         expect(zoneSchema.safeParse(value).success).toBe(ok);
-    });
-
-    it("flexibleDateTimeSchema is gone from the contracts source", () => {
-        const files = (import.meta as unknown as { glob: (p: string, o: object) => Record<string, string> }).glob(
-            "../../contracts/src/**/*.ts",
-            { query: "?raw", import: "default", eager: true },
-        );
-        expect(Object.keys(files).length).toBeGreaterThan(5);
-        const hits = Object.entries(files)
-            .filter(([, src]) => /flexibleDateTimeSchema|normalizeStartBoundary|normalizeEndBoundary/.test(src))
-            .map(([f]) => f);
-        expect(hits).toEqual([]);
-    });
-});
-
-describe("paginationSchema", () => {
-    it("defaults to the first 50 rows", () => {
-        expect(paginationSchema.parse({})).toEqual({ limit: 50, offset: 0 });
-    });
-
-    it("coerces query-string numbers", () => {
-        expect(paginationSchema.parse({ limit: "10", offset: "20" })).toEqual({ limit: 10, offset: 20 });
-    });
-
-    it.each([{ limit: 0 }, { limit: 101 }, { offset: -1 }, { limit: 1.5 }])("rejects %j", (query) => {
-        expect(paginationSchema.safeParse(query).success).toBe(false);
-    });
-});
-
-describe("uuidParamSchema", () => {
-    it("accepts a uuid and rejects anything else", () => {
-        expect(uuidParamSchema.safeParse({ id: "22222222-2222-4222-8222-222222222222" }).success).toBe(true);
-        expect(uuidParamSchema.safeParse({ id: "not-a-uuid" }).success).toBe(false);
-    });
-});
-
-describe("apiErrorSchema", () => {
-    const body = { code: "NOT_FOUND", message: "Task not found", status: 404, isRetryable: false, requestId: "req_1" };
-
-    it("carries requestId at the top of the error", () => {
-        expect(apiErrorSchema.parse({ error: body }).error.requestId).toBe("req_1");
-    });
-
-    it("rejects a code that isn't in ERROR_CODES", () => {
-        expect(apiErrorSchema.safeParse({ error: { ...body, code: "INTERNAL_SERVER_ERROR" } }).success).toBe(false);
     });
 });

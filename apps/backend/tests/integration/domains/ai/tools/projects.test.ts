@@ -51,7 +51,7 @@ describe("loadWeekAhead", () => {
         }
     });
 
-    it("counts deadlines, estimates, Fixed blocks and routines on the right day, and cuts long lists", async () => {
+    it("counts deadlines, estimates, Fixed blocks and routines on the right day, and cuts long lists and titles", async () => {
         const userId = await createUser({ zone: "America/Toronto" });
         const tasks = apiAs(userId, "/tasks", taskRoutes);
         const habits = apiAs(userId, "/habits", habitRoutes);
@@ -78,20 +78,11 @@ describe("loadWeekAhead", () => {
         expect(wed.fixedBlocks).toBe(1);
         expect(wed.routinesDue).toBe(1);
         expect(wed.deadlines).toHaveLength(5);
+        expect(wed.deadlines.map((d) => d.title)).toContain("x".repeat(60));
         expect(wed.more).toBe(true);
         expect(wed.deadlines.map((d) => d.title)).not.toContain("Done already");
         const other = (await week(userId))[3];
         expect(other).toMatchObject({ fixedBlocks: 0, routinesDue: 0, deadlines: [] });
-    });
-
-    it("cuts a long title to 60 characters", async () => {
-        const userId = await createUser({ zone: "America/Toronto" });
-        await apiAs(userId, "/tasks", taskRoutes)("POST", "", {
-            title: "y".repeat(200),
-            orderIndex: 1,
-            dueDate: "2026-09-22",
-        });
-        expect((await week(userId))[1].deadlines[0].title).toHaveLength(60);
     });
 
     it("never shows another person's tasks, and a week with a task past day 7 leaves it out", async () => {

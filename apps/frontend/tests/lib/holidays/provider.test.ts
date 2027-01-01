@@ -16,75 +16,15 @@ describe("holiday provider", () => {
         fetchMock.mockReset();
     });
 
-    it("requests holidays through the authenticated proxy and returns the normalized payload", async () => {
-        fetchMock.mockResolvedValueOnce(
-            Response.json({
-                data: [
-                    {
-                        date: "2026-01-01",
-                        name: "New Year's Day",
-                        countryCode: "DE",
-                        subdivisionCode: null,
-                        isRegional: false,
-                    },
-                ],
-            }),
-        );
+    it("asks the authenticated proxy for the chosen region's holidays", async () => {
+        fetchMock.mockResolvedValueOnce(Response.json({ data: [] }));
+        const query = { start: "2026-01-01", end: "2026-12-31", countryCode: "US", subdivisionCode: "US-CA" };
 
-        const holidays = await fetchHolidays({
-            start: "2026-01-01",
-            end: "2026-01-31",
-            countryCode: "DE",
-            subdivisionCode: null,
-            locale: "en-US",
-        });
+        await fetchHolidays({ ...query, locale: "en-US" });
 
-        expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/v1/proxy/holidays?"), expect.anything());
-        expect(holidays).toEqual([
-            expect.objectContaining({
-                date: "2026-01-01",
-                name: "New Year's Day",
-                countryCode: "DE",
-                isRegional: false,
-            }),
-        ]);
-    });
-
-    it("passes subdivision selection through to the authenticated holiday proxy", async () => {
-        fetchMock.mockResolvedValueOnce(
-            Response.json({
-                data: [
-                    {
-                        date: "2026-01-01",
-                        name: "New Year's Day",
-                        countryCode: "US",
-                        subdivisionCode: null,
-                        isRegional: false,
-                    },
-                    {
-                        date: "2026-02-12",
-                        name: "Lincoln's Birthday",
-                        countryCode: "US",
-                        subdivisionCode: "US-CA",
-                        isRegional: true,
-                    },
-                ],
-            }),
-        );
-
-        const holidays = await fetchHolidays({
-            start: "2026-01-01",
-            end: "2026-12-31",
-            countryCode: "US",
-            subdivisionCode: "US-CA",
-            locale: "en-US",
-        });
-
-        expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("subdivisionCode=US-CA"), expect.anything());
-        expect(holidays).toEqual([
-            expect.objectContaining({ date: "2026-01-01", countryCode: "US" }),
-            expect.objectContaining({ date: "2026-02-12", subdivisionCode: "US-CA", isRegional: true }),
-        ]);
+        const url = new URL(fetchMock.mock.calls[0][0]);
+        expect(url.pathname).toBe("/api/v1/proxy/holidays");
+        expect(Object.fromEntries(url.searchParams)).toMatchObject(query);
     });
 
     it("falls back to static subdivisions when the proxy lookup fails", async () => {

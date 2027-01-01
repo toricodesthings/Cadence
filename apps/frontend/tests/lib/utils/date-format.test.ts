@@ -1,4 +1,3 @@
-import { getDaysInMonth, getFirstDayOfWeek } from "@cadence/domain/time";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
     fromTimeValue,
@@ -13,12 +12,10 @@ import { setUserZone } from "../../../app/lib/utils/user-zone";
 describe("date-format shared helpers", () => {
     beforeEach(() => setUserZone("America/Toronto"));
 
-    it("builds month grids for Monday- and Sunday-first weeks", () => {
-        expect(getDaysInMonth(2026, 1)).toBe(28);
-        expect(getFirstDayOfWeek(2026, 8)).toBe(1);
-        expect(getFirstDayOfWeek(2026, 8, 0)).toBe(2);
+    it("orders weekday labels by the week's first day", () => {
         expect(weekdayLabels(2)).toEqual(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
         expect(weekdayLabels(2, 0)).toEqual(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]);
+        expect(weekdayLabels(2, 6)).toEqual(["Sa", "Su", "Mo", "Tu", "We", "Th", "Fr"]);
     });
 
     it("relativeTime keeps each caller's suffix", () => {

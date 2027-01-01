@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setUserZone } from "../../../../app/lib/utils/user-zone";
-import { dayLoads, lightestDay } from "../../../../app/lib/utils/task/day-load";
+import { dayLoads, formatDayMinutes, lightestDay } from "../../../../app/lib/utils/task/day-load";
 
 describe("day load", () => {
     const start = "2026-09-21";
@@ -85,5 +85,9 @@ describe("day load", () => {
             () => 1,
         );
         expect([...loads.values()]).toEqual([1, 3]);
+    });
+
+    it("reads as about 4 h", () => {
+        expect([45, 240, 250, 90].map(formatDayMinutes)).toEqual(["45 min", "4 h", "4 h 15 min", "1 h 30 min"]);
     });
 });

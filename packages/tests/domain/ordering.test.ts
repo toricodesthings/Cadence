@@ -6,7 +6,6 @@ import {
     computePlacementIndices,
     placementBounds,
     reorderWrites,
-    computeGappedOrderIndex,
 } from "@cadence/domain/ordering";
 
 describe("ordering math", () => {
@@ -23,11 +22,6 @@ describe("ordering math", () => {
         expect(computeMidpointIndex(5, undefined, 0)).toBe(6);
         expect(computeMidpointIndex(undefined, 5, 0)).toBe(4);
         expect(computeMidpointIndex(undefined, undefined, 42)).toBe(42);
-    });
-
-    it("lays out a full rebalance on an even gap", () => {
-        expect(computeGappedOrderIndex(0)).toBe(0);
-        expect(computeGappedOrderIndex(3)).toBe(3 * ORDER_INDEX_GAP);
     });
 
     describe("reorderWrites", () => {

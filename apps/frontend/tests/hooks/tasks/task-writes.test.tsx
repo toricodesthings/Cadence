@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 describe("task writes in the one time model", () => {
-    it("adds an optimistic row in the new shape (no isAllDay, zone only on a timed block)", async () => {
+    it("adds an optimistic row at once, with a zone only on a timed block", async () => {
         api.create.mockReturnValue(new Promise(() => {}));
         const qc = testQueryClient();
         qc.setQueryData(listKey, []);
@@ -60,8 +60,6 @@ describe("task writes in the one time model", () => {
         const [timed, allDay] = qc.getQueryData<Task[]>(listKey)!;
         expect(timed).toMatchObject({ scheduledStart: start, zone: ZONE, dueDate: null, endDate: null });
         expect(allDay).toMatchObject({ dueDate: "2026-03-31", scheduledStart: null, zone: null });
-        expect(timed).not.toHaveProperty("isAllDay");
-        expect(api.create.mock.calls[0][0].json).not.toHaveProperty("isAllDay");
     });
 
     it("batch reschedule to a day moves each task by the shared domain rule, sending only the day", async () => {

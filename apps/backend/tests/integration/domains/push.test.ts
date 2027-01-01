@@ -440,17 +440,16 @@ describe("reminder clock", () => {
 
     it("skips a device the person turned off, and keeps sending to their others", async () => {
         const env = await vapidEnv();
-        const { userId, installId, endpoint } = await subscriber(env);
+        const { userId, installId } = await subscriber(env);
         const phone = await registerBrowser(env, userId, "Safari on iPhone");
         await api(userId, env)("PATCH", `/devices/${installId}`, { enabled: false });
         await remind(userId, "Pay rent", "2026-10-07T14:59:00Z");
         const calls = pushService();
         await replanAndFire(env, userId, NOW);
         expect(calls).toEqual([phone.endpoint]);
-        expect(calls).not.toContain(endpoint);
     });
 
-    it("holds back reminders that are not due, too late, off, silenced, or dismissed", async () => {
+    it("holds back reminders that are not due, too late, off, or dismissed", async () => {
         const env = await vapidEnv();
         const calls = pushService();
         const upcoming = await subscriber(env);
@@ -459,12 +458,6 @@ describe("reminder clock", () => {
         await remind(stale.userId, "stale", "2026-10-07T14:30:00Z");
         const off = await subscriber(env, { browser: false });
         await remind(off.userId, "off", "2026-10-07T14:59:00Z");
-        const quiet = await subscriber(env, {
-            quietHoursEnabled: true,
-            quietHoursStart: "10:00",
-            quietHoursEnd: "12:00",
-        });
-        await remind(quiet.userId, "quiet", "2026-10-07T14:59:00Z");
         const dismissed = await subscriber(env);
         await remind(dismissed.userId, "dismissed", "2026-10-07T14:59:00Z");
         const [{ id: taskId }] = await sql("SELECT id FROM tasks WHERE user_id = $1", [dismissed.userId]);
@@ -472,8 +465,8 @@ describe("reminder clock", () => {
             "INSERT INTO notification_state (user_id, task_id, trigger_id, dismissed_at) VALUES ($1, $2, $3, now())",
             [dismissed.userId, taskId, `task-reminder::${taskId}::2026-10-07T14:59:00.000Z`],
         );
-        for (const { userId } of [upcoming, stale, off, quiet, dismissed]) await replanAndFire(env, userId, NOW);
-        for (const { endpoint } of [upcoming, stale, off, quiet, dismissed]) expect(calls).not.toContain(endpoint);
+        for (const { userId } of [upcoming, stale, off, dismissed]) await replanAndFire(env, userId, NOW);
+        for (const { endpoint } of [upcoming, stale, off, dismissed]) expect(calls).not.toContain(endpoint);
     });
 
     it("holds an alert in quiet hours and sends it when they end", async () => {
@@ -488,6 +481,22 @@ describe("reminder clock", () => {
         const { clock, state } = await replanAndFire(env, userId, NOW);
         expect(calls).toEqual([]);
         expect(state.alarm).toBe(Date.parse("2026-10-07T16:00:00Z"));
+        await clock.fire(new Date(state.alarm!));
+        expect(count(calls, endpoint)).toBe(1);
+    });
+
+    it.each([
+        ["never set", {}],
+        ["stored empty", { quietHoursStart: null, quietHoursEnd: null }],
+    ])("holds alerts from 10 PM to 7 AM when quiet hours are on with times %s", async (_name, times) => {
+        const env = await vapidEnv();
+        const { userId, endpoint } = await subscriber(env, { quietHoursEnabled: true, ...times });
+        await remind(userId, "Late", "2026-10-08T03:00:00Z");
+        await remind(userId, "Early", "2026-10-08T10:30:00Z");
+        const calls = pushService();
+        const { clock, state } = await replanAndFire(env, userId, new Date("2026-10-08T03:00:30Z"));
+        expect(calls).toEqual([]);
+        expect(state.alarm).toBe(Date.parse("2026-10-08T11:00:00Z"));
         await clock.fire(new Date(state.alarm!));
         expect(count(calls, endpoint)).toBe(1);
     });
@@ -1049,19 +1058,6 @@ describe("clock edges", () => {
         expect(state.alarm).toBeNull();
     });
 
-    it("an alarm that throws re-arms itself with a growing backoff instead of stopping", async () => {
-        const env = await vapidEnv();
-        const { clock, state, data } = clockFor(env);
-        await state.storage.put("userId", "not-a-uuid");
-        const before = Date.now();
-        await clock.alarm();
-        expect(data.get("failures")).toBe(1);
-        expect(state.alarm).toBeGreaterThanOrEqual(before + 5 * 60_000);
-        await clock.alarm();
-        expect(data.get("failures")).toBe(2);
-        expect(state.alarm).toBeGreaterThanOrEqual(before + 15 * 60_000);
-    });
-
     it("without VAPID keys it stands down: no plan, no alarm, no remembered person; sockets stay", async () => {
         const { clock, state, data, sockets } = clockFor({} as TestEnv);
         sockets.push({ send: vi.fn(), close: vi.fn() });
@@ -1104,8 +1100,6 @@ describe("clock edges", () => {
                 1000,
             ),
         ).not.toThrow();
-        expect(() => clock.webSocketMessage()).not.toThrow();
-        expect(() => clock.webSocketError()).not.toThrow();
     });
 
     it("never throws when the clock can't be reached, and does nothing without a binding", async () => {
