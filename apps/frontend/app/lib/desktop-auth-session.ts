@@ -41,6 +41,7 @@ export interface StoredDesktopAuthSession {
 }
 
 let memoryCache: StoredDesktopAuthSession | null | undefined;
+let signOuts = 0;
 
 function isDesktopAuthSessionData(value: unknown): value is DesktopAuthSessionData {
     if (!value || typeof value !== "object") {
@@ -181,6 +182,7 @@ export async function writeDesktopAuthSession(session: StoredDesktopAuthSession)
 }
 
 export async function clearDesktopAuthSession(): Promise<void> {
+    signOuts++;
     memoryCache = null;
 
     const adapter = await getDesktopStore(DESKTOP_AUTH_STORE_NAME);
@@ -307,8 +309,19 @@ async function refreshedSession(
     };
 }
 
+async function saveUnlessSignedOut(next: StoredDesktopAuthSession, startedAt: number) {
+    if (signOuts === startedAt) {
+        await writeDesktopAuthSession(next);
+        if (signOuts === startedAt) return next;
+        await clearDesktopAuthSession().catch(() => undefined);
+    }
+    if (next.refreshToken) await revokeRefreshTokenValue(next.refreshToken);
+    return null;
+}
+
 export async function refreshDesktopAuthSession(): Promise<StoredDesktopAuthSession | null> {
     return withAuthRefreshLock(async () => {
+        const startedAt = signOuts;
         memoryCache = undefined;
         const stored = await readDesktopAuthSession();
         if (!stored) return null;
@@ -332,8 +345,7 @@ export async function refreshDesktopAuthSession(): Promise<StoredDesktopAuthSess
         }
 
         const next = await refreshedSession(stored, tokens);
-        await writeDesktopAuthSession(next);
-        return next;
+        return saveUnlessSignedOut(next, startedAt);
     });
 }
 
@@ -355,6 +367,7 @@ async function revokeRefreshTokenValue(refreshToken: string): Promise<void> {
 }
 
 export async function revokeDesktopRefreshToken(): Promise<void> {
+    signOuts++;
     const stored = await readDesktopAuthSession().catch(() => null);
     if (!stored?.refreshToken) return;
     await revokeRefreshTokenValue(stored.refreshToken);

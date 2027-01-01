@@ -168,3 +168,28 @@ it("refreshDesktopAuthSession without a refresh token keeps only an unexpired se
     expect(await mod.refreshDesktopAuthSession()).toBeNull();
     expect(runtime.platformFetch).not.toHaveBeenCalled();
 });
+
+it("a sign-out during a refresh wins: the new tokens are revoked and never saved", async () => {
+    runtime.hasDesktopWindow.mockReturnValue(false);
+    const mod = await import("../../app/lib/desktop-auth-session");
+    await mod.writeDesktopAuthSession({ ...session, jwt: fakeJwt("u1", -60) });
+    const token = Promise.withResolvers<Response>();
+    const revoked: string[] = [];
+    runtime.platformFetch.mockImplementation((url: string, init: { body?: string }) => {
+        if (url.includes("/oauth2/token")) return token.promise;
+        if (url.includes("/oauth2/revoke")) revoked.push(new URLSearchParams(init.body).get("token") ?? "");
+        return Promise.resolve(
+            url.includes("/session/check") ? new Response(null, { status: 204 }) : Response.json({}),
+        );
+    });
+
+    const refresh = mod.refreshDesktopAuthSession();
+    await vi.waitFor(() => expect(String(runtime.platformFetch.mock.lastCall?.[0])).toContain("/oauth2/token"));
+    await mod.revokeDesktopRefreshToken();
+    await mod.clearDesktopAuthSession();
+    token.resolve(Response.json({ access_token: fakeJwt("u1", 3600), refresh_token: "rt-2" }));
+
+    expect(await refresh).toBeNull();
+    expect(await mod.readDesktopAuthSession()).toBeNull();
+    expect(revoked).toEqual(["refresh-token-123", "rt-2"]);
+});

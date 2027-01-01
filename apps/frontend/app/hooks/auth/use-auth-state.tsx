@@ -226,8 +226,12 @@ export function AuthStateProvider({ children }: { children: ReactNode }) {
         void readDesktopAuthSession()
             .then(async (stored) => {
                 const expired = stored?.refreshToken && jwtExpiry(stored.jwt) <= Date.now();
-                const checked = active && expired ? await refreshDesktopAuthSession().catch(() => stored) : stored;
-                if (active && !apply(checked)) void clearLocalSession();
+                if (!active || !expired) return void apply(stored);
+                const revision = authRevision.current;
+                const checked = await refreshDesktopAuthSession().catch(() => stored);
+                if (!active) return;
+                if (revision !== authRevision.current) setDesktopSessionLoaded(true);
+                else if (!apply(checked)) void clearLocalSession();
             })
             .catch(() => apply(null));
         const unsubscribe = subscribeDesktopAuthSession(apply);
