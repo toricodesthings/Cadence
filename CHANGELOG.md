@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+## [3.4.1] - 2027-01-01
+
 Cadence has a new home at plancadence.app.
 
 ### Changed
