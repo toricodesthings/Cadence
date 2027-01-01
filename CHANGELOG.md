@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 - Assistant headings are a little larger, its chat box hint smaller, and Capture's greeting sits closer to the list.
 - Cadence opens sooner, most noticeably on phones and on a first visit.
+- Older desktop apps now ask you to update to 3.4.0 before you carry on.
 
 ## [3.3.0] - 2026-12-31
 
