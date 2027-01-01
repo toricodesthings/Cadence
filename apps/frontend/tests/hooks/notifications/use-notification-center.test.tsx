@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { useNotificationCenter } from "../../../app/hooks/notifications/use-notification-center";
+import { trackUsageEvent } from "../../../app/lib/api/track-event";
 import { queryKeys } from "../../../app/lib/api/query-keys";
 import { StartupReadyContext } from "../../../app/hooks/core/use-workspace-startup";
 import { testQueryClient, withClient } from "../../support/helpers";
@@ -81,6 +82,7 @@ vi.mock("../../../app/lib/notifications/reminder-engine", async (importOriginal)
 
 beforeEach(() => {
     vi.clearAllMocks();
+    fixture.notification.id = "read-toggle";
     fixture.auth.authReady = true;
     fixture.auth.isAuthenticated = true;
     fixture.auth.session.user.id = "user-1";
@@ -110,98 +112,54 @@ it("persists read/unread changes locally, syncs their explicit action, and hydra
     client.clear();
 });
 
-it("shares one presentation write across six surfaces and a remount", async () => {
+it("counts a shown reminder once across surfaces, remounts and reloads, and saves nothing", async () => {
+    fixture.notification.id = "shown-once";
     const client = testQueryClient();
     const wrapper = withClient(client);
     const hooks = Array.from({ length: 6 }, () => renderHook(() => useNotificationCenter(), { wrapper }));
-    await waitFor(() =>
-        expect(client.getQueryData(stateKey)).toEqual([
-            expect.objectContaining({ triggerId: "read-toggle", firstPresentedAt: expect.any(String) }),
-        ]),
-    );
-    expect(fixture.client.api.settings["notification-state"].$get).toHaveBeenCalledTimes(1);
-    expect(fixture.post).toHaveBeenCalledTimes(1);
-    expect(fixture.post).toHaveBeenCalledWith({ json: expect.objectContaining({ presentationCountIncrement: 1 }) });
-    const payload = fixture.post.mock.calls[0][0].json;
-    expect(payload.actionTaken).toBeUndefined();
-    expect(payload.dismissedAt).toBeUndefined();
-    expect(payload.deferredUntil).toBeUndefined();
+    await waitFor(() => expect(client.getQueryState(stateKey)?.status).toBe("success"));
+    await act(async () => {});
     hooks.forEach((hook) => hook.unmount());
-    const remounted = renderHook(() => useNotificationCenter(), { wrapper });
-    await act(async () => {});
-    expect(fixture.post).toHaveBeenCalledTimes(1);
-    remounted.unmount();
-    client.clear();
-});
+    renderHook(() => useNotificationCenter(), { wrapper }).unmount();
 
-it("waits for the shared read and skips an already presented reminder", async () => {
-    const client = testQueryClient();
-    let resolve!: (value: { ok: boolean; json: () => Promise<{ data: unknown[] }> }) => void;
-    fixture.client.api.settings["notification-state"].$get.mockImplementationOnce(
-        () =>
-            new Promise((done) => {
-                resolve = done;
-            }),
-    );
-    const hook = renderHook(() => useNotificationCenter(), { wrapper: withClient(client) });
+    vi.resetModules();
+    const reloaded = await import("../../../app/hooks/notifications/use-notification-center");
+    const hook = renderHook(() => reloaded.useNotificationCenter(), { wrapper });
     await act(async () => {});
-    expect(fixture.post).not.toHaveBeenCalled();
-    await act(async () =>
-        resolve({
-            ok: true,
-            json: async () => ({
-                data: [
-                    {
-                        triggerId: "read-toggle",
-                        firstPresentedAt: "2026-10-01T00:00:00Z",
-                        actionTaken: "read",
-                    },
-                ],
-            }),
-        }),
-    );
-    await waitFor(() => expect(hook.result.current.unreadCount).toBe(0));
+    expect(hook.result.current.notifications).toHaveLength(1);
+    expect(trackUsageEvent).toHaveBeenCalledTimes(1);
+    expect(trackUsageEvent).toHaveBeenCalledWith("reminder.presented", { object_type: "task" });
+    expect(fixture.client.api.settings["notification-state"].$get).toHaveBeenCalledTimes(1);
     expect(fixture.post).not.toHaveBeenCalled();
     hook.unmount();
     client.clear();
 });
 
-it("does not write presentations before authentication is ready", async () => {
+it("waits for authentication before reading saved state or counting", async () => {
+    fixture.notification.id = "before-auth";
     const client = testQueryClient();
     fixture.auth.authReady = false;
     const hook = renderHook(() => useNotificationCenter(), { wrapper: withClient(client) });
     await act(async () => {});
-    expect(fixture.post).not.toHaveBeenCalled();
+    expect(trackUsageEvent).not.toHaveBeenCalled();
     expect(fixture.client.api.settings["notification-state"].$get).not.toHaveBeenCalled();
     fixture.auth.authReady = true;
     hook.rerender();
-    await waitFor(() => expect(fixture.post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(trackUsageEvent).toHaveBeenCalledTimes(1));
     hook.unmount();
     client.clear();
 });
 
-it("releases a failed presentation claim so a remount can retry", async () => {
-    const client = testQueryClient();
-    const wrapper = withClient(client);
-    fixture.post.mockRejectedValueOnce(new Error("offline"));
-    const hook = renderHook(() => useNotificationCenter(), { wrapper });
-    await waitFor(() => expect(fixture.post).toHaveBeenCalledTimes(1));
-    await act(async () => {});
-    hook.unmount();
-    const retry = renderHook(() => useNotificationCenter(), { wrapper });
-    await waitFor(() => expect(fixture.post).toHaveBeenCalledTimes(2));
-    retry.unmount();
-    client.clear();
-});
-
-it("keeps presentation claims and saved rows separate for each account", async () => {
+it("applies saved state before counting, so a dismissed reminder is not counted", async () => {
+    fixture.notification.id = "dismissed-elsewhere";
+    fixture.client.api.settings["notification-state"].$get.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ data: [{ triggerId: "dismissed-elsewhere", dismissedAt: "2026-10-01T00:00:00Z" }] }),
+    });
     const client = testQueryClient();
     const hook = renderHook(() => useNotificationCenter(), { wrapper: withClient(client) });
-    await waitFor(() => expect(client.getQueryData(stateKey)).toHaveLength(1));
-    fixture.auth.session.user.id = "user-2";
-    hook.rerender();
-    await waitFor(() => expect(client.getQueryData(queryKeys.settings.notificationState("user-2"))).toHaveLength(1));
-    expect(fixture.post).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(hook.result.current.notifications).toHaveLength(0));
+    expect(trackUsageEvent).not.toHaveBeenCalled();
     hook.unmount();
     client.clear();
 });
@@ -220,26 +178,6 @@ it("keeps the bell's reads out of startup: nothing loads until the workspace rev
     expect(fixture.client.api.settings["notification-state"].$get).not.toHaveBeenCalled();
     expect(reads.tasks).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
     expect(reads.habits).toHaveBeenCalledWith(expect.objectContaining({ enabled: false }));
-    hook.unmount();
-    client.clear();
-});
-
-it("records nothing while a write is pending, so an unsaved item is not sent, then records it", async () => {
-    const client = testQueryClient();
-    let finish!: () => void;
-    const write = client
-        .getMutationCache()
-        .build(client, { mutationFn: () => new Promise<void>((done) => (finish = done)) })
-        .execute(undefined);
-    const hook = renderHook(() => useNotificationCenter(), { wrapper: withClient(client) });
-    await waitFor(() => expect(client.getQueryState(stateKey)?.status).toBe("success"));
-    expect(fixture.post).not.toHaveBeenCalled();
-    await act(async () => {
-        finish();
-        await write;
-    });
-    act(() => hook.result.current.markRead("another"));
-    await waitFor(() => expect(fixture.post).toHaveBeenCalledTimes(1));
     hook.unmount();
     client.clear();
 });

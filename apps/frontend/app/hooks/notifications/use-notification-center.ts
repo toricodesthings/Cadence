@@ -1,6 +1,6 @@
 import { useThisYear } from "../../lib/utils/user-zone";
 import { useMemo, useCallback, useSyncExternalStore, useEffect, useContext } from "react";
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NotificationState, UpsertNotificationState } from "@cadence/contracts/notification";
 import { useTasks } from "../tasks/use-tasks";
 import { useHabitsRange } from "../habits/use-habits";
@@ -26,34 +26,38 @@ import { queryKeys, STALE_TIMES } from "../../lib/api/query-keys";
 import { createExternalStore } from "../../lib/utils/external-store";
 import { StartupReadyContext } from "../core/use-workspace-startup";
 
-const presentedByClient = new WeakMap<QueryClient, Set<string>>();
-const getPresentedIds = (client: QueryClient) =>
-    presentedByClient.get(client) ?? presentedByClient.set(client, new Set()).get(client)!;
-
 const NOTIFICATION_STATE_STORAGE_KEY = "cadence_notification_state";
+const COUNTED_MAX = 500;
 
 interface PersistedNotificationState {
     dismissedIds: string[];
     readIds: string[];
+    countedIds: string[];
     deferredUntilEntries: Array<[string, string]>;
 }
 
+const nothingSaved = (): PersistedNotificationState => ({
+    dismissedIds: [],
+    readIds: [],
+    countedIds: [],
+    deferredUntilEntries: [],
+});
+
 function readPersistedState(): PersistedNotificationState {
-    if (typeof window === "undefined") {
-        return { dismissedIds: [], readIds: [], deferredUntilEntries: [] };
-    }
+    if (typeof window === "undefined") return nothingSaved();
 
     try {
         const raw = window.localStorage.getItem(NOTIFICATION_STATE_STORAGE_KEY);
-        if (!raw) return { dismissedIds: [], readIds: [], deferredUntilEntries: [] };
+        if (!raw) return nothingSaved();
         const parsed = JSON.parse(raw) as Partial<PersistedNotificationState>;
         return {
             dismissedIds: Array.isArray(parsed.dismissedIds) ? parsed.dismissedIds : [],
             readIds: Array.isArray(parsed.readIds) ? parsed.readIds : [],
+            countedIds: Array.isArray(parsed.countedIds) ? parsed.countedIds : [],
             deferredUntilEntries: Array.isArray(parsed.deferredUntilEntries) ? parsed.deferredUntilEntries : [],
         };
     } catch {
-        return { dismissedIds: [], readIds: [], deferredUntilEntries: [] };
+        return nothingSaved();
     }
 }
 
@@ -72,6 +76,7 @@ function writePersistedState() {
             JSON.stringify({
                 dismissedIds: Array.from(dismissedIds),
                 readIds: Array.from(readIds),
+                countedIds: Array.from(countedIds).slice(-COUNTED_MAX),
                 deferredUntilEntries: Array.from(deferredUntil.entries()),
             } satisfies PersistedNotificationState),
         );
@@ -113,6 +118,7 @@ function toNotificationRecord(
 const initialPersistedState = readPersistedState();
 const dismissedIds = new Set<string>(initialPersistedState.dismissedIds);
 const readIds = new Set<string>(initialPersistedState.readIds);
+const countedIds = new Set<string>(initialPersistedState.countedIds);
 const deferredUntil = new Map<string, string>(initialPersistedState.deferredUntilEntries);
 const versionStore = createExternalStore(0);
 
@@ -170,11 +176,6 @@ export interface GroupedNotifications {
     items: AppNotification[];
 }
 
-// shortcut: any pending write holds every record, as a new item has no server row yet; the 60s scan retries.
-function recordable(queryClient: QueryClient, notifications: AppNotification[]) {
-    return queryClient.isMutating() ? [] : notifications;
-}
-
 export function useNotificationCenter() {
     const client = useApiClient();
     const queryClient = useQueryClient();
@@ -223,7 +224,7 @@ export function useNotificationCenter() {
             payload: Omit<UpsertNotificationState, "triggerId" | "objectId" | "objectType">,
         ) => {
             const record = toNotificationRecord(notification);
-            if (!record || !authReady || !isAuthenticated || !userId) return false;
+            if (!record || !authReady || !isAuthenticated || !userId) return;
 
             try {
                 const response = await client.api.settings["notification-state"].$post({
@@ -240,9 +241,8 @@ export function useNotificationCenter() {
                         return [...rows.filter((item) => item !== existing), row];
                     },
                 );
-                return true;
             } catch {
-                return false;
+                return;
             }
         },
         [client, queryClient, authReady, isAuthenticated, userId],
@@ -294,15 +294,11 @@ export function useNotificationCenter() {
     const hasUnread = unreadCount > 0;
 
     useEffect(() => {
-        if (!authReady || !isAuthenticated || !userId || !stateLoaded) return;
-        const presentedIds = getPresentedIds(queryClient);
-        const persistedIds = new Set(persistedRows.filter((row) => row.firstPresentedAt).map((row) => row.triggerId));
-        const nowIso = new Date().toISOString();
-
-        for (const notification of recordable(queryClient, notifications)) {
-            const claim = `${userId}:${notification.id}`;
-            if (presentedIds.has(claim) || persistedIds.has(notification.id)) continue;
-            presentedIds.add(claim);
+        if (!stateLoaded) return;
+        const actedOnIds = new Set(persistedRows.map((row) => row.triggerId));
+        const fresh = notifications.filter(({ id }) => !countedIds.has(id) && !actedOnIds.has(id));
+        for (const notification of fresh) {
+            countedIds.add(notification.id);
             trackUsageEvent("reminder.presented", {
                 object_type:
                     notification.kind === "habit-reminder"
@@ -311,24 +307,9 @@ export function useNotificationCenter() {
                           ? "event"
                           : "task",
             });
-            void syncNotificationState(notification, {
-                firstPresentedAt: nowIso,
-                lastPresentedAt: nowIso,
-                presentationCountIncrement: 1,
-            }).then((synced) => {
-                if (!synced) presentedIds.delete(claim);
-            });
         }
-    }, [
-        notifications,
-        syncNotificationState,
-        authReady,
-        isAuthenticated,
-        userId,
-        stateLoaded,
-        persistedRows,
-        queryClient,
-    ]);
+        if (fresh.length) writePersistedState();
+    }, [notifications, stateLoaded, persistedRows]);
 
     const setRead = useCallback(
         (id: string, read: boolean) => {
