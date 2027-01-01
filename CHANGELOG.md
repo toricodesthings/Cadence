@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+A calmer assistant with its own page on phones, faster starts, and quiet hours that work right away.
+
 ### Changed
 
 - The assistant shows the conversation's title at the top, and its face only on a new chat.
@@ -25,6 +27,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - On iPhone, closing a sheet puts focus back on the button that opened it.
 - Priority and effort answered on one question card are both kept.
 - Quiet hours now silence alerts as soon as you turn them on, at the times shown in Settings.
+- Signing out of the desktop app is more reliable.
 
 ## [3.2.10] - 2026-12-31
 
