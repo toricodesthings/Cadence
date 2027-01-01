@@ -506,17 +506,7 @@ const SERVER_OWNED_ASSISTANT = {
 } as const;
 const patchSource = userSettingsSchema.extend({
     profile: userSettingsSchema.shape.profile.unwrap().omit({ picture: true }).optional(),
-    assistant: userSettingsSchema.shape.assistant
-        .unwrap()
-        .omit(SERVER_OWNED_ASSISTANT)
-        .extend({
-            memoryEnabled: z
-                .unknown()
-                .transform(() => undefined)
-                .optional(),
-        })
-        .strict()
-        .optional(),
+    assistant: userSettingsSchema.shape.assistant.unwrap().omit(SERVER_OWNED_ASSISTANT).strict().optional(),
 });
 export const settingsPatchSchema = deepPartial(patchSource) as z.ZodType<DeepPartial<UserSettings>>;
 

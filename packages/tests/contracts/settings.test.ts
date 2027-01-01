@@ -48,13 +48,6 @@ describe("settingsPatchSchema: server-owned memory fields", () => {
             assistant: { emoji: false, assistantName: "Em" },
         });
     });
-
-    it("accepts and drops the old memoryEnabled switch that older desktop builds still send", () => {
-        const parsed = settingsPatchSchema.parse({ assistant: { memoryEnabled: true, emoji: false } }) as {
-            assistant: Record<string, unknown>;
-        };
-        expect(JSON.parse(JSON.stringify(parsed))).toEqual({ assistant: { emoji: false } });
-    });
 });
 
 describe("settingsPatchSchema", () => {
