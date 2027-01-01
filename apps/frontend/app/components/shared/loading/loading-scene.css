@@ -1002,6 +1002,12 @@ path.lg-part {
     }
 }
 
+@media (max-aspect-ratio: 3/5) {
+    .loading-screen .ls-phone-hide {
+        display: none;
+    }
+}
+
 [data-motion="reduced"] .loading-screen {
     --ls-still: none;
     --ls-fly-k: 0;

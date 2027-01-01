@@ -258,10 +258,10 @@ export function LoadingCityscape() {
                 </g>
 
                 <g transform="scale(0.85) translate(100, 150)" opacity="0.7">
-                    <use href="#building-a-alt" x="-100" y="850" />
-                    <use href="#building-c-alt" x="150" y="820" />
+                    <use className="ls-phone-hide" href="#building-a-alt" x="-100" y="850" />
+                    <use className="ls-phone-hide" href="#building-c-alt" x="150" y="820" />
                     <use href="#building-b-alt" x="500" y="750" />
-                    <g filter="url(#ls-shade-r)">
+                    <g className="ls-phone-hide" filter="url(#ls-shade-r)">
                         <use href="#building-b" x="1800" y="700" />
                         <use href="#building-c-alt" x="1500" y="810" />
                     </g>
@@ -274,10 +274,16 @@ export function LoadingCityscape() {
                 <path d={PATHS} fill="var(--ls-trail)" opacity=".5" />
 
                 <g id="ls-mid-town" className="ls-mid-town" transform="scale(0.95) translate(50, 40)">
-                    <use href="#building-b" x="-50" y="720" />
-                    <use href="#building-a-alt" x="250" y="830" />
+                    <use className="ls-phone-hide" href="#building-b" x="-50" y="720" />
+                    <use className="ls-phone-hide" href="#building-a-alt" x="250" y="830" />
                     <use href="#building-c" x="450" y="880" />
-                    <use href="#string-light" x="100" y="780" transform="rotate(10 100 780)" />
+                    <use
+                        className="ls-phone-hide"
+                        href="#string-light"
+                        x="100"
+                        y="780"
+                        transform="rotate(10 100 780)"
+                    />
                     <use href="#string-light" x="400" y="860" transform="rotate(-5 400 860)" />
                     <g
                         className="ls-key ls-ridge-lit"
@@ -286,11 +292,11 @@ export function LoadingCityscape() {
                         strokeWidth="5"
                         strokeLinecap="round"
                     >
-                        <use href="#bb-ridge" x="-50" y="720" />
-                        <use href="#ba-ridge" x="250" y="830" />
+                        <use className="ls-phone-hide" href="#bb-ridge" x="-50" y="720" />
+                        <use className="ls-phone-hide" href="#ba-ridge" x="250" y="830" />
                         <use href="#bc-ridge" x="450" y="880" />
                     </g>
-                    <g filter="url(#ls-shade-r)">
+                    <g className="ls-phone-hide" filter="url(#ls-shade-r)">
                         <use href="#building-a" x="1400" y="860" />
                         <use href="#building-b-alt" x="1650" y="720" />
                         <use href="#building-c-alt" x="1850" y="880" />
@@ -372,17 +378,23 @@ export function LoadingCityscape() {
                         <use href="#ls-crown-a" y="-22" style={SAKURA} />
                     </g>
                     <LoadingBridge />
-                    <use href="#building-b" x="0" y="680" transform="scale(1.2) translate(-20, -50)" />
+                    <use
+                        className="ls-phone-hide"
+                        href="#building-b"
+                        x="0"
+                        y="680"
+                        transform="scale(1.2) translate(-20, -50)"
+                    />
                     <use href="#building-a-alt" x="350" y="900" />
-                    <use href="#string-light" x="-50" y="850" transform="rotate(5 -50 850)" />
-                    <g transform="translate(205 745) rotate(25.6) scale(0.89)">
+                    <use className="ls-phone-hide" href="#string-light" x="-50" y="850" transform="rotate(5 -50 850)" />
+                    <g className="ls-phone-hide" transform="translate(205 745) rotate(25.6) scale(0.89)">
                         <use href="#string-light" />
                     </g>
                     {CHOCHIN.filter(([x]) => x < 960).map(([x, y]) => (
                         <use key={`${x}-${y}`} href="#ls-chochin" x={x} y={y} />
                     ))}
                     <g
-                        className="ls-key ls-ridge-lit"
+                        className="ls-key ls-ridge-lit ls-phone-hide"
                         fill="none"
                         stroke="var(--loading-key-edge)"
                         strokeWidth="5"
@@ -391,7 +403,7 @@ export function LoadingCityscape() {
                         <use href="#bb-ridge" x="0" y="680" transform="scale(1.2) translate(-20, -50)" />
                         <use href="#ba-ridge" x="350" y="900" />
                     </g>
-                    <g filter="url(#ls-shade-r2)">
+                    <g className="ls-phone-hide" filter="url(#ls-shade-r2)">
                         <use href="#building-b" x="1600" y="680" transform="scale(1.3) translate(50, -50)" />
                         <use href="#building-c" x="1400" y="900" />
                         <use href="#string-light" x="1500" y="900" transform="rotate(10 1500 900)" />
