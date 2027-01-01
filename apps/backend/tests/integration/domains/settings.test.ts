@@ -191,7 +191,6 @@ describe("notification state", () => {
         const save = (action: string, ids: string[], extra = {}) =>
             settings("POST", "/notification-state", {
                 action,
-                at: "2026-03-10T09:00:00.000Z",
                 items: ids.map(item),
                 ...extra,
             });
@@ -214,8 +213,8 @@ describe("notification state", () => {
 
         const dismissed = await save("dismissed", [first, second]);
         expect(dismissed.body.data).toEqual([
-            expect.objectContaining({ actionTaken: "dismissed", dismissedAt: "2026-03-10T09:00:00.000Z" }),
-            expect.objectContaining({ actionTaken: "dismissed", dismissedAt: "2026-03-10T09:00:00.000Z" }),
+            expect.objectContaining({ actionTaken: "dismissed", dismissedAt: expect.any(String) }),
+            expect.objectContaining({ actionTaken: "dismissed", dismissedAt: expect.any(String) }),
         ]);
         expect((await save("read", [theirs])).body.data).toEqual([]);
     });
@@ -225,7 +224,6 @@ describe("notification state", () => {
         const send = (count: number) =>
             settings("POST", "/notification-state", {
                 action: "read",
-                at: "2026-03-10T09:00:00.000Z",
                 items: Array.from({ length: count }, () => ({
                     objectType: "task",
                     objectId: crypto.randomUUID(),
@@ -252,7 +250,6 @@ describe("clearing intelligence history", () => {
         await settings("PATCH", "", { tasks: { intelligence: { dismissedEntityIds: ["project:1"] } } });
         await settings("POST", "/notification-state", {
             action: "read",
-            at: "2026-03-10T09:00:00.000Z",
             items: [{ objectType: "task", objectId: task.data.id, triggerId: "t" }],
         });
         await otherSettings("PATCH", "", { tasks: { intelligence: { dismissedEntityIds: ["project:2"] } } });

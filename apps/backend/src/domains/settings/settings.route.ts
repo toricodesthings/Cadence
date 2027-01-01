@@ -109,7 +109,7 @@ export const settingsRoutes = new Hono<AppEnv>()
     .post("/notification-state", apiValidator("json", updateNotificationStateSchema), async (c) => {
         const body = c.req.valid("json");
         const state = {
-            dismissedAt: body.action === "dismissed" ? body.at : null,
+            dismissedAt: body.action === "dismissed" ? new Date().toISOString() : null,
             deferredUntil: body.action === "deferred" ? body.until : null,
             actionTaken: body.action,
         };

@@ -42,7 +42,7 @@ const items = z
     .max(NOTIFICATION_BATCH_MAX);
 
 export const updateNotificationStateSchema = z.discriminatedUnion("action", [
-    z.object({ action: z.enum(["read", "unread", "dismissed"]), at: instantSchema, items }),
-    z.object({ action: z.literal("deferred"), at: instantSchema, until: instantSchema, items }),
+    z.object({ action: z.enum(["read", "unread", "dismissed"]), items }),
+    z.object({ action: z.literal("deferred"), until: instantSchema, items }),
 ]);
 export type UpdateNotificationState = z.infer<typeof updateNotificationStateSchema>;

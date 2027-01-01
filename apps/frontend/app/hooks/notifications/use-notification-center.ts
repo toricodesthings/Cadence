@@ -222,13 +222,12 @@ export function useNotificationCenter() {
     const syncActions = useCallback(
         async (selected: AppNotification[], action: NotificationAction) => {
             if (!authReady || !isAuthenticated || !userId) return;
-            const at = new Date().toISOString();
             const items = selected.map(toNotificationRecord).filter((record) => record !== null);
 
             try {
                 for (let start = 0; start < items.length; start += NOTIFICATION_BATCH_MAX) {
                     const response = await client.api.settings["notification-state"].$post({
-                        json: { ...action, at, items: items.slice(start, start + NOTIFICATION_BATCH_MAX) },
+                        json: { ...action, items: items.slice(start, start + NOTIFICATION_BATCH_MAX) },
                     });
                     const saved = await unwrapResponse(response);
                     queryClient.setQueryData<NotificationState[]>(
