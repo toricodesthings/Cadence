@@ -18,8 +18,6 @@
       "Bash(git push -f*)",
       "Bash(git push * --force*)",
       "Bash(git push * -f*)",
-      "Bash(gh pr merge*)",
-      "Bash(gh api *merge*)",
       "Bash(*drizzle-kit push*)",
       "Bash(pkill *)",
       "Bash(killall *)",
@@ -31,7 +29,9 @@
       "Bash(pnpm release*)",
       "Bash(pnpm deploy:*)",
       "Bash(pnpm db:migrate:prod*)",
-      "Bash(wrangler deploy*)"
+      "Bash(wrangler deploy*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *merge*)"
     ]
   },
   "enabledPlugins": {

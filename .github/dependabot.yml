@@ -9,6 +9,34 @@ updates:
       groups:
           minor-and-patch:
               update-types: ["minor", "patch"]
+          # Majors stay one PR each, except packages that have to match and the fonts, which release together.
+          fontsource:
+              patterns: ["@fontsource-variable/*"]
+              update-types: ["major"]
+          react:
+              patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+              update-types: ["major"]
+          react-router:
+              patterns: ["react-router", "@react-router/*"]
+              update-types: ["major"]
+          tailwind:
+              patterns: ["tailwindcss", "@tailwindcss/vite"]
+              update-types: ["major"]
+          tiptap:
+              patterns: ["@tiptap/*"]
+              update-types: ["major"]
+          vitest:
+              patterns: ["vitest", "@vitest/*"]
+              update-types: ["major"]
+          tauri:
+              patterns: ["@tauri-apps/*"]
+              update-types: ["major"]
+          ai-sdk:
+              patterns: ["ai", "@ai-sdk/*", "@openrouter/ai-sdk-provider"]
+              update-types: ["major"]
+          react-query:
+              patterns: ["@tanstack/react-query", "@tanstack/react-query-*"]
+              update-types: ["major"]
       ignore:
           # pnpm patches these at one exact version; a bump installs fine but silently drops the patch.
           # Move the patch in patches/ and pnpm-workspace.yaml by hand.
@@ -32,6 +60,17 @@ updates:
       groups:
           minor-and-patch:
               update-types: ["minor", "patch"]
+          # windows-core has to match the version webview2-com uses, and webview2-com the one Tauri uses.
+          webview2:
+              patterns: ["windows-core", "webview2-com"]
+              update-types: ["major"]
+          # These two don't touch webview2-com, so they can move without it.
+          windows:
+              patterns: ["windows", "windows-sys"]
+              update-types: ["major"]
+          tauri:
+              patterns: ["tauri", "tauri-*"]
+              update-types: ["major"]
 
     - package-ecosystem: "github-actions"
       directory: "/"
