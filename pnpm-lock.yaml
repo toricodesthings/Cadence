@@ -386,8 +386,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource-variable/sora':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@jsquash/webp':
         specifier: ^1.5.0
         version: 1.5.0
@@ -633,8 +633,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource-variable/sora':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       isbot:
         specifier: ^5.2.10
         version: 5.2.10
@@ -1262,8 +1262,8 @@ packages:
   '@fontsource-variable/outfit@6.0.0':
     resolution: {integrity: sha512-hwzsy4fgMO65Rmb3brRQT2LE3EhrgPX7iK+gHWy/hoqcOCPSWXjHmKgtbR0Of690AaCdJ8p0WN6NxHqRHr1T9A==}
 
-  '@fontsource-variable/sora@5.3.1':
-    resolution: {integrity: sha512-51uJPQjPEb8Laes5+iVksx/Zv4sLPbhkF+/d6W8AlD+bsdsEQIROdCd6o9Blt3RVxwtiUup3BdoJjjVips5LGA==}
+  '@fontsource-variable/sora@6.0.1':
+    resolution: {integrity: sha512-2lR01TEB80A3p6GrdMnoKtjLsKVXVmaZgHQOK6ARSz0o7HJ+IWPdOIwbgRO+X+LP1508+PIUVCoa4oqBqkYOpw==}
 
   '@hono/zod-validator@0.9.3':
     resolution: {integrity: sha512-QSFMEU++rM9Y8RYI1KWR7kvHEgC/uIRHsVDYijJ8I1VIyCz9H4nv/x6gC05WhYJeJ5340cgbS9HqD/cpxBv13Q==}
@@ -6284,7 +6284,7 @@ snapshots:
 
   '@fontsource-variable/outfit@6.0.0': {}
 
-  '@fontsource-variable/sora@5.3.1': {}
+  '@fontsource-variable/sora@6.0.1': {}
 
   '@hono/zod-validator@0.9.3(hono@5.0.6)(zod@4.6.7)':
     dependencies:
