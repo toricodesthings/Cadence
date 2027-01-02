@@ -196,7 +196,7 @@ jobs:
                   prerelease: ${{ env.RELEASE_PRERELEASE }}
                   releaseBody: ${{ env.RELEASE_NOTES }}
                   releaseCommitish: ${{ github.sha }}
-                  includeUpdaterJson: true
+                  uploadUpdaterJson: true
                   updaterJsonPreferNsis: true
                   generateReleaseNotes: true
                   retryAttempts: 2
